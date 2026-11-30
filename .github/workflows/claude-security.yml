@@ -1,0 +1,66 @@
+name: Claude Security
+
+# Scans each pull request's changes with the Claude Security plugin and posts a review.
+# Setup and limits: https://github.com/anthropics/claude-plugins-official/blob/main/plugins/claude-security/CI.md
+# Signs in through workload identity federation with the ANTHROPIC_* repository variables.
+# Pull requests from forks fail this job by default.
+# Full-repository scans are not run here: on a public repository their report would be public.
+# Run them locally with /claude-security (see SECURITY.md).
+
+on:
+  pull_request:
+    # Drafts pass with no scan, so keep ready_for_review to scan a draft when it is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: claude-security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event.action != 'edited' || github.event.changes.base != null }}
+
+jobs:
+  claude-security:
+    # Skips Dependabot's branches in this repository. Skipped runs pass.
+    if: >-
+      github.actor != 'dependabot[bot]'
+      || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04 # Only GitHub-hosted Linux runners work.
+    timeout-minutes: 240
+    outputs:
+      report: ${{ steps.claude-security.outputs.report }}
+    steps: &steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: claude-security
+        uses: anthropics/claude-plugins-official/plugins/claude-security@d0d514288960e7a78e1a76e4a3ec694416458726 # v0.13.0
+        with:
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          anthropic_workspace_id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          # Opus costs a fraction of the default model, Fable.
+          model: opus
+          # The second job drafts the suggested fixes.
+          suggest_patches: later
+          # Empty in the first job. The second job passes the first job's report.
+          report: ${{ needs.claude-security.outputs.report }}
+
+      # Without this step, "Re-run all jobs" posts the comments again.
+      - name: Receipt ${{ steps.claude-security.outputs.receipt }}
+        if: always()
+        run: 'true'
+
+  claude-security-fixes:
+    needs: claude-security
+    if: ${{ !cancelled() && needs.claude-security.outputs.report != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps: *steps
