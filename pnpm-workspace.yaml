@@ -174,7 +174,7 @@ catalogs:
     '@ng-icons/core': '36.1.0'
     '@ng-icons/lucide': '36.1.0'
     '@spartan-ng/brain': '1.10.1'
-    '@spartan-ng/cli': '1.10.1'
+    '@spartan-ng/cli': '1.11.0'
     class-variance-authority: '^0.7.1'
     clsx: '^2.1.1'
     tailwind-merge: '^3.7.1'
