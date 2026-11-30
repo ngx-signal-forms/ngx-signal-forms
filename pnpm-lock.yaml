@@ -147,8 +147,8 @@ catalogs:
       specifier: 36.1.0
       version: 36.1.0
     '@spartan-ng/brain':
-      specifier: 1.10.1
-      version: 1.10.1
+      specifier: 1.11.0
+      version: 1.11.0
     '@spartan-ng/cli':
       specifier: 1.10.1
       version: 1.10.1
@@ -577,7 +577,7 @@ importers:
     dependencies:
       '@spartan-ng/brain':
         specifier: catalog:spartan
-        version: 1.10.1(7c423306f828245e36d6ae10d58bb578)
+        version: 1.11.0(7c423306f828245e36d6ae10d58bb578)
     devDependencies:
       tw-animate-css:
         specifier: catalog:spartan
@@ -614,7 +614,7 @@ importers:
         version: 36.1.0(@ng-icons/core@36.1.0(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@schematics/angular@22.3.0(chokidar@6.0.0))(rxjs@7.8.2))
       '@spartan-ng/brain':
         specifier: catalog:spartan
-        version: 1.10.1(7c423306f828245e36d6ae10d58bb578)
+        version: 1.11.0(7c423306f828245e36d6ae10d58bb578)
       class-variance-authority:
         specifier: catalog:spartan
         version: 0.7.1
@@ -4012,8 +4012,8 @@ packages:
     peerDependencies:
       size-limit: 14.3.0
 
-  '@spartan-ng/brain@1.10.1':
-    resolution: {integrity: sha512-rr/iemPUMgeynnAeyNFRK0ceHtRzzSyHxH96Y6/1IoziO0/gtkuawufT+9xf3l1LS2l9Pxkhh2SiqJKfaiAcPg==}
+  '@spartan-ng/brain@1.11.0':
+    resolution: {integrity: sha512-Zm1xSPJEH5VM6FEM5kDGHNURAkZP52BsoeCk5h6pAw7w4JAoXCtLS0xkeq5wg/50i6iTBtmWMJQKZfBM6l3Whw==}
     peerDependencies:
       '@angular/cdk': '>=21.0.0 <23.0.0'
       '@angular/common': '>=21.0.0 <23.0.0'
@@ -11249,7 +11249,7 @@ snapshots:
     dependencies:
       size-limit: 14.3.0
 
-  '@spartan-ng/brain@1.10.1(7c423306f828245e36d6ae10d58bb578)':
+  '@spartan-ng/brain@1.11.0(7c423306f828245e36d6ae10d58bb578)':
     dependencies:
       '@angular/cdk': 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/forms@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@angular/common': 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
