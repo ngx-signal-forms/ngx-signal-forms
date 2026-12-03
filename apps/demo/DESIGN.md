@@ -63,7 +63,7 @@ The font is Inter (`@fontsource-variable/inter`), with a system-ui fallback.
 | Labels, hints, nav, UI  | 14px    | `--text-sm`            | 500/400 |
 | Caption, badge, eyebrow | 12px    | `--text-xs`            | 600     |
 
-- Use a step from this table: the Tailwind class (`text-sm`) in a template, the token (`var(--text-sm)`) in SCSS. Don't write a raw `font-size`. No text is smaller than 12px.
+- Use a step from this table: the Tailwind class (`text-sm`) in a template, the token (`var(--text-sm)`) in SCSS. Don't write a raw `font-size` for text. A glyph that is not text, such as the rating star, sets its own size. No text is smaller than 12px.
 - Only the page title is fluid. Body text, labels and inputs keep one size at every width: the form is the hero, and an input below 16px makes iOS zoom in on focus.
 - Don't change the toolkit's `--ngx-*` size tokens to make the demo fluid. The demo shows the toolkit's defaults.
 - Heading levels go in order. Never skip a level to get a smaller size. Change the size with a class instead.
