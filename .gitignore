@@ -84,3 +84,6 @@ graphify-out/
 
 # Dated review records written by agents are committed on purpose
 !.agents/review/
+
+# Local hook cache; holds absolute paths of the machine it ran on
+.impeccable/hook.cache.json

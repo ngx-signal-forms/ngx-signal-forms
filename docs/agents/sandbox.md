@@ -1,9 +1,6 @@
 # Agent sandbox
 
 Facts an agent needs to run tasks in this repo from a sandboxed shell.
-The sections after Environment describe Claude Code on the maintainer's
-machine. Each one cost earlier sessions
-retries.
 
 ## Environment
 
@@ -125,40 +122,23 @@ The workspace sets `virtualStoreType: global`, so every worktree's
 adds little disk. CI turns the setting off. After pulling a change to it, delete
 `node_modules` and reinstall in each checkout.
 
-`browser-tests` is the maintainer's wrapper for Chromium, which cannot start
-in the sandbox. Never write a brief that forbids it.
+Chromium cannot start in the sandbox. `browser-tests` is a local wrapper that
+runs these targets outside it; without the wrapper, run the Nx target outside
+the sandbox. Never write a brief that forbids it.
 
-## Push
+## Push and `gh`
 
-Push a feature branch with `git push -u origin <branch>`. Run it as a single
-command, from the worktree of the branch. The maintainer's settings run it
-outside the sandbox, where the SSH key is available; inside the sandbox it
-fails on `~/.ssh`. Use `git push --dry-run origin <branch>` to test.
-
-A guard in the maintainer's Claude Code settings refuses every other form. It
-refuses a long-lived branch (such as `main`, `release/*`, `beta` or `rc`), a
-tag, a delete, a refspec, another remote and `--force`. It allows
-`--force-with-lease`. GitHub rulesets also refuse a direct push, a force push
-and a delete on `main`, so `main` changes only through a pull request. Do not
-use the old `agent-push` wrapper.
-
-The push goes over SSH, which needs the 1Password agent. When it is locked,
-the push hangs: stop and ask the maintainer to unlock it.
-
-Commit signing also uses 1Password. If a commit fails with
-`1Password: agent returned an error`, stop and ask the maintainer to unlock
-it. Do not commit unsigned.
-
-## `gh`
+Push a feature branch with `git push -u origin <branch>`, and run each `git`
+and `gh` command as a single command, not in a chain. `main` changes only
+through a pull request: GitHub rulesets refuse a direct push, a force push and
+a delete. Sign every commit. If the signing key or the push key is not
+available, stop and ask the maintainer.
 
 Issue and pull request commands are in [issue tracker](./issue-tracker.md).
+Pass a full commit SHA to `gh pr merge --match-head-commit`.
 
-- Run `gh` as a single command. The maintainer's settings run `gh *` outside
-  the sandbox, but a chain (`;`, `&&`, a pipe) stays inside, where `gh` cannot
-  read its login.
-- Run `gh run view <id> --log-failed` as a plain command too. Outside the
-  sandbox it needs no cache path and no extra host.
-- Pass a full commit SHA to `gh pr merge --match-head-commit`.
+Which commands a developer's agent may run outside the sandbox, and where the
+keys live, belong in that developer's own agent settings, not in this file.
 
 ## Tests
 
