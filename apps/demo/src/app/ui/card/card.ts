@@ -9,7 +9,7 @@ import { Component, input } from '@angular/core';
   },
   template: `
     <div
-      class="ngx-card__inner flex flex-col gap-4 rounded-xl p-6 dark:bg-gray-800"
+      class="ngx-card__inner p-card flex flex-col gap-4 rounded-xl dark:bg-gray-800"
     >
       <ng-content></ng-content>
     </div>

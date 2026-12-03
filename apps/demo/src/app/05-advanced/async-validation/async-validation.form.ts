@@ -107,7 +107,9 @@ const registrationSchema = schema<Registration>((path) => {
   ],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Async Validation Demo</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Async Validation Demo
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         Compare two remote-validation timings side by side: typed debounce vs
         blur debounce. Try "admin" in both fields.

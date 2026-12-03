@@ -58,7 +58,7 @@ import {
     }
 
     /* ── Shell layout ──
-       Below 900px the left nav becomes an off-canvas drawer (see the
+       Below 900px (56.25rem) the left nav becomes an off-canvas drawer (see the
        ".shell__nav" media query below) instead of forcing the shell to
        stay wide — there is no hard minimum width, so the shell reflows
        down to 320px CSS px without a horizontal scrollbar (WCAG 2.2 AA
@@ -84,7 +84,7 @@ import {
     /* Below 900px: the nav leaves the flex flow and becomes a fixed
        off-canvas drawer, closed by default. The is-nav-open class (toggled
        by the hamburger button in .shell__mobile-bar) slides it in. */
-    @media (width < 900px) {
+    @media (width < 56.25rem) {
       .shell__nav {
         position: fixed;
         inset-block: 0;
@@ -143,7 +143,7 @@ import {
       display: none;
     }
 
-    @media (width < 900px) {
+    @media (width < 56.25rem) {
       .shell__mobile-bar {
         display: flex;
         align-items: center;
@@ -181,7 +181,7 @@ import {
     }
 
     .shell__mobile-bar-brand {
-      font-size: 1.1rem;
+      font-size: var(--text-lg);
       font-weight: 800;
       letter-spacing: -0.045em;
       white-space: nowrap;
@@ -204,7 +204,7 @@ import {
       display: none;
     }
 
-    @media (width < 900px) {
+    @media (width < 56.25rem) {
       .shell__nav-close {
         display: flex;
         align-items: center;
@@ -237,7 +237,7 @@ import {
 
     .shell__brand {
       display: inline-block;
-      font-size: 1.375rem;
+      font-size: var(--text-xl);
       font-weight: 800;
       line-height: 1.1;
       letter-spacing: -0.04em;
@@ -247,7 +247,7 @@ import {
 
     .shell__tagline {
       margin-top: 0.375rem;
-      font-size: 0.8125rem;
+      font-size: var(--text-xs);
       line-height: 1.35;
       color: var(--color-text-muted);
     }
@@ -324,7 +324,7 @@ import {
         -6px 10px 24px -10px
           color-mix(in srgb, var(--color-brand-deep) 55%, transparent),
         0 2px 6px -2px color-mix(in srgb, var(--color-shadow) 30%, transparent);
-      font-size: 0.78rem;
+      font-size: var(--text-xs);
       font-weight: 600;
       letter-spacing: 0.01em;
       animation: pinIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -387,7 +387,7 @@ import {
       }
     }
 
-    @media (width < 900px) {
+    @media (width < 56.25rem) {
       .shell__pin {
         top: 0.25rem;
       }
@@ -400,7 +400,7 @@ import {
     }
 
     /* Wide: hidden unless the rail is collapsed. */
-    @media (width >= 1280px) {
+    @media (width >= 80rem) {
       .shell__pin {
         display: none;
       }
@@ -422,24 +422,22 @@ import {
     .shell__scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 1.5rem 16px 2rem;
+      padding: 1.5rem var(--spacing-gutter) 2rem;
     }
 
-    @media (width >= 640px) {
+    @media (width >= 40rem) {
       .shell__scroll {
         scrollbar-gutter: stable;
-        padding: 1.75rem 2rem 2rem;
       }
     }
 
-    @media (width >= 1024px) {
-      .shell__scroll {
-        padding: 2rem 2.5rem 2.5rem;
-      }
-    }
-
-    /* Center the form content within the (full-width) main column. */
+    /* Center the form content within the (full-width) main column.
+       The query container for the pages: their cqi sizes and @container
+       variants read this width, not the viewport, because the nav and the
+       rail take a changing share of the window. A container also anchors
+       position: fixed children, so keep it off <main> (the pin is fixed). */
     .shell__container {
+      container-type: inline-size;
       width: 100%;
       max-width: 72rem;
       margin-inline: auto;
@@ -478,7 +476,7 @@ import {
       overflow: hidden;
     }
 
-    @media (width >= 1280px) {
+    @media (width >= 80rem) {
       .shell__rail {
         display: block;
       }
@@ -611,7 +609,7 @@ import {
             target="_blank"
             rel="noopener"
             aria-label="TK — Toolkit docs"
-            class="shell__footer-link font-mono text-[10px] font-bold tracking-wide"
+            class="shell__footer-link font-mono text-xs font-bold tracking-wide"
           >
             TK
           </a>
@@ -982,8 +980,8 @@ export class AppComponent {
 
   constructor() {
     const view = this.#document.defaultView;
-    const narrowQuery = view?.matchMedia('(width < 900px)');
-    const wideQuery = view?.matchMedia('(width >= 1280px)');
+    const narrowQuery = view?.matchMedia('(width < 56.25rem)');
+    const wideQuery = view?.matchMedia('(width >= 80rem)');
     if (!narrowQuery || !wideQuery) {
       return;
     }

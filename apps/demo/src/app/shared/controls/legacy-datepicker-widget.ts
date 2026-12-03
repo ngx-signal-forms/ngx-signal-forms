@@ -101,7 +101,7 @@ import type { FormFieldAppearance } from '@ngx-signal-forms/toolkit';
       background: transparent;
       color: #111827;
       cursor: pointer;
-      font-size: 1rem;
+      font-size: var(--text-base);
       line-height: 1;
     }
 

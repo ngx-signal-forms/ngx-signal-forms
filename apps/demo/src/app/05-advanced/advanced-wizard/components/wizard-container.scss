@@ -10,12 +10,12 @@
 
 .saving-indicator {
   color: #a16207;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .saved-indicator {
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 /* Groups the steps only to disable them together; no visual frame. */
@@ -66,7 +66,7 @@
 
 .success-message__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
@@ -82,7 +82,7 @@
 }
 
 .success-message__details dt {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;

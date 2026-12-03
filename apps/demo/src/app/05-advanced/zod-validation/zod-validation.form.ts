@@ -44,7 +44,7 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
 
   imports: [FormField, NgxSignalFormToolkit, NgxFormField],
   styles: `
-    @media (min-width: 48rem) {
+    @container (width >= 32rem) {
       .zod-validation-form__pair-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -56,7 +56,9 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
   `,
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Zod-Only Validation Demo</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Zod-Only Validation Demo
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         This baseline keeps validation intentionally focused: one Zod schema
         supplies structural rules through Angular Signal Forms via
@@ -71,7 +73,7 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
         class="max-w-3xl space-y-6"
         [class.zod-validation-form--single-column]="useSingleColumnFieldRows()"
       >
-        <div class="zod-validation-form__pair-grid grid gap-4 md:grid-cols-2">
+        <div class="zod-validation-form__pair-grid grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.firstName"
             [appearance]="appearance()"
@@ -101,7 +103,7 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="zod-validation-form__pair-grid grid gap-4 md:grid-cols-2">
+        <div class="zod-validation-form__pair-grid grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.email"
             [appearance]="appearance()"
@@ -132,7 +134,7 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="zod-validation-form__pair-grid grid gap-4 md:grid-cols-2">
+        <div class="zod-validation-form__pair-grid grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.accountType"
             [appearance]="appearance()"

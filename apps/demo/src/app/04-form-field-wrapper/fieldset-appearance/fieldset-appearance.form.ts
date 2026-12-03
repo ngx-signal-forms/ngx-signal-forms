@@ -156,7 +156,7 @@ const ERROR_PLACEMENT_LABELS: Record<NgxFormFieldErrorPlacement, string> = {
       corner-shape: squircle;
       background: transparent;
       padding: 0.375rem 1rem;
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
       line-height: 1.25rem;
       font-weight: 500;
       color: light-dark(var(--color-gray-600), var(--color-gray-300));
@@ -189,7 +189,7 @@ const ERROR_PLACEMENT_LABELS: Record<NgxFormFieldErrorPlacement, string> = {
 
     .fieldset-appearance-form__primary-title {
       margin: 0;
-      font-size: 1.125rem;
+      font-size: var(--text-lg);
       line-height: 1.75rem;
       font-weight: 600;
       color: light-dark(var(--color-gray-900), var(--color-gray-100));
@@ -213,26 +213,26 @@ const ERROR_PLACEMENT_LABELS: Record<NgxFormFieldErrorPlacement, string> = {
     }
 
     .fieldset-appearance-form__primary-copy {
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
       line-height: 1.5rem;
       color: light-dark(var(--color-gray-900), var(--color-gray-100));
     }
 
     .fieldset-appearance-form__primary-hint {
-      font-size: 0.75rem;
+      font-size: var(--text-xs);
       line-height: 1.25rem;
       color: light-dark(var(--color-gray-600), var(--color-gray-400));
     }
 
     .fieldset-appearance-form__primary-instruction-title {
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
       line-height: 1.5rem;
       font-weight: 500;
       color: light-dark(rgb(146 64 14), rgb(253 230 138));
     }
 
     .fieldset-appearance-form__primary-instruction-copy {
-      font-size: 0.75rem;
+      font-size: var(--text-xs);
       line-height: 1.25rem;
       color: light-dark(rgb(180 83 9), rgb(252 211 77));
     }

@@ -54,27 +54,47 @@ The shell, nav tree, right rail and segmented toggles use the gray family, like 
 
 The font is Inter (`@fontsource-variable/inter`), with a system-ui fallback.
 
-| Role                    | Size | Weight  |
-| ----------------------- | ---- | ------- |
-| Page title (h1)         | 30px | 700     |
-| Section (h2)            | 20px | 600     |
-| Card title (h3)         | 18px | 600     |
-| Body, inputs, buttons   | 16px | 400/500 |
-| Labels, hints, nav, UI  | 14px | 500/400 |
-| Caption, badge, eyebrow | 12px | 600     |
+| Role                    | Size    | Token                  | Weight  |
+| ----------------------- | ------- | ---------------------- | ------- |
+| Page title (h1)         | 24–30px | `--text-title` (fluid) | 700     |
+| Section (h2)            | 20px    | `--text-xl`            | 600     |
+| Card title (h3)         | 18px    | `--text-lg`            | 600     |
+| Body, inputs, buttons   | 16px    | `--text-base`          | 400/500 |
+| Labels, hints, nav, UI  | 14px    | `--text-sm`            | 500/400 |
+| Caption, badge, eyebrow | 12px    | `--text-xs`            | 600     |
 
+- Use a step from this table: the Tailwind class (`text-sm`) in a template, the token (`var(--text-sm)`) in SCSS. Don't write a raw `font-size`. No text is smaller than 12px.
+- Only the page title is fluid. Body text, labels and inputs keep one size at every width: the form is the hero, and an input below 16px makes iOS zoom in on focus.
+- Don't change the toolkit's `--ngx-*` size tokens to make the demo fluid. The demo shows the toolkit's defaults.
 - Heading levels go in order. Never skip a level to get a smaller size. Change the size with a class instead.
-- Long API names in headings must wrap (`overflow-wrap: anywhere`).
+- Long API names in headings must wrap (`overflow-wrap: anywhere`). Headings use `text-balance`.
 - Don't put emoji in headings or legends. An icon, when you need one, is a monochrome SVG in `currentColor`.
 
 ## Spacing
 
-Use the 4px grid, with the Tailwind steps 1, 2, 3, 4, 6 and 8.
+Use the 4px grid, with the Tailwind steps 1, 2, 3, 4, 6 and 8. Tailwind computes each step from `--spacing` (0.25rem).
+
+Three spacings are fluid. Each is a token, and Tailwind builds utilities from it (`p-card`, `gap-section`, `mb-section`).
+
+| Token               | Range   | Use                                    |
+| ------------------- | ------- | -------------------------------------- |
+| `--spacing-gutter`  | 16–40px | Page padding, left and right           |
+| `--spacing-section` | 24–32px | Space under the page header, split gap |
+| `--spacing-card`    | 16–24px | Card padding                           |
 
 - Space between fields: 1rem to 1.5rem. Keep hints inside the field block.
-- Space between sections: 1.5rem.
-- Card padding: 1.5rem, or 1rem when compact.
-- Page padding: 16px on phones.
+- Space between sections inside a form: 1.5rem.
+
+## Fluid sizes and containers
+
+The main column is not as wide as the window: the nav and the rail take a changing share. So a page sizes itself against its container, not the viewport.
+
+- `.shell__container` is the query container for every page. Each column of `ngx-split-layout` is a container too.
+- In a page, use container variants (`@md:grid-cols-2`, `@lg:grid-cols-2`), not viewport variants (`md:`, `lg:`). A pair of fields then stacks when its own column is narrow.
+- A fluid token is `clamp(min, rem + cqi, max)`. `cqi` is 1% of the container width. Keep the `rem` part, and keep the maximum below 2.5 times the minimum, so zoom to 200% still works (WCAG 1.4.4).
+- To make a new fluid value, choose the size at a 320px and at a 640px container. The slope is `(max − min) / 3.2` in `cqi`, and the `rem` part is `min − slope × 3.2`, both in px.
+- A container anchors its `position: fixed` children. Put an overlay in the top layer (`popover`, `<dialog>`), not in a fixed box inside a page.
+- The shell breakpoints are in `rem` (56.25rem, 80rem), so they follow the user's text size like the Tailwind ones.
 
 ## Reflow and zoom
 
