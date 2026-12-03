@@ -52,7 +52,7 @@ interface AutosavePatchResponse {
   imports: [FormField, NgxSignalFormToolkit, NgxFormField, JsonPipe],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Autosave Demo</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">Autosave Demo</h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         Edit a field and stop typing — there is no submit button. Each field
         debounces independently, then a changed, valid value is saved

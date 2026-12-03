@@ -17,14 +17,14 @@ import { PanelHelpService } from './panel-help.service';
 
     .control-panel__title {
       margin: 0;
-      font-size: 0.86rem;
+      font-size: var(--text-sm);
       font-weight: 600;
       color: var(--color-text);
     }
 
     .control-panel__description {
       margin: -0.1rem 0 0.1rem;
-      font-size: 0.8rem;
+      font-size: var(--text-xs);
       line-height: 1.5;
       color: var(--color-text-muted);
     }

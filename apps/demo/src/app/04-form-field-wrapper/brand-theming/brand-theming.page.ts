@@ -130,7 +130,7 @@ import { BrandThemingFormComponent } from './brand-theming.form';
       border-radius: 9999px;
       background: transparent;
       padding: 0.375rem 1rem;
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
       line-height: 1.25rem;
       font-weight: 500;
       color: rgb(75 85 99);

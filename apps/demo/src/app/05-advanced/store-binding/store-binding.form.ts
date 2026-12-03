@@ -20,7 +20,9 @@ import { type Settings, SettingsStore } from './settings.store';
   imports: [FormField, NgxSignalFormToolkit, NgxFormField],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Live Store Binding Demo</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Live Store Binding Demo
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         This form's model is a native
         <code>linkedSignal({{ '{' }} source, computation, set {{ '}' }})</code>
@@ -39,7 +41,7 @@ import { type Settings, SettingsStore } from './settings.store';
       </div>
 
       <form [formRoot]="settingsForm" ngxSignalForm class="max-w-2xl space-y-6">
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="settingsForm.displayName"
             [appearance]="appearance()"
@@ -68,7 +70,7 @@ import { type Settings, SettingsStore } from './settings.store';
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="settingsForm.theme"
             [appearance]="appearance()"

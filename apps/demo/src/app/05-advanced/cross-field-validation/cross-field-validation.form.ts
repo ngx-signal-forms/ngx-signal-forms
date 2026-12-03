@@ -74,7 +74,9 @@ const bookingSchema = schema<Booking>((path) => {
   ],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Cross-Field Validation</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Cross-Field Validation
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         Demonstrates validation rules that depend on multiple fields.
       </p>
@@ -85,7 +87,7 @@ const bookingSchema = schema<Booking>((path) => {
         [errorStrategy]="errorDisplayMode()"
         class="max-w-md space-y-6"
       >
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 @md:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="bookingForm.checkIn"
             [appearance]="appearance()"

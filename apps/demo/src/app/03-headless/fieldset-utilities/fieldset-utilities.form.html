@@ -1,5 +1,7 @@
 <div class="px-6 pt-0 pb-6">
-  <h2 class="mb-4 text-2xl font-bold">Headless Fieldset + Utilities</h2>
+  <h2 class="mb-4 text-xl font-semibold text-balance">
+    Headless Fieldset + Utilities
+  </h2>
   <p class="mb-6 text-gray-600 dark:text-gray-400">
     Use headless directives for field grouping and field-name resolution, plus
     headless utilities for fully custom UI.
@@ -165,7 +167,7 @@
         </div>
         }
 
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 @md:grid-cols-2">
           <div
             ngxHeadlessFieldName
             fieldName="street"
@@ -363,7 +365,7 @@
             ngxHeadlessFieldName
             fieldName="deliveryNotes"
             #notesName="fieldName"
-            class="space-y-2 sm:col-span-2"
+            class="space-y-2 @md:col-span-2"
           >
             <!--
               Delivery notes intentionally skips ngxHeadlessErrorState /

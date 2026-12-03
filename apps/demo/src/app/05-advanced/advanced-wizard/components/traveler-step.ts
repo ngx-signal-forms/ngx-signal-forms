@@ -118,7 +118,7 @@ type ReadonlyDestination = Readonly<Omit<Destination, 'activities'>> & {
         <fieldset class="mt-4 border-t pt-4">
           <legend class="mb-3 text-lg font-medium">Passport Information</legend>
 
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 @md:grid-cols-2">
             <!-- Passport Number -->
             <ngx-form-field-wrapper
               [formField]="travelerForm.passportNumber"

@@ -60,7 +60,9 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
   imports: [BusyButtonDirective, FormField, NgxSignalFormToolkit, NgxFormField],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Server Integration Demo</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Server Integration Demo
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         Prefill from a server record, submit an edit, and map server-side
         field/form errors back onto the form — the flow behind almost every

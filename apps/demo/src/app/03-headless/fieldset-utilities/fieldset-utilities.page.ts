@@ -92,7 +92,7 @@ import { HeadlessFieldsetUtilitiesComponent } from './fieldset-utilities.form';
       <div card-header>
         {{ content.escapeHatch.icon }} {{ content.escapeHatch.title }}
       </div>
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="grid gap-4 @lg:grid-cols-2">
         @for (section of content.escapeHatch.sections; track section.title) {
           <div>
             <h3

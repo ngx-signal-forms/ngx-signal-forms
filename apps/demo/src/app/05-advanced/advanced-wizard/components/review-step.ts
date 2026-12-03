@@ -226,7 +226,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
       color: #3730a3;
       padding: 0.25rem 0.75rem;
       border-radius: 9999px;
-      font-size: 0.75rem;
+      font-size: var(--text-xs);
       font-weight: 500;
     }
 

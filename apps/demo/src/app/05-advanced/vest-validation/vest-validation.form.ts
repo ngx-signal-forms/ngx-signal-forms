@@ -37,7 +37,7 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
 
   imports: [FormField, NgxSignalFormToolkit, NgxFormField],
   styles: `
-    @media (min-width: 48rem) {
+    @container (width >= 32rem) {
       .vest-validation-form__pair-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -49,7 +49,9 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
   `,
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Vest-Only Validation Demo</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Vest-Only Validation Demo
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         This form uses the toolkit's first-class Vest adapter, so one Vest suite
         drives blocking rules and advisory warnings through the same Angular
@@ -65,7 +67,7 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
         class="max-w-3xl space-y-6"
         [class.vest-validation-form--single-column]="useSingleColumnFieldRows()"
       >
-        <div class="vest-validation-form__pair-grid grid gap-4 md:grid-cols-2">
+        <div class="vest-validation-form__pair-grid grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.accountType"
             [appearance]="appearance()"
@@ -98,7 +100,7 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="vest-validation-form__pair-grid grid gap-4 md:grid-cols-2">
+        <div class="vest-validation-form__pair-grid grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.companyName"
             [appearance]="appearance()"
@@ -134,7 +136,7 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="vest-validation-form__pair-grid grid gap-4 md:grid-cols-2">
+        <div class="vest-validation-form__pair-grid grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.workEmail"
             [appearance]="appearance()"

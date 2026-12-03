@@ -180,6 +180,22 @@ Wrappers have no outer bottom margin by default (`--ngx-form-field-margin: 0`). 
 }
 ```
 
+The gap can be fluid. Make the form a query container and size the gap against it, so a narrow form gets a tighter rhythm than a wide one:
+
+```css
+.form-shell {
+  container-type: inline-size;
+}
+
+.form-grid {
+  display: grid;
+  /* 16px in a 320px form, 24px from 640px up */
+  gap: clamp(1rem, 0.5rem + 2.5cqi, 1.5rem);
+}
+```
+
+Keep the `rem` part in the middle value, so the gap still grows with the user's text size. Keep control text at a fixed size: an input below 16px makes iOS Safari zoom in on focus.
+
 If a legacy layout has no grid or flex parent, opt the wrapper back into a bottom margin:
 
 ```css
