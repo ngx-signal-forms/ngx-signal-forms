@@ -85,8 +85,8 @@ overrides:
   '@oxc-parser/binding-wasm32-wasi>@emnapi/runtime': '2.0.0-beta.2'
 catalogs:
   analogjs:
-    '@analogjs/vite-plugin-angular': '3.0.1'
-    '@analogjs/vitest-angular': '3.0.1'
+    '@analogjs/vite-plugin-angular': '3.0.0'
+    '@analogjs/vitest-angular': '3.0.0'
   axe:
     '@axe-core/playwright': '^4.14.1'
     axe-core: '^4.14.1'
