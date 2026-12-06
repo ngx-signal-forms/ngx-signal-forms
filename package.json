@@ -101,7 +101,6 @@
     "nx": "catalog:nx",
     "oxfmt": "catalog:tooling",
     "oxlint": "catalog:tooling",
-    "oxlint-tsgolint": "catalog:tooling",
     "postcss": "catalog:tailwind",
     "publint": "catalog:tooling",
     "simple-git-hooks": "catalog:tooling",

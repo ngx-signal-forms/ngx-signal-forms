@@ -175,9 +175,7 @@ interface AutosavePatchResponse {
           class="rounded-lg border border-gray-200 bg-gray-50 p-4 font-mono text-xs dark:border-gray-700 dark:bg-gray-900"
         >
           <div>
-            displayName: dirty()={{
-              profileForm.displayName().dirty()
-            }}
+            displayName: dirty()={{ profileForm.displayName().dirty() }}
             valid()={{ profileForm.displayName().valid() }}
           </div>
           <div>
