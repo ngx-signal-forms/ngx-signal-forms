@@ -112,9 +112,6 @@ overrides:
   'qs@<6.16.1': '^6.16.1'
   # GHSA-g3hv-75wg-m249, through nx, eslint and ts-morph. The fix exists only in 11.x.
   'minimatch@>=9.0.0 <11.0.1': '^11.0.1'
-  # Nx 24.0 calls minimatch.makeRe, which 11.x removed, so keep Nx on the
-  # version it pins. Remove this entry once Nx moves to minimatch 11 (24.1).
-  'nx>minimatch': '10.2.5'
   'js-yaml@>=5.0.0 <5.4.1': '^5.4.1'
   # Keep the optional OXC WASI bindings within the wasm-runtime peer range.
   '@oxc-parser/binding-wasm32-wasi>@emnapi/core': '2.0.0-beta.2'
@@ -154,15 +151,15 @@ catalogs:
     '@ngrx-toolkit/core': '22.0.1'
     '@ngrx/signals': '22.0.1'
   nx:
-    '@nx/angular': '24.0.7'
-    '@nx/devkit': '24.0.7'
-    '@nx/eslint-plugin': '24.0.7'
-    '@nx/js': '24.0.7'
-    '@nx/oxlint': '24.0.7'
-    '@nx/playwright': '24.0.7'
-    '@nx/vitest': '24.0.7'
-    '@nx/workspace': '24.0.7'
-    nx: '24.0.7'
+    '@nx/angular': '24.1.0'
+    '@nx/devkit': '24.1.0'
+    '@nx/eslint-plugin': '24.1.0'
+    '@nx/js': '24.1.0'
+    '@nx/oxlint': '24.1.0'
+    '@nx/playwright': '24.1.0'
+    '@nx/vitest': '24.1.0'
+    '@nx/workspace': '24.1.0'
+    nx: '24.1.0'
   playwright:
     '@playwright/test': ^1.65.1
     eslint-plugin-playwright: '^2.12.2'
@@ -269,3 +266,6 @@ peerDependencyRules:
     # one chokidar. The peer is optional and only serves the devkit watch
     # mode. Drop this rule once @spartan-ng/cli moves to the Angular 22 devkit.
     '@angular-devkit/core@21>chokidar': '6'
+    # typescript-estree 8.73 lists @typescript/native >=7.1 as an optional peer.
+    # The workspace installs 7.0.x. Drop this rule once it moves to 7.1.
+    '@typescript-eslint/typescript-estree>@typescript/native': '7'
