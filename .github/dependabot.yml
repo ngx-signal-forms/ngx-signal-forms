@@ -99,7 +99,6 @@ updates:
           - 'eslint-plugin-*'
           - '@eslint/*'
           - 'oxlint'
-          - 'oxlint-tsgolint'
           - 'oxfmt'
           - '@oxc-project/*'
           - 'vitest'

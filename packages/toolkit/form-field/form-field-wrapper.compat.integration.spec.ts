@@ -29,9 +29,6 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
  * than the control-backed one (`name.last`). This spec validates the
  * control-backed leaf the same way — with a Reactive `ValidatorFn` on the
  * `FormControl` — to reflect the correct top-down migration pattern.
- *
- * Uses a plain inline `ValidatorFn` instead of `Validators.required` — see
- * the `tsgolint` note in `oxlint.config.ts` for why.
  */
 const requiredValidator: ValidatorFn = (control) =>
   control.value ? null : { required: true };
