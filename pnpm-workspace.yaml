@@ -90,22 +90,26 @@ catalogs:
   axe:
     '@axe-core/playwright': '^4.14.1'
     axe-core: '^4.14.1'
+  # Keep every Angular package on 22.3.0. With 22.3.2, the Vite dev server
+  # 404s on component HMR requests (`.../@ng/component?c=...`) and the
+  # demo-e2e route sweep fails. `@angular/build` 22.3.0 is its latest release.
+  # The cause is not confirmed. Retry 22.3.x with the route sweep.
   angular:
-    '@angular/aria': '22.3.2'
-    '@angular/cdk': '22.3.2'
-    '@angular/common': 22.3.2
-    '@angular/compiler': 22.3.2
-    '@angular/core': 22.3.2
-    '@angular/forms': 22.3.2
-    '@angular/platform-browser': 22.3.2
-    '@angular/router': 22.3.2
+    '@angular/aria': '22.3.0'
+    '@angular/cdk': '22.3.0'
+    '@angular/common': 22.3.0
+    '@angular/compiler': 22.3.0
+    '@angular/core': 22.3.0
+    '@angular/forms': 22.3.0
+    '@angular/platform-browser': 22.3.0
+    '@angular/router': 22.3.0
   angular-build:
     '@angular-devkit/core': '22.3.0'
     '@angular-devkit/schematics': '22.3.0'
     '@angular/build': '22.3.0'
     '@angular/cli': '22.3.0'
-    '@angular/compiler-cli': '22.3.2'
-    '@angular/language-service': '22.3.2'
+    '@angular/compiler-cli': '22.3.0'
+    '@angular/language-service': '22.3.0'
     '@schematics/angular': '22.3.0'
     ng-packagr: '22.3.0'
   angular-eslint:
@@ -113,7 +117,7 @@ catalogs:
     '@angular-eslint/eslint-plugin-template': '22.8.0'
     '@angular-eslint/template-parser': '22.8.0'
   angular-material:
-    '@angular/material': '22.3.2'
+    '@angular/material': '22.3.0'
   ngrx:
     '@ngrx-toolkit/core': '22.0.1'
     '@ngrx/signals': '22.0.1'
