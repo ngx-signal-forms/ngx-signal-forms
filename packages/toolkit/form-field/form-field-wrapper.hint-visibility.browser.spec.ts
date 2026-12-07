@@ -10,7 +10,8 @@ import {
   NgxSignalFormToolkit,
   provideNgxSignalFormsConfigForComponent,
 } from '@ngx-signal-forms/toolkit';
-import { expectNoA11yViolations } from '../testing/a11y-internal';
+import { expectNoA11yViolations } from '@ngx-signal-forms/toolkit/testing';
+import { finishRunningAnimations } from '../testing/a11y-internal';
 import { render } from '@testing-library/angular';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
@@ -114,6 +115,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     expect(input?.getAttribute('aria-describedby')).toBe(
       'email-hint email-error',
     );
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -150,6 +152,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     const wrapper = container.querySelector('ngx-form-field-wrapper');
     expect(wrapper).toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
 
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -164,6 +167,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
       .element(page.getByRole('alert'))
       .toMatchTextContent('Email is required');
     await expect.element(hintLocator(container)).not.toBeVisible();
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -211,6 +215,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     await expect.element(hintLocator(container)).not.toBeVisible();
     const wrapper = container.querySelector('ngx-form-field-wrapper');
     expect(wrapper).toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -260,6 +265,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     await expect.element(hintLocator(container)).toBeVisible();
     const wrapper = container.querySelector('ngx-form-field-wrapper');
     expect(wrapper).not.toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -333,6 +339,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     expect(getComputedStyle(hintEl).display).toBe('none');
     expect(hintSlot.style.display).toBe('none');
 
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -411,6 +418,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
       const wrapper = container.querySelector('ngx-form-field-wrapper');
       expect(wrapper).not.toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
 
+      await finishRunningAnimations();
       await expectNoA11yViolations(container);
     },
   );

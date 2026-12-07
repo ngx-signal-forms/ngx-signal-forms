@@ -7,11 +7,13 @@ import {
   withErrorBoundaries,
 } from '@angular/router';
 import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
-import { render, screen, within } from '@testing-library/angular';
+import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { enterText } from '../../../testing/enter-text';
 import { PageControlsService } from '../../ui';
+import { SIMULATED_LATENCY_MS } from './routed-steps.api';
 
 /**
  * The routed-steps example keeps one `form()` above the outlet of its step
@@ -32,7 +34,6 @@ class HostComponent {
 }
 
 const STEP_FAILED = 'This step could not be shown';
-const API_LATENCY_MS = 400;
 
 async function setup(initialRoute: string = DEMO_PATHS.routedSteps) {
   const onError = vi.fn<(error: Error) => void>();
@@ -64,12 +65,12 @@ async function setup(initialRoute: string = DEMO_PATHS.routedSteps) {
 async function settleApi(fixture: {
   whenStable: () => Promise<unknown>;
 }): Promise<void> {
-  await vi.advanceTimersByTimeAsync(API_LATENCY_MS);
+  await vi.advanceTimersByTimeAsync(SIMULATED_LATENCY_MS);
   await fixture.whenStable();
 }
 
 function stepHeading(name: string | RegExp) {
-  return screen.getByRole('heading', { level: 2, name });
+  return screen.findByRole('heading', { level: 2, name });
 }
 
 function stepNavigation() {
@@ -84,15 +85,6 @@ function currentStep() {
 /** The display control that makes the time slot list fail to load. */
 function failTimeSlotsControl() {
   return screen.getByRole('checkbox', { name: 'Fail the time slot list' });
-}
-
-async function enterText(
-  user: ReturnType<typeof userEvent.setup>,
-  input: HTMLElement,
-  value: string,
-) {
-  await user.click(input);
-  await user.paste(value);
 }
 
 async function fillAttendee(user: ReturnType<typeof userEvent.setup>) {
@@ -112,7 +104,7 @@ describe('Routed steps example', () => {
   it('opens the first step, with the toolkit legend that needs the form context above the outlet', async () => {
     await setup();
 
-    expect(stepHeading('Step 1 of 3: Attendee')).toBeVisible();
+    expect(await stepHeading('Step 1 of 3: Attendee')).toBeVisible();
     expect(currentStep()).toHaveTextContent('Attendee');
     expect(screen.getByText('* indicates a required field')).toBeVisible();
   });
@@ -124,7 +116,7 @@ describe('Routed steps example', () => {
     await user.click(screen.getByRole('link', { name: 'Next: Time slot' }));
     await fixture.whenStable();
 
-    expect(screen.getByText('Enter your full name')).toBeVisible();
+    expect(await screen.findByText('Enter your full name')).toBeVisible();
     expect(screen.getByText('Enter your email address')).toBeVisible();
     expect(currentStep()).toHaveTextContent('Attendee');
     expect(screen.getByLabelText(/Full name/u)).toHaveFocus();
@@ -133,7 +125,7 @@ describe('Routed steps example', () => {
   it('sends a deep link to a later step back to the first invalid step, without errors', async () => {
     await setup(`${DEMO_PATHS.routedSteps}/review`);
 
-    expect(stepHeading('Step 1 of 3: Attendee')).toBeVisible();
+    expect(await stepHeading('Step 1 of 3: Attendee')).toBeVisible();
     expect(currentStep()).toHaveTextContent('Attendee');
     expect(screen.queryByText('Enter your full name')).toBeNull();
   });
@@ -169,19 +161,21 @@ describe('Routed steps example', () => {
     await user.click(screen.getByRole('link', { name: 'Next: Time slot' }));
     await settleApi(fixture);
 
-    const fallback = stepHeading(STEP_FAILED);
+    const fallback = await stepHeading(STEP_FAILED);
     expect(fallback).toBeVisible();
     expect(
       screen.getByText('Reason: The time slot service is unavailable.'),
     ).toBeVisible();
     expect(screen.queryByLabelText(/Time slot/u)).toBeNull();
-    expect(fallback).toHaveFocus();
+    await waitFor(() => {
+      expect(fallback).toHaveFocus();
+    });
     expect(onError).toHaveBeenCalledTimes(1);
 
     // The frame above the outlet is still there, and so are the entries.
     await user.click(stepNavigation().getByRole('link', { name: /Attendee/u }));
     await fixture.whenStable();
-    expect(stepHeading('Step 1 of 3: Attendee')).toBeVisible();
+    expect(await stepHeading('Step 1 of 3: Attendee')).toBeVisible();
     expect(screen.getByLabelText(/Full name/u)).toHaveValue('Ada Lovelace');
     expect(screen.getByLabelText(/Email/u)).toHaveValue('ada@example.com');
   });
@@ -192,15 +186,19 @@ describe('Routed steps example', () => {
     await user.click(failTimeSlotsControl());
     await user.click(screen.getByRole('link', { name: 'Next: Time slot' }));
     await settleApi(fixture);
-    const firstFallback = stepHeading(STEP_FAILED);
+    const firstFallback = await stepHeading(STEP_FAILED);
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     await settleApi(fixture);
 
-    expect(onError).toHaveBeenCalledTimes(2);
-    const secondFallback = stepHeading(STEP_FAILED);
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledTimes(2);
+    });
+    const secondFallback = await stepHeading(STEP_FAILED);
     expect(secondFallback).not.toBe(firstFallback);
-    expect(secondFallback).toHaveFocus();
+    await waitFor(() => {
+      expect(secondFallback).toHaveFocus();
+    });
   });
 
   it('brings the step back with its earlier entries when "Try again" succeeds', async () => {
@@ -208,26 +206,31 @@ describe('Routed steps example', () => {
     await fillAttendee(user);
     await user.click(screen.getByRole('link', { name: 'Next: Time slot' }));
     await settleApi(fixture);
-    await user.selectOptions(screen.getByLabelText(/Time slot/u), '11:30');
+    await user.selectOptions(
+      await screen.findByLabelText(/Time slot/u),
+      '11:30',
+    );
     await enterText(user, screen.getByLabelText(/Notes/u), 'Vegetarian lunch');
     await user.click(screen.getByRole('link', { name: 'Back' }));
     await fixture.whenStable();
-    expect(stepHeading('Step 1 of 3: Attendee')).toBeVisible();
+    expect(await stepHeading('Step 1 of 3: Attendee')).toBeVisible();
 
     await user.click(failTimeSlotsControl());
     await user.click(screen.getByRole('link', { name: 'Next: Time slot' }));
     await settleApi(fixture);
-    expect(stepHeading(STEP_FAILED)).toBeVisible();
+    expect(await stepHeading(STEP_FAILED)).toBeVisible();
 
     await user.click(failTimeSlotsControl());
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     await settleApi(fixture);
 
-    const heading = stepHeading('Step 2 of 3: Time slot');
-    expect(screen.getByLabelText(/Time slot/u)).toHaveValue('11:30');
+    const heading = await stepHeading('Step 2 of 3: Time slot');
+    expect(await screen.findByLabelText(/Time slot/u)).toHaveValue('11:30');
     expect(screen.getByLabelText(/Notes/u)).toHaveValue('Vegetarian lunch');
     expect(screen.queryByRole('heading', { name: STEP_FAILED })).toBeNull();
-    expect(heading).toHaveFocus();
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
   });
 
   it('submits the form above the outlet from the submit button in the review step', async () => {
@@ -235,17 +238,22 @@ describe('Routed steps example', () => {
     await fillAttendee(user);
     await user.click(screen.getByRole('link', { name: 'Next: Time slot' }));
     await settleApi(fixture);
-    await user.selectOptions(screen.getByLabelText(/Time slot/u), '14:00');
+    await user.selectOptions(
+      await screen.findByLabelText(/Time slot/u),
+      '14:00',
+    );
     await user.click(screen.getByRole('link', { name: 'Next: Review' }));
     await fixture.whenStable();
-    expect(stepHeading('Step 3 of 3: Review')).toBeVisible();
+    expect(await stepHeading('Step 3 of 3: Review')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
     await settleApi(fixture);
 
-    const confirmation = screen.getByText(/Your seat is booked/u);
+    const confirmation = await screen.findByText(/Your seat is booked/u);
     expect(confirmation).toHaveTextContent('ada@example.com');
-    expect(confirmation).toHaveFocus();
+    await waitFor(() => {
+      expect(confirmation).toHaveFocus();
+    });
     expect(
       screen.queryByRole('button', { name: 'Confirm booking' }),
     ).toBeNull();
@@ -253,7 +261,7 @@ describe('Routed steps example', () => {
     await user.click(screen.getByRole('button', { name: 'Book another seat' }));
     await fixture.whenStable();
 
-    expect(stepHeading('Step 1 of 3: Attendee')).toBeVisible();
+    expect(await stepHeading('Step 1 of 3: Attendee')).toBeVisible();
     expect(screen.getByLabelText(/Full name/u)).toHaveValue('');
     expect(screen.queryByText('Enter your full name')).toBeNull();
   });
@@ -263,10 +271,13 @@ describe('Routed steps example', () => {
     await fillAttendee(user);
     await user.click(screen.getByRole('link', { name: 'Next: Time slot' }));
     await settleApi(fixture);
-    await user.selectOptions(screen.getByLabelText(/Time slot/u), '14:00');
+    await user.selectOptions(
+      await screen.findByLabelText(/Time slot/u),
+      '14:00',
+    );
     await user.click(screen.getByRole('link', { name: 'Next: Review' }));
     await fixture.whenStable();
-    expect(stepHeading('Step 3 of 3: Review')).toBeVisible();
+    expect(await stepHeading('Step 3 of 3: Review')).toBeVisible();
 
     // The request stays in flight while the visitor changes the first step.
     await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
@@ -275,14 +286,16 @@ describe('Routed steps example', () => {
     await enterText(user, screen.getByLabelText(/Full name/u), ' King');
     await user.click(stepNavigation().getByRole('link', { name: /Review/u }));
     await fixture.whenStable();
-    expect(stepHeading('Step 3 of 3: Review')).toBeVisible();
+    expect(await stepHeading('Step 3 of 3: Review')).toBeVisible();
 
     await settleApi(fixture);
 
-    expect(
-      screen.getByRole('button', { name: 'Confirm booking' }),
-    ).not.toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('Ada Lovelace King')).toBeVisible();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Confirm booking' }),
+      ).not.toHaveAttribute('aria-disabled', 'true');
+    });
+    expect(await screen.findByText('Ada Lovelace King')).toBeVisible();
     expect(screen.queryByText(/Your seat is booked/u)).toBeNull();
   });
 });

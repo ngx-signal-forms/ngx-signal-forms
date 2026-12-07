@@ -3,6 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import { SingleModelWizardComponent } from './single-model-wizard.form';
 
+/** Matches the simulated submit delay in `SingleModelWizardComponent.confirmOrder()`. */
+const CONFIRM_DELAY_MS = 600;
+
 describe('SingleModelWizardComponent', () => {
   it('starts a new order with untouched, pristine fields', async () => {
     const { fixture } = await render(SingleModelWizardComponent, {
@@ -28,7 +31,7 @@ describe('SingleModelWizardComponent', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       fireEvent.click(confirmButton);
-      await vi.advanceTimersByTimeAsync(600);
+      await vi.advanceTimersByTimeAsync(CONFIRM_DELAY_MS);
     } finally {
       vi.useRealTimers();
     }

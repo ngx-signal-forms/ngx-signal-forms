@@ -504,6 +504,9 @@ describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {
     }
   }
 
+  /** The fixture dist ships only these files, so its tarball manifest is fixed. */
+  const FIXTURE_TARBALL_MANIFEST = ['package.json', 'types/index.d.ts'];
+
   it('exits 0 and reports a match when the built dist matches the baseline', async () => {
     distRoot = await makeFixtureDist('export declare const a: 1;\n');
     baselineDir = mkdtempSync(
@@ -513,7 +516,7 @@ describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {
     writeBaseline(
       baselineDir,
       new Map([['index', 'export declare const a: 1;\n']]),
-      ['package.json', 'types/index.d.ts'],
+      FIXTURE_TARBALL_MANIFEST,
     );
 
     const result = runCli({
@@ -536,7 +539,7 @@ describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {
     writeBaseline(
       baselineDir,
       new Map([['index', 'export declare const a: 1;\n']]),
-      ['package.json', 'types/index.d.ts'],
+      FIXTURE_TARBALL_MANIFEST,
     );
 
     const result = runCli({

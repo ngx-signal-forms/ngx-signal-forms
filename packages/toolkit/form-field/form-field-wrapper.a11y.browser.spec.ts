@@ -1252,9 +1252,6 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       return resolved;
     };
 
-    /** Finishes color transitions so computed-style reads see final values. */
-    const settleTransitions = finishRunningAnimations;
-
     it('applies the emulation and repaints the textual border from a forced-colors-only system color', async () => {
       // Default appearance. The outline appearance has its own specs below.
       const TestComponent = defineFixtureComponent(
@@ -1335,7 +1332,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       await TestBed.inject(ApplicationRef).whenStable();
       // Blur starts a border-color transition from Highlight to FieldText;
       // wait for it to settle before reading the computed color.
-      await settleTransitions();
+      await finishRunningAnimations();
 
       const wrapper = container.querySelector<HTMLElement>(
         'ngx-form-field-wrapper',
@@ -1395,7 +1392,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         )!,
       );
       await userEvent.tab();
-      await settleTransitions();
+      await finishRunningAnimations();
 
       expect(document.activeElement).toBe(input);
       const inputStyles = getComputedStyle(input);
@@ -1437,7 +1434,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
 
       await commands.emulateForcedColors('active');
       await TestBed.inject(ApplicationRef).whenStable();
-      await settleTransitions();
+      await finishRunningAnimations();
 
       expect(window.matchMedia('(forced-colors: active)').matches).toBe(true);
 
@@ -1483,7 +1480,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       fixture.componentInstance.testForm.name().markAsTouched();
       await TestBed.inject(ApplicationRef).whenStable();
       await commands.emulateForcedColors('active');
-      await settleTransitions();
+      await finishRunningAnimations();
 
       expect(container.querySelector('ngx-form-field-wrapper')).toHaveClass(
         'ngx-signal-form-field-wrapper--invalid',
@@ -1544,7 +1541,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         )!,
       );
       await userEvent.tab();
-      await settleTransitions();
+      await finishRunningAnimations();
 
       const content = container.querySelector<HTMLElement>(
         '.ngx-signal-form-field-wrapper__content',
@@ -1602,7 +1599,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         )!,
       );
       await userEvent.tab();
-      await settleTransitions();
+      await finishRunningAnimations();
 
       expect(container.querySelector('ngx-form-field-wrapper')).toHaveClass(
         'ngx-signal-form-field-wrapper--invalid',
@@ -1655,7 +1652,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         )!,
       );
       await userEvent.tab();
-      await settleTransitions();
+      await finishRunningAnimations();
 
       const content = container.querySelector<HTMLElement>(
         '.ngx-signal-form-field-wrapper__content',
@@ -1710,7 +1707,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         )!,
       );
       await userEvent.tab();
-      await settleTransitions();
+      await finishRunningAnimations();
 
       expect(container.querySelector('ngx-form-field-wrapper')).toHaveClass(
         'ngx-signal-form-field-wrapper--invalid',
@@ -1806,7 +1803,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
             const content = await renderStateField(appearance, state);
 
             await userEvent.hover(content.querySelector('input')!);
-            await settleTransitions();
+            await finishRunningAnimations();
 
             // Guard: the pointer really hovers the container and the state
             // class is set, so the hover and state rules are both in play.
@@ -1822,7 +1819,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
 
         it('keeps the Field background and FieldText border on a disabled field', async () => {
           const content = await renderStateField(appearance, 'disabled');
-          await settleTransitions();
+          await finishRunningAnimations();
 
           expect(content.querySelector('input')).toBeDisabled();
           const styles = getComputedStyle(content);

@@ -3,6 +3,7 @@ import { provideNgxSignalFormsConfig } from '@ngx-signal-forms/toolkit';
 import { render, screen, waitFor } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { enterText } from '../../../testing/enter-text';
 import { CustomControlsFormComponent } from './custom-controls.form';
 
 /**
@@ -34,20 +35,6 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
    */
   function leaveWidget(dateInput: HTMLInputElement): void {
     dateInput.blur();
-  }
-
-  /**
-   * Enters text through a real `userEvent` focus + paste cycle instead of
-   * keystroke-by-keystroke typing, which otherwise triggers one full-form
-   * render pass per character.
-   */
-  async function enterText(
-    user: ReturnType<typeof userEvent.setup>,
-    dateInput: HTMLInputElement,
-    value: string,
-  ): Promise<void> {
-    await user.click(dateInput);
-    await user.paste(value);
   }
 
   it('round-trips a valid typed date into the field value', async () => {
