@@ -15,6 +15,17 @@ import { enterText } from '../../../testing/enter-text';
 import { PageControlsService } from '../../ui';
 import { SIMULATED_LATENCY_MS } from './routed-steps.api';
 
+// `@testing-library`'s `waitFor`/`findBy*` detect fake timers only through the
+// `jest` global, which vitest does not define. Without this shim they take the
+// real-timer path, where the overall timeout is scheduled on the faked
+// `setTimeout` and never fires — a failing assertion would hang until
+// `testTimeout`. With it, `waitFor` advances the fake clock, so its timeout
+// stays a bounded backstop. This file runs in its own VM context
+// (`pool: 'vmThreads'`), so the shim does not leak into other spec files.
+(globalThis as { jest?: unknown }).jest = {
+  advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms),
+};
+
 /**
  * The routed-steps example keeps one `form()` above the outlet of its step
  * routes. These specs use the real route config of the example, with the
