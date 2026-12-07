@@ -6,19 +6,22 @@ name: CI watchdog
 # required status checks, which only count results from the current head SHA,
 # so the required `ci-success` check then never reports and the PR sits
 # "pending" forever. This watchdog re-dispatches ci.yml for any open PR whose
-# head SHA has no usable CI run, and best-effort cancels runs that sat queued
-# with no jobs for over 30 minutes (a GitHub-side scheduling stall; such runs
-# reject both retry and cancel from the UI/API in that state).
+# head SHA has no usable CI run (none, or all cancelled).
 #
 # It does not mask real failures: a head with a failed CI run is left alone.
 # `PR title` (pull_request_target, no workflow_dispatch) cannot be re-fired
 # here; it needs a new PR event.
 #
+# Guards against misfiring: fork PRs are skipped (their head branch does not
+# exist in this repo, so a dispatch would fail), PRs updated within the last
+# 5 minutes are skipped (their normal `pull_request` run is still being
+# created), a failed dispatch does not abort the loop, and PR-supplied data
+# (branch name, SHA) is regex-validated before use.
+#
 # Security: triggers are `schedule`/`workflow_dispatch` on the default branch
 # only, and the job never checks out PR code, so no PR-controlled content is
-# executed. PR data read from the API (branch name, SHA) is regex-validated
-# before it is used in shell or API calls. Permissions are the minimum needed:
-# read PRs and runs, write dispatches/cancels. GITHUB_TOKEN only, no secrets.
+# executed. Permissions are the minimum needed: read PRs and runs, write
+# dispatches. GITHUB_TOKEN only, no secrets.
 
 on:
   schedule:
@@ -44,14 +47,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
-            --jq '.[] | [.number, .head.ref, .head.sha] | @tsv' |
+          # Grace period: a head pushed moments ago has no run yet because
+          # its normal pull_request run is still being created.
+          grace=$(( $(date -u +%s) - 300 ))
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.repo.full_name == .base.repo.full_name)
+                  | select((.updated_at | fromdateiso8601) < $grace)
+                  | [.number, .head.ref, .head.sha] | @tsv" |
           while IFS=$'\t' read -r number branch sha; do
             # Branch names and SHAs come from PRs; validate before use.
             if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || ! [[ "$branch" =~ ^[A-Za-z0-9._/-]+$ ]]; then
               echo "PR #$number: skipping invalid head ref '$branch' / sha '$sha'"
               continue
             fi
+            # Runs per head SHA are few; one page of 100 is enough here.
             state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&per_page=100" \
               --jq '[.workflow_runs[] | select(.name == "CI")]
                     | if length == 0 then "none"
@@ -62,28 +71,11 @@ jobs:
             case "$state" in
               none|cancelled)
                 echo "PR #$number ($sha): no usable CI run ($state); dispatching ci.yml on '$branch'"
-                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref="$branch"
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref="$branch" \
+                  || echo "PR #$number: dispatch failed, continuing with other PRs"
                 ;;
               *)
                 echo "PR #$number ($sha): CI $state, nothing to do"
                 ;;
             esac
-          done
-
-      - name: Cancel runs stuck queued with no jobs for over 30 minutes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -uo pipefail
-          cutoff=$(( $(date -u +%s) - 1800 ))
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=queued&per_page=100" \
-            --jq "[.workflow_runs[] | select((.created_at | fromdateiso8601) < $cutoff) | [.id, .name, .created_at] | @tsv]" |
-          while IFS=$'\t' read -r id name created; do
-            [ -z "$id" ] && continue
-            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" --jq '.total_count')
-            if [ "$jobs" -eq 0 ]; then
-              echo "Cancelling run $id ($name, queued since $created, no jobs materialized)"
-              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel" \
-                || echo "  could not cancel run $id (it may have just started)"
-            fi
           done
