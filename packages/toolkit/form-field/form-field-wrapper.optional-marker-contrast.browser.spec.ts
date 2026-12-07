@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
+import { finishRunningAnimations } from '../testing/a11y-internal';
 import { NgxFormField } from './index';
 
 /**
@@ -83,14 +84,7 @@ async function renderMarker(surfaceStyle: string) {
   if (!marker) {
     throw new Error('Expected the optional marker to render.');
   }
-  await expect
-    .poll(
-      () =>
-        document
-          .getAnimations()
-          .filter((animation) => animation.playState === 'running').length,
-    )
-    .toBe(0);
+  await finishRunningAnimations();
   return { surface, marker };
 }
 
@@ -127,10 +121,9 @@ describe('NgxFormFieldWrapper — optional marker contrast', () => {
       'rgb(120, 0, 80)',
     );
     surface.style.setProperty('--ngx-form-field-optional-marker-opacity', '1');
+    await finishRunningAnimations();
 
-    await expect
-      .poll(() => getComputedStyle(marker).color)
-      .toBe('rgb(120, 0, 80)');
+    expect(getComputedStyle(marker).color).toBe('rgb(120, 0, 80)');
     expect(getComputedStyle(marker).opacity).toBe('1');
   });
 });

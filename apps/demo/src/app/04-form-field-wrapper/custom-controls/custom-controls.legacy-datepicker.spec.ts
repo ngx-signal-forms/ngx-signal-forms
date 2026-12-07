@@ -3,6 +3,7 @@ import { provideNgxSignalFormsConfig } from '@ngx-signal-forms/toolkit';
 import { render, screen, waitFor } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { enterText } from '../../../testing/enter-text';
 import { CustomControlsFormComponent } from './custom-controls.form';
 
 /**
@@ -44,7 +45,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
       /date of birth/i,
     ) as HTMLInputElement;
 
-    await user.type(dateInput, '2020-05-17');
+    await enterText(user, dateInput, '2020-05-17');
     leaveWidget(dateInput);
 
     // No parse error for a well-formed, real calendar date.
@@ -64,7 +65,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
       /date of birth/i,
     ) as HTMLInputElement;
 
-    await user.type(dateInput, 'not-a-date');
+    await enterText(user, dateInput, 'not-a-date');
     leaveWidget(dateInput);
 
     expect(
@@ -83,7 +84,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
       /date of birth/i,
     ) as HTMLInputElement;
 
-    await user.type(dateInput, '2026-02-30');
+    await enterText(user, dateInput, '2026-02-30');
     leaveWidget(dateInput);
 
     expect(
@@ -99,12 +100,12 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
       /date of birth/i,
     ) as HTMLInputElement;
 
-    await user.type(dateInput, 'garbage');
+    await enterText(user, dateInput, 'garbage');
     leaveWidget(dateInput);
     await screen.findByText(/is not a date in yyyy-mm-dd format/i);
 
     await user.clear(dateInput);
-    await user.type(dateInput, '1999-12-31');
+    await enterText(user, dateInput, '1999-12-31');
     leaveWidget(dateInput);
 
     await waitFor(() => {
@@ -129,7 +130,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     // composite `focusout` + relatedTarget hook exists to avoid) would be
     // observable as a rendered `parse` error below. Testing this with an
     // empty, valid field would pass even with a naive (blur) adapter.
-    await user.type(dateInput, 'bad-date');
+    await enterText(user, dateInput, 'bad-date');
 
     // Moving focus from the text input to the widget's own trigger button
     // is an internal transition, not an exit.
@@ -165,7 +166,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
       /date of birth/i,
     ) as HTMLInputElement;
 
-    await user.type(dateInput, '2020-05-17');
+    await enterText(user, dateInput, '2020-05-17');
     leaveWidget(dateInput);
     await user.click(dateInput);
     await user.clear(dateInput);
@@ -187,7 +188,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
       /date of birth/i,
     ) as HTMLInputElement;
 
-    await user.type(dateInput, '2020-05-17');
+    await enterText(user, dateInput, '2020-05-17');
     leaveWidget(dateInput);
     expect(dateInput).toHaveValue('2020-05-17');
 

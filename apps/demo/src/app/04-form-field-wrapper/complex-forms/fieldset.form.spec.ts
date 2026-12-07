@@ -96,8 +96,8 @@ describe('Fieldset preview feedback', () => {
 });
 
 describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
-  function setup() {
-    return render(FieldsetFormComponent, {
+  it('renders as a labelled, checked wrapped checkbox with toolkit checkbox semantics', async () => {
+    const { container } = await render(FieldsetFormComponent, {
       providers: [
         provideZonelessChangeDetection(),
         provideNgxSignalFormsConfig({
@@ -105,10 +105,6 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
         }),
       ],
     });
-  }
-
-  it('is a labelled checkbox reachable by its accessible name', async () => {
-    await setup();
 
     const checkbox = screen.getByRole('checkbox', {
       name: /billing address is the same as shipping/iu,
@@ -118,15 +114,6 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
     expect(checkbox.type).toBe('checkbox');
     // Checked by the model's default (`billingSameAsShipping: true`).
     expect(checkbox.checked).toBe(true);
-  });
-
-  it('has an id and is associated with its <label for>', async () => {
-    const { container } = await setup();
-
-    const checkbox = screen.getByRole('checkbox', {
-      name: /billing address is the same as shipping/iu,
-    }) as HTMLInputElement;
-
     expect(checkbox.id).toBeTruthy();
 
     const label = container.querySelector(`label[for="${checkbox.id}"]`);
@@ -134,14 +121,6 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
     expect(label?.textContent).toMatch(
       /billing address is the same as shipping/iu,
     );
-  });
-
-  it('carries the toolkit control-directive semantics of a wrapped checkbox', async () => {
-    const { container } = await setup();
-
-    const checkbox = screen.getByRole('checkbox', {
-      name: /billing address is the same as shipping/iu,
-    }) as HTMLInputElement;
 
     const wrapper = checkbox.closest('ngx-form-field-wrapper');
     expect(wrapper).toBeTruthy();

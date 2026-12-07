@@ -11,6 +11,7 @@ import {
   provideNgxSignalFormsConfigForComponent,
 } from '@ngx-signal-forms/toolkit';
 import { expectNoA11yViolations } from '@ngx-signal-forms/toolkit/testing';
+import { finishRunningAnimations } from '../testing/a11y-internal';
 import { render } from '@testing-library/angular';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
@@ -101,7 +102,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     return page.elementLocator(hint);
   }
 
-  it('shows both the hint and the error by default', async () => {
+  it('shows both the hint and the error by default and keeps the hint id ahead of the error id in aria-describedby', async () => {
     const { container } = await renderEmailField();
 
     await triggerError();
@@ -110,64 +111,49 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
       .element(page.getByRole('alert'))
       .toMatchTextContent('Email is required');
     await expect.element(hintLocator(container)).toBeVisible();
-    await expectNoA11yViolations(container);
-  });
-
-  it('keeps the hint id ahead of the error id in aria-describedby by default', async () => {
-    const { container } = await renderEmailField();
-
-    await triggerError();
-
     const input = container.querySelector('#email');
     expect(input?.getAttribute('aria-describedby')).toBe(
       'email-hint email-error',
     );
+    await finishRunningAnimations();
+    await expectNoA11yViolations(container);
   });
 
-  it(
-    'hides the hint while an error shows when the wrapper opts in, and both ' +
-      'hiding mechanisms fire (removing either one would leave the hint visible)',
-    async () => {
-      const { container } = await renderEmailFieldWithInputOptIn();
-
-      await triggerError();
-
-      await expect
-        .element(page.getByRole('alert'))
-        .toMatchTextContent('Email is required');
-      await expect.element(hintLocator(container)).not.toBeVisible();
-
-      // Mechanism 1: the CSS variable read by `ngx-form-field-hint` itself.
-      // `getComputedStyle` on the hint reports its OWN display, unaffected
-      // by an ancestor's `display: none` — so this only passes if the host
-      // still sets `--ngx-form-field-hint-display: none`.
-      const hintEl = container.querySelector('#email-hint') as HTMLElement;
-      expect(getComputedStyle(hintEl).display).toBe('none');
-
-      // Mechanism 2: the wrapper's own inline style on the hint's
-      // projection slot, applied independently of the CSS variable above.
-      const hintSlot = container.querySelector(
-        '.ngx-signal-form-field-wrapper__hint-slot',
-      ) as HTMLElement;
-      expect(hintSlot.style.display).toBe('none');
-
-      // The host class both mechanisms are gated behind in the template.
-      const wrapper = container.querySelector('ngx-form-field-wrapper');
-      expect(wrapper).toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
-
-      await expectNoA11yViolations(container);
-    },
-  );
-
-  it('keeps the hint id ahead of the error id in aria-describedby with the opt-in', async () => {
+  it('hides the hint while an error shows when the wrapper opts in, keeps aria-describedby ordered, and fires both hiding mechanisms', async () => {
     const { container } = await renderEmailFieldWithInputOptIn();
 
     await triggerError();
 
+    await expect
+      .element(page.getByRole('alert'))
+      .toMatchTextContent('Email is required');
+    await expect.element(hintLocator(container)).not.toBeVisible();
+
     const input = container.querySelector('#email');
     expect(input?.getAttribute('aria-describedby')).toBe(
       'email-hint email-error',
     );
+
+    // Mechanism 1: the CSS variable read by `ngx-form-field-hint` itself.
+    // `getComputedStyle` on the hint reports its OWN display, unaffected
+    // by an ancestor's `display: none` — so this only passes if the host
+    // still sets `--ngx-form-field-hint-display: none`.
+    const hintEl = container.querySelector('#email-hint') as HTMLElement;
+    expect(getComputedStyle(hintEl).display).toBe('none');
+
+    // Mechanism 2: the wrapper's own inline style on the hint's
+    // projection slot, applied independently of the CSS variable above.
+    const hintSlot = container.querySelector(
+      '.ngx-signal-form-field-wrapper__hint-slot',
+    ) as HTMLElement;
+    expect(hintSlot.style.display).toBe('none');
+
+    // The host class both mechanisms are gated behind in the template.
+    const wrapper = container.querySelector('ngx-form-field-wrapper');
+    expect(wrapper).toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
+
+    await finishRunningAnimations();
+    await expectNoA11yViolations(container);
   });
 
   it('hides the hint while an error shows with component-scoped config', async () => {
@@ -181,6 +167,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
       .element(page.getByRole('alert'))
       .toMatchTextContent('Email is required');
     await expect.element(hintLocator(container)).not.toBeVisible();
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -228,6 +215,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     await expect.element(hintLocator(container)).not.toBeVisible();
     const wrapper = container.querySelector('ngx-form-field-wrapper');
     expect(wrapper).toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -277,6 +265,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     await expect.element(hintLocator(container)).toBeVisible();
     const wrapper = container.querySelector('ngx-form-field-wrapper');
     expect(wrapper).not.toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -350,6 +339,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     expect(getComputedStyle(hintEl).display).toBe('none');
     expect(hintSlot.style.display).toBe('none');
 
+    await finishRunningAnimations();
     await expectNoA11yViolations(container);
   });
 
@@ -428,6 +418,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
       const wrapper = container.querySelector('ngx-form-field-wrapper');
       expect(wrapper).not.toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
 
+      await finishRunningAnimations();
       await expectNoA11yViolations(container);
     },
   );

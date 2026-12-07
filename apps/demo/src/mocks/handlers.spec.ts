@@ -12,10 +12,12 @@ describe('wizard mock drafts storage', () => {
   /** Loads the handlers the way a page load does, then sends one request. */
   async function send(path: string, init?: RequestInit): Promise<Response> {
     const { wizardHandlers } = await import('./handlers');
-    const response = await getResponse(
+    const pendingResponse = getResponse(
       wizardHandlers,
       new Request(`${location.origin}${path}`, init),
     );
+    await vi.runAllTimersAsync();
+    const response = await pendingResponse;
     if (!response) {
       throw new Error(`No mock handler for ${path}`);
     }
@@ -23,11 +25,13 @@ describe('wizard mock drafts storage', () => {
   }
 
   beforeEach(() => {
+    vi.useFakeTimers();
     sessionStorage.clear();
     vi.resetModules();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     sessionStorage.clear();
   });
 

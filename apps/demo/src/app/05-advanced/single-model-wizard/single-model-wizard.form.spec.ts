@@ -1,7 +1,10 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { fireEvent, render, screen } from '@testing-library/angular';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SingleModelWizardComponent } from './single-model-wizard.form';
+
+/** Matches the simulated submit delay in `SingleModelWizardComponent.confirmOrder()`. */
+const CONFIRM_DELAY_MS = 600;
 
 describe('SingleModelWizardComponent', () => {
   it('starts a new order with untouched, pristine fields', async () => {
@@ -21,12 +24,23 @@ describe('SingleModelWizardComponent', () => {
     fill('City', 'Amsterdam');
     fill('Postal code', '1234 AB');
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Confirm order' }),
-    );
+    const confirmButton = await screen.findByRole('button', {
+      name: 'Confirm order',
+    });
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(confirmButton);
+      await vi.advanceTimersByTimeAsync(CONFIRM_DELAY_MS);
+    } finally {
+      vi.useRealTimers();
+    }
+    await fixture.whenStable();
+
     fireEvent.click(
       await screen.findByRole('button', { name: 'Start a new order' }),
     );
+    await fixture.whenStable();
 
     const tree = fixture.componentInstance.formTree;
     expect(tree().touched()).toBe(false);
