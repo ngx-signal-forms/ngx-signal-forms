@@ -513,7 +513,7 @@ describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {
     writeBaseline(
       baselineDir,
       new Map([['index', 'export declare const a: 1;\n']]),
-      buildTarballManifest(distRoot),
+      ['package.json', 'types/index.d.ts'],
     );
 
     const result = runCli({
@@ -531,14 +531,12 @@ describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {
       join(tmpdir(), 'check-published-package-baseline-'),
     );
     rmSync(baselineDir, { recursive: true, force: true });
-    // The tarball's file list is identical either way - only the `.d.ts`
-    // content differs - so it is safe to derive the baseline's expected
-    // manifest from the same fixture dist without also drifting the
-    // tarball-contents comparison.
+    // The fixture dist ships only package.json and types/index.d.ts, so only
+    // the `.d.ts` content drifts while the tarball manifest stays identical.
     writeBaseline(
       baselineDir,
       new Map([['index', 'export declare const a: 1;\n']]),
-      buildTarballManifest(distRoot),
+      ['package.json', 'types/index.d.ts'],
     );
 
     const result = runCli({

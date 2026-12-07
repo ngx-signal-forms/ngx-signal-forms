@@ -69,8 +69,7 @@ describe('NgxFormFieldCharacterCount — WCAG 2.2 AA conformance', () => {
 
     const { container } = await render(TestComponent);
     const textarea = container.querySelector('textarea')!;
-    await userEvent.click(textarea);
-    await userEvent.type(textarea, 'Way past the ten character limit');
+    await userEvent.fill(textarea, 'Way past the ten character limit');
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(container.textContent).toContain('/10');
@@ -99,8 +98,7 @@ describe('NgxFormFieldCharacterCount — WCAG 2.2 AA conformance', () => {
 
     const { container } = await render(TestComponent);
     const textarea = container.querySelector('textarea')!;
-    await userEvent.click(textarea);
-    await userEvent.type(textarea, 'Way past the ten character limit');
+    await userEvent.fill(textarea, 'Way past the ten character limit');
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(

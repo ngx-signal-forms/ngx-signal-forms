@@ -31,6 +31,7 @@ import {
   expectNoA11yViolations,
   expectVisibleFocusIndicator,
   findAlertContaining,
+  finishRunningAnimations,
 } from '../testing/a11y-internal';
 
 declare module 'vitest/browser' {
@@ -1251,17 +1252,8 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       return resolved;
     };
 
-    /** Waits for the container's color transitions, so reads see final values. */
-    const settleTransitions = async (): Promise<void> => {
-      await expect
-        .poll(
-          () =>
-            document
-              .getAnimations()
-              .filter((animation) => animation.playState === 'running').length,
-        )
-        .toBe(0);
-    };
+    /** Finishes color transitions so computed-style reads see final values. */
+    const settleTransitions = finishRunningAnimations;
 
     it('applies the emulation and repaints the textual border from a forced-colors-only system color', async () => {
       // Default appearance. The outline appearance has its own specs below.

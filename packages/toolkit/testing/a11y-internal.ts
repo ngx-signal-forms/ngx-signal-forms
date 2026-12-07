@@ -16,10 +16,45 @@ import type axe from 'axe-core';
 import { expectNoA11yViolations as expectNoA11yViolationsPublic } from './a11y';
 import type { A11yCheckOptions } from './a11y';
 
-export function expectNoA11yViolations(
+/**
+ * Fast-forwards running finite CSS animations and transitions to their end
+ * state so browser specs inspect final computed styles without sleeping for
+ * real-time durations.
+ */
+export async function finishRunningAnimations(): Promise<void> {
+  if (typeof document.getAnimations !== 'function') return;
+
+  // Flush pending style recalculations so newly triggered CSS transitions and
+  // animations are registered before finishing them.
+  document.documentElement.getBoundingClientRect();
+
+  const pending = document.getAnimations().filter((animation) => {
+    const effect = animation.effect;
+    return (
+      animation.playState === 'running' &&
+      Number.isFinite(effect?.getComputedTiming().endTime)
+    );
+  });
+  if (pending.length === 0) return;
+
+  for (const animation of pending) {
+    if (animation.playbackRate !== 0) {
+      try {
+        animation.finish();
+      } catch {
+        // Fall through to awaiting `animation.finished` below.
+      }
+    }
+  }
+
+  await Promise.allSettled(pending.map((animation) => animation.finished));
+}
+
+export async function expectNoA11yViolations(
   context?: axe.ElementContext,
   options?: A11yCheckOptions,
 ): Promise<void> {
+  await finishRunningAnimations();
   return expectNoA11yViolationsPublic(context, {
     incomplete: 'warn',
     ...options,

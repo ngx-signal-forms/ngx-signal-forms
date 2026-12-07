@@ -323,18 +323,18 @@ export class LegacyDatepickerComponent {
 
   protected readonly viewMonth = signal(startOfMonth(new Date()));
 
+  readonly #selectedIso = computed(() => {
+    const raw = this.rawValue();
+    return /^\d{4}-\d{2}-\d{2}$/u.test(raw) ? raw : null;
+  });
+
   protected readonly monthLabel = computed(() =>
-    this.viewMonth().toLocaleDateString(undefined, {
-      month: 'long',
-      year: 'numeric',
-    }),
+    MONTH_LABEL_FORMATTER.format(this.viewMonth()),
   );
 
   protected readonly visibleDays = computed(() => {
     const month = this.viewMonth();
-    const selectedIso = /^\d{4}-\d{2}-\d{2}$/u.test(this.rawValue())
-      ? this.rawValue()
-      : null;
+    const selectedIso = this.#selectedIso();
     const today = new Date();
     const todayIso = toIso(today);
 
@@ -353,12 +353,7 @@ export class LegacyDatepickerComponent {
         inCurrentMonth: date.getMonth() === month.getMonth(),
         isToday: iso === todayIso,
         isSelected: iso === selectedIso,
-        label: date.toLocaleDateString(undefined, {
-          weekday: 'long',
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-        }),
+        label: DAY_LABEL_FORMATTER.format(date),
       };
     });
   });
@@ -419,6 +414,18 @@ export class LegacyDatepickerComponent {
     this.triggerEl()?.nativeElement.focus();
   }
 }
+
+const MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  month: 'long',
+  year: 'numeric',
+});
+
+const DAY_LABEL_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
 
 function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
