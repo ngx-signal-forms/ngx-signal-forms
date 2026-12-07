@@ -22,29 +22,27 @@ import type { A11yCheckOptions } from './a11y';
  * real-time durations.
  */
 export async function finishRunningAnimations(): Promise<void> {
+  // jsdom has no Web Animations API; the jsdom specs rely on this early return.
   if (typeof document.getAnimations !== 'function') return;
 
   // Flush pending style recalculations so newly triggered CSS transitions and
   // animations are registered before finishing them.
   document.documentElement.getBoundingClientRect();
 
+  // A zero-rate running animation never settles, so awaiting `finished` below
+  // would hang on it; leave those out of the pending set.
   const pending = document.getAnimations().filter((animation) => {
     const effect = animation.effect;
     return (
       animation.playState === 'running' &&
+      animation.playbackRate !== 0 &&
       Number.isFinite(effect?.getComputedTiming().endTime)
     );
   });
   if (pending.length === 0) return;
 
   for (const animation of pending) {
-    if (animation.playbackRate !== 0) {
-      try {
-        animation.finish();
-      } catch {
-        // Fall through to awaiting `animation.finished` below.
-      }
-    }
+    animation.finish();
   }
 
   await Promise.allSettled(pending.map((animation) => animation.finished));
