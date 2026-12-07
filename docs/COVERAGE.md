@@ -24,9 +24,9 @@ Three Vitest projects feed it, and all three are required:
 
 | Project           | Environment             | Covers                          |
 | ----------------- | ----------------------- | ------------------------------- |
-| `toolkit-jsdom`   | jsdom, forks pool       | the bulk of the unit specs      |
+| `toolkit-jsdom`   | jsdom, vmThreads pool   | the bulk of the unit specs      |
 | `toolkit-browser` | Chromium via Playwright | `*.browser.spec.ts`, incl. a11y |
-| `demo`            | jsdom, forks pool       | demo specs driving the toolkit  |
+| `demo`            | jsdom, vmThreads pool   | demo specs driving the toolkit  |
 
 Vitest instruments once across all three projects and emits a single merged
 report. There is no separate merge step.
