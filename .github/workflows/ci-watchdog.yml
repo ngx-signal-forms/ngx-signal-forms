@@ -1,0 +1,81 @@
+name: CI watchdog
+
+# A push occasionally fails to deliver its `pull_request` event, so a PR head
+# can end up with no CI run at all (observed on #832: the head SHA had only
+# stuck CodeQL runs, no `pull_request` run). The `main` ruleset uses strict
+# required status checks, which only count results from the current head SHA,
+# so the required `ci-success` check then never reports and the PR sits
+# "pending" forever. This watchdog re-dispatches ci.yml for any open PR whose
+# head SHA has no usable CI run (none, or all cancelled).
+#
+# It does not mask real failures: a head with a failed CI run is left alone.
+# `PR title` (pull_request_target, no workflow_dispatch) cannot be re-fired
+# here; it needs a new PR event.
+#
+# Guards against misfiring: fork PRs are skipped (their head branch does not
+# exist in this repo, so a dispatch would fail), PRs updated within the last
+# 5 minutes are skipped (their normal `pull_request` run is still being
+# created), a failed dispatch does not abort the loop, and PR-supplied data
+# (branch name, SHA) is regex-validated before use.
+#
+# Security: triggers are `schedule`/`workflow_dispatch` on the default branch
+# only, and the job never checks out PR code, so no PR-controlled content is
+# executed. Permissions are the minimum needed: read PRs and runs, write
+# dispatches. GITHUB_TOKEN only, no secrets.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write
+
+concurrency:
+  group: ci-watchdog
+  cancel-in-progress: true
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-dispatch CI for PR heads without a usable CI run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Grace period: a head pushed moments ago has no run yet because
+          # its normal pull_request run is still being created.
+          grace=$(( $(date -u +%s) - 300 ))
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.repo.full_name == .base.repo.full_name)
+                  | select((.updated_at | fromdateiso8601) < $grace)
+                  | [.number, .head.ref, .head.sha] | @tsv" |
+          while IFS=$'\t' read -r number branch sha; do
+            # Branch names and SHAs come from PRs; validate before use.
+            if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || ! [[ "$branch" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "PR #$number: skipping invalid head ref '$branch' / sha '$sha'"
+              continue
+            fi
+            # Runs per head SHA are few; one page of 100 is enough here.
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&per_page=100" \
+              --jq '[.workflow_runs[] | select(.name == "CI")]
+                    | if length == 0 then "none"
+                      elif any(.status == "queued" or .status == "in_progress") then "running"
+                      elif any(.conclusion == "success") then "green"
+                      elif all(.conclusion == "cancelled") then "cancelled"
+                      else "failed" end')
+            case "$state" in
+              none|cancelled)
+                echo "PR #$number ($sha): no usable CI run ($state); dispatching ci.yml on '$branch'"
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref="$branch" \
+                  || echo "PR #$number: dispatch failed, continuing with other PRs"
+                ;;
+              *)
+                echo "PR #$number ($sha): CI $state, nothing to do"
+                ;;
+            esac
+          done
