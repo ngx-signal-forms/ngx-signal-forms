@@ -73,12 +73,34 @@ export default defineConfig({
        * Thresholds apply once, to the merged result. Never gate an individual
        * project: the browser suite alone reports ~70% simply because its
        * specs are a subset measured against the whole tree.
+       *
+       * Each value sits about two points below the measured result, so a
+       * deleted spec fails the run but a small difference between operating
+       * systems does not. Raise a value when coverage rises; lower one only
+       * with a reason in the pull request.
        */
       thresholds: {
-        statements: 80,
-        branches: 75,
-        functions: 80,
-        lines: 80,
+        statements: 95,
+        branches: 90,
+        functions: 94,
+        lines: 95,
+        /**
+         * The two folders with the densest logic get their own floor, so a
+         * drop there cannot hide behind the rest of the tree. Vitest also
+         * counts these files in the global values above.
+         */
+        'packages/toolkit/vest/**': {
+          statements: 93,
+          branches: 89,
+          functions: 93,
+          lines: 94,
+        },
+        'packages/toolkit/core/utilities/**': {
+          statements: 93,
+          branches: 92,
+          functions: 92,
+          lines: 94,
+        },
       },
     },
   },
