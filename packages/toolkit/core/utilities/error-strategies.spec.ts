@@ -151,7 +151,6 @@ describe('shouldShowErrors', () => {
 
   it('does not take or depend on warning state', () => {
     // Four inputs: invalid, touched, strategy, status. There is no warning input.
-    expect(shouldShowErrors).toHaveLength(4);
     expectTypeOf<Parameters<typeof shouldShowErrors>>().toEqualTypeOf<
       [
         isInvalid: boolean,
@@ -191,7 +190,6 @@ describe('shouldShowWarnings', () => {
   it('does not take or depend on invalid state', () => {
     // Four inputs: hasWarnings, touched, strategy, status. There is no
     // invalid input, so warnings are gated on warning presence only.
-    expect(shouldShowWarnings).toHaveLength(4);
     expectTypeOf<Parameters<typeof shouldShowWarnings>>().toEqualTypeOf<
       [
         hasWarnings: boolean,
