@@ -21,10 +21,12 @@ import { defineConfig } from 'oxlint';
  * reaching up into `assistive`). Change a list only on purpose, with the
  * layer order in docs/PACKAGE_ARCHITECTURE.md.
  *
- * `root` is the public barrel `@ngx-signal-forms/toolkit`.
+ * `root` is the public barrel `@ngx-signal-forms/toolkit`. Its one source
+ * file is `packages/toolkit/index.ts`. Every other entry has its own folder.
  */
 const toolkitEntryLayers = {
   core: [],
+  root: ['core'],
   headless: ['root', 'core'],
   assistive: ['root', 'core', 'headless'],
   'form-field': ['root', 'core', 'headless', 'assistive'],
@@ -36,10 +38,18 @@ type ToolkitEntry = keyof typeof toolkitEntryLayers;
 
 const toolkitEntries = Object.keys(toolkitEntryLayers) as ToolkitEntry[];
 
-const toolkitEntrySpecifier = (entry: ToolkitEntry | 'root') =>
+/** The entries that have a folder below `packages/toolkit`. */
+const toolkitEntryFolders = toolkitEntries.filter((entry) => entry !== 'root');
+
+const toolkitEntrySpecifier = (entry: ToolkitEntry) =>
   entry === 'root'
     ? '@ngx-signal-forms/toolkit'
     : `@ngx-signal-forms/toolkit/${entry}`;
+
+const toolkitEntryFiles = (entry: ToolkitEntry) =>
+  entry === 'root'
+    ? 'packages/toolkit/index.ts'
+    : `packages/toolkit/${entry}/**/*.ts`;
 
 /**
  * ADR-0006 and ADR-0007: every surface gets error and warning timing from
@@ -57,7 +67,7 @@ const visibilitySeamMessage =
  */
 const entryImportRules = (entry: ToolkitEntry, { isSeam = false } = {}) => {
   const allowed: readonly string[] = toolkitEntryLayers[entry];
-  const banned = (['root', ...toolkitEntries] as const).filter(
+  const banned = toolkitEntries.filter(
     (other) => other !== entry && !allowed.includes(other),
   );
   const layerMessage = `The '${entry}' entry point may import only: ${allowed.length > 0 ? allowed.join(', ') : 'no other toolkit entry'}. See toolkitEntryLayers in oxlint.config.ts.`;
@@ -84,9 +94,13 @@ const entryImportRules = (entry: ToolkitEntry, { isSeam = false } = {}) => {
       {
         // A sibling entry is reached through its package name, never through
         // a relative path: ng-packagr builds each entry as its own bundle.
-        group: toolkitEntries
+        // The root barrel sits one level up, so its sibling paths start at
+        // `./`.
+        group: toolkitEntryFolders
           .filter((other) => other !== entry)
-          .map((other) => `**/../${other}/**`),
+          .map((other) =>
+            entry === 'root' ? `./${other}/**` : `**/../${other}/**`,
+          ),
         message:
           'Import a sibling toolkit entry through its `@ngx-signal-forms/toolkit/<entry>` name, not through a relative path.',
       },
@@ -490,7 +504,7 @@ export default defineConfig({
     // helpers are exempt: a spec may render a higher layer to prove a
     // contract across surfaces.
     ...toolkitEntries.map((entry) => ({
-      files: [`packages/toolkit/${entry}/**/*.ts`],
+      files: [toolkitEntryFiles(entry)],
       excludeFiles: toolkitTestFiles,
       rules: {
         'no-restricted-imports': ['error', entryImportRules(entry)],

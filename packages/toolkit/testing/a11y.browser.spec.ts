@@ -596,6 +596,7 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
       warnSpy.mockRestore();
     }
   });
+  /* oxlint-enable typescript/no-misused-promises */
 });
 
 /**
