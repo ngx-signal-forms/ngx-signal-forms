@@ -93,6 +93,7 @@
     "axe-core": "catalog:axe",
     "eslint": "catalog:tooling",
     "eslint-plugin-playwright": "catalog:playwright",
+    "fast-check": "catalog:testing",
     "jiti": "catalog:tooling",
     "jsdom": "catalog:testing",
     "lint-staged": "catalog:tooling",
