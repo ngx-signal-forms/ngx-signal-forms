@@ -468,6 +468,7 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
     inapplicable: [],
   });
 
+  /* oxlint-disable typescript/no-misused-promises -- see the next comment: the mock type is the callback overload of `axe.run`, which returns `void` */
   // `axe.run` is overloaded and `vi.spyOn` types the mock against the LAST
   // overload (the callback form, which returns `void`), so `mockResolvedValue`
   // rejects an `AxeResults`. A function that returns a promise is still

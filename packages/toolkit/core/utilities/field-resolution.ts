@@ -290,12 +290,12 @@ export interface AriaDescribedByChainOptions {
  *
  * @example
  * ```typescript
+ * readonly #showErrors = createErrorVisibility(this.fieldState);
+ *
  * protected readonly describedBy = computed(() =>
  *   buildAriaDescribedBy('accessibilityAudit', {
  *     baseIds: ['accessibilityAudit-hint'],
- *     showErrors: shouldShowErrors(
- *       fieldState.invalid(), fieldState.touched(), strategy, submittedStatus,
- *     ),
+ *     showErrors: this.#showErrors(),
  *   }),
  * );
  * ```

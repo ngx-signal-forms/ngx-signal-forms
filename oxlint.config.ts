@@ -13,6 +13,103 @@ import { defineConfig } from 'oxlint';
 // tsconfig. Type checking is tsc's responsibility; lint should be for lint
 // rules. Leaving `typeCheck` on turns oxlint into a noisy second type checker.
 
+/**
+ * Toolkit entry points and the entries each one may import, in layer order.
+ * ng-packagr fails the build on a cycle, but only after a full build. These
+ * lists give the same answer at lint time, and they also stop an import that
+ * is legal for ng-packagr but wrong for the design (for example `headless`
+ * reaching up into `assistive`). Change a list only on purpose, with the
+ * layer order in docs/PACKAGE_ARCHITECTURE.md.
+ *
+ * `root` is the public barrel `@ngx-signal-forms/toolkit`.
+ */
+const toolkitEntryLayers = {
+  core: [],
+  headless: ['root', 'core'],
+  assistive: ['root', 'core', 'headless'],
+  'form-field': ['root', 'core', 'headless', 'assistive'],
+  vest: ['root'],
+  testing: [],
+} as const satisfies Record<string, readonly string[]>;
+
+type ToolkitEntry = keyof typeof toolkitEntryLayers;
+
+const toolkitEntries = Object.keys(toolkitEntryLayers) as ToolkitEntry[];
+
+const toolkitEntrySpecifier = (entry: ToolkitEntry | 'root') =>
+  entry === 'root'
+    ? '@ngx-signal-forms/toolkit'
+    : `@ngx-signal-forms/toolkit/${entry}`;
+
+/**
+ * ADR-0006 and ADR-0007: every surface gets error and warning timing from
+ * `createErrorVisibility()` and `createWarningVisibility()`. The pure rule
+ * functions behind those two seams stay out of reach, so a surface cannot
+ * grow its own copy of the timing logic again.
+ */
+const visibilitySeamMessage =
+  'Use createErrorVisibility() or createWarningVisibility(). The pure timing rules stay behind those two seams (ADR-0006, ADR-0007).';
+
+/**
+ * `no-restricted-imports` options for the shipped source of one toolkit
+ * entry. One override holds the full list, because a later override replaces
+ * the rule options of an earlier one instead of merging them.
+ */
+const entryImportRules = (entry: ToolkitEntry, { isSeam = false } = {}) => {
+  const allowed: readonly string[] = toolkitEntryLayers[entry];
+  const banned = (['root', ...toolkitEntries] as const).filter(
+    (other) => other !== entry && !allowed.includes(other),
+  );
+  const layerMessage = `The '${entry}' entry point may import only: ${allowed.length > 0 ? allowed.join(', ') : 'no other toolkit entry'}. See toolkitEntryLayers in oxlint.config.ts.`;
+
+  return {
+    paths: [
+      ...banned.map((other) => ({
+        name: toolkitEntrySpecifier(other),
+        message: layerMessage,
+      })),
+      // Outside `core`, the timing rules are reachable only by name
+      // through the `/core` barrel.
+      ...(entry === 'core'
+        ? []
+        : [
+            {
+              name: toolkitEntrySpecifier('core'),
+              importNames: ['shouldShowErrors', 'shouldShowWarnings'],
+              message: visibilitySeamMessage,
+            },
+          ]),
+    ],
+    patterns: [
+      {
+        // A sibling entry is reached through its package name, never through
+        // a relative path: ng-packagr builds each entry as its own bundle.
+        group: toolkitEntries
+          .filter((other) => other !== entry)
+          .map((other) => `**/../${other}/**`),
+        message:
+          'Import a sibling toolkit entry through its `@ngx-signal-forms/toolkit/<entry>` name, not through a relative path.',
+      },
+      // Inside `core`, they are reachable by file. Only a seam may read it.
+      ...(entry === 'core' && !isSeam
+        ? [
+            {
+              group: ['**/error-strategies'],
+              message: visibilitySeamMessage,
+            },
+          ]
+        : []),
+    ],
+  };
+};
+
+const toolkitTestFiles = [
+  '**/*.spec.ts',
+  '**/*.fixture.ts',
+  'packages/toolkit/core/utilities/testing/**',
+  'packages/toolkit/scripts/**',
+];
+
 export default defineConfig({
   plugins: [
     'typescript',
@@ -75,7 +172,9 @@ export default defineConfig({
   ],
   rules: {
     // Opt-ins from the `restriction` category (kept off as a whole).
-    '@typescript-eslint/no-explicit-any': 'warn',
+    // `no-explicit-any` has no hit in the repository, so it is an error: a
+    // new `any` fails lint instead of joining the warning list.
+    '@typescript-eslint/no-explicit-any': 'error',
     '@typescript-eslint/no-non-null-assertion': 'warn',
     '@typescript-eslint/no-require-imports': 'off',
     '@typescript-eslint/explicit-module-boundary-types': 'off',
@@ -98,9 +197,17 @@ export default defineConfig({
     'no-shadow': 'warn',
     'unicorn/consistent-function-scoping': 'warn',
 
-    // Severity downgrade from `correctness: error` → warn. `no-unused-vars`
-    // is noisy during refactors; we surface it without breaking CI.
-    'no-unused-vars': 'warn',
+    // Warnings do not fail lint, and the pre-commit hook hides them, so a
+    // rule that guards correctness must be an error to have an effect.
+    'no-unused-vars': 'error',
+    // `== null` is the one loose comparison in use: it tests null and
+    // undefined together. Every other loose comparison is an error.
+    eqeqeq: ['error', 'always', { null: 'ignore' }],
+    '@typescript-eslint/no-misused-promises': 'error',
+
+    // The `u` flag changes nothing for the ASCII patterns in this
+    // repository, and the rule produced a fifth of all warnings.
+    'require-unicode-regexp': 'off',
 
     // Explicit severity + options (would otherwise be `error` via `suspicious`
     // without the `allowWithDecorator` escape hatch Angular needs).
@@ -219,7 +326,8 @@ export default defineConfig({
       },
     },
     {
-      files: ['apps/demo/src/**/*.ts', 'packages/demo/debugger/**/*.ts'],
+      // Every demo app, present and future. `apps/*-e2e` has its own block.
+      files: ['apps/*/src/**/*.ts', 'packages/demo/**/*.ts'],
       rules: {
         '@typescript-eslint/prefer-readonly-parameter-types': 'off',
       },
@@ -292,11 +400,8 @@ export default defineConfig({
       },
     },
     {
-      files: [
-        'apps/demo/src/**/*.ts',
-        'apps/demo-material/src/**/*.ts',
-        'packages/toolkit/**/*.ts',
-      ],
+      files: ['apps/*/src/**/*.ts', 'packages/toolkit/**/*.ts'],
+      excludeFiles: ['apps/*-e2e/**'],
       jsPlugins: ['@angular-eslint/eslint-plugin'],
       rules: {
         '@angular-eslint/contextual-lifecycle': 'error',
@@ -314,6 +419,9 @@ export default defineConfig({
       },
     },
     {
+      // A naming rule, so it stays with the two apps that use the `ngx`
+      // prefix. The PrimeNG and Spartan reference apps name their parts
+      // after their design system (`prime-form-field`, `spartan-form-field`).
       files: ['apps/demo/src/**/*.ts', 'apps/demo-material/src/**/*.ts'],
       jsPlugins: ['@angular-eslint/eslint-plugin'],
       rules: {
@@ -358,7 +466,10 @@ export default defineConfig({
       },
     },
     {
-      files: ['apps/demo/src/**/*.ts', 'apps/demo-material/src/**/*.ts'],
+      // Demo and e2e code is what a consumer writes, so it gets the consumer
+      // rule. `packages/demo/debugger` is the one internal reader of `/core`.
+      files: ['apps/**/*.ts', 'packages/demo/**/*.ts'],
+      excludeFiles: ['packages/demo/debugger/**'],
       rules: {
         'no-restricted-imports': [
           'error',
@@ -372,6 +483,42 @@ export default defineConfig({
             ],
           },
         ],
+      },
+    },
+    // Toolkit entry-point layers and the visibility seam. See
+    // `toolkitEntryLayers` and `visibilitySeamMessage` above. Specs and test
+    // helpers are exempt: a spec may render a higher layer to prove a
+    // contract across surfaces.
+    ...toolkitEntries.map((entry) => ({
+      files: [`packages/toolkit/${entry}/**/*.ts`],
+      excludeFiles: toolkitTestFiles,
+      rules: {
+        'no-restricted-imports': ['error', entryImportRules(entry)],
+      },
+    })),
+    {
+      // The two seams and the barrel are the only readers of the pure timing
+      // rules. They keep the layer rule of `core`.
+      files: [
+        'packages/toolkit/core/utilities/create-error-visibility.ts',
+        'packages/toolkit/core/utilities/create-warning-visibility.ts',
+        'packages/toolkit/core/index.ts',
+      ],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          entryImportRules('core', { isSeam: true }),
+        ],
+      },
+    },
+    {
+      // A non-null assertion in shipped or demo source hides a real
+      // `undefined`. Specs keep the warning: a failed assumption there fails
+      // the test, not a user.
+      files: ['packages/**/*.ts', 'apps/*/src/**/*.ts', 'tools/**/*.ts'],
+      excludeFiles: [...toolkitTestFiles, 'apps/*-e2e/**'],
+      rules: {
+        '@typescript-eslint/no-non-null-assertion': 'error',
       },
     },
     {
@@ -396,7 +543,7 @@ export default defineConfig({
       },
     },
     {
-      files: ['apps/demo-e2e/**/*.ts'],
+      files: ['apps/*-e2e/**/*.ts'],
       jsPlugins: ['eslint-plugin-playwright'],
       rules: {
         'playwright/no-focused-test': 'error',
@@ -427,6 +574,7 @@ export default defineConfig({
       files: ['packages/demo/spartan-ui/**/*.ts'],
       rules: {
         'no-underscore-dangle': 'off',
+        '@typescript-eslint/no-non-null-assertion': 'off',
         '@typescript-eslint/no-unsafe-type-assertion': 'off',
         '@typescript-eslint/no-unnecessary-condition': 'off',
         '@typescript-eslint/prefer-readonly-parameter-types': 'off',

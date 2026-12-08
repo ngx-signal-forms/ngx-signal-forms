@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   readErrors,
   readFieldFlag,
-  type BooleanStateKey,
   type FieldStateLike,
 } from './field-state-utilities';
 

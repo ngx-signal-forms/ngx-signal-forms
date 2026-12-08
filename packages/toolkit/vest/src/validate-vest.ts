@@ -4,6 +4,7 @@ import {
   // imported so the local binding exists for `{@link VestFieldExclusion}` in
   // `ValidateVestOptions.only`'s doc comment below to resolve. Kept
   // deliberately, not dead: removing it would silently break that doc link.
+  // oxlint-disable-next-line no-unused-vars -- used by a `{@link}` in a doc comment below
   type VestFieldExclusion,
   type VestFieldPath,
   type VestOnlyFieldSelector,
