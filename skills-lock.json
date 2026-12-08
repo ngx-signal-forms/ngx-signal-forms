@@ -1,19 +1,19 @@
 {
-  "version": 2,
   "skills": {
     "accessibility-a11y": {
-      "source": "mindrally/skills",
-      "sourceType": "github",
-      "skillPath": "accessibility-a11y/SKILL.md",
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
       "computedHash": "165361e8afe93bce6c7e85ca3a01d0c8d294fd38a1ed538048e683c8ab06dc8c",
-      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5"
+      "skillPath": "accessibility-a11y/SKILL.md",
+      "source": "mindrally/skills",
+      "sourceType": "github"
     },
     "angular-developer": {
-      "source": "angular/skills",
-      "sourceType": "github",
+      "commit": "784b990b038ce0a6bb3ca6630bfe09f605c007f7",
+      "computedHash": "900bf1e588493bff4fd75d385820906c48a5f18ef0b7e11e0b53d23f3ccc0a86",
       "skillPath": "angular-developer/SKILL.md",
-      "computedHash": "05d5488f770874f6f12e6d365611a6eae449f29481a52cd8a89929e448426c54",
-      "commit": "38b2fc9bb22a0f9ce2d31743ec1fc860faf66cf2"
+      "source": "angular/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
