@@ -43,10 +43,18 @@ export function parseJsonServers(text, key) {
   if (servers === null || typeof servers !== 'object' || Array.isArray(servers))
     throw new Error(`no "${key}" object`);
   return new Map(
-    Object.entries(servers).map(([name, server]) => [
-      name,
-      { command: server?.command, args: server?.args ?? [] },
-    ]),
+    Object.entries(servers).map(([name, server]) => {
+      const args = server?.args ?? [];
+      if (
+        typeof server?.command !== 'string' ||
+        !Array.isArray(args) ||
+        !args.every((arg) => typeof arg === 'string')
+      )
+        throw new Error(
+          `server ${name} needs a string "command" and an "args" array of strings`,
+        );
+      return [name, { command: server.command, args }];
+    }),
   );
 }
 
@@ -100,6 +108,9 @@ export function parseCodexServers(text) {
       );
     }
   });
+  for (const [name, { command }] of servers)
+    if (command === undefined)
+      throw new Error(`server ${name} has no \`command\``);
   return servers;
 }
 

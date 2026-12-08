@@ -7,6 +7,7 @@ import {
   checkAgentConfig,
   checkDelegateFiles,
   parseCodexServers,
+  parseJsonServers,
 } from './check-agent-config.mjs';
 
 const NX = { command: 'pnpm', args: ['exec', 'nx', 'mcp'] };
@@ -212,6 +213,23 @@ void test('fails on a malformed line in an mcp_servers table, with its line numb
   assert.throws(
     () => parseCodexServers('\n[mcp_servers.a b]'),
     /^Error: line 2: malformed mcp_servers table header/u,
+  );
+});
+
+void test('fails on a server that has no command or has bad args', () => {
+  for (const server of [
+    null,
+    {},
+    { command: 1 },
+    { command: 'pnpm', args: 'x' },
+  ])
+    assert.throws(
+      () => parseJsonServers(toJson('mcpServers', { a: server }), 'mcpServers'),
+      /^Error: server a needs a string "command"/u,
+    );
+  assert.throws(
+    () => parseCodexServers('[mcp_servers.a]\nargs = ["x"]'),
+    /^Error: server a has no `command`$/u,
   );
 });
 
