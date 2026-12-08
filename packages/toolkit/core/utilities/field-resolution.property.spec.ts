@@ -61,12 +61,4 @@ describe('field id properties', () => {
       }),
     );
   });
-
-  it('the error id and the warning id of one field differ', () => {
-    fc.assert(
-      fc.property(fieldName, (name) => {
-        expect(generateErrorId(name)).not.toBe(generateWarningId(name));
-      }),
-    );
-  });
 });

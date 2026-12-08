@@ -26,18 +26,25 @@ describe('warning-error properties', () => {
       fc.property(fc.array(validationError), (errors) => {
         const { blocking, warnings } = splitByKind(errors);
 
-        expect(blocking.length + warnings.length).toBe(errors.length);
         expect(warnings.every((error) => isWarningError(error))).toBe(true);
         expect(blocking.every((error) => isBlockingError(error))).toBe(true);
 
-        // Same objects, same relative order as the input.
+        // `indexOf` finds an error by identity. A copy gives -1, and a
+        // repeated error gives the same position two times.
         const positions = (list: readonly ValidationError[]): number[] =>
           list.map((error) => errors.indexOf(error));
+        const ascending = (a: number, b: number): number => a - b;
+
+        // The two lists together hold each input error exactly once.
+        expect(
+          [...positions(warnings), ...positions(blocking)].toSorted(ascending),
+        ).toEqual(errors.map((_, index) => index));
+        // Each list keeps the order of the input.
         expect(positions(warnings)).toEqual(
-          positions(warnings).toSorted((a, b) => a - b),
+          positions(warnings).toSorted(ascending),
         );
         expect(positions(blocking)).toEqual(
-          positions(blocking).toSorted((a, b) => a - b),
+          positions(blocking).toSorted(ascending),
         );
       }),
     );
