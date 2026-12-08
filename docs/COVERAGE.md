@@ -65,9 +65,10 @@ alone would look worse still. Only the merged run says anything true.
 Thresholds therefore apply once, to the merged result, and are declared only in
 `vitest.coverage.config.mts`.
 
-Each threshold sits about two points below the measured result. A deleted
-spec then fails the run, and a small difference between operating systems
-does not. `vest` and `core/utilities` also have their own floor, because they
+Each threshold sits about two points below the measured result. A drop larger
+than that fails the run, and a small difference between operating systems
+does not. A deleted spec fails the run only when it takes that much coverage
+with it. `vest` and `core/utilities` also have their own floor, because they
 hold the densest logic. Raise a value when coverage rises. Lower one only with
 a reason in the pull request.
 

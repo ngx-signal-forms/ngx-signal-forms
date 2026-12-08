@@ -75,8 +75,8 @@ export default defineConfig({
        * specs are a subset measured against the whole tree.
        *
        * Each value sits about two points below the measured result, so a
-       * deleted spec fails the run but a small difference between operating
-       * systems does not. Raise a value when coverage rises; lower one only
+       * drop larger than that fails the run but a small difference between
+       * operating systems does not. Raise a value when coverage rises; lower one only
        * with a reason in the pull request.
        */
       thresholds: {
