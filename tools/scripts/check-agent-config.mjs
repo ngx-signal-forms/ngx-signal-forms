@@ -1,0 +1,202 @@
+// Fails when the agent config drifts from the rules AGENTS.md states.
+//
+// Two rules:
+//
+// 1. The MCP server lists of Claude Code (`.mcp.json`), Codex
+//    (`.codex/config.toml`) and Gemini CLI (`.gemini/settings.json`) declare
+//    the same servers with the same `command` and `args`. VS Code
+//    (`.vscode/mcp.json`) does the same, except that it gets `nx-mcp` from
+//    Nx Console, so it may omit that one.
+// 2. No Claude delegate file exists. Claude Code reads `AGENTS.md` natively,
+//    and such a file makes it skip `AGENTS.md`.
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+/** Servers that VS Code may omit. Nx Console provides `nx-mcp` there. */
+export const VSCODE_EXEMPT = new Set(['nx-mcp']);
+
+export const DELEGATE_FILES = [
+  'CLAUDE.md',
+  '.claude/CLAUDE.md',
+  'CLAUDE.local.md',
+];
+
+const STRING = String.raw`"(?:[^"\\]|\\.)*"`;
+const STRING_VALUE = new RegExp(String.raw`^(${STRING})\s*(?:#.*)?$`, 'u');
+const ARRAY_VALUE = new RegExp(
+  String.raw`^\[\s*((?:${STRING}\s*(?:,\s*|(?=\])))*)\]\s*(?:#.*)?$`,
+  'u',
+);
+const KEY_VALUE = /^([A-Za-z0-9_-]+)\s*=\s*(.*)$/u;
+const MCP_HEADER =
+  /^\[mcp_servers\.(?:([A-Za-z0-9_-]+)|"([^"\\]+)")(\.[^\]]+)?\]\s*(?:#.*)?$/u;
+
+/**
+ * Reads the MCP servers from a JSON file such as `.mcp.json`.
+ *
+ * @param {string} text
+ * @param {string} key the object that holds the servers
+ * @returns {Map<string, {command: string | undefined, args: string[]}>}
+ */
+export function parseJsonServers(text, key) {
+  const servers = JSON.parse(text)?.[key];
+  if (servers === null || typeof servers !== 'object' || Array.isArray(servers))
+    throw new Error(`no "${key}" object`);
+  return new Map(
+    Object.entries(servers).map(([name, server]) => [
+      name,
+      { command: server?.command, args: server?.args ?? [] },
+    ]),
+  );
+}
+
+/**
+ * Reads the `[mcp_servers.<name>]` tables of a Codex `config.toml`. This
+ * parser knows only what that file uses: table headers, string values and
+ * one-line arrays of strings. Other tables and other keys are skipped. A line
+ * inside an `mcp_servers` table that does not fit is an error.
+ *
+ * @param {string} text
+ * @returns {Map<string, {command: string | undefined, args: string[]}>}
+ */
+export function parseCodexServers(text) {
+  const servers = new Map();
+  let current;
+  text.split('\n').forEach((raw, index) => {
+    const line = raw.trim();
+    const fail = (reason) => new Error(`line ${index + 1}: ${reason}: ${line}`);
+    if (line === '' || line.startsWith('#')) return;
+    if (line.startsWith('[')) {
+      if (!/^\[+\s*mcp_servers\b/u.test(line)) {
+        current = undefined;
+        return;
+      }
+      const header = MCP_HEADER.exec(line);
+      if (!header) throw fail('malformed mcp_servers table header');
+      const [, bare, quoted, subtable] = header;
+      const name = bare ?? quoted;
+      if (subtable) {
+        current = undefined;
+        return;
+      }
+      if (servers.has(name)) throw fail(`duplicate table for ${name}`);
+      current = { command: undefined, args: [] };
+      servers.set(name, current);
+      return;
+    }
+    if (!current) return;
+    const pair = KEY_VALUE.exec(line);
+    if (!pair) throw fail('expected `key = value`');
+    const [, key, value] = pair;
+    if (key === 'command') {
+      const match = STRING_VALUE.exec(value);
+      if (!match) throw fail('command must be a string');
+      current.command = JSON.parse(match[1]);
+    } else if (key === 'args') {
+      const match = ARRAY_VALUE.exec(value);
+      if (!match) throw fail('args must be a one-line array of strings');
+      current.args = [...match[1].matchAll(new RegExp(STRING, 'gu'))].map(
+        ([item]) => JSON.parse(item),
+      );
+    }
+  });
+  return servers;
+}
+
+/**
+ * Compares the server lists. Every server that any file declares must exist
+ * in every file, except the ones a file lists in `optional`. Every file that
+ * declares a server must agree on its command and args.
+ *
+ * @param {{
+ *   file: string,
+ *   servers: Map<string, {command: string | undefined, args: string[]}>,
+ *   optional?: Set<string>,
+ * }[]} sources `optional` names servers that this file may omit.
+ * @returns {string[]} one message per problem
+ */
+export function compareServers(sources) {
+  const errors = [];
+  const names = new Set(sources.flatMap(({ servers }) => [...servers.keys()]));
+  for (const name of [...names].toSorted()) {
+    const declaring = sources.filter(({ servers }) => servers.has(name));
+    for (const { file, optional } of sources)
+      if (
+        !declaring.some((source) => source.file === file) &&
+        !optional?.has(name)
+      )
+        errors.push(`${file}: missing MCP server ${name}`);
+    for (const field of ['command', 'args']) {
+      const values = declaring.map(({ file, servers }) => ({
+        file,
+        value: JSON.stringify(servers.get(name)[field]),
+      }));
+      if (new Set(values.map(({ value }) => value)).size > 1)
+        errors.push(
+          `MCP server ${name}: ${field} differs: ${values
+            .map(({ file, value }) => `${file} has ${value}`)
+            .join(', ')}`,
+        );
+    }
+  }
+  return errors;
+}
+
+/**
+ * @param {string} root repository root
+ * @returns {string[]} one message per problem
+ */
+export function checkDelegateFiles(root) {
+  return DELEGATE_FILES.filter((path) => existsSync(join(root, path))).map(
+    (path) =>
+      `${path} exists. Claude Code reads AGENTS.md natively, and a CLAUDE.md file makes it skip AGENTS.md. Move the content into AGENTS.md and delete ${path}.`,
+  );
+}
+
+const MCP_FILES = [
+  { file: '.mcp.json', parse: (text) => parseJsonServers(text, 'mcpServers') },
+  { file: '.codex/config.toml', parse: parseCodexServers },
+  {
+    file: '.gemini/settings.json',
+    parse: (text) => parseJsonServers(text, 'mcpServers'),
+  },
+  {
+    file: '.vscode/mcp.json',
+    parse: (text) => parseJsonServers(text, 'servers'),
+    optional: VSCODE_EXEMPT,
+  },
+];
+
+/**
+ * @param {string} root repository root
+ * @returns {string[]} one message per problem
+ */
+export function checkAgentConfig(root) {
+  const errors = [];
+  const sources = [];
+  for (const { file, parse, optional } of MCP_FILES) {
+    try {
+      const servers = parse(readFileSync(join(root, file), 'utf8'));
+      sources.push({ file, servers, optional });
+    } catch (error) {
+      errors.push(`${file}: ${error.message}`);
+    }
+  }
+  // Compare only when every file parsed, so one broken file does not hide
+  // behind a flood of "missing server" messages.
+  if (sources.length === MCP_FILES.length)
+    errors.push(...compareServers(sources));
+  errors.push(...checkDelegateFiles(root));
+  return errors;
+}
+
+function main() {
+  const errors = checkAgentConfig(resolve(import.meta.dirname, '../..'));
+  for (const error of errors) console.error(error);
+  if (errors.length > 0) {
+    console.error(`\n${errors.length} agent config problem(s). See AGENTS.md.`);
+    process.exitCode = 1;
+  }
+}
+
+if (resolve(process.argv[1] ?? '') === import.meta.filename) main();
