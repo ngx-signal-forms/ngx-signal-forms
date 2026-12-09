@@ -9,7 +9,7 @@ import {
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const NOT_RELATIVE = /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/iu;
+const NOT_RELATIVE = /^(?:[A-Za-z][A-Za-z\d+.-]*:|\/\/|#)/u;
 
 /** True when a Markdown link target points at a file, not at a URL or an in-page anchor. */
 export function isRelativeLink(target) {

@@ -26,7 +26,7 @@ export const globalConfigSchema = schema<GlobalConfigModel>((path) => {
   // Website validation (optional but must be valid)
   validate(path.userWebsite, (ctx) => {
     const value = ctx.value();
-    if (value.trim() && !/^https?:\/\/.+\..+/iu.test(value)) {
+    if (value.trim() && !/^[Hh][Tt]{2}[Pp][Ss]?:\/\/.+\..+/u.test(value)) {
       return {
         kind: 'invalid-url',
         message: 'Website must be a valid URL',

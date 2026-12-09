@@ -146,7 +146,7 @@ export function rewriteLinks(markdown, { file, routes, ref, kind }) {
   const errors = [];
   const anchorLinks = [];
   const rewrite = (target) => {
-    if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/iu.test(target)) return target;
+    if (/^(?:[A-Za-z][A-Za-z\d+.-]*:|\/\/)/u.test(target)) return target;
     const hashIndex = target.indexOf('#');
     const path = hashIndex === -1 ? target : target.slice(0, hashIndex);
     const hash = hashIndex === -1 ? '' : target.slice(hashIndex);
