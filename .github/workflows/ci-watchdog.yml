@@ -9,7 +9,7 @@ name: CI watchdog
 # head SHA has no usable CI run (none, or all cancelled).
 #
 # It does not mask real failures: a head with a failed CI run is left alone.
-# `PR title` (pull_request_target, no workflow_dispatch) cannot be re-fired
+# `PR title` (`pull_request`, no workflow_dispatch) cannot be re-fired
 # here; it needs a new PR event.
 #
 # Guards against misfiring: fork PRs are skipped (their head branch does not
