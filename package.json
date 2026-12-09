@@ -116,6 +116,7 @@
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged",
+    "pre-push": "if [ -x node_modules/.bin/oxfmt ] && [ -x node_modules/.bin/oxlint ]; then node_modules/.bin/oxfmt . --check && node_modules/.bin/oxlint . --quiet && pnpm peers check; else echo '[pre-push] dependencies not installed in this worktree; skipping' >&2; fi",
     "commit-msg": "if [ -x node_modules/.bin/commitlint ] && [ -f commitlint.config.cjs ]; then node_modules/.bin/commitlint --edit \"$1\"; else echo '[commit-msg] commitlint not set up in this worktree; skipping' >&2; fi"
   },
   "nx": {
