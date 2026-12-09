@@ -13,33 +13,22 @@ name: PR Title
 # Dependabot PRs are exempt here rather than blocked, matching
 # dependabot-auto-merge.yml.
 #
-# Uses `pull_request_target`, not `pull_request`: with `pull_request`,
-# GitHub runs the WORKFLOW DEFINITION from the PR's own merge ref, so a PR
-# could edit this file itself into a no-op - the base-SHA checkout below
-# only protects the commitlint config and rule, not the workflow that runs
-# them. `pull_request_target` runs the workflow definition from the base
-# branch instead, so a PR cannot disarm its own title check.
+# Uses `pull_request`. GitHub blocks `pull_request_target` on public
+# repositories by default since December 2026, and every run then ended in
+# `startup_failure`, so the required check never reported. This job needs no
+# secrets and no write access, so `pull_request` is enough.
 #
-# This is only safe because the job never checks out or executes PR head
-# code: the checkout below is pinned to the base SHA (which
-# `actions/checkout` defaults to under `pull_request_target` regardless,
-# but pinning it explicitly keeps the intent obvious and matches the
-# `pull_request` behavior this replaced), install uses `--ignore-scripts`
-# so a base-branch `package.json` cannot run arbitrary lifecycle scripts,
-# the PR title is passed through `env` and never interpolated into `run:`,
-# `persist-credentials` stays `false`, and `permissions` grants only
-# `contents: read` - no secrets, no write access. See GitHub's guidance on
-# securely using `pull_request_target`:
-# https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/
-#
-# Heads-up: `pull_request_target` workflows run using the workflow file
-# version on the BASE branch, not the PR branch. Until this file is merged
-# to main, it does not exist there yet, so this check will not run on the
-# PR that introduces it (including #549 itself). Expected - it starts
-# running on the next PR opened after this one merges.
+# With `pull_request`, GitHub runs this file from the PR's own merge ref, so
+# a PR could edit it into a no-op. CODEOWNERS puts `/.github/` under
+# code-owner review, and the `main` ruleset requires that review, so such an
+# edit cannot merge unseen. The checkout below stays on the base SHA, so a
+# PR cannot weaken the commitlint config or rule that checks its own title.
+# Install uses `--ignore-scripts`, the title reaches the shell only through
+# `env`, `persist-credentials` stays `false`, and `permissions` grants only
+# `contents: read`.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
@@ -57,8 +46,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # Pin the checkout to the base SHA (see the top-of-file note on
-      # `pull_request_target` safety) - never the PR head.
+      # Pin the checkout to the base SHA, never the PR merge ref, so the PR
+      # cannot change the commitlint config that checks its title.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
