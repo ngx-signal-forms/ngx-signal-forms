@@ -26,6 +26,33 @@
         "command": "node --test tools/scripts/check-removed-symbols.spec.mjs && node tools/scripts/check-removed-symbols.mjs"
       }
     },
+    "check-agent-config": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/scripts/check-agent-config.spec.mjs && node tools/scripts/check-agent-config.mjs"
+      }
+    },
+    "verify": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        { "projects": ["workspace"], "target": "format-check" },
+        { "projects": ["workspace"], "target": "check-skill-package" },
+        { "projects": ["workspace"], "target": "check-changelog-renderer" },
+        { "projects": ["workspace"], "target": "check-no-bare-mention" },
+        { "projects": ["workspace"], "target": "check-removed-symbols" },
+        { "projects": ["workspace"], "target": "check-docs7-site" },
+        { "projects": ["workspace"], "target": "check-a11y-report-violations" },
+        { "projects": ["workspace"], "target": "check-agent-config" },
+        { "projects": ["toolkit"], "target": "check-documentation-starter" },
+        { "projects": ["toolkit"], "target": "check-published-package" },
+        { "projects": ["toolkit"], "target": "check-package-shape" },
+        { "projects": ["toolkit"], "target": "check-size" }
+      ],
+      "options": {
+        "command": "echo 'verify: all CI checks outside nx affected passed'"
+      }
+    },
     "check-docs7-site": {
       "executor": "nx:run-commands",
       "options": {

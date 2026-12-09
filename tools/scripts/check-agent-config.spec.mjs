@@ -1,0 +1,238 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import {
+  checkAgentConfig,
+  checkDelegateFiles,
+  parseCodexServers,
+  parseJsonServers,
+} from './check-agent-config.mjs';
+
+const NX = { command: 'pnpm', args: ['exec', 'nx', 'mcp'] };
+const NG = { command: 'pnpm', args: ['exec', 'ng', 'mcp'] };
+
+const toJson = (key, servers) => JSON.stringify({ [key]: servers });
+const toToml = (servers) =>
+  Object.entries(servers)
+    .map(
+      ([name, { command, args }]) =>
+        `[mcp_servers.${name}]\ncommand = ${JSON.stringify(command)}\nargs = ${JSON.stringify(args)}\n`,
+    )
+    .join('\n');
+
+/**
+ * Writes the four MCP files into a fresh temp directory. `overrides` replaces
+ * the servers of one file, keyed by its path.
+ */
+function makeRepo(overrides = {}) {
+  const all = { 'nx-mcp': NX, 'angular-cli': NG };
+  const vscode = { 'angular-cli': NG };
+  const files = {
+    '.mcp.json': toJson('mcpServers', overrides['.mcp.json'] ?? all),
+    '.codex/config.toml': toToml(overrides['.codex/config.toml'] ?? all),
+    '.gemini/settings.json': toJson(
+      'mcpServers',
+      overrides['.gemini/settings.json'] ?? all,
+    ),
+    '.vscode/mcp.json': toJson(
+      'servers',
+      overrides['.vscode/mcp.json'] ?? vscode,
+    ),
+  };
+  const root = mkdtempSync(join(tmpdir(), 'check-agent-config-'));
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  return root;
+}
+
+function withRepo(overrides, run) {
+  const root = makeRepo(overrides);
+  try {
+    return run(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+void test('passes when every file declares the same servers, and VS Code omits nx-mcp', () => {
+  withRepo({}, (root) => assert.deepEqual(checkAgentConfig(root), []));
+});
+
+void test('lets VS Code declare nx-mcp too, when it matches', () => {
+  withRepo(
+    { '.vscode/mcp.json': { 'nx-mcp': NX, 'angular-cli': NG } },
+    (root) => assert.deepEqual(checkAgentConfig(root), []),
+  );
+});
+
+void test('flags a server that one file lacks, and names the file', () => {
+  withRepo({ '.gemini/settings.json': { 'nx-mcp': NX } }, (root) =>
+    assert.deepEqual(checkAgentConfig(root), [
+      '.gemini/settings.json: missing MCP server angular-cli',
+    ]),
+  );
+});
+
+void test('flags a server that VS Code lacks, unless it is nx-mcp', () => {
+  withRepo({ '.vscode/mcp.json': {} }, (root) =>
+    assert.deepEqual(checkAgentConfig(root), [
+      '.vscode/mcp.json: missing MCP server angular-cli',
+    ]),
+  );
+});
+
+void test('flags a server that only VS Code declares', () => {
+  withRepo(
+    {
+      '.vscode/mcp.json': {
+        'angular-cli': NG,
+        extra: { command: 'npx', args: ['extra'] },
+      },
+    },
+    (root) =>
+      assert.deepEqual(checkAgentConfig(root), [
+        '.mcp.json: missing MCP server extra',
+        '.codex/config.toml: missing MCP server extra',
+        '.gemini/settings.json: missing MCP server extra',
+      ]),
+  );
+});
+
+void test('flags differing args and differing command, and reports both in one run', () => {
+  withRepo(
+    {
+      '.codex/config.toml': {
+        'nx-mcp': { command: 'pnpm', args: ['exec', 'nx', 'mcp', '--x'] },
+        'angular-cli': { command: 'npx', args: NG.args },
+      },
+    },
+    (root) =>
+      assert.deepEqual(checkAgentConfig(root), [
+        'MCP server angular-cli: command differs: .mcp.json has "pnpm", .codex/config.toml has "npx", .gemini/settings.json has "pnpm", .vscode/mcp.json has "pnpm"',
+        'MCP server nx-mcp: args differs: .mcp.json has ["exec","nx","mcp"], .codex/config.toml has ["exec","nx","mcp","--x"], .gemini/settings.json has ["exec","nx","mcp"]',
+      ]),
+  );
+});
+
+void test('flags a VS Code server whose args differ', () => {
+  withRepo(
+    {
+      '.vscode/mcp.json': {
+        'angular-cli': { command: 'pnpm', args: ['exec', 'ng'] },
+      },
+    },
+    (root) =>
+      assert.deepEqual(checkAgentConfig(root), [
+        'MCP server angular-cli: args differs: .mcp.json has ["exec","ng","mcp"], .codex/config.toml has ["exec","ng","mcp"], .gemini/settings.json has ["exec","ng","mcp"], .vscode/mcp.json has ["exec","ng"]',
+      ]),
+  );
+});
+
+void test('reports a missing file instead of a flood of missing servers', () => {
+  const root = makeRepo();
+  try {
+    rmSync(join(root, '.codex/config.toml'));
+    const errors = checkAgentConfig(root);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /^\.codex\/config\.toml: ENOENT/u);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+void test('fails when a Claude delegate file exists, and points to AGENTS.md', () => {
+  for (const path of ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md']) {
+    withRepo({}, (root) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), '@AGENTS.md');
+      const errors = checkDelegateFiles(root);
+      assert.equal(errors.length, 1);
+      assert.match(
+        errors[0],
+        new RegExp(`^${path.replace('.', '\\.')} exists`, 'u'),
+      );
+      assert.match(errors[0], /Claude Code reads AGENTS\.md natively/u);
+      assert.deepEqual(checkAgentConfig(root), errors);
+    });
+  }
+});
+
+void test('passes the delegate rule when none of the files exist', () => {
+  withRepo({}, (root) => assert.deepEqual(checkDelegateFiles(root), []));
+});
+
+void test('parses codex tables, ignores other tables and unknown keys, and accepts comments', () => {
+  const servers = parseCodexServers(
+    [
+      '# top comment',
+      '[features]',
+      'command = 1',
+      '',
+      '[mcp_servers.a-b]',
+      'command = "pnpm" # trailing',
+      'args = ["exec", "x\\"y"]',
+      'startup_timeout_sec = 20',
+      '',
+      '[mcp_servers.a-b.env]',
+      'KEY = "value"',
+      '',
+      '[mcp_servers."quoted"]',
+      'command = "npx"',
+      'args = []',
+      '',
+      '[agents.helper]',
+      'config_file = "x.toml"',
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    [...servers],
+    [
+      ['a-b', { command: 'pnpm', args: ['exec', 'x"y'] }],
+      ['quoted', { command: 'npx', args: [] }],
+    ],
+  );
+});
+
+void test('fails on a malformed line in an mcp_servers table, with its line number', () => {
+  assert.throws(
+    () => parseCodexServers('[mcp_servers.a]\ncommand = "pnpm"\nargs = [exec]'),
+    /^Error: line 3: args must be a one-line array of strings: args = \[exec\]$/u,
+  );
+  assert.throws(
+    () => parseCodexServers('[mcp_servers.a]\n\nnot a pair'),
+    /^Error: line 3: expected `key = value`: not a pair$/u,
+  );
+  assert.throws(
+    () => parseCodexServers('[mcp_servers.a]\ncommand = pnpm'),
+    /^Error: line 2: command must be a string/u,
+  );
+  assert.throws(
+    () => parseCodexServers('\n[mcp_servers.a b]'),
+    /^Error: line 2: malformed mcp_servers table header/u,
+  );
+});
+
+void test('fails on a server that has no command or has bad args', () => {
+  for (const server of [
+    null,
+    {},
+    { command: 1 },
+    { command: 'pnpm', args: 'x' },
+  ])
+    assert.throws(
+      () => parseJsonServers(toJson('mcpServers', { a: server }), 'mcpServers'),
+      /^Error: server a needs a string "command"/u,
+    );
+  assert.throws(
+    () => parseCodexServers('[mcp_servers.a]\nargs = ["x"]'),
+    /^Error: server a has no `command`$/u,
+  );
+});
+
+void test('does not fail on a malformed line outside mcp_servers tables', () => {
+  assert.deepEqual([...parseCodexServers('[features]\nmulti = [1,\n2]\n')], []);
+});

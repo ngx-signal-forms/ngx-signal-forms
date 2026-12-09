@@ -175,6 +175,12 @@ jobs:
       - name: Check skill package
         run: pnpm exec nx run workspace:check-skill-package --outputStyle=static
 
+      # Same reasoning as the checks above. Agent config files are not read by
+      # any build/lint/test target, so MCP server lists can drift apart or a
+      # CLAUDE.md can appear without `nx affected` noticing. Run on every PR.
+      - name: Check agent config
+        run: pnpm exec nx run workspace:check-agent-config --outputStyle=static
+
       # Same reasoning as the checks above. Building the Docs7 site fails on
       # a docs link to a missing file or anchor, so a broken link fails the
       # PR instead of shipping to the site.

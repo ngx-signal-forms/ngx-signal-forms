@@ -65,6 +65,9 @@ code only when that removes real complexity or a real defect.
 - Before you finish, run the whole suite once without the flag and with the
   Nx cache bypassed: `pnpm nx run-many -t test --skip-nx-cache`, plus
   `pnpm nx run toolkit:test-browser --skip-nx-cache` for the browser specs.
+- Then run `pnpm nx run workspace:verify`. It runs the checks that CI runs
+  outside `nx affected`: formatting, the published API report, the package
+  shape, the bundle size, the docs checks and the agent config check.
 
 ## Action routes
 
