@@ -150,7 +150,6 @@ const DESCENDANT_CONTROL_SELECTOR = [
  * ```
  */
 @Directive({
-  // eslint-disable-next-line @angular-eslint/directive-selector -- Targets Angular Signal Forms' [formField] directive
   selector: `
     input[type="checkbox"][ngxSignalFormControl][formField]:not([ngxSignalFormAutoAriaDisabled]),
     input[type="radio"][ngxSignalFormControl][formField]:not([ngxSignalFormAutoAriaDisabled]),
@@ -179,7 +178,7 @@ export class NgxSignalFormAutoAria {
     return fieldState ?? null;
   }
 
-  readonly #element: ElementRef<HTMLElement> = inject(ElementRef);
+  readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly #injector = inject(Injector);
   // `NGX_SIGNAL_FORMS_CONFIG` has a root `factory` (see `../tokens.ts`), so
   // `inject()` always resolves a value here — no `{ optional: true }` needed.

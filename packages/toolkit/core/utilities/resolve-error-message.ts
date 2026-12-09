@@ -147,7 +147,6 @@ export function resolveValidationErrorMessage(
   // further tiers (registry and default), consistent with the cascading
   // resolver contract. The previous truthy check `if (error.message)` would
   // silently fall through for `message: ''`, discarding the validator's intent.
-  // eslint-disable-next-line eqeqeq -- intentional: single check accepts both null and undefined
   if (error.message != null) {
     return error.message;
   }

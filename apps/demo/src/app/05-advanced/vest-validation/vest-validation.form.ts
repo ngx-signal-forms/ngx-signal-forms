@@ -21,7 +21,6 @@ import {
 } from './vest-validation.model';
 import { vestOnlyAccountSuite } from './vest-validation.validations';
 
-/* oxlint-disable @typescript-eslint/prefer-readonly-parameter-types -- Angular Signal Forms schema callbacks use SchemaPathTree, which is framework-defined and not modeled as a readonly parameter type. */
 const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
   path: Readonly<SchemaPathTree<Readonly<VestValidationModel>>>,
 ) => {
@@ -30,7 +29,6 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
     resetOnDestroy: true,
   });
 };
-/* oxlint-enable @typescript-eslint/prefer-readonly-parameter-types */
 
 @Component({
   selector: 'ngx-vest-validation',

@@ -24,10 +24,16 @@ type Appearance = 'standard' | 'outline' | 'plain';
 /** Records the target of the next click inside `box`. */
 const clickTargetOf = (box: HTMLElement): (() => EventTarget | null) => {
   let target: EventTarget | null = null;
-  box.addEventListener('click', (event) => (target = event.target), {
-    capture: true,
-    once: true,
-  });
+  box.addEventListener(
+    'click',
+    (event) => {
+      target = event.target;
+    },
+    {
+      capture: true,
+      once: true,
+    },
+  );
   return () => target;
 };
 

@@ -160,7 +160,7 @@ describe('summarizeFieldOptionality', () => {
     const tree = makeForm({ email: '', secret: '' }, (path) => {
       required(path.email);
       required(path.secret);
-      hidden(path.secret, () => true);
+      hidden(path.secret, { when: () => true });
     });
 
     expect(summarizeFieldOptionality(tree)).toEqual({
@@ -173,7 +173,7 @@ describe('summarizeFieldOptionality', () => {
     const tree = makeForm({ email: '', token: '' }, (path) => {
       required(path.email);
       required(path.token);
-      disabled(path.token, () => true);
+      disabled(path.token, { when: () => true });
     });
 
     expect(summarizeFieldOptionality(tree)).toEqual({
@@ -252,7 +252,7 @@ describe('createFieldOptionalitySummary', () => {
         this.model,
         schema<{ email: string; secret: string }>((path) => {
           required(path.secret);
-          hidden(path.secret, () => isSecretHidden());
+          hidden(path.secret, { when: () => isSecretHidden() });
         }),
       );
       readonly summary = createFieldOptionalitySummary(() => this.tree);

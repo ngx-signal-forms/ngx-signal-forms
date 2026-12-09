@@ -121,7 +121,7 @@ describe('demo-primeng smoke spec', () => {
 
     const input = screen.getByLabelText(/email/i);
     if (!(input instanceof HTMLInputElement)) {
-      throw new Error('Expected an <input> element for the email control.');
+      throw new TypeError('Expected an <input> element for the email control.');
     }
 
     // Touch the field so the on-touch / immediate strategy lights up. Using
@@ -157,7 +157,7 @@ describe('demo-primeng smoke spec', () => {
 
     const input = screen.getByLabelText(/email/i);
     if (!(input instanceof HTMLInputElement)) {
-      throw new Error('Expected an <input> element for the email control.');
+      throw new TypeError('Expected an <input> element for the email control.');
     }
     await user.click(input);
     await user.tab();
@@ -185,7 +185,7 @@ describe('demo-primeng smoke spec', () => {
 
     const input = screen.getByLabelText(/email/i);
     if (!(input instanceof HTMLInputElement)) {
-      throw new Error('Expected an <input> element for the email control.');
+      throw new TypeError('Expected an <input> element for the email control.');
     }
     await user.click(input);
     await user.tab();

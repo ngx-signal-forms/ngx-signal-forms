@@ -45,7 +45,9 @@ class PartialIdentityHost {
   readonly #identity = inject(NgxFieldIdentity);
 
   constructor() {
-    effect(() => this.#identity.setFieldName(this.ngxTestPartialIdentity()));
+    effect(() => {
+      this.#identity.setFieldName(this.ngxTestPartialIdentity());
+    });
   }
 }
 

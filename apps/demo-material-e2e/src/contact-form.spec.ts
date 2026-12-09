@@ -52,8 +52,11 @@ test.describe('Material reference contact form (E2E)', () => {
     await test.step('aria-invalid is "true" and aria-describedby resolves to <mat-error>', async () => {
       await expect(email).toHaveAttribute('aria-invalid', 'true');
 
+      await expect(email, 'aria-describedby should be present').toHaveAttribute(
+        'aria-describedby',
+        /\S/u,
+      );
       const describedBy = await email.getAttribute('aria-describedby');
-      expect(describedBy, 'aria-describedby should be present').toBeTruthy();
 
       const ids = (describedBy ?? '').split(/\s+/).filter(Boolean);
       expect(
@@ -156,8 +159,8 @@ test.describe('Material reference contact form (E2E)', () => {
       await expect(feedback).toBeVisible();
       await expect(feedback).toHaveAttribute('role', 'alert');
 
+      await expect(feedback).toHaveAttribute('id', /\S/u);
       const feedbackId = await feedback.getAttribute('id');
-      expect(feedbackId).toBeTruthy();
       await expect(checkbox).toHaveAttribute(
         'aria-describedby',
         feedbackId ?? '',

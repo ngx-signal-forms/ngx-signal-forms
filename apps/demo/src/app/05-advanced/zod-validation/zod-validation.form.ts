@@ -21,7 +21,6 @@ import {
   type ZodValidationModel,
 } from './zod-validation.schemas';
 
-/* oxlint-disable @typescript-eslint/prefer-readonly-parameter-types -- Angular Signal Forms schema callbacks use SchemaPathTree, which is framework-defined and not modeled as a readonly parameter type. */
 const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
   path: Readonly<SchemaPathTree<Readonly<ZodValidationModel>>>,
 ) => {
@@ -37,7 +36,6 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
   requiredFromStandardSchema(path.accountType, zodBaselineAccountSchema);
   requiredFromStandardSchema(path.country, zodBaselineAccountSchema);
 };
-/* oxlint-enable @typescript-eslint/prefer-readonly-parameter-types */
 
 @Component({
   selector: 'ngx-zod-validation',

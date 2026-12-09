@@ -152,7 +152,7 @@ describe('Submission Helpers', () => {
         // error must name `hasSubmitted` — not the internal
         // `createSubmittedStatusTracker` delegate — so a caller sees the
         // public API surface they actually called in the error message.
-        expect(() => hasSubmitted(mockForm)).toThrowError(/hasSubmitted/u);
+        expect(() => hasSubmitted(mockForm)).toThrow(/hasSubmitted/u);
       });
     });
   });

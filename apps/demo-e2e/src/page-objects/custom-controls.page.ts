@@ -140,7 +140,7 @@ export class CustomControlsPage extends BaseFormPage {
    */
   async getRatingValue(ratingControl: Locator): Promise<number> {
     const valuenow = await ratingControl.getAttribute('aria-valuenow');
-    return parseInt(valuenow ?? '0', 10);
+    return Number(valuenow ?? '0');
   }
 
   /**

@@ -83,7 +83,9 @@ export class ContactFormComponent {
           return;
         }
         // Stand-in for a real API call; the demo is intentionally lean.
-        await new Promise((resolve) => setTimeout(resolve, 250));
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 250);
+        });
         this.submitted.set(true);
       },
     },

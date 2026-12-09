@@ -379,10 +379,10 @@ describe('createA11yValidator', () => {
   it('constrains tags to WCAG_22_AA_TAG, not arbitrary strings', () => {
     expectTypeOf(createA11yValidator)
       .parameter(0)
-      .toMatchTypeOf<{ tags?: readonly WCAG_22_AA_TAG[] } | undefined>();
+      .toExtend<{ tags?: readonly WCAG_22_AA_TAG[] } | undefined>();
     // And the reverse: an arbitrary string is NOT assignable to `tags`, so
     // `createA11yValidator({ tags: ['not-a-real-tag'] })` is a compile error.
-    expectTypeOf<{ tags?: readonly string[] }>().not.toMatchTypeOf<
+    expectTypeOf<{ tags?: readonly string[] }>().not.toExtend<
       Parameters<typeof createA11yValidator>[0]
     >();
   });

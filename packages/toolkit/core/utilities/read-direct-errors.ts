@@ -2,7 +2,13 @@ import type { ValidationError } from '@angular/forms/signals';
 import type { ErrorReadableState } from './field-state-types';
 
 function normalizeValidationErrors(errors: unknown): ValidationError[] {
-  return Array.isArray(errors) ? errors : [];
+  return isValidationErrorArray(errors) ? errors : [];
+}
+
+// `Array.isArray` narrows to `any[]`; this guard narrows to the element type
+// the Signal Forms `errors()` contract promises.
+function isValidationErrorArray(value: unknown): value is ValidationError[] {
+  return Array.isArray(value);
 }
 
 /**

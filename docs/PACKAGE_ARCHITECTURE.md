@@ -27,7 +27,7 @@ post-build step removes it from the published `exports` map. An import from
 ## Entry-point layers
 
 Each entry point imports only the entries below it. `toolkitEntryLayers` in
-[`oxlint.config.ts`](../oxlint.config.ts) holds the list, and lint rejects an
+[`oxlint.config.mts`](../oxlint.config.mts) holds the list, and lint rejects an
 import that breaks it.
 
 | Entry         | May import                              |

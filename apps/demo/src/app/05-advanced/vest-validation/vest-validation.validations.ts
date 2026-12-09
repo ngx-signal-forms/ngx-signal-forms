@@ -15,7 +15,7 @@ function parseTeamSize(value: string): number | null {
     return null;
   }
 
-  return Number.parseInt(normalized, 10);
+  return Number(normalized);
 }
 
 export const vestOnlyAccountSuite = create(

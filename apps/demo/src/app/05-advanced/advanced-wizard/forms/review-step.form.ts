@@ -93,7 +93,6 @@ function getPassportStatus(
 /**
  * Creates a read-only review form that computes display data from trip summary.
  */
-/* oxlint-disable @typescript-eslint/prefer-readonly-parameter-types -- Angular Signal inputs are callable reactive handles rather than readonly data containers. */
 export function createReviewStepForm(
   traveler: Signal<ReadonlyTraveler>,
   destinations: Signal<readonly ReadonlyDestination[]>,
@@ -185,9 +184,7 @@ export function createReviewStepForm(
       .filter(Boolean)
       .slice();
 
-    // oxlint-disable-next-line unicorn/no-array-sort -- The workspace targets ES2022, so toSorted() is not available in the demo build.
     arrivals.sort();
-    // oxlint-disable-next-line unicorn/no-array-sort -- The workspace targets ES2022, so toSorted() is not available in the demo build.
     departures.sort();
 
     if (arrivals.length === 0 || departures.length === 0) {
@@ -205,4 +202,3 @@ export function createReviewStepForm(
     dateRange,
   };
 }
-/* oxlint-enable @typescript-eslint/prefer-readonly-parameter-types */

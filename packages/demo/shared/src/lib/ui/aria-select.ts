@@ -285,7 +285,6 @@ export class AriaSelectComponent implements FormValueControl<string> {
     this.popupExpanded.update((open) => !open);
   }
 
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM KeyboardEvent
   protected onKeydown(event: KeyboardEvent): void {
     if (this.disabled()) return;
     if (
@@ -303,7 +302,6 @@ export class AriaSelectComponent implements FormValueControl<string> {
     }
   }
 
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM FocusEvent
   protected onBlur(event: FocusEvent): void {
     const next = event.relatedTarget;
     const listbox = this.ariaListbox();

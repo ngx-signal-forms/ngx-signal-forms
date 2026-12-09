@@ -2080,7 +2080,6 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       container.querySelector<HTMLButtonElement>('#dark-variants-anchor')!,
     );
     for (let i = 0; i < 7; i += 1) {
-      // eslint-disable-next-line no-await-in-loop -- sequential keyboard
       // navigation must happen one Tab at a time.
       await userEvent.tab();
     }

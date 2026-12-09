@@ -27,8 +27,6 @@ import {
   type VestValidationSnapshot,
 } from './vest-result-mapper';
 
-/* oxlint-disable @typescript-eslint/prefer-readonly-parameter-types -- Angular Signal Forms validator callbacks and lightweight path parsing helpers operate on framework/runtime types that are not modeled as readonly. */
-
 // The Vest suite contract and the run coordinator's own types live in
 // `./vest-run-coordinator`, which owns the cache, contention detection, FIFO
 // queue, and settlement machinery. They are re-exported here because
@@ -618,7 +616,6 @@ export function createVestAdapter(
       //     state when blocking validation elsewhere is healthy.
       onError: (error, { fieldTree }) => {
         if (isDevMode()) {
-          // oxlint-disable-next-line no-console -- dev-mode misconfiguration signal
           console.error(
             '[ngx-signal-forms] Vest async validation failed. Check the suite implementation for thrown errors, misconfigured `enforce`, or rejected async predicates.',
             error,
@@ -677,5 +674,3 @@ export function createVestAdapter(
  * ```
  */
 export const sharedVestAdapter: VestSuiteAdapter = createVestAdapter();
-
-/* oxlint-enable @typescript-eslint/prefer-readonly-parameter-types */

@@ -107,7 +107,7 @@ export const DestinationSchema = z
       .min(1, 'At least one activity required'),
   })
   .refine((data) => isFutureDate(data.arrivalDate), {
-    message: 'Arrival date cannot be in the past',
+    error: 'Arrival date cannot be in the past',
     path: ['arrivalDate'],
   })
   .refine(
@@ -117,7 +117,7 @@ export const DestinationSchema = z
       return order === null || order > 0;
     },
     {
-      message: 'Departure date must be after arrival date',
+      error: 'Departure date must be after arrival date',
       path: ['departureDate'],
     },
   )
@@ -164,7 +164,7 @@ export const TravelerSchema = z
   .refine(
     (data) => !data.passportExpiry || !isPassportExpired(data.passportExpiry),
     {
-      message: 'Passport has expired',
+      error: 'Passport has expired',
       path: ['passportExpiry'],
     },
   );

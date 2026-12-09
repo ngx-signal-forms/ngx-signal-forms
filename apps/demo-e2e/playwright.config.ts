@@ -18,8 +18,11 @@ const shouldStartWebServer = !process.env['BASE_URL'];
 const browserChannel =
   process.env['PLAYWRIGHT_BROWSER_CHANNEL'] ??
   (!isCI && process.platform === 'darwin' ? 'chrome' : undefined);
-const parsedCiWorkers = Number.parseInt(process.env['PW_WORKERS'] ?? '', 10);
-const ciWorkers = parsedCiWorkers > 0 ? parsedCiWorkers : 2;
+const parsedCiWorkers = Number(process.env['PW_WORKERS']);
+const ciWorkers =
+  Number.isInteger(parsedCiWorkers) && parsedCiWorkers > 0
+    ? parsedCiWorkers
+    : 2;
 
 /**
  * Read environment variables from file.
