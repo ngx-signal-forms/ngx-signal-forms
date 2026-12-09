@@ -153,8 +153,8 @@ export class NgxMatFeedback<TValue = unknown> {
   /** @internal — type guard for template language services. */
   static ngTemplateContextGuard<TValue>(
     _dir: NgxMatFeedback<TValue>,
-    ctx: unknown,
-  ): ctx is NgxMatFeedbackContext {
+    _ctx: unknown,
+  ): _ctx is NgxMatFeedbackContext {
     return true;
   }
 

@@ -18,7 +18,6 @@ import type {
   ResolvedErrorDisplayStrategy,
   ResolvedWarningDisplayStrategy,
   SubmittedStatus,
-  WarningDisplayStrategy,
 } from '../types';
 import { createSubmittedStatusTracker } from '../utilities/submission-helpers';
 

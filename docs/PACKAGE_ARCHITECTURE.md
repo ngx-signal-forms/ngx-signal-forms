@@ -24,6 +24,31 @@ entry points: the root, `/assistive`, `/form-field`, `/headless`, `/vest`, and
 post-build step removes it from the published `exports` map. An import from
 `@ngx-signal-forms/toolkit/core` does not resolve in the published package.
 
+## Entry-point layers
+
+Each entry point imports only the entries below it. `toolkitEntryLayers` in
+[`oxlint.config.ts`](../oxlint.config.ts) holds the list, and lint rejects an
+import that breaks it.
+
+| Entry         | May import                              |
+| ------------- | --------------------------------------- |
+| `core`        | no other entry                          |
+| root          | `core`                                  |
+| `/headless`   | root, `core`                            |
+| `/assistive`  | root, `core`, `/headless`               |
+| `/form-field` | root, `core`, `/headless`, `/assistive` |
+| `/vest`       | root                                    |
+| `/testing`    | no other entry                          |
+
+A sibling entry is imported by its package name, not by a relative path.
+Specs are exempt, so a spec can render a higher layer.
+
+Error and warning timing has one more rule. Only `createErrorVisibility()` and
+`createWarningVisibility()` call `shouldShowErrors()` and
+`shouldShowWarnings()`. Lint rejects any other import of those two functions
+inside the toolkit. See
+[ADR-0006](./decisions/0006-one-cascade-seam.md).
+
 ## Package layout
 
 A curated overview, not an exhaustive listing. It groups files by role and
