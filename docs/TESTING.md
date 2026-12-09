@@ -325,6 +325,23 @@ pnpm nx run toolkit:test -- error-strategies --repeats=20 -t 'shouldShowErrors >
 
 The same flags work with `toolkit:test-browser`.
 
+### Property and model tests
+
+A `*.property.spec.ts` file states a rule that holds for every input, and
+[fast-check](https://fast-check.dev/) generates the inputs. Use one for a
+pure function with a rule you can write in one sentence, such as "the result
+has no whitespace" or "a second pass changes nothing". Give the generator a
+small alphabet that includes the awkward values (separators, whitespace, the
+`warn:` prefix), so it reaches the edge cases in a few runs.
+
+A `*.model.spec.ts` file runs random event sequences against the real code
+and against a small state machine that restates the documented rules. The two
+must agree after every event. `submission-helpers.model.spec.ts` is the
+example.
+
+When a property fails, fast-check prints the smallest failing input and a
+seed. Add that input as a normal test next to the fix.
+
 ### Mock calendar dates
 
 Vitest 5.1 replaces `globalThis.Temporal` when fake timers start. A namespace
