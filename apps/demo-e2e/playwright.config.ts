@@ -41,7 +41,7 @@ export default defineConfig({
   // (src/accessibility.spec.ts); keep it out of the functional e2e run so the
   // two suites stay independently runnable. The slash anchor is deliberate: it
   // must not also match the existing forms/**/*-accessibility.spec.ts specs.
-  testIgnore: /[\\/]accessibility\.spec\.ts$/,
+  testIgnore: /[\\/]accessibility\.spec\.ts$/u,
   updateSnapshots: isCI ? 'none' : 'missing',
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,

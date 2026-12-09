@@ -40,7 +40,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
     expect(nameInput).toBeInTheDocument();
 
     // Tab away from the field to trigger touched-state under the default
@@ -49,7 +49,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     await user.tab();
 
     // mat-error should now render the validation message.
-    const matError = await screen.findByText(/please enter your name/i);
+    const matError = await screen.findByText(/please enter your name/iu);
     expect(matError).toBeInTheDocument();
 
     // The toolkit's wrapper drives mat-error visibility — the rendered
@@ -67,7 +67,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     // which doesn't get suppressed by Material's "(empty && required) ? null"
     // shortcut for aria-invalid (that branch only protects empty required
     // fields from announcing as invalid before the user has typed anything).
-    const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
+    const emailInput = screen.getByLabelText(/email/iu) as HTMLInputElement;
 
     await user.click(emailInput);
     await user.type(emailInput, 'not-an-email');
@@ -97,7 +97,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     // Each ID listed in aria-describedby must resolve to an element in the DOM.
     // (No dangling references — that's the whole point of preserving Material's
     // describedby chain rather than overwriting it.)
-    const ids = (describedBy ?? '').split(/\s+/).filter(Boolean);
+    const ids = (describedBy ?? '').split(/\s+/u).filter(Boolean);
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) {
       expect(document.querySelector(`#${id}`)).not.toBeNull();
@@ -121,7 +121,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
 
     // 3 chars trips minLength==2 (no error) AND warn:short-name.
     await user.click(nameInput);
@@ -130,7 +130,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
 
     // Warning copy lives in mat-hint, NOT mat-error.
     const warning = await screen.findByText(
-      /short names are easy to mis-type/i,
+      /short names are easy to mis-type/iu,
     );
     const hintHost = warning.closest('mat-hint');
     const errorHost = warning.closest('mat-error');
@@ -158,7 +158,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     await setup();
 
     const checkbox = screen.getByRole('checkbox', {
-      name: /i agree to be contacted/i,
+      name: /i agree to be contacted/iu,
     });
 
     // Focus and blur without checking — trips the agree-required validator
@@ -167,7 +167,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     checkbox.focus();
     await user.tab();
 
-    const feedback = await screen.findByText(/you need to agree/i);
+    const feedback = await screen.findByText(/you need to agree/iu);
     const feedbackHost = feedback.closest('.demo-form__feedback');
     expect(feedbackHost).not.toBeNull();
     const feedbackId = feedbackHost?.getAttribute('id');
@@ -199,7 +199,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
+    const emailInput = screen.getByLabelText(/email/iu) as HTMLInputElement;
 
     await user.click(emailInput);
     await user.type(emailInput, 'not-an-email');
@@ -253,39 +253,41 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     // 'Bob' passes minLength(2) but trips warn:short-name — a non-blocking
     // warning per the schema and the form's own intro copy ("short-but-valid
     // names surface as a gentle warning instead of a blocker").
-    const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
     await user.click(nameInput);
     await user.type(nameInput, 'Bob');
 
-    const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
+    const emailInput = screen.getByLabelText(/email/iu) as HTMLInputElement;
     await user.click(emailInput);
     await user.type(emailInput, 'bob@example.com');
 
-    const topicSelect = screen.getByRole('combobox', { name: /topic/i });
+    const topicSelect = screen.getByRole('combobox', { name: /topic/iu });
     await user.click(topicSelect);
     const option = await screen.findByRole('option', {
-      name: /product support/i,
+      name: /product support/iu,
     });
     await user.click(option);
 
     const checkbox = screen.getByRole('checkbox', {
-      name: /i agree to be contacted/i,
+      name: /i agree to be contacted/iu,
     });
     await user.click(checkbox);
 
     // Regression for the submission-blocking bug: previously the declarative
     // `submission.action` never ran because Angular's native submit() treats
     // any ValidationError — including `warn:*` — as blocking.
-    const submit = screen.getByRole('button', { name: /send message/i });
+    const submit = screen.getByRole('button', { name: /send message/iu });
     await user.click(submit);
 
-    const banner = await screen.findByText(/thanks! we received your message/i);
+    const banner = await screen.findByText(
+      /thanks! we received your message/iu,
+    );
     expect(banner).toBeInTheDocument();
 
     // The warning is still present — the fix must not "succeed" by silently
     // dropping warn:short-name; it must let a warned-but-valid form through.
     expect(
-      screen.getByText(/short names are easy to mis-type/i),
+      screen.getByText(/short names are easy to mis-type/iu),
     ).toBeInTheDocument();
   });
 });

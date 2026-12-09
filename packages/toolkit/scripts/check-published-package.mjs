@@ -66,7 +66,7 @@ const TOOLKIT_ENTRY_PREFIX = 'ngx-signal-forms-toolkit';
  * @returns {string}
  */
 export function entryNameFor(exportKey) {
-  return exportKey === '.' ? 'index' : exportKey.replace(/^\.\//, '');
+  return exportKey === '.' ? 'index' : exportKey.replace(/^\.\//u, '');
 }
 
 /**
@@ -79,7 +79,7 @@ export function entryNameFor(exportKey) {
  * @returns {string}
  */
 function baseEntryNameFromFileName(fileName) {
-  const stem = fileName.replace(/\.d\.ts$/, '');
+  const stem = fileName.replace(/\.d\.ts$/u, '');
   if (stem === TOOLKIT_ENTRY_PREFIX) return 'index';
   if (stem.startsWith(`${TOOLKIT_ENTRY_PREFIX}-`)) {
     return stem.slice(TOOLKIT_ENTRY_PREFIX.length + 1);
@@ -211,7 +211,7 @@ export function normalizeLiteralUnions(source) {
       const plainSeparators = node.types.every(
         (type, index) =>
           index === 0 ||
-          /^\s*\|\s*$/.test(
+          /^\s*\|\s*$/u.test(
             source.slice(node.types[index - 1].end, type.getStart(sourceFile)),
           ),
       );
@@ -253,7 +253,7 @@ export function buildApiSurfaceSnapshot(distRoot) {
   const typesDir = join(distRoot, 'types');
   const publishedByFileName = new Map(
     publishedEntries(distRoot).map((entry) => [
-      entry.typesPath.replace(/^\.\//, '').replace(/^types\//, ''),
+      entry.typesPath.replace(/^\.\//u, '').replace(/^types\//u, ''),
       entry.name,
     ]),
   );
@@ -360,11 +360,11 @@ export function findBrokenReadmeLinks(distRoot, manifest) {
   const shipped = new Set(manifest);
   const broken = [];
   for (const readme of manifest.filter((path) =>
-    /(^|\/)README\.md$/.test(path),
+    /(^|\/)README\.md$/u.test(path),
   )) {
     mapReadmeLinks(readFileSync(join(distRoot, readme), 'utf8'), (target) => {
       if (isRelativeLink(target)) {
-        const path = target.split(/[#?]/)[0];
+        const path = target.split(/[#?]/u)[0];
         const resolved = path.startsWith('/')
           ? undefined
           : posix.join(posix.dirname(readme), path);
@@ -506,7 +506,7 @@ export function renderCappedDiff(before, after, label, maxLines = 40) {
  * @returns {string}
  */
 function internalEntryHeader(name) {
-  const bundleName = name.replace(/\.internal$/, '');
+  const bundleName = name.replace(/\.internal$/u, '');
   return [
     '// NOT A PUBLIC ENTRY POINT.',
     '//',

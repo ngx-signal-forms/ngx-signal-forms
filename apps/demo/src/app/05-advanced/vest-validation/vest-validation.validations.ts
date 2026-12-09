@@ -11,7 +11,7 @@ const ANNUAL_BILLING_REVIEW_THRESHOLD = 50;
 
 function parseTeamSize(value: string): number | null {
   const normalized = value.trim();
-  if (!/^\d+$/.test(normalized)) {
+  if (!/^\d+$/u.test(normalized)) {
     return null;
   }
 

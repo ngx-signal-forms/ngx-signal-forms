@@ -228,9 +228,10 @@ export default defineConfig({
     eqeqeq: ['error', 'always', { null: 'ignore' }],
     '@typescript-eslint/no-misused-promises': 'error',
 
-    // The `u` flag changes nothing for the ASCII patterns in this
-    // repository, and the rule produced a fifth of all warnings.
-    'require-unicode-regexp': 'off',
+    // Every regex carries `u` (`v` needs ES2024; the demo build targets
+    // ES2022). With `u` the parser rejects invalid escapes instead of reading
+    // them as literal characters. No hit is left, so the rule is an error.
+    'require-unicode-regexp': 'error',
 
     // Explicit severity + options (would otherwise be `error` via `suspicious`
     // without the `allowWithDecorator` escape hatch Angular needs).

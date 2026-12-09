@@ -188,15 +188,17 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
 
       await page.showStandardAppearance();
       // The appearance class lands a render after the click; wait for it.
-      await expect(wrapper).not.toHaveClass(/ngx-signal-forms-(outline|plain)/);
+      await expect(wrapper).not.toHaveClass(
+        /ngx-signal-forms-(outline|plain)/u,
+      );
       expect(await focusedInputOutlineStyle()).toBe('none');
 
       await page.showOutlineAppearance();
-      await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/);
+      await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/u);
       expect(await focusedInputOutlineStyle()).toBe('none');
 
       await page.showPlainAppearance();
-      await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/);
+      await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/u);
       expect(await focusedInputOutlineStyle()).not.toBe('none');
     });
   });
@@ -303,7 +305,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
 
       // Check that fieldset displays aggregated errors
       await expect(
-        page.getFieldsetErrorsByLegend(/Personal Information/i).first(),
+        page.getFieldsetErrorsByLegend(/Personal Information/iu).first(),
       ).toBeVisible({ timeout: 5000 });
     });
 
@@ -322,7 +324,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
       await page.credentialsConfirmPasswordInput.blur();
 
       await expect(
-        page.getFieldsetErrorsByLegend(/Account Credentials/i).first(),
+        page.getFieldsetErrorsByLegend(/Account Credentials/iu).first(),
       ).toContainText('Passwords must match');
     });
 
@@ -646,7 +648,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
             'horizontal',
           );
           await expect(wrapper).toHaveClass(
-            /ngx-signal-form-field-wrapper--horizontal/,
+            /ngx-signal-form-field-wrapper--horizontal/u,
           );
         }
       });
@@ -657,7 +659,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
 
           await expect(wrapper).toHaveAttribute('data-orientation', 'vertical');
           await expect(wrapper).not.toHaveClass(
-            /ngx-signal-form-field-wrapper--horizontal/,
+            /ngx-signal-form-field-wrapper--horizontal/u,
           );
         }
       });
@@ -693,7 +695,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
 
           await expect(wrapper).toHaveAttribute('data-orientation', 'vertical');
           await expect(wrapper).not.toHaveClass(
-            /ngx-signal-form-field-wrapper--horizontal/,
+            /ngx-signal-form-field-wrapper--horizontal/u,
           );
         }
       });
@@ -785,7 +787,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
 
       await expect(firstError).toBeVisible();
       await expect(groupedError).toBeVisible();
-      await expect(playwrightPage.locator('html')).not.toHaveClass(/dark/);
+      await expect(playwrightPage.locator('html')).not.toHaveClass(/dark/u);
       await expect(firstError).toHaveCSS('color', 'rgb(219, 24, 24)');
       await expect(groupedError).toHaveCSS('color', 'rgb(219, 24, 24)');
     });
@@ -803,7 +805,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
       );
       await expect(
         newsletter.locator('xpath=ancestor::ngx-form-field-wrapper'),
-      ).toHaveClass(/ngx-signal-form-field-wrapper--switch/);
+      ).toHaveClass(/ngx-signal-form-field-wrapper--switch/u);
     });
 
     test('should render notifications as a checkbox with correct data attributes', async () => {
@@ -872,7 +874,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
 
         await expect(
           page.errorAlerts
-            .filter({ hasText: /Skill name is required/i })
+            .filter({ hasText: /Skill name is required/iu })
             .first(),
         ).toBeVisible();
       });
@@ -882,7 +884,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
 
         await expect(page.skillRows).toHaveCount(baselineSkillRows);
         await expect(
-          page.errorAlerts.filter({ hasText: /Skill name is required/i }),
+          page.errorAlerts.filter({ hasText: /Skill name is required/iu }),
         ).toHaveCount(0);
         await expect(page.getSkillNameInput(0)).not.toHaveAttribute(
           'aria-invalid',

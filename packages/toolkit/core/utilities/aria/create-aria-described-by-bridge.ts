@@ -109,7 +109,7 @@ export function createAriaDescribedByBridge(
   const toolkitIds = computed<readonly string[]>(() => {
     const value = toolkit();
     if (value === null || value.length === 0) return [];
-    return value.split(/\s+/).filter(Boolean);
+    return value.split(/\s+/u).filter(Boolean);
   });
 
   const describedBy = computed<string | null>(() => {

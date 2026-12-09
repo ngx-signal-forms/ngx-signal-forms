@@ -101,7 +101,7 @@ export class CustomControlsPage extends BaseFormPage {
    * Get the submit button.
    */
   get submitButton(): Locator {
-    return this.getSubmitButton(/submit/i);
+    return this.getSubmitButton(/submit/iu);
   }
 
   /**

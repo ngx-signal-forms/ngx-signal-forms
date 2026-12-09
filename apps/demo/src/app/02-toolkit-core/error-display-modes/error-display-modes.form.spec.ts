@@ -72,7 +72,7 @@ describe('ErrorDisplayModesFormComponent', () => {
     fireEvent.blur(ratingInput);
 
     const improvementInput = await screen.findByLabelText(
-      /what could we improve/i,
+      /what could we improve/iu,
     );
     const hint = container.querySelector('#improvement-hint');
     expect(hint).toBeTruthy();
@@ -132,7 +132,7 @@ describe('ErrorDisplayModesFormComponent', () => {
 
     expect(banner.hidden).toBe(false);
     expect(banner).toHaveTextContent(
-      /please fix the errors above before submitting/i,
+      /please fix the errors above before submitting/iu,
     );
     expect(submitButton).toHaveAttribute(
       'aria-describedby',

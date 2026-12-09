@@ -489,7 +489,7 @@ describe('createVestAdapter', () => {
       // stability wait -- await both so either timing is caught.
       await TestBed.inject(ApplicationRef).whenStable();
     }).rejects.toThrow(
-      /does not resolve against the validator's bound field tree/,
+      /does not resolve against the validator's bound field tree/u,
     );
   });
 
@@ -593,7 +593,7 @@ describe('createVestAdapter', () => {
     await expect(async () => {
       await render(TestComponent);
       await TestBed.inject(ApplicationRef).whenStable();
-    }).rejects.toThrow(/probing segment "street" threw: .+/);
+    }).rejects.toThrow(/probing segment "street" threw: .+/u);
   });
 
   it('resolves a Vest field name whose probe throws: production mode logs with the underlying error message included', async () => {
@@ -633,7 +633,7 @@ describe('createVestAdapter', () => {
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({
-          reason: expect.stringMatching(/probing segment "street" threw: .+/),
+          reason: expect.stringMatching(/probing segment "street" threw: .+/u),
         }),
       );
 

@@ -13,7 +13,7 @@ async function selectRole(page: Page, optionName: string): Promise<void> {
   // The combobox's accessible name is "Role" (from the visible <label> via
   // aria-labelledby), not the transient "Pick a role" placeholder text —
   // see the dedicated accessible-name regression test below.
-  await page.getByRole('combobox', { name: /^role$/i }).click();
+  await page.getByRole('combobox', { name: /^role$/iu }).click();
   await page.getByRole('option', { name: optionName }).click();
 }
 
@@ -40,14 +40,14 @@ test.describe('demo-primeng — profile form', () => {
     await test.step('show the Prime error idiom and connect ARIA', async () => {
       const errorEl = page.getByTestId('prime-error').first();
       await expect(errorEl).toBeVisible();
-      await expect(errorEl).toHaveText(/required/i);
+      await expect(errorEl).toHaveText(/required/iu);
       await expect(errorEl).toHaveAttribute('id', 'profile-email-error');
 
       await expect(emailInput).toHaveAttribute('aria-invalid', 'true');
 
       await expect(emailInput).toHaveAttribute(
         'aria-describedby',
-        /profile-email-error/,
+        /profile-email-error/u,
       );
     });
   });
@@ -67,14 +67,14 @@ test.describe('demo-primeng — profile form', () => {
       await expect(warningEl).toBeVisible();
       await expect(warningEl).toHaveAttribute('id', 'profile-email-warning');
       await expect(warningEl).toHaveAttribute('role', 'status');
-      await expect(warningEl).toHaveText(/personal email/i);
+      await expect(warningEl).toHaveText(/personal email/iu);
     });
   });
 
   test('select required error surfaces on blur and the combobox stays linked to its assistive text', async ({
     page,
   }) => {
-    const roleCombobox = page.getByRole('combobox', { name: /^role$/i });
+    const roleCombobox = page.getByRole('combobox', { name: /^role$/iu });
 
     await test.step('blur the untouched role control', async () => {
       await roleCombobox.focus();
@@ -84,7 +84,7 @@ test.describe('demo-primeng — profile form', () => {
     await test.step('render the role error and wire the combobox ARIA', async () => {
       const roleError = page.locator('#profile-role-error');
       await expect(roleError).toBeVisible();
-      await expect(roleError).toHaveText(/role is required/i);
+      await expect(roleError).toHaveText(/role is required/iu);
       await expect(roleError).toHaveAttribute('role', 'alert');
 
       const roleField = page.locator(
@@ -94,11 +94,11 @@ test.describe('demo-primeng — profile form', () => {
 
       await expect(roleCombobox).toHaveAttribute(
         'aria-describedby',
-        /profile-role-hint/,
+        /profile-role-hint/u,
       );
       await expect(roleCombobox).toHaveAttribute(
         'aria-describedby',
-        /profile-role-error/,
+        /profile-role-error/u,
       );
       await expect(roleCombobox).toHaveAttribute('aria-invalid', 'true');
       await expect(roleCombobox).toHaveAttribute('aria-required', 'true');
@@ -115,7 +115,7 @@ test.describe('demo-primeng — profile form', () => {
     // the "Pick a role" placeholder (or the selected option's label once
     // chosen). getByRole computing an accessible name of exactly "Role" in
     // both states is the whole point of this assertion.
-    const roleCombobox = page.getByRole('combobox', { name: /^role$/i });
+    const roleCombobox = page.getByRole('combobox', { name: /^role$/iu });
     await expect(roleCombobox).toHaveAttribute(
       'aria-labelledby',
       'profile-role-label',
@@ -126,7 +126,7 @@ test.describe('demo-primeng — profile form', () => {
     // Even after a selection changes the visible content to "Designer", the
     // accessible name (driven by aria-labelledby) must stay "Role".
     await expect(
-      page.getByRole('combobox', { name: /^role$/i }),
+      page.getByRole('combobox', { name: /^role$/iu }),
     ).toHaveAttribute('aria-labelledby', 'profile-role-label');
   });
 
@@ -139,13 +139,13 @@ test.describe('demo-primeng — profile form', () => {
     // native <input type="checkbox">, so the newsletter hint was never
     // linked for assistive tech.
     const newsletterCheckbox = page.getByRole('checkbox', {
-      name: /subscribe to the release notes/i,
+      name: /subscribe to the release notes/iu,
     });
 
     await expect(newsletterCheckbox).toHaveJSProperty('tagName', 'INPUT');
     await expect(newsletterCheckbox).toHaveAttribute(
       'aria-describedby',
-      /profile-newsletter-hint/,
+      /profile-newsletter-hint/u,
     );
   });
 
@@ -153,12 +153,12 @@ test.describe('demo-primeng — profile form', () => {
     page,
   }) => {
     const emailInput = page.locator('#profile-email');
-    const roleCombobox = page.getByRole('combobox', { name: /^role$/i });
+    const roleCombobox = page.getByRole('combobox', { name: /^role$/iu });
     const newsletterCheckbox = page.getByRole('checkbox', {
-      name: /subscribe to the release notes/i,
+      name: /subscribe to the release notes/iu,
     });
     const submitButton = page.getByTestId('submit-button');
-    const resetButton = page.getByRole('button', { name: /reset/i });
+    const resetButton = page.getByRole('button', { name: /reset/iu });
 
     await test.step('complete the form and submit it', async () => {
       await emailInput.fill('team@company.com');
@@ -196,7 +196,7 @@ test.describe('demo-primeng — profile form', () => {
     page,
   }) => {
     const emailInput = page.locator('#profile-email');
-    const roleCombobox = page.getByRole('combobox', { name: /^role$/i });
+    const roleCombobox = page.getByRole('combobox', { name: /^role$/iu });
     const submitButton = page.getByTestId('submit-button');
 
     await test.step('submitting the empty form focuses email (first in schema order)', async () => {
@@ -213,7 +213,7 @@ test.describe('demo-primeng — profile form', () => {
     await test.step('a fully valid form does not steal focus on submit', async () => {
       await selectRole(page, 'Designer');
       const newsletterCheckbox = page.getByRole('checkbox', {
-        name: /subscribe to the release notes/i,
+        name: /subscribe to the release notes/iu,
       });
 
       await submitButton.click();
@@ -232,7 +232,7 @@ test.describe('demo-primeng — profile form', () => {
   test('the role combobox is fully operable from the keyboard', async ({
     page,
   }) => {
-    const roleCombobox = page.getByRole('combobox', { name: /^role$/i });
+    const roleCombobox = page.getByRole('combobox', { name: /^role$/iu });
 
     await test.step('Tab onto the combobox and open it with the keyboard', async () => {
       await page.locator('#profile-email').focus();

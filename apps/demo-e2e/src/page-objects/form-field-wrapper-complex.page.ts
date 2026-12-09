@@ -24,7 +24,7 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
   constructor(page: Page) {
     super(page);
     this.addSkillButton = this.form.getByRole('button', {
-      name: /Add Skill/i,
+      name: /Add Skill/iu,
     });
     this.fieldsetSummaryPlacementGroup = this.page.getByRole('group', {
       name: 'Grouped feedback placement',
@@ -43,13 +43,13 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
       name: 'Plain',
     });
     this.resetButton = this.form.getByRole('button', {
-      name: /^Reset$/i,
+      name: /^Reset$/iu,
     });
     this.standardAppearanceButton = this.page.getByRole('button', {
       name: 'Standard',
     });
     this.submitButton = this.form.getByRole('button', {
-      name: /Submit Application|Submitting/i,
+      name: /Submit Application|Submitting/iu,
     });
     this.topFieldsetSummaryButton =
       this.fieldsetSummaryPlacementGroup.getByRole('button', {
@@ -91,35 +91,35 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
    * Get Personal Information fieldset
    */
   get personalInfoFieldset(): Locator {
-    return this.getFieldsetByLegend(/Personal Information/i);
+    return this.getFieldsetByLegend(/Personal Information/iu);
   }
 
   /**
    * Get Address Information fieldset
    */
   get addressInfoFieldset(): Locator {
-    return this.getFieldsetByLegend(/Address Information/i);
+    return this.getFieldsetByLegend(/Address Information/iu);
   }
 
   /**
    * Get Skills fieldset
    */
   get skillsFieldset(): Locator {
-    return this.getFieldsetByLegend(/Skills/i);
+    return this.getFieldsetByLegend(/Skills/iu);
   }
 
   /**
    * Get Contacts fieldset
    */
   get contactsFieldset(): Locator {
-    return this.getFieldsetByLegend(/Contact Methods/i);
+    return this.getFieldsetByLegend(/Contact Methods/iu);
   }
 
   /**
    * Get Account Credentials fieldset
    */
   get credentialsFieldset(): Locator {
-    return this.getFieldsetByLegend(/Account Credentials/i);
+    return this.getFieldsetByLegend(/Account Credentials/iu);
   }
 
   get credentialsFieldsetSurface(): Locator {
@@ -146,7 +146,7 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
    * Get Preferences fieldset
    */
   get preferencesFieldset(): Locator {
-    return this.getFieldsetByLegend(/Preferences/i);
+    return this.getFieldsetByLegend(/Preferences/iu);
   }
 
   get contactMethodGroup(): Locator {
@@ -202,7 +202,7 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
    * Get dynamic skill-name inputs, one per skill row
    */
   get skillRows(): Locator {
-    return this.form.getByRole('textbox', { name: /Skill Name/i });
+    return this.form.getByRole('textbox', { name: /Skill Name/iu });
   }
 
   /**

@@ -42,7 +42,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await setup();
 
     const dateInput = screen.getByLabelText(
-      /date of birth/i,
+      /date of birth/iu,
     ) as HTMLInputElement;
 
     await enterText(user, dateInput, '2020-05-17');
@@ -51,7 +51,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     // No parse error for a well-formed, real calendar date.
     await waitFor(() => {
       expect(
-        screen.queryByText(/is not a (?:date|real calendar date)/i),
+        screen.queryByText(/is not a (?:date|real calendar date)/iu),
       ).not.toBeInTheDocument();
     });
     expect(dateInput).toHaveValue('2020-05-17');
@@ -62,14 +62,14 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await setup();
 
     const dateInput = screen.getByLabelText(
-      /date of birth/i,
+      /date of birth/iu,
     ) as HTMLInputElement;
 
     await enterText(user, dateInput, 'not-a-date');
     leaveWidget(dateInput);
 
     expect(
-      await screen.findByText(/is not a date in yyyy-mm-dd format/i),
+      await screen.findByText(/is not a date in yyyy-mm-dd format/iu),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(dateInput.getAttribute('aria-invalid')).toBe('true');
@@ -81,14 +81,14 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await setup();
 
     const dateInput = screen.getByLabelText(
-      /date of birth/i,
+      /date of birth/iu,
     ) as HTMLInputElement;
 
     await enterText(user, dateInput, '2026-02-30');
     leaveWidget(dateInput);
 
     expect(
-      await screen.findByText(/is not a real calendar date/i),
+      await screen.findByText(/is not a real calendar date/iu),
     ).toBeInTheDocument();
   });
 
@@ -97,12 +97,12 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await setup();
 
     const dateInput = screen.getByLabelText(
-      /date of birth/i,
+      /date of birth/iu,
     ) as HTMLInputElement;
 
     await enterText(user, dateInput, 'garbage');
     leaveWidget(dateInput);
-    await screen.findByText(/is not a date in yyyy-mm-dd format/i);
+    await screen.findByText(/is not a date in yyyy-mm-dd format/iu);
 
     await user.clear(dateInput);
     await enterText(user, dateInput, '1999-12-31');
@@ -110,7 +110,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
 
     await waitFor(() => {
       expect(
-        screen.queryByText(/is not a date in yyyy-mm-dd format/i),
+        screen.queryByText(/is not a date in yyyy-mm-dd format/iu),
       ).not.toBeInTheDocument();
     });
   });
@@ -120,10 +120,10 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await setup();
 
     const dateInput = screen.getByLabelText(
-      /date of birth/i,
+      /date of birth/iu,
     ) as HTMLInputElement;
-    const triggerButton = screen.getByRole('button', { name: /choose date/i });
-    const productNameInput = screen.getByLabelText(/product name/i);
+    const triggerButton = screen.getByRole('button', { name: /choose date/iu });
+    const productNameInput = screen.getByLabelText(/product name/iu);
 
     // Seed genuinely invalid text first, so a false-positive touch (e.g.
     // from a plain (blur) on the input, which is exactly what this
@@ -144,14 +144,14 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     // actually gates, so that is what proves (or disproves) a false-positive
     // touch from the internal input -> trigger hop above.
     expect(
-      screen.queryByText(/is not a date in yyyy-mm-dd format/i),
+      screen.queryByText(/is not a date in yyyy-mm-dd format/iu),
     ).not.toBeInTheDocument();
 
     // Now actually leave the whole widget — this must fire `touch`.
     productNameInput.focus();
 
     expect(
-      await screen.findByText(/is not a date in yyyy-mm-dd format/i),
+      await screen.findByText(/is not a date in yyyy-mm-dd format/iu),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(dateInput.getAttribute('aria-invalid')).toBe('true');
@@ -163,7 +163,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await setup();
 
     const dateInput = screen.getByLabelText(
-      /date of birth/i,
+      /date of birth/iu,
     ) as HTMLInputElement;
 
     await enterText(user, dateInput, '2020-05-17');
@@ -174,7 +174,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
 
     await waitFor(() => {
       expect(
-        screen.queryByText(/is not a (?:date|real calendar date)/i),
+        screen.queryByText(/is not a (?:date|real calendar date)/iu),
       ).not.toBeInTheDocument();
     });
     expect(dateInput).toHaveValue('');
@@ -185,7 +185,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await setup();
 
     const dateInput = screen.getByLabelText(
-      /date of birth/i,
+      /date of birth/iu,
     ) as HTMLInputElement;
 
     await enterText(user, dateInput, '2020-05-17');
@@ -195,7 +195,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     // Programmatic reset (mirrors the demo's own Reset button, which calls
     // `reviewForm().reset()`): the widget's displayed text must follow the
     // model back to empty via `transformedValue`'s `format`.
-    const resetButton = screen.getByRole('button', { name: /reset/i });
+    const resetButton = screen.getByRole('button', { name: /reset/iu });
     await user.click(resetButton);
 
     await waitFor(() => {

@@ -19,7 +19,7 @@ test.describe('Advanced Scenarios - Field State Patterns', () => {
 
   test('should load the page with correct heading', async ({ page }) => {
     await expect(
-      page.locator('h1', { hasText: /field state patterns/i }),
+      page.locator('h1', { hasText: /field state patterns/iu }),
     ).toBeVisible();
     await expect(page.locator('form').first()).toBeVisible();
   });
@@ -119,11 +119,11 @@ test.describe('Advanced Scenarios - Field State Patterns', () => {
     const workEmailInput = page.locator('#field-state-work-email');
     await workEmailInput.fill('ada@example.com');
 
-    await page.getByRole('button', { name: /save preferences/i }).click();
+    await page.getByRole('button', { name: /save preferences/iu }).click();
 
     // A success message should appear.
     await expect(
-      page.locator('[role="status"]', { hasText: /saved/i }).first(),
+      page.locator('[role="status"]', { hasText: /saved/iu }).first(),
     ).toBeVisible({ timeout: 3000 });
   });
 
@@ -131,7 +131,7 @@ test.describe('Advanced Scenarios - Field State Patterns', () => {
     // The debug panel renders workEmail.readonly(), mobileNumber.disabled(),
     // inviteCode.hidden() directly in the DOM.
     const debugPanel = page.locator('.font-mono').filter({
-      hasText: /mobileNumber\.disabled\(\)/,
+      hasText: /mobileNumber\.disabled\(\)/u,
     });
 
     await expect(debugPanel).toContainText('mobileNumber.disabled(): true');

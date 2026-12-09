@@ -8,7 +8,7 @@ import {
 
 import type { FieldsetDemoModel } from './fieldset.model';
 
-const ZIP_CODE_PATTERN = /^[0-9]{5}(-[0-9]{4})?$/;
+const ZIP_CODE_PATTERN = /^[0-9]{5}(-[0-9]{4})?$/u;
 const PASSWORD_MIN_LENGTH = 8;
 
 /**

@@ -55,7 +55,7 @@ const deliverySchema = schema<HeadlessDeliveryModel>((path) => {
 
   validate(path.address.postalCode, (ctx) => {
     const value = ctx.value();
-    if (value && !/^\d{5}(-\d{4})?$/.test(value)) {
+    if (value && !/^\d{5}(-\d{4})?$/u.test(value)) {
       return {
         kind: 'warn:postal-format',
         message: 'Consider the 5-digit ZIP format (optional 4-digit suffix)',

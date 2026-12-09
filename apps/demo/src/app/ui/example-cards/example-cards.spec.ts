@@ -46,8 +46,8 @@ describe('ExampleCardsComponent', () => {
 
     expect(headings).toHaveLength(2);
     expect(headings[0].id).not.toBe(headings[1].id);
-    expect(headings[0].id).toMatch(/^example-cards-demonstrated/);
-    expect(headings[1].id).toMatch(/^example-cards-demonstrated/);
+    expect(headings[0].id).toMatch(/^example-cards-demonstrated/u);
+    expect(headings[1].id).toMatch(/^example-cards-demonstrated/u);
   });
 
   it('routes in-app next-step links through Angular routerLink', async () => {
@@ -56,7 +56,7 @@ describe('ExampleCardsComponent', () => {
       providers: [provideZonelessChangeDetection(), provideRouter([])],
     });
 
-    const nextStep = screen.getByRole('link', { name: /warning support/i });
+    const nextStep = screen.getByRole('link', { name: /warning support/iu });
     expect(nextStep.getAttribute('href')).toBe('/toolkit-core/warning-support');
   });
 });

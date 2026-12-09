@@ -34,7 +34,7 @@ export const DEMO_CATEGORIES = [
   {
     id: 'getting-started',
     label: 'Getting Started',
-    pattern: /^\/getting-started\//,
+    pattern: /^\/getting-started\//u,
     links: [
       {
         path: '/getting-started/your-first-form',
@@ -46,7 +46,7 @@ export const DEMO_CATEGORIES = [
   {
     id: 'toolkit-core',
     label: 'Toolkit Core',
-    pattern: /^\/toolkit-core\//,
+    pattern: /^\/toolkit-core\//u,
     links: [
       {
         path: '/toolkit-core/error-display-modes',
@@ -63,7 +63,7 @@ export const DEMO_CATEGORIES = [
   {
     id: 'headless',
     label: 'Headless',
-    pattern: /^\/headless\//,
+    pattern: /^\/headless\//u,
     links: [
       {
         path: '/headless/fieldset-utilities',
@@ -80,7 +80,7 @@ export const DEMO_CATEGORIES = [
   {
     id: 'form-field-wrapper',
     label: 'Form Field Wrapper',
-    pattern: /^\/form-field-wrapper\//,
+    pattern: /^\/form-field-wrapper\//u,
     links: [
       {
         path: '/form-field-wrapper/complex-forms',
@@ -132,7 +132,7 @@ export const DEMO_CATEGORIES = [
   {
     id: 'validation',
     label: 'Validation',
-    pattern: /^\/validation\//,
+    pattern: /^\/validation\//u,
     links: [
       {
         path: '/validation/zod-validation',
@@ -154,7 +154,7 @@ export const DEMO_CATEGORIES = [
   {
     id: 'advanced-scenarios',
     label: 'Advanced Scenarios',
-    pattern: /^\/advanced-scenarios\//,
+    pattern: /^\/advanced-scenarios\//u,
     links: [
       {
         path: '/advanced-scenarios/global-configuration',

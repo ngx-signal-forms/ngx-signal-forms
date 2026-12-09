@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 const starterPattern =
-  /<!-- documentation-starter:start -->\s*```typescript\n([\s\S]*?)\n```\s*<!-- documentation-starter:end -->/g;
+  /<!-- documentation-starter:start -->\s*```typescript\n([\s\S]*?)\n```\s*<!-- documentation-starter:end -->/gu;
 
 export function documentationStarter(readme) {
   const matches = [...readme.matchAll(starterPattern)];

@@ -86,8 +86,8 @@ describe('createUniqueId', () => {
     const a = createUniqueId('raw');
     const b = createUniqueId('raw');
 
-    expect(a).toMatch(/^raw-\d+$/);
-    expect(b).toMatch(/^raw-\d+$/);
+    expect(a).toMatch(/^raw-\d+$/u);
+    expect(b).toMatch(/^raw-\d+$/u);
     expect(a).not.toBe(b);
   });
 });

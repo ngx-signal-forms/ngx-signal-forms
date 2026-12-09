@@ -252,7 +252,7 @@ describe('createSubmittedStatusTracker', () => {
           {} as any,
         ),
       ),
-    ).toThrow(/FieldTree or Signal<FieldTree>/);
+    ).toThrow(/FieldTree or Signal<FieldTree>/u);
   });
 });
 

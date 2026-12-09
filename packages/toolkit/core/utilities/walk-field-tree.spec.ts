@@ -94,7 +94,7 @@ describe('walkFieldTreeEntries', () => {
     attachEntries(malformedRoot, [['broken', {}]]);
 
     expect(() => [...walkFieldTreeEntries(malformedRoot)]).toThrow(
-      /field "broken" to be a FieldTree/,
+      /field "broken" to be a FieldTree/u,
     );
   });
 });

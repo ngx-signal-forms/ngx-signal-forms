@@ -35,7 +35,7 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
 
   test('should load the page with correct heading', async ({ page }) => {
     await expect(
-      page.locator('h1', { hasText: /brand theming/i }),
+      page.locator('h1', { hasText: /brand theming/iu }),
     ).toBeVisible();
     await expect(page.locator('form').first()).toBeVisible();
   });
@@ -45,11 +45,11 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
   }) => {
     // errorStrategy="immediate" — no interaction needed.
     await expect(
-      page.locator('[role="alert"]', { hasText: /team name is required/i }),
+      page.locator('[role="alert"]', { hasText: /team name is required/iu }),
     ).toBeVisible();
     await expect(
       page.locator('[role="alert"]', {
-        hasText: /workspace url is required/i,
+        hasText: /workspace url is required/iu,
       }),
     ).toBeVisible();
   });
@@ -63,7 +63,7 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
 
     await expect(
       page.locator('[role="status"]', {
-        hasText: /finance sign-off/i,
+        hasText: /finance sign-off/iu,
       }),
     ).toBeVisible();
   });
@@ -139,7 +139,7 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(page.locator('html')).toHaveClass(/dark/u);
 
     const content = errorContentLocator(page, 'teamName');
 
@@ -168,7 +168,7 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
     await nav
       .getByRole('link', { name: 'Required / Optional Marking' })
       .click();
-    await expect(page).toHaveURL(/\/form-field-wrapper\/field-marking$/);
+    await expect(page).toHaveURL(/\/form-field-wrapper\/field-marking$/u);
 
     await page.locator('#fullName').focus();
     await page.locator('#fullName').blur();
@@ -214,7 +214,7 @@ test.describe('Form Field Wrapper - Brand Theming - accessibility', () => {
     });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(page.locator('html')).toHaveClass(/dark/u);
 
     await page.locator('#monthlyBudget').fill('7500');
     await page.locator('#monthlyBudget').blur();

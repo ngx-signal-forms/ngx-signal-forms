@@ -35,11 +35,11 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
   it('shows no error before the field is touched', async () => {
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
 
     // Blocking-error live region stays mounted (WCAG 4.1.3) but empty, so
     // assert on the visible text rather than the container's presence.
-    expect(screen.queryByText(/name is required/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/name is required/iu)).not.toBeInTheDocument();
     expect(nameInput.getAttribute('aria-invalid')).not.toBe('true');
   });
 
@@ -47,7 +47,7 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
 
     // Drive the control the way a real user does: focus in, tab out. This
     // is what flips the field's `touched` signal — writing `model.set(...)`
@@ -58,7 +58,7 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
 
     // Flushes zoneless change detection + effects so the assertions below
     // see settled state rather than racing the write.
-    const errorText = await screen.findByText(/name is required/i);
+    const errorText = await screen.findByText(/name is required/iu);
     expect(errorText).toBeInTheDocument();
 
     // Stable id/attribute contract documented in docs/FAQ.md §"How do I
@@ -73,7 +73,7 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
     // together, so assert membership rather than an exact string match.
     const describedBy = nameInput.getAttribute('aria-describedby');
     expect(describedBy).not.toBeNull();
-    expect(describedBy?.split(/\s+/)).toContain('contact-name-error');
+    expect(describedBy?.split(/\s+/u)).toContain('contact-name-error');
 
     // The message renders inside the toolkit's role="alert" live region.
     const errorContainer = document.querySelector('#contact-name-error');
@@ -86,16 +86,16 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
 
     await user.click(nameInput);
     await user.tab();
-    await screen.findByText(/name is required/i);
+    await screen.findByText(/name is required/iu);
 
     await user.type(nameInput, 'Ada Lovelace');
 
     await waitFor(() => {
-      expect(screen.queryByText(/name is required/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/name is required/iu)).not.toBeInTheDocument();
     });
     await waitFor(() => {
       expect(nameInput.getAttribute('aria-invalid')).not.toBe('true');
@@ -108,37 +108,39 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
 
     // Submitting an untouched, empty form must reveal every field's error
     // at once, matching the toolkit's `createOnInvalidHandler()` wiring.
-    const submitButton = screen.getByRole('button', { name: /send message/i });
+    const submitButton = screen.getByRole('button', { name: /send message/iu });
     await user.click(submitButton);
 
-    expect(await screen.findByText(/name is required/i)).toBeInTheDocument();
-    expect(await screen.findByText(/email is required/i)).toBeInTheDocument();
-    expect(await screen.findByText(/message is required/i)).toBeInTheDocument();
+    expect(await screen.findByText(/name is required/iu)).toBeInTheDocument();
+    expect(await screen.findByText(/email is required/iu)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/message is required/iu),
+    ).toBeInTheDocument();
   });
 
   it('starts the declarative submission action once every field is valid', async () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
-    const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
-    const messageInput = screen.getByLabelText(/message/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
+    const emailInput = screen.getByLabelText(/email/iu) as HTMLInputElement;
+    const messageInput = screen.getByLabelText(/message/iu) as HTMLInputElement;
 
     await user.type(nameInput, 'Ada Lovelace');
     await user.type(emailInput, 'ada@example.com');
     await user.type(messageInput, 'Hello from a unit test!');
 
-    const submitButton = screen.getByRole('button', { name: /send message/i });
+    const submitButton = screen.getByRole('button', { name: /send message/iu });
     await user.click(submitButton);
 
     // A valid submit must not surface any field error…
-    expect(screen.queryByText(/is required/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/is required/iu)).not.toBeInTheDocument();
 
     // …and the form's submission.action (an async fn with a real delay) must
     // have actually started — the button's pending label is the observable
     // proof, without this spec waiting out the delay itself.
     expect(
-      await screen.findByRole('button', { name: /sending/i }),
+      await screen.findByRole('button', { name: /sending/iu }),
     ).toBeInTheDocument();
   });
 });

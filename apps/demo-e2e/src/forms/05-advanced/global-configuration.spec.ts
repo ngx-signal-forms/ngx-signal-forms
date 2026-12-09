@@ -27,7 +27,7 @@ test.describe('Advanced - Global Configuration', () => {
       ).toBeVisible();
 
       await expect(
-        playwrightPage.getByText(/Validation Errors \d+\/\d+/),
+        playwrightPage.getByText(/Validation Errors \d+\/\d+/u),
       ).toBeVisible();
     });
 
@@ -77,7 +77,7 @@ test.describe('Advanced - Global Configuration', () => {
       await input.focus();
       await input.blur();
 
-      await expect(input).toHaveAttribute('aria-invalid', /(true|false)/);
+      await expect(input).toHaveAttribute('aria-invalid', /(true|false)/u);
     });
   });
 
@@ -123,7 +123,7 @@ test.describe('Advanced - Global Configuration', () => {
     }) => {
       await test.step('Submit the empty form to trigger on-submit errors', async () => {
         const submitButton = playwrightPage.getByRole('button', {
-          name: /Submit Form/i,
+          name: /Submit Form/iu,
         });
         await submitButton.click();
       });
@@ -178,14 +178,17 @@ test.describe('Advanced - Global Configuration', () => {
       const acceptTerms = playwrightPage.locator('#acceptTerms');
       await acceptTerms.focus();
       await acceptTerms.blur();
-      await expect(acceptTerms).toHaveAttribute('aria-invalid', /(true|false)/);
+      await expect(acceptTerms).toHaveAttribute(
+        'aria-invalid',
+        /(true|false)/u,
+      );
     });
 
     test('should show accept-terms error after submit without checking', async ({
       page: playwrightPage,
     }) => {
       const submitButton = playwrightPage.getByRole('button', {
-        name: /Submit Form/i,
+        name: /Submit Form/iu,
       });
       await submitButton.click();
 

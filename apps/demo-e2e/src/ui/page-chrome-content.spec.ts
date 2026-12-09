@@ -15,7 +15,7 @@ test.describe('Demo Application - Page Chrome & Content', () => {
       await expect(
         page.locator('main h1').first(),
         `Route ${link.path} should render a non-empty page title`,
-      ).not.toHaveText(/^\s*$/);
+      ).not.toHaveText(/^\s*$/u);
     }
   });
 

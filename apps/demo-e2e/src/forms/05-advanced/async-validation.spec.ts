@@ -15,9 +15,9 @@ test.describe('Advanced Scenarios - Async Validation', () => {
   });
 
   const typingUsernameInput = (page: Page) =>
-    page.getByRole('textbox', { name: /^Username$/ });
+    page.getByRole('textbox', { name: /^Username$/u });
   const blurUsernameInput = (page: Page) =>
-    page.getByRole('textbox', { name: /^Username \(blur debounce\)$/ });
+    page.getByRole('textbox', { name: /^Username \(blur debounce\)$/u });
 
   test('should display async validation form', async ({ page }) => {
     await expect(page.locator('form').first()).toBeVisible();
@@ -90,7 +90,7 @@ test.describe('Advanced Scenarios - Async Validation', () => {
         page.getByText('Typing-debounce pending: true'),
       ).toBeVisible();
       await expect(
-        page.getByRole('button', { name: /Validating/i }),
+        page.getByRole('button', { name: /Validating/iu }),
       ).toBeDisabled();
 
       await expect(checkingIndicator).toBeHidden({ timeout: 5000 });
@@ -114,7 +114,7 @@ test.describe('Advanced Scenarios - Async Validation', () => {
       await typingUsernameInput(page).blur();
 
       const errorMessage = page.locator('[role="status"]', {
-        hasText: /already taken/i,
+        hasText: /already taken/iu,
       });
       await expect(errorMessage).toContainText(
         'The username "admin" is already taken',
@@ -143,7 +143,7 @@ test.describe('Advanced Scenarios - Async Validation', () => {
 
       await expect(
         page.locator('[role="alert"]', {
-          hasText: /already taken|unavailable/i,
+          hasText: /already taken|unavailable/iu,
         }),
       ).toHaveCount(0);
       await expect(typingUsernameInput(page)).not.toHaveAttribute(
@@ -167,14 +167,14 @@ test.describe('Advanced Scenarios - Async Validation', () => {
     });
 
     const usernameInput = typingUsernameInput(page);
-    const resetButton = page.getByRole('button', { name: /^Reset$/ });
+    const resetButton = page.getByRole('button', { name: /^Reset$/u });
 
     // Seed the field with a value that fails async validation.
     await usernameInput.fill('admin');
     await usernameInput.blur();
 
     const errorAlert = page.locator(ROLE_ALERT_SELECTOR, {
-      hasText: /already taken/i,
+      hasText: /already taken/iu,
     });
     await expect(errorAlert).toBeVisible();
     await expect(usernameInput).toHaveAttribute('aria-invalid', 'true');
@@ -194,7 +194,7 @@ test.describe('Advanced Scenarios - Async Validation', () => {
     await expect(
       page.getByText('Typing-debounce pending: false'),
     ).toBeVisible();
-    await expect(page.getByText(/usernameTaken/)).toHaveCount(0);
+    await expect(page.getByText(/usernameTaken/u)).toHaveCount(0);
   });
 
   test('should allow form submission after async validation passes', async ({
@@ -217,7 +217,7 @@ test.describe('Advanced Scenarios - Async Validation', () => {
       await blurUsername.fill('user_approved_blur');
       await blurUsername.blur();
 
-      const submitButton = page.getByRole('button', { name: /register/i });
+      const submitButton = page.getByRole('button', { name: /register/iu });
       await expect(submitButton).toBeEnabled();
       await submitButton.click();
 

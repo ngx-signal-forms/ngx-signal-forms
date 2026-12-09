@@ -62,7 +62,7 @@ test.describe('ARIA Strategy Integration', () => {
       /// ids. Before blur it must not link the error container either.
       await expect(ratingInput).not.toHaveAttribute(
         'aria-describedby',
-        /overallRating-error/,
+        /overallRating-error/u,
       );
     });
   });
@@ -99,7 +99,7 @@ test.describe('ARIA Strategy Integration', () => {
       await expect(emailInput).toHaveAttribute('aria-invalid', 'true');
       await expect(emailInput).toHaveAttribute(
         'aria-describedby',
-        /email-error/,
+        /email-error/u,
       );
 
       /// Fix the value
@@ -110,7 +110,7 @@ test.describe('ARIA Strategy Integration', () => {
       await expect(emailInput).not.toHaveAttribute('aria-invalid', 'true');
       await expect(emailInput).not.toHaveAttribute(
         'aria-describedby',
-        /email-error/,
+        /email-error/u,
       );
     });
   });

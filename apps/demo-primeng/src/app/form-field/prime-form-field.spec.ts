@@ -100,7 +100,7 @@ describe('PrimeFormFieldComponent warning timing (#506)', () => {
     });
 
     const wrapper = view.fixture.componentInstance.wrapper();
-    const nicknameInput = view.getByLabelText(/nickname/i);
+    const nicknameInput = view.getByLabelText(/nickname/iu);
 
     // Type a warning-triggering value without blurring or submitting. The
     // field has no blocking error, so the form's on-submit error strategy
@@ -183,16 +183,16 @@ describe('PrimeFieldErrorComponent follows the wrapper-resolved warningStrategy 
       ],
     });
 
-    const nicknameInput = screen.getByLabelText(/nickname/i);
+    const nicknameInput = screen.getByLabelText(/nickname/iu);
 
     await user.type(nicknameInput, 'Al');
     expect(
-      screen.queryByText(/short nicknames are easy to confuse/i),
+      screen.queryByText(/short nicknames are easy to confuse/iu),
     ).toBeNull();
 
     await user.tab();
     expect(
-      await screen.findByText(/short nicknames are easy to confuse/i),
+      await screen.findByText(/short nicknames are easy to confuse/iu),
     ).toBeTruthy();
   });
 });
@@ -256,7 +256,7 @@ describe('PrimeFormFieldComponent does not suppress a warning-only field (#506 C
     });
 
     const wrapper = view.fixture.componentInstance.wrapper();
-    const nicknameInput = view.getByLabelText(/nickname/i);
+    const nicknameInput = view.getByLabelText(/nickname/iu);
 
     // Touching a field that is invalid() only because of a `warn:` error —
     // never a real blocking error — must not suppress the warning.

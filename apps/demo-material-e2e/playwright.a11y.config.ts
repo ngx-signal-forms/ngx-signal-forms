@@ -15,7 +15,7 @@ export default defineConfig({
   ...baseConfig,
   testIgnore: undefined,
   // Anchored on a path separator so it matches src/accessibility.spec.ts only.
-  testMatch: /[\\/]accessibility\.spec\.ts$/,
+  testMatch: /[\\/]accessibility\.spec\.ts$/u,
   projects: [
     {
       name: 'chromium',

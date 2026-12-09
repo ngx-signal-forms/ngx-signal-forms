@@ -133,7 +133,7 @@ void test('repeated headings get GitHub-style -1 suffixes', async (t) => {
     'README.md': '[second](#why-1)\n\n## Why\n\n## Why\n',
   });
   assert.deepEqual(errors, []);
-  assert.match(await read('README.md'), /<a id="why-1"><\/a>\n\n## Why\n$/);
+  assert.match(await read('README.md'), /<a id="why-1"><\/a>\n\n## Why\n$/u);
 });
 
 // A heading that already ends in `-1` takes that id, so GitHub gives the
@@ -144,7 +144,7 @@ void test('a repeat skips suffixes that another heading already took', async (t)
     'README.md': '[third](#foo-2)\n\n## Foo\n\n## Foo-1\n\n## Foo\n',
   });
   assert.deepEqual(errors, []);
-  assert.match(await read('README.md'), /<a id="foo-2"><\/a>\n\n## Foo\n$/);
+  assert.match(await read('README.md'), /<a id="foo-2"><\/a>\n\n## Foo\n$/u);
 });
 
 void test('a link to an anchor no heading has is an error, and nothing is written', async (t) => {

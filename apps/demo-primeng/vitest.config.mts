@@ -14,23 +14,23 @@ const toolkitRoot = resolve(import.meta.dirname, '../../packages/toolkit');
 // path-mapping for the same reason.
 const toolkitEntryAliases = [
   {
-    find: /^@ngx-signal-forms\/toolkit\/assistive$/,
+    find: /^@ngx-signal-forms\/toolkit\/assistive$/u,
     replacement: resolve(toolkitRoot, 'assistive/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit\/core$/,
+    find: /^@ngx-signal-forms\/toolkit\/core$/u,
     replacement: resolve(toolkitRoot, 'core/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit\/form-field$/,
+    find: /^@ngx-signal-forms\/toolkit\/form-field$/u,
     replacement: resolve(toolkitRoot, 'form-field/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit\/headless$/,
+    find: /^@ngx-signal-forms\/toolkit\/headless$/u,
     replacement: resolve(toolkitRoot, 'headless/src/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit$/,
+    find: /^@ngx-signal-forms\/toolkit$/u,
     replacement: resolve(toolkitRoot, 'index.ts'),
   },
 ];

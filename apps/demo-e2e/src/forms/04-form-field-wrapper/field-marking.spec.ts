@@ -18,7 +18,7 @@ test.describe('Form Field Wrapper - Field Marking', () => {
   test('should load the page with correct heading', async ({ page }) => {
     await expect(
       page.locator('h1', {
-        hasText: /required \/ optional field marking/i,
+        hasText: /required \/ optional field marking/iu,
       }),
     ).toBeVisible();
     await expect(page.locator('form').first()).toBeVisible();
@@ -101,7 +101,7 @@ test.describe('Form Field Wrapper - Field Marking', () => {
   }) => {
     // Make phone required via the checkbox control.
     await page
-      .getByRole('checkbox', { name: /make the phone field required/i })
+      .getByRole('checkbox', { name: /make the phone field required/iu })
       .check();
 
     // Legend must still be visible (required mode, required fields present).
@@ -129,7 +129,7 @@ test.describe('Form Field Wrapper - Field Marking', () => {
 
     await expect(
       page
-        .locator('[role="alert"]', { hasText: /your name is required/i })
+        .locator('[role="alert"]', { hasText: /your name is required/iu })
         .first(),
     ).toBeVisible({ timeout: 3000 });
 
@@ -138,7 +138,9 @@ test.describe('Form Field Wrapper - Field Marking', () => {
     await emailInput.blur();
 
     await expect(
-      page.locator('[role="alert"]', { hasText: /email is required/i }).first(),
+      page
+        .locator('[role="alert"]', { hasText: /email is required/iu })
+        .first(),
     ).toBeVisible({ timeout: 3000 });
 
     // The optional phone field (unchecked) must NOT show a required error.
@@ -147,7 +149,7 @@ test.describe('Form Field Wrapper - Field Marking', () => {
     await phoneInput.blur();
 
     await expect(
-      page.locator('[role="alert"]', { hasText: /phone is required/i }),
+      page.locator('[role="alert"]', { hasText: /phone is required/iu }),
     ).toHaveCount(0);
   });
 });

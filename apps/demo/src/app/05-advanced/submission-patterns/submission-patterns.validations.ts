@@ -13,7 +13,7 @@ export const submissionSchema = schema<SubmissionModel>((path) => {
   });
   validate(path.username, (ctx) => {
     const value = ctx.value();
-    if (value && !/^[a-zA-Z0-9_]+$/.test(value)) {
+    if (value && !/^[a-zA-Z0-9_]+$/u.test(value)) {
       return {
         kind: 'invalid-username',
         message: 'Username can only contain letters, numbers, and underscores',
@@ -34,7 +34,7 @@ export const submissionSchema = schema<SubmissionModel>((path) => {
   // than piggybacking on a blocking rule.
   validate(path.password, (ctx) => {
     const value = ctx.value();
-    if (value.length >= 8 && !/\d/.test(value)) {
+    if (value.length >= 8 && !/\d/u.test(value)) {
       return warningError(
         'weak-password',
         'Consider adding a number for a stronger password.',

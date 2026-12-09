@@ -1551,7 +1551,7 @@ describe('NgxFormFieldError', () => {
       const upwardPath = `../form-field/`;
       const dir = import.meta.dirname;
       const offenders = readdirSync(dir)
-        .filter((name) => /\.(ts|css)$/.test(name) && !name.includes('.spec.'))
+        .filter((name) => /\.(ts|css)$/u.test(name) && !name.includes('.spec.'))
         .filter((name) =>
           readFileSync(resolve(dir, name), 'utf8').includes(upwardPath),
         );
