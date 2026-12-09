@@ -175,7 +175,6 @@ export function requiredFromStandardSchema<
   TModel = unknown,
   TPathKind extends PathKind = PathKind.Root,
 >(
-  // oxlint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- SchemaPath is an Angular Signal Forms framework type, not modeled as readonly.
   path: SchemaPath<TValue, SchemaPathRules.Supported, TPathKind>,
   schema:
     | StandardSchemaLike<TModel>

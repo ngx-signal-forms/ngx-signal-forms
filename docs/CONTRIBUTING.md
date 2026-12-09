@@ -124,7 +124,7 @@ decision.
 
 Every Nx project has one `scope:*` tag and one `type:*` tag in its
 `project.json`. The `@nx/enforce-module-boundaries` rule in
-[`oxlint.config.ts`](../oxlint.config.ts) reads them.
+[`oxlint.config.mts`](../oxlint.config.mts) reads them.
 
 | Tag          | Meaning                           | May depend on             |
 | ------------ | --------------------------------- | ------------------------- |
@@ -212,7 +212,7 @@ Two CI checks keep design-system packages out of the toolkit:
    dependency graph and builds it.
 
 `pnpm nx lint toolkit` also fails on any toolkit source import of those
-packages (`bannedExternalImports` in `oxlint.config.ts`).
+packages (`bannedExternalImports` in `oxlint.config.mts`).
 Declare a design-system package in the `package.json` of the demo project
 that imports it, never in the root `package.json`.
 

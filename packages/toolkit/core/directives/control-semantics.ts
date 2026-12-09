@@ -108,7 +108,7 @@ export class NgxSignalFormControl {
    * `createAriaDescribedBySignal`). This is the canonical signal-native
    * alternative to imperative DOM probing from a render hook.
    */
-  readonly elementRef = inject(ElementRef<HTMLElement>);
+  readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly semanticsInput = input<NgxSignalFormControlDirectiveValue>(
     undefined,

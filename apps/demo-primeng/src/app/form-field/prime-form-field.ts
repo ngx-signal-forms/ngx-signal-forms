@@ -410,7 +410,6 @@ export class PrimeFormFieldComponent<TValue = unknown> {
           return;
         }
         const fieldName = this.resolvedFieldName() ?? '<unknown>';
-        // oxlint-disable-next-line no-console -- dev-mode misconfiguration signal
         console.error(
           `[prime-form-field] No NgxSignalFormControl matched inside the wrapper bound to "${fieldName}". ` +
             `Add \`ngxSignalFormControl="input-like"\` (or \`"checkbox"\`, \`"standalone-field-like"\`) to the projected control ` +

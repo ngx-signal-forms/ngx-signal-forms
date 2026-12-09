@@ -45,10 +45,8 @@ export function devWarnOnce(
   warned.current = true;
 
   if (level === 'warn') {
-    // oxlint-disable-next-line no-console -- dev-mode diagnostic, one-shot per `warned` ref
     console.warn(message, ...args);
   } else {
-    // oxlint-disable-next-line no-console -- dev-mode diagnostic, one-shot per `warned` ref
     console.error(message, ...args);
   }
 }

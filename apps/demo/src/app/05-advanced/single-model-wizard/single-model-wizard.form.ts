@@ -183,10 +183,12 @@ export class SingleModelWizardComponent {
   }
 
   #stepField(stepId: string): FieldTree<unknown> | null {
-    switch (stepId as SingleModelWizardStepId) {
-      case 'account':
+    // The wizard reports step ids as plain strings. `satisfies` keeps each
+    // case label checked against the known ids without casting the input.
+    switch (stepId) {
+      case 'account' satisfies SingleModelWizardStepId:
         return this.wizardForm.account;
-      case 'shipping':
+      case 'shipping' satisfies SingleModelWizardStepId:
         return this.wizardForm.shipping;
       default:
         return null;
@@ -219,7 +221,9 @@ export class SingleModelWizardComponent {
     this.submitAttempted.set(true);
 
     const succeeded = await submit(this.wizardForm, async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 600));
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 600);
+      });
       this.orderConfirmed.set(true);
     });
 

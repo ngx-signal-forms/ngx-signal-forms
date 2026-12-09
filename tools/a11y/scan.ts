@@ -158,22 +158,19 @@ async function waitForRenderedApp(page: Page): Promise<void> {
  * @param disableRules axe rule ids to skip for this route — use sparingly and
  *   only for violations owned by third-party UI layers, never toolkit output.
  */
-export async function scanRoute(
-  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
-  {
-    page,
-    testInfo,
-    app,
-    route,
-    disableRules = [],
-  }: Readonly<{
-    page: Page;
-    testInfo: TestInfo;
-    app: string;
-    route: string;
-    disableRules?: readonly string[];
-  }>,
-): Promise<A11yViolationRecord[]> {
+export async function scanRoute({
+  page,
+  testInfo,
+  app,
+  route,
+  disableRules = [],
+}: Readonly<{
+  page: Page;
+  testInfo: TestInfo;
+  app: string;
+  route: string;
+  disableRules?: readonly string[];
+}>): Promise<A11yViolationRecord[]> {
   await page.goto(route);
   await waitForRenderedApp(page);
 

@@ -4,14 +4,22 @@ import { defineConfig } from 'oxlint';
 // runs (see https://oxc.rs/docs/guide/usage/linter/type-aware). Several rules in this
 // file — `no-unnecessary-condition`, `strict-void-return`,
 // `no-unsafe-type-assertion`, `no-unnecessary-type-assertion`,
-// `prefer-readonly`, `prefer-readonly-parameter-types`,
-// `consistent-type-exports`, `no-unnecessary-type-parameters`,
-// `consistent-return` — silently disappear if this option is turned off.
+// `prefer-readonly`, `consistent-type-exports`,
+// `no-unnecessary-type-parameters`, `consistent-return` — silently disappear
+// if this option is turned off.
 //
 // `typeCheck` is intentionally NOT enabled: it surfaces raw TSC diagnostics
 // (TS2322, TS2345, etc.) through oxlint for files that aren't in the build
 // tsconfig. Type checking is tsc's responsibility; lint should be for lint
 // rules. Leaving `typeCheck` on turns oxlint into a noisy second type checker.
+//
+// The file is `.mts` so Node loads it as an ES module directly. As
+// `oxlint.config.ts` under a package.json without `"type": "module"`, Node
+// warns (MODULE_TYPELESS_PACKAGE_JSON) and parses it twice on every run.
+//
+// Oxlint does not lint `.html` files or inline Angular templates (JS plugins
+// cannot add parsers), so `@angular-eslint/eslint-plugin-template` rules
+// have no effect here. The axe-based a11y specs cover templates instead.
 
 /**
  * Toolkit entry points and the entries each one may import, in layer order.
@@ -70,7 +78,7 @@ const entryImportRules = (entry: ToolkitEntry, { isSeam = false } = {}) => {
   const banned = toolkitEntries.filter(
     (other) => other !== entry && !allowed.includes(other),
   );
-  const layerMessage = `The '${entry}' entry point may import only: ${allowed.length > 0 ? allowed.join(', ') : 'no other toolkit entry'}. See toolkitEntryLayers in oxlint.config.ts.`;
+  const layerMessage = `The '${entry}' entry point may import only: ${allowed.length > 0 ? allowed.join(', ') : 'no other toolkit entry'}. See toolkitEntryLayers in oxlint.config.mts.`;
 
   return {
     paths: [
@@ -147,6 +155,8 @@ export default defineConfig({
   },
   options: {
     typeAware: true,
+    // Flag `oxlint-disable` comments that no longer suppress anything.
+    reportUnusedDisableDirectives: 'warn',
   },
   env: {
     browser: true,
@@ -155,13 +165,16 @@ export default defineConfig({
   },
   settings: {
     jsdoc: {
-      // TSDoc standard tags that oxlint's JSDoc plugin doesn't recognize
-      // out of the box. Self-mapping tells `jsdoc/check-tag-names` to treat
-      // them as known, so we can keep using TSDoc conventions in public
-      // API comments without the rule complaining.
+      // Tags that oxlint's JSDoc plugin doesn't recognize out of the box.
+      // Self-mapping tells `jsdoc/check-tag-names` to treat them as known.
+      // `remarks` and `packageDocumentation` are TSDoc standard tags.
+      // `group` is the TypeDoc tag that sorts the public API into the
+      // use-case sections of the entry-point READMEs; `group-tags.spec.ts`
+      // enforces it (#360).
       tagNamePreference: {
         remarks: 'remarks',
         packageDocumentation: 'packageDocumentation',
+        group: 'group',
       },
     },
   },
@@ -190,10 +203,6 @@ export default defineConfig({
     // new `any` fails lint instead of joining the warning list.
     '@typescript-eslint/no-explicit-any': 'error',
     '@typescript-eslint/no-non-null-assertion': 'warn',
-    '@typescript-eslint/no-require-imports': 'off',
-    '@typescript-eslint/explicit-module-boundary-types': 'off',
-    '@typescript-eslint/explicit-function-return-type': 'off',
-    '@typescript-eslint/no-var-requires': 'off',
 
     // Opt-ins from the `style` category (kept off as a whole because oxfmt
     // handles formatting — these are structural, not whitespace).
@@ -241,6 +250,26 @@ export default defineConfig({
     'no-inline-comments': 'off',
     'no-negated-condition': 'off',
     'no-await-in-loop': 'off',
+    'import/max-dependencies': 'off',
+
+    // `prefer-readonly-parameter-types` wants every parameter deeply
+    // readonly. Angular types (`InjectionToken`, `Type`, `Signal`,
+    // `FieldTree`) and the toolkit's config interfaces cannot be, so the rule
+    // only produces noise.
+    '@typescript-eslint/prefer-readonly-parameter-types': 'off',
+
+    // `require-await` flags `async` callbacks without `await`. Signal Forms
+    // types submit `action` as `(...) => Promise<TreeValidationResult>`, and
+    // the rule's suggestion (drop `async`) breaks that contract.
+    'require-await': 'off',
+    '@typescript-eslint/require-await': 'off',
+
+    // For a dynamic id, `prefer-query-selector` rewrites `getElementById(id)`
+    // to `querySelector(`#${id}`)`, which throws or misses for ids that need
+    // CSS escaping (Angular-generated ids can contain `.` or `:`).
+    // `allowWithVariables` keeps `getElementById` for variables and still
+    // flags literal ids, where `querySelector` is safe.
+    'unicorn/prefer-query-selector': ['warn', { allowWithVariables: true }],
 
     // `prefer-dom-node-dataset` auto-rewrites `setAttribute('data-x', v)` to
     // `element.dataset.x = v`, which trips TS4111 under this repo's strict
@@ -278,7 +307,7 @@ export default defineConfig({
 
     // Pedantic-category jsdoc rules that demand `@param`/`@returns` tags on
     // every function. This codebase intentionally uses narrative JSDoc
-    // (description-first, no tags); the `check-*` rules below still validate
+    // (description-first, no tags); the `check-*` rules still validate
     // any tags that *are* present. Disabling the `require-*` family keeps
     // pedantic: warn usable without flooding the signal with tag demands.
     'jsdoc/require-param': 'off',
@@ -287,12 +316,30 @@ export default defineConfig({
     'jsdoc/require-returns': 'off',
     'jsdoc/require-returns-type': 'off',
     'jsdoc/require-returns-description': 'off',
+    // TypeScript carries the types; JSDoc `{Type}` annotations would duplicate them.
+    'jsdoc/require-yields-type': 'off',
 
     // Rules auto-enabled via category and therefore NOT listed here:
-    //   - `prefer-readonly-parameter-types`, `strict-void-return` → via `pedantic: warn`
+    //   - `strict-void-return` → via `pedantic: warn`
     //   - `no-unnecessary-condition`, `prefer-optional-chain` → via `nursery: warn`
+    //   - `jsdoc/check-tag-names`, `vitest/no-focused-tests`,
+    //     `vitest/no-disabled-tests` → via `correctness: error`
   },
   overrides: [
+    {
+      // Plain JavaScript tooling (scripts, hooks, configs). Without type
+      // annotations every value is `any`, so the type-aware safety rules
+      // report every line instead of real defects.
+      files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
+      rules: {
+        '@typescript-eslint/no-unsafe-argument': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-call': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off',
+        '@typescript-eslint/no-unsafe-return': 'off',
+        '@typescript-eslint/strict-boolean-expressions': 'off',
+      },
+    },
     {
       files: [
         '**/*.spec.ts',
@@ -317,42 +364,33 @@ export default defineConfig({
       },
       rules: {
         'unicorn/consistent-function-scoping': 'off',
-        '@typescript-eslint/prefer-readonly-parameter-types': 'off',
         '@typescript-eslint/no-unnecessary-condition': 'off',
-        'vitest/no-conditional-tests': 'warn',
+        // Opt-in from the `style` category.
         'vitest/no-import-node-test': 'error',
-        'vitest/require-local-test-context-for-concurrent-snapshots': 'error',
-        // A focused/disabled test that reaches main silently drops coverage
-        // (`.only` skips every other test in the file; `.skip` skips itself).
-        // No specs currently use either — the deliberate exceptions are
-        // `.skipIf` (dev-mode-only gates) and `.fails` (issue #550's known-
-        // failure twins), neither of which these two rules flag.
-        'vitest/no-focused-tests': 'error',
-        'vitest/no-disabled-tests': 'error',
       },
     },
     {
       files: ['apps/*-e2e/**/*.ts'],
       rules: {
         'unicorn/consistent-function-scoping': 'off',
-        '@typescript-eslint/prefer-readonly-parameter-types': 'off',
         '@typescript-eslint/no-unnecessary-condition': 'off',
       },
     },
     {
-      // Every demo app, present and future. `apps/*-e2e` has its own block.
-      files: ['apps/*/src/**/*.ts', 'packages/demo/**/*.ts'],
+      // Specs that read computed styles parse CSS lengths such as `'16px'`.
+      // `parseFloat` is correct there; `prefer-number-coercion`'s
+      // `Number(...)` gives NaN. Source, page objects and configs keep the
+      // rule, because they parse data, not CSS.
+      files: ['**/*.browser.spec.ts', 'apps/*-e2e/src/**/*.spec.ts'],
       rules: {
-        '@typescript-eslint/prefer-readonly-parameter-types': 'off',
+        'unicorn/prefer-number-coercion': 'off',
       },
     },
     {
       /// Tools work with external nx types (ChangelogChange, NxReleaseConfig)
-      /// whose array properties cannot be made deeply readonly without modifying
-      /// the upstream declarations. Disabling the rule here is intentional.
+      /// that we cannot narrow without casts.
       files: ['tools/**/*.ts'],
       rules: {
-        '@typescript-eslint/prefer-readonly-parameter-types': 'off',
         '@typescript-eslint/no-unsafe-type-assertion': 'off',
       },
     },
@@ -469,6 +507,9 @@ export default defineConfig({
             style: 'kebab-case',
           },
         ],
+        // Opt-in from the `restriction` category: void tags such as
+        // `@internal` take no text.
+        'jsdoc/empty-tags': 'warn',
       },
     },
     {
@@ -536,27 +577,6 @@ export default defineConfig({
       },
     },
     {
-      files: ['**/*.html'],
-      jsPlugins: ['@angular-eslint/eslint-plugin-template'],
-      rules: {
-        '@angular-eslint/template/banana-in-box': 'error',
-        '@angular-eslint/template/eqeqeq': 'error',
-        '@angular-eslint/template/no-negated-async': 'error',
-        '@angular-eslint/template/prefer-control-flow': 'error',
-        '@angular-eslint/template/alt-text': 'error',
-        '@angular-eslint/template/click-events-have-key-events': 'error',
-        '@angular-eslint/template/elements-content': 'error',
-        '@angular-eslint/template/interactive-supports-focus': 'error',
-        '@angular-eslint/template/label-has-associated-control': 'error',
-        '@angular-eslint/template/mouse-events-have-key-events': 'error',
-        '@angular-eslint/template/no-autofocus': 'error',
-        '@angular-eslint/template/no-distracting-elements': 'error',
-        '@angular-eslint/template/role-has-required-aria': 'error',
-        '@angular-eslint/template/table-scope': 'error',
-        '@angular-eslint/template/valid-aria': 'error',
-      },
-    },
-    {
       files: ['apps/*-e2e/**/*.ts'],
       jsPlugins: ['eslint-plugin-playwright'],
       rules: {
@@ -566,17 +586,6 @@ export default defineConfig({
         'playwright/no-force-option': 'warn',
         'playwright/no-wait-for-timeout': 'warn',
         'playwright/prefer-web-first-assertions': 'warn',
-      },
-    },
-    {
-      files: ['packages/toolkit/**/*.ts'],
-      rules: {
-        'jsdoc/check-tag-names': 'warn',
-        'jsdoc/check-property-names': 'warn',
-        'jsdoc/empty-tags': 'warn',
-        'jsdoc/no-defaults': 'warn',
-        'jsdoc/require-param-name': 'warn',
-        'jsdoc/require-property-name': 'warn',
       },
     },
     {
@@ -591,7 +600,6 @@ export default defineConfig({
         '@typescript-eslint/no-non-null-assertion': 'off',
         '@typescript-eslint/no-unsafe-type-assertion': 'off',
         '@typescript-eslint/no-unnecessary-condition': 'off',
-        '@typescript-eslint/prefer-readonly-parameter-types': 'off',
         '@typescript-eslint/strict-void-return': 'off',
       },
     },

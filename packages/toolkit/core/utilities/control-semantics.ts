@@ -120,7 +120,6 @@ export function isNgxSignalFormControlAriaMode(
   return value !== null && value !== undefined && CONTROL_ARIA_MODES.has(value);
 }
 
-/* oxlint-disable @typescript-eslint/prefer-readonly-parameter-types -- HTMLElement is a mutable DOM API surface; these helpers only inspect it. */
 /**
  * Reads explicit control semantics from the stable `data-ngx-signal-form-*`
  * attributes written by `NgxSignalFormControl`.
@@ -251,4 +250,3 @@ export function resolveNgxSignalFormControlSemantics(
     ariaMode: explicit.ariaMode ?? preset?.ariaMode ?? null,
   };
 }
-/* oxlint-enable @typescript-eslint/prefer-readonly-parameter-types */

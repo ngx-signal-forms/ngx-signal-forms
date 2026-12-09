@@ -140,7 +140,6 @@ export interface CreateErrorStateOptions<TValue = unknown> {
    * `createErrorMessageSignal()`.
    */
   // Angular's Injector is inherently mutable; Readonly<Injector> is not practical here.
-  // oxlint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Angular's Injector is mutable by design
   readonly injector?: Injector;
 }
 

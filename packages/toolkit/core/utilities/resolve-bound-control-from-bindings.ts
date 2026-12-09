@@ -57,11 +57,12 @@ export type FormFieldBindingsState = Pick<
  * - every registered binding element inside this host lacks an `id` (the native
  *   match would diverge from the CSS-selector fallback — see above).
  *
- * @internal Used only within `@ngx-signal-forms/toolkit` package entries.
+ * Used only within `@ngx-signal-forms/toolkit` package entries.
+ *
+ * @internal
  */
 export function resolveBoundControlFromBindings(
   fieldState: FormFieldBindingsState | null | undefined,
-  // oxlint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- DOM APIs operate on mutable HTMLElement instances.
   hostEl: HTMLElement,
 ): HTMLElement | null {
   const formFieldBindings = fieldState?.formFieldBindings;

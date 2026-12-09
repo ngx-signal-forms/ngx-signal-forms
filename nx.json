@@ -8,7 +8,7 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",
-      "!{workspaceRoot}/oxlint.config.ts",
+      "!{workspaceRoot}/oxlint.config.mts",
       "!{workspaceRoot}/.oxfmtrc.json",
       "!{projectRoot}/vitest*.{js,cjs,mjs,ts,cts,mts}",
       "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
@@ -32,7 +32,7 @@
     },
     "lint": {
       "cache": true,
-      "inputs": ["...", "^production", "{workspaceRoot}/oxlint.config.ts"]
+      "inputs": ["...", "^production", "{workspaceRoot}/oxlint.config.mts"]
     },
     "test": {
       "cache": true,

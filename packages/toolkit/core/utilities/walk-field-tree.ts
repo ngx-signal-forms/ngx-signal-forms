@@ -30,8 +30,10 @@ type WalkFieldTreeEntry = {
  * methods, child typed as a non-callable value, etc.) rather than a runtime
  * condition the toolkit can recover from.
  *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @internal
  */
 export class InvalidFieldTreeError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -57,8 +59,10 @@ export class InvalidFieldTreeError extends Error {
  * submission tracker entry points, third-party wrapper integration code) so
  * the cast to `FieldTree<unknown>` is provably safe rather than asserted.
  *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @internal
  */
 export function isFieldTreeLike(value: unknown): value is FieldTree<unknown> {
   if (typeof value !== 'function') {
@@ -81,10 +85,11 @@ export function isFieldTreeLike(value: unknown): value is FieldTree<unknown> {
  * Depth-first field-tree walk with stable dotted paths for consumers that
  * need stable per-field identity (e.g. `@for` track keys in the debugger).
  *
- * @yields Each reachable `FieldState` plus its dotted path.
- *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @yields Each reachable `FieldState` plus its dotted path.
+ * @internal
  */
 export function* walkFieldTreeEntries<TModel>(
   root: FieldTree<TModel>,

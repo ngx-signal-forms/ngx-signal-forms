@@ -14,7 +14,7 @@ import type {
  *
  * ## Who may call it?
  * Only {@link createErrorVisibility}, the seam that every toolkit surface
- * uses for error timing (ADR-0006). A lint rule in `oxlint.config.ts` rejects
+ * uses for error timing (ADR-0006). A lint rule in `oxlint.config.mts` rejects
  * any other import inside the toolkit. A second caller is a second copy of
  * the timing logic, and the copies drift apart.
  *
