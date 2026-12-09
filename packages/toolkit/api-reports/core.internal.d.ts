@@ -2154,7 +2154,7 @@ export declare class NgxSignalFormControl {
    * `createAriaDescribedBySignal`). This is the canonical signal-native
    * alternative to imperative DOM probing from a render hook.
    */
-  readonly elementRef: ElementRef<any>;
+  readonly elementRef: ElementRef<HTMLElement>;
   readonly semanticsInput: import("@angular/core").InputSignal<NgxSignalFormControlDirectiveValue>;
   readonly layoutOverride: import("@angular/core").InputSignal<NgxSignalFormControlLayout | null>;
   readonly ariaModeOverride: import("@angular/core").InputSignal<NgxSignalFormControlAriaMode | null>;
@@ -3530,7 +3530,9 @@ export declare function isFieldStateHidden(fieldState: Pick<FieldState<unknown>,
  * reason {@link isFieldStateHidden} does: the form-field wrapper specs still
  * hand-roll partial field mocks that carry no `required` signal.
  *
- * @internal Reachable only through the package-internal `/core` entry.
+ * Reachable only through the package-internal `/core` entry.
+ *
+ * @internal
  */
 export declare function isFieldStateRequired(fieldState: Pick<FieldState<unknown>, 'required'>): boolean;
 /**
@@ -3931,7 +3933,9 @@ type FormFieldBindingsState = Pick<FieldState<unknown>, 'formFieldBindings'>;
  * - every registered binding element inside this host lacks an `id` (the native
  *   match would diverge from the CSS-selector fallback — see above).
  *
- * @internal Used only within `@ngx-signal-forms/toolkit` package entries.
+ * Used only within `@ngx-signal-forms/toolkit` package entries.
+ *
+ * @internal
  */
 export declare function resolveBoundControlFromBindings(fieldState: FormFieldBindingsState | null | undefined, hostEl: HTMLElement): HTMLElement | null;
 /**
@@ -4020,11 +4024,12 @@ export declare function humanizeFieldPath(fieldName: string): string;
  * Resolver functions receive the stripped path, not the raw `{appId}.form0.*`
  * name.
  *
+ * Used only within `@ngx-signal-forms/toolkit` package entries.
+ *
  * @param rawName - Raw field name that may include Angular's
  *   `{appId}.form{n}.` prefix
  * @returns Field name with the Angular internal form prefix removed
- *
- * @internal Used only within `@ngx-signal-forms/toolkit` package entries.
+ * @internal
  */
 export declare function stripAngularFormPrefix(rawName: string): string;
 /**
@@ -4629,8 +4634,10 @@ type WalkFieldTreeEntry = {
  * methods, child typed as a non-callable value, etc.) rather than a runtime
  * condition the toolkit can recover from.
  *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @internal
  */
 export declare class InvalidFieldTreeError extends Error {
   constructor(message: string, options?: ErrorOptions);
@@ -4652,18 +4659,21 @@ export declare class InvalidFieldTreeError extends Error {
  * submission tracker entry points, third-party wrapper integration code) so
  * the cast to `FieldTree<unknown>` is provably safe rather than asserted.
  *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @internal
  */
 export declare function isFieldTreeLike(value: unknown): value is FieldTree<unknown>;
 /**
  * Depth-first field-tree walk with stable dotted paths for consumers that
  * need stable per-field identity (e.g. `@for` track keys in the debugger).
  *
- * @yields Each reachable `FieldState` plus its dotted path.
- *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @yields Each reachable `FieldState` plus its dotted path.
+ * @internal
  */
 export declare function walkFieldTreeEntries<TModel>(root: FieldTree<TModel>): Iterable<WalkFieldTreeEntry>;
 /**
