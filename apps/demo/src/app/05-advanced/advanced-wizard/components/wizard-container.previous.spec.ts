@@ -88,7 +88,7 @@ describe('WizardContainerComponent Previous', () => {
       await block.render(DeferBlockState.Complete);
     }
 
-    const expiry = screen.getByLabelText(/Expiry Date/i);
+    const expiry = screen.getByLabelText(/Expiry Date/iu);
     await userEvent.click(expiry);
     await userEvent.tab();
     expect(

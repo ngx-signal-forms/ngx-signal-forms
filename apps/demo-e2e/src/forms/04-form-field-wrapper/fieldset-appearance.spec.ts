@@ -69,8 +69,8 @@ test.describe('Focused fieldset examples', () => {
         const cornerShape = (await page.evaluate(() =>
           CSS.supports('corner-shape', 'squircle'),
         ))
-          ? /^(squircle|superellipse\(2\))$/
-          : /^$/;
+          ? /^(squircle|superellipse\(2\))$/u
+          : /^$/u;
         const toggleGroups = page.locator(
           '.fieldset-appearance-form__control-group, [aria-label="Field appearance"], [aria-label="Field orientation"]',
         );
@@ -165,9 +165,9 @@ test.describe('Focused fieldset examples', () => {
     await expect(
       page.getByRole('textbox', { name: 'Password', exact: true }),
     ).toHaveCount(0);
-    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole('alert').filter({ hasText: /\S/u }),
+    ).toHaveCount(0);
 
     await page
       .getByRole('navigation', { name: 'Fieldset examples' })
@@ -208,7 +208,7 @@ test.describe('Focused fieldset examples', () => {
     await expect(street).toHaveAttribute('aria-invalid', 'true');
     await expect(street).toHaveAttribute(
       'aria-describedby',
-      /placementPreviewStreet-error/,
+      /placementPreviewStreet-error/u,
     );
     await expect(groupedError).toHaveCSS('padding', '16px');
     await page.evaluate(() => document.fonts.ready);
@@ -251,10 +251,10 @@ test.describe('Focused fieldset examples', () => {
     const delivery = page.locator('[fieldsetid="placement-preview-delivery"]');
     await expect(delivery).toHaveAttribute(
       'aria-describedby',
-      /placement-preview-delivery-warning/,
+      /placement-preview-delivery-warning/u,
     );
     for (const radio of await delivery.getByRole('radio').all()) {
-      await expect(radio).not.toHaveAttribute('aria-describedby', /.+/);
+      await expect(radio).not.toHaveAttribute('aria-describedby', /.+/u);
     }
   });
 });
@@ -318,7 +318,7 @@ test.describe('Form Field Wrapper - Fieldset Appearance', () => {
       'true',
     );
     await expect(page.shippingStreetWrapper).toHaveClass(
-      /ngx-signal-forms-outline/,
+      /ngx-signal-forms-outline/u,
     );
   });
 
@@ -391,7 +391,7 @@ test.describe('Form Field Wrapper - Fieldset Appearance', () => {
 
     const groupedAlert = page.getGroupedAlert(page.shippingAddressFieldset);
     await expect(groupedAlert).toBeVisible();
-    await expect(groupedAlert).toContainText(/shipping street is required/i);
+    await expect(groupedAlert).toContainText(/shipping street is required/iu);
     await expect(
       page
         .getGroupedMessages(page.shippingAddressFieldset)
@@ -489,7 +489,7 @@ test.describe('Form Field Wrapper - Fieldset Appearance', () => {
       'always',
     );
     await expect(page.credentialsFieldset).toHaveClass(
-      /ngx-signal-form-fieldset--surface-invalid/,
+      /ngx-signal-form-fieldset--surface-invalid/u,
     );
 
     const alertBox = await page

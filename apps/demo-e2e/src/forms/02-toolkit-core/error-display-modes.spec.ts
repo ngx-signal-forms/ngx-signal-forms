@@ -151,7 +151,7 @@ test.describe('Error Display Modes', () => {
 
     await expect(
       formPage.page.getByRole('status').filter({
-        hasText: /thank you for your feedback/i,
+        hasText: /thank you for your feedback/iu,
       }),
     ).toBeVisible();
     expect(dialogs).toEqual([]);

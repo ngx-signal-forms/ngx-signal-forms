@@ -136,7 +136,7 @@ export function createAriaDescribedBySignal(
     }
 
     const parts: string[] = preserved
-      ? preserved.split(/\s+/).filter(Boolean)
+      ? preserved.split(/\s+/u).filter(Boolean)
       : [];
 
     for (const hintId of hintIds()) {

@@ -668,10 +668,10 @@ describe('createVestRunCoordinator', () => {
 
       expect(() =>
         coordinator.request({ suite, cacheKey: {}, value: 'a', focus: false }),
-      ).toThrow(/focus nothing/i);
+      ).toThrow(/focus nothing/iu);
       expect(() =>
         coordinator.request({ suite, cacheKey: {}, value: 'a', focus: [] }),
-      ).toThrow(/focus nothing/i);
+      ).toThrow(/focus nothing/iu);
       expect(started).toEqual([]);
     });
 

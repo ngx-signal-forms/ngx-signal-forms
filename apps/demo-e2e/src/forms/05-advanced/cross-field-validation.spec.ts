@@ -56,7 +56,7 @@ test.describe('Advanced Scenarios - Cross-Field Validation', () => {
       await checkOutInput.blur();
 
       const errorText = page.locator('[role="alert"]', {
-        hasText: /check-out must be after check-in/i,
+        hasText: /check-out must be after check-in/iu,
       });
       await expect(errorText).toHaveCount(0);
     });
@@ -73,7 +73,7 @@ test.describe('Advanced Scenarios - Cross-Field Validation', () => {
 
     await test.step('verify the dependent promo-code validation message', async () => {
       const errorText = page.locator('[role="alert"]', {
-        hasText: /promo valid only for small groups/i,
+        hasText: /promo valid only for small groups/iu,
       });
 
       await expect(errorText).toBeVisible();
@@ -84,7 +84,7 @@ test.describe('Advanced Scenarios - Cross-Field Validation', () => {
       await page.getByLabel('Guests').blur();
 
       const errorText = page.locator('[role="alert"]', {
-        hasText: /promo valid only for small groups/i,
+        hasText: /promo valid only for small groups/iu,
       });
 
       await expect(errorText).toHaveCount(0);

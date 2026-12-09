@@ -34,7 +34,7 @@ export class ErrorDisplayModesPage extends ErrorStrategyFormPage {
     this.emailInput = this.getInputById('email');
     this.productSelect = this.getSelectById('productUsed');
     this.ratingInput = this.getInputById('overallRating');
-    this.submitButton = this.getSubmitButton(/Submit Feedback/i);
+    this.submitButton = this.getSubmitButton(/Submit Feedback/iu);
   }
 
   async goto(): Promise<void> {

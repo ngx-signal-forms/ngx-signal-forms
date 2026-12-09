@@ -99,7 +99,7 @@ const NATIVE_FORM_CONTROL_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
  * attribute, which callers treat the same as "no role".
  */
 function resolveEffectiveRole(rawRole: string | null): string | null {
-  return rawRole?.trim().split(/\s+/)[0]?.toLowerCase() || null;
+  return rawRole?.trim().split(/\s+/u)[0]?.toLowerCase() || null;
 }
 
 /**

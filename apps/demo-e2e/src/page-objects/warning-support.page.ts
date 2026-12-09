@@ -18,7 +18,7 @@ export class WarningSupportPage extends ErrorStrategyFormPage {
     this.usernameInput = this.getInputById('username');
     this.emailInput = this.getInputById('email');
     this.passwordInput = this.getInputById('password');
-    this.submitButton = this.getSubmitButton(/Create Account/i);
+    this.submitButton = this.getSubmitButton(/Create Account/iu);
   }
 
   async goto(): Promise<void> {
@@ -80,6 +80,6 @@ export class WarningSupportPage extends ErrorStrategyFormPage {
   get successMessage(): Locator {
     return this.page
       .locator('[role="status"]')
-      .filter({ hasText: /created successfully/i });
+      .filter({ hasText: /created successfully/iu });
   }
 }

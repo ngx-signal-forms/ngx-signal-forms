@@ -71,16 +71,16 @@ describe('ProfileFormComponent', () => {
 
     const { whenStable } = await renderProfileForm();
 
-    expect(screen.queryByText(/email is required/i)).toBeNull();
-    expect(screen.queryByText(/role is required/i)).toBeNull();
+    expect(screen.queryByText(/email is required/iu)).toBeNull();
+    expect(screen.queryByText(/role is required/iu)).toBeNull();
 
     await user.click(screen.getByTestId('submit-button'));
     await whenStable();
 
-    expect(await screen.findByText(/email is required/i)).toBeTruthy();
-    expect(await screen.findByText(/role is required/i)).toBeTruthy();
+    expect(await screen.findByText(/email is required/iu)).toBeTruthy();
+    expect(await screen.findByText(/role is required/iu)).toBeTruthy();
 
-    const email = screen.getByLabelText(/email/i);
+    const email = screen.getByLabelText(/email/iu);
     expect(email.getAttribute('aria-invalid')).toBe('true');
 
     // The role control is the PrimeSelectControlComponent compatibility shim.
@@ -94,7 +94,7 @@ describe('ProfileFormComponent', () => {
     // via aria-labelledby (not the transient "Pick a role" placeholder/
     // selected-value content) — see the aria-labelledby regression test
     // below for the dedicated assertion.
-    const roleCombobox = screen.getByRole('combobox', { name: /^role$/i });
+    const roleCombobox = screen.getByRole('combobox', { name: /^role$/iu });
     expect(roleCombobox.getAttribute('aria-invalid')).toBe('true');
   });
 
@@ -108,7 +108,7 @@ describe('ProfileFormComponent', () => {
     // the same `[required]="ariaRequired() === 'true'"` input this shim
     // sets). The shim now relies solely on that PrimeNG-owned binding — this
     // asserts the attribute still lands correctly with the manual write gone.
-    const roleCombobox = screen.getByRole('combobox', { name: /^role$/i });
+    const roleCombobox = screen.getByRole('combobox', { name: /^role$/iu });
     expect(roleCombobox.getAttribute('aria-required')).toBe('true');
   });
 
@@ -122,7 +122,7 @@ describe('ProfileFormComponent', () => {
     // the placeholder ("Pick a role") or, once selected, the chosen option's
     // label instead. `getByRole` computing an accessible name of exactly
     // "Role" (not "Pick a role") is the whole point of this assertion.
-    const roleCombobox = screen.getByRole('combobox', { name: /^role$/i });
+    const roleCombobox = screen.getByRole('combobox', { name: /^role$/iu });
 
     const labelledBy = roleCombobox.getAttribute('aria-labelledby');
     expect(labelledBy).not.toBeNull();
@@ -138,16 +138,16 @@ describe('ProfileFormComponent', () => {
 
     const { whenStable } = await renderProfileForm();
 
-    const email = screen.getByLabelText(/email/i);
+    const email = screen.getByLabelText(/email/iu);
     await user.type(email, 'alex@gmail.com');
     await whenStable();
 
     expect(
-      await screen.findByText(/personal email domains may complicate/i),
+      await screen.findByText(/personal email domains may complicate/iu),
     ).toBeTruthy();
 
-    await user.click(screen.getByRole('combobox', { name: /^role$/i }));
-    await user.click(await screen.findByText(/^Designer$/));
+    await user.click(screen.getByRole('combobox', { name: /^role$/iu }));
+    await user.click(await screen.findByText(/^Designer$/u));
     await user.click(screen.getByTestId('submit-button'));
     await whenStable();
 
@@ -168,7 +168,7 @@ describe('ProfileFormComponent', () => {
     // with no host-to-input ARIA passthrough — the hint text was visible but
     // never linked to the real focusable checkbox input.
     const newsletterCheckbox = screen.getByRole('checkbox', {
-      name: /subscribe to the release notes/i,
+      name: /subscribe to the release notes/iu,
     });
     expect(newsletterCheckbox.tagName).toBe('INPUT');
 
@@ -181,6 +181,6 @@ describe('ProfileFormComponent', () => {
 
     const describedBy = newsletterCheckbox.getAttribute('aria-describedby');
     expect(describedBy).not.toBeNull();
-    expect(describedBy?.split(/\s+/)).toContain('profile-newsletter-hint');
+    expect(describedBy?.split(/\s+/u)).toContain('profile-newsletter-hint');
   });
 });

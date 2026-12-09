@@ -18,12 +18,12 @@ describe('SingleModelWizardComponent', () => {
     };
     fill('Full name', 'Ada Lovelace');
     fill('Email', 'ada@example.com');
-    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/iu }));
     await screen.findByLabelText('Street address');
     fill('Street address', '1 Main Street');
     fill('City', 'Amsterdam');
     fill('Postal code', '1234 AB');
-    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/iu }));
     const confirmButton = await screen.findByRole('button', {
       name: 'Confirm order',
     });

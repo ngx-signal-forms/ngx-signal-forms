@@ -96,7 +96,7 @@ async function clickSidebarLink(page: Page): Promise<void> {
   }
   await expect(category).toHaveAttribute('aria-expanded', 'true');
   await navTree.getByRole('link', { name: TARGET_LABEL }).click();
-  await expect(page).toHaveURL(new RegExp(`${TARGET_PATH}$`));
+  await expect(page).toHaveURL(new RegExp(`${TARGET_PATH}$`, 'u'));
 }
 
 test.describe('Demo Application UI - Focus after a route change', () => {

@@ -80,7 +80,7 @@ describe('strip-internal-exports.mjs', () => {
     // The .d.ts rewrite must carry an explicit extension for node16/nodenext
     // consumers to resolve it — the bare (extensionless) specifier must be
     // gone entirely, not just supplemented.
-    expect(dts).not.toMatch(/'\.\/ngx-signal-forms-toolkit-core'/);
+    expect(dts).not.toMatch(/'\.\/ngx-signal-forms-toolkit-core'/u);
     expect(dts).toContain(`from './ngx-signal-forms-toolkit-core.js'`);
   });
 

@@ -31,7 +31,7 @@ const brandThemingSchema = schema<BrandThemingModel>((path) => {
 
   // Blocking error #2 — required + pattern, a second danger-color surface.
   required(path.workspaceSlug, { message: 'Workspace URL is required' });
-  pattern(path.workspaceSlug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+  pattern(path.workspaceSlug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/u, {
     message: 'Use lowercase letters, numbers, and hyphens only',
   });
 

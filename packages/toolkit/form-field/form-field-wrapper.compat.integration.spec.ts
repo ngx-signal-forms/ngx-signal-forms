@@ -145,7 +145,7 @@ describe('NgxFormFieldWrapper + @angular/forms/signals/compat', () => {
       expect(
         screen.queryByText(SCHEMA_VALIDATOR_SHOULD_NOT_SURFACE_MESSAGE),
       ).toBeNull();
-      expect(screen.getByText(/This field is required/)).toBeTruthy();
+      expect(screen.getByText(/This field is required/u)).toBeTruthy();
       const describedBy = input.getAttribute('aria-describedby');
       expect(describedBy).toBe('last-name-error');
       // The visually-hidden "Error:" prefix (issue #498) is part of this

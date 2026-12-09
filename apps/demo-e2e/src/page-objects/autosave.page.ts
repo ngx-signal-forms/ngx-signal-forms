@@ -54,11 +54,11 @@ export class AutosavePage extends BaseFormPage {
    * a `^`-anchored regex never matches — a substring match is what's needed.
    */
   get displayNameStateReadout(): Locator {
-    return this.page.getByText(/displayName: dirty\(\)=/);
+    return this.page.getByText(/displayName: dirty\(\)=/u);
   }
 
   /** The hand-rolled `bio: dirty()=… valid()=…` debug readout line. */
   get bioStateReadout(): Locator {
-    return this.page.getByText(/\bbio: dirty\(\)=/);
+    return this.page.getByText(/\bbio: dirty\(\)=/u);
   }
 }

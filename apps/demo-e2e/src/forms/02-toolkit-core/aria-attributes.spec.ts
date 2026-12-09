@@ -114,7 +114,7 @@ test.describe('Accessibility - ARIA Attributes', () => {
       /// The hint joins aria-describedby from the start (author-owned id).
       await expect(ratingInput).toHaveAttribute(
         'aria-describedby',
-        /rating-hint/,
+        /rating-hint/u,
       );
 
       /// Trigger validation error by entering invalid value and blurring
@@ -140,11 +140,11 @@ test.describe('Accessibility - ARIA Attributes', () => {
 
       await expect(ratingInput).toHaveAttribute(
         'aria-describedby',
-        /rating-hint/,
+        /rating-hint/u,
       );
       await expect(ratingInput).not.toHaveAttribute(
         'aria-describedby',
-        /overallRating-error/,
+        /overallRating-error/u,
       );
       await expect(page.locator('#rating-hint')).toBeVisible();
     });
@@ -171,7 +171,7 @@ test.describe('Accessibility - ARIA Attributes', () => {
       /// The hint joins aria-describedby from the start (author-owned id).
       await expect(improvementTextarea).toHaveAttribute(
         'aria-describedby',
-        /improvement-hint/,
+        /improvement-hint/u,
       );
 
       /// Trigger validation error by blurring empty required field

@@ -87,7 +87,7 @@ describe('normalizeLiteralUnions', () => {
     const source = String.raw`type T = 'b\nx' | 'a\t' | "q'\\";`;
     const out = normalizeLiteralUnions(source);
     expect(out).toBe(String.raw`type T = 'a\t' | 'b\nx' | 'q\'\\';`);
-    expect(out).not.toMatch(/[\n\t]/);
+    expect(out).not.toMatch(/[\n\t]/u);
   });
 
   it('leaves a union with a comment between members as emitted', () => {
@@ -251,7 +251,7 @@ describe('buildTarballManifest', SPAWNS_NPM, () => {
     // must report that failure as an actionable one-line error, not let a
     // raw ENOENT/npm stack trace leak to the CI log.
     expect(() => buildTarballManifest(emptyRoot)).toThrow(
-      /npm pack --dry-run.* failed/,
+      /npm pack --dry-run.* failed/u,
     );
   });
 });

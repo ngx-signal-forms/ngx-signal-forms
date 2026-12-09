@@ -75,7 +75,7 @@ const warnInnerWhitespace = createDevWarnOnce();
  * @internal
  */
 export function sanitizeFieldNameForId(fieldName: string): string {
-  if (!/\s/.test(fieldName)) {
+  if (!/\s/u.test(fieldName)) {
     return fieldName;
   }
 
@@ -89,7 +89,7 @@ export function sanitizeFieldNameForId(fieldName: string): string {
       'single `aria-describedby` token.',
     fieldName,
   );
-  return fieldName.replaceAll(/\s+/g, '-');
+  return fieldName.replaceAll(/\s+/gu, '-');
 }
 
 /**

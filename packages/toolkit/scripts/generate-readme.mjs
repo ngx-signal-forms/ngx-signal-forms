@@ -9,7 +9,7 @@ import {
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const NOT_RELATIVE = /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i;
+const NOT_RELATIVE = /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/iu;
 
 /** True when a Markdown link target points at a file, not at a URL or an in-page anchor. */
 export function isRelativeLink(target) {
@@ -26,7 +26,7 @@ export function mapReadmeLinks(markdown, map) {
   return markdown
     .split('\n')
     .map((line) => {
-      const marker = line.match(/^\s*(`{3,}|~{3,})/);
+      const marker = line.match(/^\s*(`{3,}|~{3,})/u);
       if (marker) {
         if (!fence) fence = marker[1];
         else if (marker[1][0] === fence[0] && marker[1].length >= fence.length)
@@ -36,11 +36,11 @@ export function mapReadmeLinks(markdown, map) {
       if (fence) return line;
       return line
         .replaceAll(
-          /(!?\[[^\]\n]*\]\()([^\s)]+)([^)]*\))/g,
+          /(!?\[[^\]\n]*\]\()([^\s)]+)([^)]*\))/gu,
           (_, start, target, end) => start + map(target) + end,
         )
         .replace(
-          /^(\s*\[[^\]]+\]:\s*)(\S+)(.*)$/,
+          /^(\s*\[[^\]]+\]:\s*)(\S+)(.*)$/u,
           (_, start, target, end) => start + map(target) + end,
         );
     })
@@ -68,7 +68,7 @@ export function publishedReadme(
   const base = `https://github.com/ngx-signal-forms/ngx-signal-forms/blob/${encodeURIComponent(ref)}/`;
   return mapReadmeLinks(markdown, (target) => {
     if (!isRelativeLink(target)) return target;
-    const suffixAt = target.search(/[#?]/);
+    const suffixAt = target.search(/[#?]/u);
     const path = suffixAt === -1 ? target : target.slice(0, suffixAt);
     const suffix = suffixAt === -1 ? '' : target.slice(suffixAt);
     const fromRepoRoot = path.startsWith('/');

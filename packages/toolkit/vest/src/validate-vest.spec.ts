@@ -91,7 +91,7 @@ describe('validateVest', () => {
     const errors = fixture.componentInstance.signupForm.password().errors();
     expect(errors).toHaveLength(1);
     expect(errors[0]?.message).toBe('Consider using 12+ characters');
-    expect(errors[0]?.kind).toMatch(/^warn:vest:/);
+    expect(errors[0]?.kind).toMatch(/^warn:vest:/u);
   });
 
   it('reuses the same Vest run for blocking errors and warnings', async () => {
@@ -1094,7 +1094,7 @@ describe('validateVest', () => {
     const suite = create((data: { username: string }) => {
       test('username', 'Usernames should be lowercase', () => {
         warn();
-        enforce(data.username).matches(/^[a-z]+$/);
+        enforce(data.username).matches(/^[a-z]+$/u);
       });
       test('username', 'Username is already taken', async () => {
         await asyncCheckGate;
@@ -1613,7 +1613,7 @@ describe('validateVest', () => {
     const formBBioErrors = fixture.componentInstance.formB.bio().errors();
     expect(formBBioErrors).toHaveLength(1);
     expect(formBBioErrors[0]?.message).toBe('Consider adding more detail');
-    expect(formBBioErrors[0]?.kind).toMatch(/^warn:vest:/);
+    expect(formBBioErrors[0]?.kind).toMatch(/^warn:vest:/u);
   });
 
   it('defers a sync Vest warning while an async blocking test is pending, then surfaces it together with the settled result', async () => {
@@ -1678,7 +1678,7 @@ describe('validateVest', () => {
     const bioErrors = fixture.componentInstance.f.bio().errors();
     expect(bioErrors).toHaveLength(1);
     expect(bioErrors[0]?.message).toBe('Consider adding more detail');
-    expect(bioErrors[0]?.kind).toMatch(/^warn:vest:/);
+    expect(bioErrors[0]?.kind).toMatch(/^warn:vest:/u);
   });
 
   it('surfaces a warn-only Vest warning even when a sibling blocking Angular validator keeps async from ever scheduling', async () => {
@@ -1732,7 +1732,7 @@ describe('validateVest', () => {
     const bioErrors = fixture.componentInstance.f.bio().errors();
     expect(bioErrors).toHaveLength(1);
     expect(bioErrors[0]?.message).toBe('Consider adding more detail');
-    expect(bioErrors[0]?.kind).toMatch(/^warn:vest:/);
+    expect(bioErrors[0]?.kind).toMatch(/^warn:vest:/u);
   });
 
   // ADR-0008: a Vest registration's bound path value IS the suite input.
@@ -1925,7 +1925,7 @@ describe('an `only` focus resolving to "focus nothing"', () => {
         value: { email: '' },
         focus: false,
       }),
-    ).toThrow(/focus nothing/i);
+    ).toThrow(/focus nothing/iu);
   });
 
   it('throws the same descriptive error when `focus` resolves to an empty field-name list', () => {
@@ -1943,7 +1943,7 @@ describe('an `only` focus resolving to "focus nothing"', () => {
         value: { email: '' },
         focus: [],
       }),
-    ).toThrow(/focus nothing/i);
+    ).toThrow(/focus nothing/iu);
   });
 
   it('throws for a `false` focus on the legacy suite.run(value, fieldName) fallback (no suite.only exposed)', () => {
@@ -1967,7 +1967,7 @@ describe('an `only` focus resolving to "focus nothing"', () => {
         value: { email: '' },
         focus: false,
       }),
-    ).toThrow(/focus nothing/i);
+    ).toThrow(/focus nothing/iu);
     // The throw happens before the fallback ever calls `run()`.
     expect(runCalls).toHaveLength(0);
   });
@@ -2017,7 +2017,7 @@ describe('an `only` focus resolving to "focus nothing"', () => {
         value: { email: '' },
         focus: false,
       }),
-    ).toThrow(/focus nothing/i);
+    ).toThrow(/focus nothing/iu);
     expect(() =>
       adapter.runVestSuite({
         suite,
@@ -2025,7 +2025,7 @@ describe('an `only` focus resolving to "focus nothing"', () => {
         value: { email: '' },
         focus: [],
       }),
-    ).toThrow(/focus nothing/i);
+    ).toThrow(/focus nothing/iu);
     // Neither throwing call reached `suite.run()`.
     expect(runCount).toBe(1);
   });

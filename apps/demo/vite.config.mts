@@ -16,7 +16,7 @@ function alignBaseHref(): Plugin {
     },
     transformIndexHtml(html) {
       return html.replace(
-        /<base href="[^"]*"\s*\/?>/,
+        /<base href="[^"]*"\s*\/?>/u,
         `<base href="${base}" />`,
       );
     },

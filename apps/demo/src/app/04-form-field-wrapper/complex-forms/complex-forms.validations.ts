@@ -43,7 +43,7 @@ export const complexFormSchema = schema<ComplexFormModel>((path) => {
   required(path.addressInfo.street, { message: 'Street is required' });
   required(path.addressInfo.city, { message: 'City is required' });
   required(path.addressInfo.zipCode, { message: 'Zip code is required' });
-  pattern(path.addressInfo.zipCode, /^\d{5}(-\d{4})?$/, {
+  pattern(path.addressInfo.zipCode, /^\d{5}(-\d{4})?$/u, {
     message: 'Format: 12345 or 12345-6789',
   });
   required(path.addressInfo.country, { message: 'Country is required' });

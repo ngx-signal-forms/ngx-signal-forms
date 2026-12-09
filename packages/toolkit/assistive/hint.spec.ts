@@ -41,8 +41,8 @@ describe('NgxFormFieldHint', () => {
         },
       );
 
-      expect(screen.getByText(/Important:/)).toBeInTheDocument();
-      expect(screen.getByText(/Use a valid email format/)).toBeInTheDocument();
+      expect(screen.getByText(/Important:/u)).toBeInTheDocument();
+      expect(screen.getByText(/Use a valid email format/u)).toBeInTheDocument();
     });
 
     it('should project complex nested HTML', async () => {
@@ -364,7 +364,7 @@ describe('NgxFormFieldHint', () => {
       );
 
       const hint = container.querySelector('ngx-form-field-hint');
-      expect(hint?.getAttribute('id')).toMatch(/^hint-/);
+      expect(hint?.getAttribute('id')).toMatch(/^hint-/u);
     });
 
     it('should fall back to the generated id when neither a static nor a bound id is present', async () => {
@@ -376,7 +376,7 @@ describe('NgxFormFieldHint', () => {
       );
 
       const hint = container.querySelector('ngx-form-field-hint');
-      expect(hint?.getAttribute('id')).toMatch(/^hint-/);
+      expect(hint?.getAttribute('id')).toMatch(/^hint-/u);
     });
 
     it('should prefer the bound [id] over a field-context-derived id', async () => {
@@ -556,7 +556,7 @@ describe('NgxFormFieldHint', () => {
 
       const hint = container.querySelector('ngx-form-field-hint');
       const firstId = hint?.getAttribute('id');
-      expect(firstId).toMatch(/^hint-/);
+      expect(firstId).toMatch(/^hint-/u);
 
       detectChanges();
 
@@ -576,7 +576,7 @@ describe('NgxFormFieldHint', () => {
       );
 
       const text = screen.getByText(
-        /Your password must be at least 8 characters long/,
+        /Your password must be at least 8 characters long/u,
       );
       expect(text).toBeInTheDocument();
     });
@@ -608,7 +608,7 @@ describe('NgxFormFieldHint', () => {
         },
       );
 
-      const link = screen.getByRole('link', { name: /Contact support/ });
+      const link = screen.getByRole('link', { name: /Contact support/u });
       expect(link).toBeInTheDocument();
       expect(link).toHaveAttribute('href', '/support');
     });
@@ -637,7 +637,7 @@ describe('NgxFormFieldHint', () => {
       );
 
       expect(
-        screen.getByText(/Must contain at least one uppercase letter/),
+        screen.getByText(/Must contain at least one uppercase letter/u),
       ).toBeInTheDocument();
     });
 
@@ -666,9 +666,9 @@ describe('NgxFormFieldHint', () => {
         },
       );
 
-      expect(screen.getByText(/Tip:/)).toBeInTheDocument();
+      expect(screen.getByText(/Tip:/u)).toBeInTheDocument();
       expect(
-        screen.getByText(/Use a password manager for better security/),
+        screen.getByText(/Use a password manager for better security/u),
       ).toBeInTheDocument();
     });
 
@@ -682,8 +682,8 @@ describe('NgxFormFieldHint', () => {
         },
       );
 
-      expect(screen.getByText(/Example:/)).toBeInTheDocument();
-      expect(screen.getByText(/user@example.com/)).toBeInTheDocument();
+      expect(screen.getByText(/Example:/u)).toBeInTheDocument();
+      expect(screen.getByText(/user@example.com/u)).toBeInTheDocument();
     });
   });
 
@@ -707,7 +707,7 @@ describe('NgxFormFieldHint', () => {
         },
       );
 
-      expect(screen.getByText(/Special chars:/)).toBeInTheDocument();
+      expect(screen.getByText(/Special chars:/u)).toBeInTheDocument();
     });
 
     it('should handle emoji in content', async () => {
@@ -721,7 +721,7 @@ describe('NgxFormFieldHint', () => {
       );
 
       expect(
-        screen.getByText(/✅ Valid format ❌ Invalid format/),
+        screen.getByText(/✅ Valid format ❌ Invalid format/u),
       ).toBeInTheDocument();
     });
 
@@ -737,9 +737,9 @@ describe('NgxFormFieldHint', () => {
         },
       );
 
-      expect(screen.getByText(/Line 1/)).toBeInTheDocument();
-      expect(screen.getByText(/Line 2/)).toBeInTheDocument();
-      expect(screen.getByText(/Line 3/)).toBeInTheDocument();
+      expect(screen.getByText(/Line 1/u)).toBeInTheDocument();
+      expect(screen.getByText(/Line 2/u)).toBeInTheDocument();
+      expect(screen.getByText(/Line 3/u)).toBeInTheDocument();
     });
 
     it('should handle content with inline styles', async () => {

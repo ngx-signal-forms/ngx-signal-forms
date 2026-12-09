@@ -99,7 +99,7 @@ test.describe('Demo Application - Route Handling', () => {
         waitUntil: 'domcontentloaded',
       });
 
-      await expect(page).toHaveURL(/\/invalid-route-that-does-not-exist$/);
+      await expect(page).toHaveURL(/\/invalid-route-that-does-not-exist$/u);
       await expect(
         page.getByRole('heading', { name: 'Page not found', level: 1 }),
       ).toBeVisible();
