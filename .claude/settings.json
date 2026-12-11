@@ -3,6 +3,11 @@
     "NG_CLI_ANALYTICS": "false"
   },
   "sandbox": {
+    "excludedCommands": [
+      "npx playwright cli *",
+      "pnpm exec playwright cli *",
+      "playwright-cli *"
+    ],
     "filesystem": {
       "allowRead": ["/tmp/.nx", "~/.nx"],
       "allowWrite": ["/tmp/.nx", "~/.nx"]
