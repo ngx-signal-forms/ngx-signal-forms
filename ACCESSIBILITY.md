@@ -258,9 +258,9 @@ For documentation and demo content:
 - Do not use colour as the only way to show meaning.
 - Check that demo routes work at 200% zoom and in a narrow window.
 
-Coding agents: [coding standards](CODING_STANDARDS.md#accessibility) routes
-accessibility work to the `accessibility-a11y` skill, and [AGENTS.md](AGENTS.md)
-routes toolkit-consumer and demo changes to `ngx-signal-forms`. Follow them.
+Coding agents: [AGENTS.md](AGENTS.md) routes accessibility work to
+`accessibility-a11y` and toolkit-consumer or demo changes to
+`ngx-signal-forms`. Follow them.
 Do not write that code conforms to WCAG, or that a manual test happened,
 unless a person did that test.
 

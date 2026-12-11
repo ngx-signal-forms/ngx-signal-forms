@@ -1,132 +1,33 @@
 # Domain invariants
 
-This guide records implementation-level constraints behind the terms in
-[GLOSSARY.md](../../GLOSSARY.md). Read the linked ADRs for their rationale.
+Implementation traps behind the terms in [GLOSSARY.md](../../GLOSSARY.md). Mechanically enforced rules (visibility seams, `instanceof` validation checks, root services, dark-mode triggers, `OnPush`, `Temporal.PlainDate`) live in `oxlint.config.mts` and `tools/oxlint/domain-invariants.mjs`.
 
 ## Validation and visibility
 
-- Classify warnings per error by the `warn:` prefix on `kind`. A field can
-  carry both blocking errors and warnings. Field-level severity cannot express
-  that split. Replace the prefix only when Angular supplies a per-error
-  severity or blocking signal, not a field-level aggregate.
-- Narrow built-in validation errors by their public `kind`, not by
-  `instanceof`. Custom validators can emit plain objects, and duplicated
-  Angular packages can break nominal checks. Keep the built-in error-kind
-  handling exhaustive so Angular additions require review.
-- Route error visibility through `createErrorVisibility()` and warning
-  visibility through `createWarningVisibility()`. Keep the two cascades
-  separate: warnings are non-blocking, use their own strategy, and are not
-  equivalent to Angular's field-level `invalid()` state. A visible blocking
-  error suppresses a warning on the same field, but an error on one field must
-  not suppress a sibling field's warning. See
-  [ADR-0006](../decisions/0006-one-cascade-seam.md) and
-  [ADR-0007](../decisions/0007-warning-display-timing-cascade.md).
-- Resolve warning timing from the explicit input, then the form's
-  `warningStrategy()`, then `defaultWarningStrategy`, then On Touch.
-  Gate warnings on warning presence, not Angular's `invalid()` state.
-- Feed resolved strategies into the visibility helpers when resolution has
-  already happened. Otherwise pass the raw inputs and configuration defaults.
-  A separately exposed resolved strategy does not replace the visibility seam.
-- Aggregate surfaces gate warning presence during aggregation. They must not
-  pass one member's blocking-error visibility into the warning cascade.
-  Auto-ARIA suppresses warnings through its described-by guard instead.
-  `createFieldPresentation()` passes visible blocking errors, not raw error
-  timing: raw timing can be open on a warning-only field.
-- Keep `showErrors` and `showWarnings` separate in the fieldset and error-summary
-  pipelines. Do not merge direct `errors()` reads with aggregated
-  `errorSummary()` reads or remove the deliberate focus-first-invalid policy
-  differences.
+- Classify warnings per error with the `warn:` prefix on `kind`. A single field can carry both blocking errors and warnings, so a field-level severity flag cannot replace the prefix. Keep built-in error-kind handling exhaustive. Deduplicate 3-tier error message resolution through the private helper in `packages/toolkit/headless` ([ADR-0003](../decisions/0003-deduplicate-error-message-resolution.md)).
+- Keep error and warning timing cascades separate ([ADR-0006](../decisions/0006-one-cascade-seam.md), [ADR-0007](../decisions/0007-warning-display-timing-cascade.md)). Resolve warning timing in order: explicit input, form `warningStrategy()`, `defaultWarningStrategy`, then `on-touch`. Gate warnings on warning presence, not Angular `invalid()`.
+- A visible blocking error hides a warning on the same field, never on a sibling field. Aggregate surfaces gate warning presence during aggregation and must not pass one member's blocking error into the warning cascade. `createFieldPresentation()` passes visible blocking errors, not raw error timing, because raw timing can stay open on a warning-only field.
+- Keep `showErrors` and `showWarnings` separate in fieldset and error-summary pipelines. Keep direct `errors()` reads distinct from aggregated `errorSummary()` reads and keep their focus-first-invalid policies distinct.
 
-## Accessibility checks
+## Accessibility and ARIA
 
-- Toolkit browser specs enforce WCAG 2.2 AA as a hard gate.
-- Each demo app records accepted axe violations in its versioned
-  `a11y-baseline.json`. A new violation fails a pull request check; on `main`,
-  it opens an issue. A maintainer accepts a violation through a reviewed
-  baseline change. See
-  [ADR-0013](../decisions/0013-block-pr-on-new-demo-a11y-violations.md).
-
-## ARIA and field identity
-
-- `aria-describedby` must reflect the message regions that are actually
-  rendered. A hidden message must not be referenced, and a visible message
-  must have a matching description id. Keep strategy and visibility overrides
-  connected through the field-identity or per-form visibility registry
-  channels; resolve error and warning channels independently. See
-  [ADR-0010](../decisions/0010-field-identity-shadows-registries-per-channel.md).
-- Wrapped fields publish resolved strategies through
-  `createFieldPresentation({ identity })`. Standalone error renderers register
-  rendered visibility in the per-form field visibility registry. For each
-  channel, a published identity strategy wins, then a registry value, then the
-  ambient form context. Do not choose by whether an identity is injectable:
-  a name-only identity must leave visibility to the registry.
-- The described-by id order is authored ids, hints (including the character
-  count limit), then the visible error or warning. Do not add a new id channel
-  without deciding its place in this order. The design-system bridge keeps
-  its own order (toolkit ids first, then registered ids); do not unify the
-  two. See
-  [ADR-0017](../decisions/0017-feedback-id-composition-stays-internal.md).
-- Do not hide a visible character count from assistive technology unless an
-  equivalent description is confirmed to reach the control, such as a
-  managed limit id. Manual ARIA and custom contexts keep the count exposed.
-  See [MDN `aria-hidden`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden).
-- The provider of `NgxFieldIdentity` owns the field name. A `null` name means
-  the name is unresolved; do not silently fall back to the control id.
-  Wrappers expose the identity provider as a host directive. See
-  [ADR-0011](../decisions/0011-field-identity-provider-host-directive.md).
-- Without an identity provider, auto-ARIA derives the name from the control id.
-  The identity provider publishes only the name; wrappers also manage the
-  control, hints, and visibility. Keep identity writers internal.
-- Keep control-kind inference separate from auto-ARIA eligibility. In a
-  selection group, the group owns ARIA state; do not duplicate it on each
-  checkbox or radio. See
-  [ADR-0001](../decisions/0001-control-semantics-architecture.md).
-- Native checkboxes and radios need explicit control semantics to opt into
-  auto-ARIA. A checkbox with `role="switch"` is a single control and is eligible
-  automatically.
-- When an error summary announces a submit, render revealed field errors in a
-  non-live region while keeping the empty field alert mounted for later edits.
-  See [ADR-0012](../decisions/0012-error-summary-announces-alone.md).
-- Coordinate submit announcements through per-form `NgxSubmitAnnouncements`,
-  never a global service. Move content rather than toggling the live region's
-  role. `errorSummaryAnnouncesAlone: false` disables this behavior.
+- Toolkit browser specs enforce WCAG 2.2 AA as a hard gate ([ADR-0004](../decisions/0004-wcag22-testing-strategy.md)). Demo apps track accepted axe violations in versioned `a11y-baseline.json` files; a new violation fails a pull request ([ADR-0013](../decisions/0013-block-pr-on-new-demo-a11y-violations.md)).
+- `aria-describedby` must name only rendered message regions. Resolve each channel (hints, error visibility, warning visibility) independently: published `NgxFieldIdentity` wins, then per-form registry, then ambient form context ([ADR-0010](../decisions/0010-field-identity-shadows-registries-per-channel.md), [ADR-0011](../decisions/0011-field-identity-provider-host-directive.md)). A name-only identity leaves visibility to the registry; a `null` field name stays unresolved and never falls back to control id.
+- Keep the two description orders separate ([ADR-0017](../decisions/0017-feedback-id-composition-stays-internal.md)): auto-ARIA orders authored ids, hints (including character-count limit), then visible error or warning; `createAriaDescribedByBridge` puts toolkit ids first, then registered ids.
+- Keep hints visible while an error shows by default ([ADR-0015](../decisions/0015-hints-stay-visible-while-an-error-shows.md)).
+- Keep visible character counts exposed to assistive technology unless a managed limit id is confirmed on the control.
+- Keep control-kind inference separate from auto-ARIA eligibility ([ADR-0001](../decisions/0001-control-semantics-architecture.md)). In a selection group, the group owns ARIA state. Native checkboxes and radios opt into auto-ARIA explicitly; a checkbox with `role="switch"` is eligible automatically.
+- When an error summary announces a submit, render revealed field errors in a non-live region while keeping the empty field alert mounted for later edits ([ADR-0012](../decisions/0012-error-summary-announces-alone.md)). Move content rather than toggling `role`.
 
 ## Styling ownership
 
-- Public tokens use the documented `--ngx-form-field-*` or
-  `--ngx-signal-form-*` names. Treat their names and defaults as public API;
-  a default change is breaking. Name gap tokens for their layout area, not the
-  CSS property, such as `selection-group-gap`. Documented internal coordination
-  hooks are not public tokens. Private `--_` tokens are not consumer overrides.
-- A selection row covers one checkbox or switch and its label, not a radio.
-  Radios belong to a selection group. The wrapper owns the group's surface and
-  option spacing; consumers own each option row and its control-to-label gap.
-- Parent layouts own spacing between fields. Fields own their inner rhythm and
-  assistive-row reservation. Consumers can opt into field-owned outer spacing
-  with `--ngx-form-field-margin`, whose default is `0`.
+- Public tokens (`--ngx-form-field-*`, `--ngx-signal-form-*`) and their defaults are public API. Name gap tokens after their layout area (such as `selection-group-gap`). Private `--_` tokens are internal.
+- A selection row pairs one checkbox or switch with its label. Radios belong to a selection group whose wrapper owns group spacing; consumers own option-row spacing.
+- Parent layouts own spacing between fields (`--ngx-form-field-margin` defaults to `0`).
+- The horizontal form-field grid lives on its structural child (`display: contents` outside horizontal mode; grid with `container-type: inline-size` in horizontal mode), never on `:host`. A container size query cannot restyle its own container, and host containment breaks intrinsic sizing. The `20rem` stack threshold is a literal length because CSS size queries reject custom properties (see [the theming guide](../../packages/toolkit/form-field/THEMING.md)).
 
-## Public API and integrations
+## Package boundaries, Vest, and demo routes
 
-- `packages/toolkit/core` is an internal build-time entry point, not a
-  published package entry point. Public exports are enumerated by the root
-  barrel; do not assume `@public` in `/core` makes a symbol part of the public
-  API.
-- A Vest suite receives the value at its bound path, and its field names are
-  relative to that value. Do not bind a suite at a leaf and expect it to read
-  the form root. A non-matching first name segment can identify an intentional
-  virtual Vest field; a typo after a valid prefix is an authoring error.
-  Per-field focus remains a root-level concern. See
-  [ADR-0008](../decisions/0008-vest-suite-input-is-the-bound-path.md).
-- The horizontal form-field grid belongs on its structural child, not
-  `:host`. Its container query responds to the wrapper's own width. See the
-  horizontal-layout section in
-  [the theming guide](../../packages/toolkit/form-field/THEMING.md).
-- The structural layout is `display: contents` outside horizontal mode.
-  Horizontal mode makes it a grid with `container-type: inline-size`.
-  A size query cannot restyle its own container, and containment on the host
-  can disrupt intrinsic sizing in consumer layouts.
-- Below `20rem`, explicit full-width grid rows stack labels and controls.
-  The threshold is not a public token: size-query conditions require literal
-  lengths, not custom properties. Consumers who need another breakpoint must
-  override the layout rows and columns in global CSS as described in the
-  theming guide.
+- `packages/toolkit/core` is a build-time-only entry point stripped from published exports. Public exports are enumerated by `packages/toolkit/index.ts`.
+- A Vest suite receives the value at its bound path, and its field names are relative to that value ([ADR-0008](../decisions/0008-vest-suite-input-is-the-bound-path.md), [ADR-0009](../decisions/0009-vest-run-coordination-is-its-own-seam.md)). A non-matching first segment can name a virtual Vest field; per-field focus stays at the form root.
+- Demo examples are definitions with an overview route and a live route ([ADR-0016](../decisions/0016-demo-examples-are-definitions-with-overview-and-live-routes.md)).
