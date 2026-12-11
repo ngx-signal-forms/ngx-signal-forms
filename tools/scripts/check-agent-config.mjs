@@ -387,7 +387,7 @@ function walkTextFiles(dir, root, out) {
     const full = join(dir, entry.name);
     const rel = relative(root, full).replaceAll('\\', '/');
     if (entry.isDirectory()) {
-      if (WALK_SKIP_DIRS.has(entry.name) || rel === '.agents/skills') continue;
+      if (WALK_SKIP_DIRS.has(entry.name) || WALK_SKIP_PATHS.has(rel)) continue;
       walkTextFiles(full, root, out);
     } else if (
       entry.isFile() &&
@@ -415,7 +415,8 @@ export function checkAgentDocsLinked(root) {
 
   const agentDocsDir = join(root, 'docs/agents');
   if (existsSync(agentDocsDir)) {
-    const agentDocs = readdirSync(agentDocsDir)
+    const agentDocs = readdirSync(agentDocsDir, { recursive: true })
+      .map((name) => name.replaceAll('\\', '/'))
       .filter((name) => name.endsWith('.md'))
       .toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     for (const name of agentDocs) {
