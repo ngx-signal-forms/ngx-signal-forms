@@ -11,6 +11,7 @@ import {
   checkBannedPlanFiles,
   checkDelegateFiles,
   checkDuplicateSkillsDir,
+  checkPlaywrightCliSkill,
   checkVendoredSkills,
   computeSkillFolderHash,
   parseCodexServers,
@@ -309,6 +310,29 @@ void test('the skill hash reads CRLF in a text file as LF, and leaves a binary f
       hashOf('binary-crlf', Buffer.from([0, 13, 10])),
       hashOf('binary-lf', Buffer.from([0, 10])),
     );
+  });
+});
+
+void test('the playwright-cli skill must match the copy in the installed Playwright', () => {
+  withRepo({}, (root) => {
+    const bundled = join(root, 'bundled');
+    const skillDir = join(root, '.agents/skills/playwright-cli');
+    for (const dir of [bundled, skillDir]) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'SKILL.md'), '# playwright-cli 1.0\n');
+    }
+
+    assert.deepEqual(checkPlaywrightCliSkill(root, bundled), []);
+
+    writeFileSync(join(bundled, 'SKILL.md'), '# playwright-cli 2.0\n');
+    const [drift] = checkPlaywrightCliSkill(root, bundled);
+    assert.match(drift, /differs from the skill in the installed Playwright/u);
+
+    const [missing] = checkPlaywrightCliSkill(root, null);
+    assert.match(missing, /no installed Playwright/u);
+
+    rmSync(skillDir, { recursive: true, force: true });
+    assert.deepEqual(checkPlaywrightCliSkill(root, bundled), []);
   });
 });
 

@@ -18,12 +18,14 @@ name: Dependabot auto-merge
 # required CI checks to pass before merging. One-time repo setup:
 #   1. Settings → General → Pull Requests → "Allow auto-merge" enabled.
 #   2. Settings → Rules → the `main` ruleset requires the `ci-success` status
-#      check. The `ci-success` job in ci.yml reports it.
-#   3. The ruleset also requires an approval and a code-owner review, and
-#      `CODEOWNERS` covers the lockfile and workspace file that every
-#      dependency PR changes. GitHub Actions cannot approve, so without a
-#      bypass the queued merge waits for a person. To remove that wait, create
-#      a GitHub App, add it to the ruleset's bypass list, and set:
+#      check. The `ci-success` job in ci.yml reports it. Nobody can bypass
+#      this ruleset.
+#   3. The `main: review` ruleset requires an approval and a code-owner
+#      review, and `CODEOWNERS` covers the lockfile and workspace file that
+#      every dependency PR changes. GitHub Actions cannot approve, so without
+#      a bypass the queued merge waits for a person. To remove that wait,
+#      create a GitHub App, add it to the bypass list of `main: review`, and
+#      set:
 #        - repository variable `AUTO_MERGE_APP_CLIENT_ID`
 #        - Dependabot secret `AUTO_MERGE_APP_PRIVATE_KEY`
 #      (Dependabot-triggered runs read Dependabot secrets, not Actions

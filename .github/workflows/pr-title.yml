@@ -20,7 +20,7 @@ name: PR Title
 #
 # With `pull_request`, GitHub runs this file from the PR's own merge ref, so
 # a PR could edit it into a no-op. CODEOWNERS puts `/.github/` under
-# code-owner review, and the `main` ruleset requires that review, so such an
+# code-owner review, and the `main: review` ruleset requires that review, so such an
 # edit cannot merge unseen. The checkout below stays on the base SHA, so a
 # PR cannot weaken the commitlint config or rule that checks its own title.
 # Install uses `--ignore-scripts`, the title reaches the shell only through

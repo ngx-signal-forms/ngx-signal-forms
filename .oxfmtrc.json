@@ -17,6 +17,7 @@
     // (`skills-lock.json` hashes, `nx configure-ai-agents`). Do not format
     // them.
     ".agents/skills/angular-developer/**",
+    ".agents/skills/playwright-cli/**",
     ".agents/skills/link-workspace-packages/**",
     ".agents/skills/monitor-ci/**",
     ".agents/skills/nx-*/**",
