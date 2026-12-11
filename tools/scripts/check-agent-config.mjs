@@ -17,9 +17,8 @@
 // 5. No tracked plan, archive, research, or TODO/PROGRESS markdown files live
 //    in git. GitHub issues hold active plans and specs; git history is the
 //    archive.
-// 6. `AGENTS.md` stays within its byte budget, every file under `docs/agents/`
-//    is linked from `AGENTS.md`, and every ADR under `docs/decisions/` has at
-//    least one incoming reference.
+// 6. `AGENTS.md` stays within its byte budget, and every ADR under
+//    `docs/decisions/` has at least one incoming reference.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -362,10 +361,12 @@ export function checkBannedPlanFiles(root) {
   return errors.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-export const AGENTS_MAX_BYTES = 4096;
+export const AGENTS_MAX_BYTES = 1024;
 
 /**
- * Keeps `AGENTS.md` thin so always-loaded root context does not bloat.
+ * Keeps `AGENTS.md` small: it loads into every agent session. The ablation
+ * in `tools/agent-evals` found no gain from a larger root file or from the
+ * docs it pointed to.
  *
  * @param {string} root repository root
  * @returns {string[]} one message per problem
@@ -376,7 +377,7 @@ export function checkAgentsRouterBudget(root) {
   const bytes = Buffer.byteLength(readFileSync(agentsPath, 'utf8'), 'utf8');
   if (bytes > AGENTS_MAX_BYTES) {
     return [
-      `AGENTS.md: ${bytes} bytes exceeds the ${AGENTS_MAX_BYTES}-byte router budget. Move detailed rules to a linked doc or a lint rule.`,
+      `AGENTS.md: ${bytes} bytes exceeds the ${AGENTS_MAX_BYTES}-byte router budget. Put the rule in a lint rule or a test, or measure the text with tools/agent-evals.`,
     ];
   }
   return [];
@@ -399,34 +400,14 @@ function walkTextFiles(dir, root, out) {
 }
 
 /**
- * Verifies every file under `docs/agents/` is linked from `AGENTS.md` and every
- * ADR under `docs/decisions/` has at least one incoming reference elsewhere in
- * the repository.
+ * Verifies every ADR under `docs/decisions/` has at least one incoming
+ * reference elsewhere in the repository, so no decision record is an orphan.
  *
  * @param {string} root repository root
  * @returns {string[]} one message per problem
  */
-export function checkAgentDocsLinked(root) {
+export function checkAdrsLinked(root) {
   const errors = [];
-  const agentsPath = join(root, 'AGENTS.md');
-  const agentsText = existsSync(agentsPath)
-    ? readFileSync(agentsPath, 'utf8')
-    : '';
-
-  const agentDocsDir = join(root, 'docs/agents');
-  if (existsSync(agentDocsDir)) {
-    const agentDocs = readdirSync(agentDocsDir, { recursive: true })
-      .map((name) => name.replaceAll('\\', '/'))
-      .filter((name) => name.endsWith('.md'))
-      .toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-    for (const name of agentDocs) {
-      if (!agentsText.includes(`docs/agents/${name}`)) {
-        errors.push(
-          `docs/agents/${name}: unlinked from AGENTS.md. Add a trigger pointer in AGENTS.md or delete the orphan.`,
-        );
-      }
-    }
-  }
 
   const decisionsDir = join(root, 'docs/decisions');
   if (existsSync(decisionsDir)) {
@@ -447,7 +428,7 @@ export function checkAgentDocsLinked(root) {
         );
         if (!linked) {
           errors.push(
-            `${selfRel}: orphan ADR with no incoming link. Link it from AGENTS.md, docs/agents/domain-invariants.md, or a related doc.`,
+            `${selfRel}: orphan ADR with no incoming link. Link it from the code or the doc it governs.`,
           );
         }
       }
@@ -497,7 +478,7 @@ export function checkAgentConfig(root) {
     ...checkVendoredSkills(root),
     ...checkBannedPlanFiles(root),
     ...checkAgentsRouterBudget(root),
-    ...checkAgentDocsLinked(root),
+    ...checkAdrsLinked(root),
   );
   return errors;
 }

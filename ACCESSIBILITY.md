@@ -34,7 +34,7 @@ you:
 - Auto-ARIA writes `aria-invalid`, `aria-required`, and `aria-describedby` on
   each `[formField]` control. `aria-describedby` points only at messages that
   are on screen
-  ([domain invariants](docs/agents/domain-invariants.md#aria-and-field-identity)).
+  ([ADR-0010](docs/decisions/0010-field-identity-shadows-registries-per-channel.md)).
   Auto-ARIA skips standard checkboxes and radios, because in a group the
   wrapper puts this ARIA on the group container. To opt one in, add
   `ngxSignalFormControl="checkbox"` or `ngxSignalFormControl="radio-group"`.
@@ -196,8 +196,7 @@ new demo violation.
 
 ## For contributors and coding agents
 
-Code in `apps` and `packages` must meet WCAG 2.2 AA
-([coding standards](CODING_STANDARDS.md)). For each change:
+Code in `apps` and `packages` must meet WCAG 2.2 AA. For each change:
 
 - Add or update a `*.a11y.browser.spec.ts` that calls
   `expectNoA11yViolations()` when you add a toolkit component or a new
@@ -258,10 +257,7 @@ For documentation and demo content:
 - Do not use colour as the only way to show meaning.
 - Check that demo routes work at 200% zoom and in a narrow window.
 
-Coding agents: [AGENTS.md](AGENTS.md) routes accessibility work to
-`accessibility-a11y` and toolkit-consumer or demo changes to
-`ngx-signal-forms`. Follow them.
-Do not write that code conforms to WCAG, or that a manual test happened,
+Coding agents: do not write that code conforms to WCAG, or that a manual test happened,
 unless a person did that test.
 
 ## Ownership and maintenance

@@ -494,8 +494,8 @@
 /* */
 /* The grid lives on `__layout` (a structural child of `:host`, see */
 /* form-field-wrapper.ts and form-field-wrapper.css), not on `:host` itself */
-/* (#523) — see docs/agents/domain-invariants.md for why the grid lives on */
-/* this structural child rather than `:host`. */
+/* (#523). A container size query cannot restyle its own container, and */
+/* containment on the host breaks intrinsic sizing in consumer layouts. */
 
 :host(.ngx-signal-form-field-wrapper--horizontal) {
   display: block;
