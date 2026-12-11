@@ -27,6 +27,20 @@ interface Booking {
   promoCode: string;
 }
 
+/**
+ * The calendar date of a date string, or null while the value is empty or
+ * half-typed. A validator runs on each edit, so it must not throw.
+ */
+function tryPlainDate(
+  value: string | null | undefined,
+): Temporal.PlainDate | null {
+  try {
+    return Temporal.PlainDate.from((value ?? '').slice(0, 10));
+  } catch {
+    return null;
+  }
+}
+
 const bookingSchema = schema<Booking>((path) => {
   required(path.checkIn, { message: 'Check-in date required' });
   required(path.checkOut, { message: 'Check-out date required' });
@@ -39,13 +53,12 @@ const bookingSchema = schema<Booking>((path) => {
     const checkOut = ctx.value();
     const checkIn = ctx.valueOf(path.checkIn);
 
+    const checkInDate = tryPlainDate(checkIn);
+    const checkOutDate = tryPlainDate(checkOut);
     if (
-      checkIn &&
-      checkOut &&
-      Temporal.PlainDate.compare(
-        Temporal.PlainDate.from(checkOut.slice(0, 10)),
-        Temporal.PlainDate.from(checkIn.slice(0, 10)),
-      ) <= 0
+      checkInDate &&
+      checkOutDate &&
+      Temporal.PlainDate.compare(checkOutDate, checkInDate) <= 0
     ) {
       return {
         kind: 'dateRange',

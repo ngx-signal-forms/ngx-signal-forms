@@ -6,7 +6,7 @@ import {
   isPassportExpired,
   isPassportValidForDeparture,
   lastDepartureDate,
-  toPlainDate,
+  tryPlainDate,
   Traveler,
 } from '../schemas/wizard.schemas';
 
@@ -67,13 +67,20 @@ export type ReviewStepForm = {
 // UTILITIES
 // ══════════════════════════════════════════════════════════════════════════════
 
+/** A draft can hold a malformed date, so the review shows a label for it. */
+function formatDate(
+  value: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  return (
+    tryPlainDate(value)?.toLocaleString('en-US', options) ?? 'Invalid date'
+  );
+}
+
 function formatDateRange(start: string, end: string): string {
   if (!start || !end) return 'Dates not set';
-  const startDate = toPlainDate(start).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
-  const endDate = toPlainDate(end).toLocaleString('en-US', {
+  const startDate = formatDate(start, { month: 'short', day: 'numeric' });
+  const endDate = formatDate(end, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -129,10 +136,7 @@ export function createReviewStepForm(
       activities: d.activities.map((a: ReadonlyActivity) => ({
         name: a.name || 'Unnamed activity',
         date: a.date
-          ? toPlainDate(a.date).toLocaleString('en-US', {
-              month: 'short',
-              day: 'numeric',
-            })
+          ? formatDate(a.date, { month: 'short', day: 'numeric' })
           : 'No date',
         duration: a.duration ? `${a.duration} hours` : 'Not specified',
         cost: a.cost ? `$${a.cost}` : 'Free',

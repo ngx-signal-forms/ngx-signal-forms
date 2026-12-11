@@ -120,6 +120,7 @@ void test('flags differing args and differing command, and reports both in one r
       assert.deepEqual(checkAgentConfig(root), [
         'MCP server angular-cli: command differs: .mcp.json has "pnpm", .codex/config.toml has "npx", .gemini/settings.json has "pnpm", .vscode/mcp.json has "pnpm"',
         'MCP server nx-mcp: args differs: .mcp.json has ["exec","nx","mcp"], .codex/config.toml has ["exec","nx","mcp","--x"], .gemini/settings.json has ["exec","nx","mcp"]',
+        '.codex/config.toml: MCP server nx-mcp must use "pnpm" with ["exec","nx","mcp"], not "pnpm" ["exec","nx","mcp","--x"]',
       ]),
   );
 });
@@ -270,6 +271,40 @@ void test('fails when nx-mcp uses npx instead of pnpm exec', () => {
       }
     },
   );
+});
+
+void test('fails when every file gives nx-mcp the same extra argument', () => {
+  const extra = { command: 'pnpm', args: ['exec', 'nx', 'mcp', '--x'] };
+  withRepo(
+    {
+      '.mcp.json': { 'nx-mcp': extra, 'angular-cli': NG },
+      '.codex/config.toml': { 'nx-mcp': extra, 'angular-cli': NG },
+      '.gemini/settings.json': { 'nx-mcp': extra, 'angular-cli': NG },
+    },
+    (root) => {
+      const errors = checkAgentConfig(root);
+      assert.equal(errors.length, 3);
+      for (const error of errors)
+        assert.match(error, /MCP server nx-mcp must use "pnpm"/u);
+    },
+  );
+});
+
+void test('the skill hash reads CRLF in a text file as LF, and leaves a binary file as it is', () => {
+  withRepo({}, (root) => {
+    const hashOf = (name, content) => {
+      const dir = join(root, name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'SKILL.md'), content);
+      return computeSkillFolderHash(dir);
+    };
+
+    assert.equal(hashOf('crlf', 'a\r\nb\r\n'), hashOf('lf', 'a\nb\n'));
+    assert.notEqual(
+      hashOf('binary-crlf', Buffer.from([0, 13, 10])),
+      hashOf('binary-lf', Buffer.from([0, 10])),
+    );
+  });
 });
 
 void test('passes vendored skill hash check when files match skills-lock.json and fails on drift or missing folder', () => {

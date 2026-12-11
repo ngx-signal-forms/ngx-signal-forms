@@ -194,7 +194,7 @@ export function checkNxMcpCommand(sources) {
   const errors = [];
   for (const { file, servers } of sources) {
     const nx = servers.get('nx-mcp');
-    if (nx && (nx.command !== 'pnpm' || nx.args[0] !== 'exec')) {
+    if (nx && (nx.command !== 'pnpm' || nx.args.join(' ') !== 'exec nx mcp')) {
       errors.push(
         `${file}: MCP server nx-mcp must use "pnpm" with ["exec","nx","mcp"], not ${JSON.stringify(nx.command)} ${JSON.stringify(nx.args)}`,
       );
@@ -216,13 +216,26 @@ function walkSkillFiles(dir, base = dir) {
       files.push(relative(base, full).replaceAll('\\', '/'));
     }
   }
-  return files.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  // Upstream sorts by the UTF-8 bytes of the path, not by UTF-16 code units.
+  return files.toSorted((a, b) =>
+    Buffer.compare(Buffer.from(a), Buffer.from(b)),
+  );
+}
+
+/** A file with no NUL byte is text, and upstream hashes text with LF endings. */
+function normalizeLineEndings(content) {
+  if (content.includes(0) || !content.includes('\r\n')) return content;
+  return Buffer.from(
+    content.toString('latin1').replaceAll('\r\n', '\n'),
+    'latin1',
+  );
 }
 
 /**
  * Computes the `vercel-labs/skills` v2 folder hash (`skills-lock.json`
  * `computedHash`): SHA-256 of `<relPath>\0<byteLength>\0<bytes>` for each file
- * sorted by POSIX relative path, excluding `metadata.json` and VCS/cache dirs.
+ * sorted by the bytes of its POSIX relative path, with CRLF turned into LF in
+ * text files, excluding `metadata.json` and VCS/cache dirs.
  *
  * @param {string} skillDir path to one installed skill directory
  * @returns {string} lowercase hex SHA-256 digest
@@ -230,7 +243,7 @@ function walkSkillFiles(dir, base = dir) {
 export function computeSkillFolderHash(skillDir) {
   const hash = createHash('sha256');
   for (const relPath of walkSkillFiles(skillDir)) {
-    const content = readFileSync(join(skillDir, relPath));
+    const content = normalizeLineEndings(readFileSync(join(skillDir, relPath)));
     hash.update(relPath);
     hash.update('\0');
     hash.update(String(content.length));
@@ -321,8 +334,11 @@ export function checkAgentConfig(root) {
   if (sources.length === MCP_FILES.length) {
     errors.push(...compareServers(sources), ...checkNxMcpCommand(sources));
   }
-  errors.push(...checkDelegateFiles(root), ...checkDuplicateSkillsDir(root));
-  errors.push(...checkVendoredSkills(root));
+  errors.push(
+    ...checkDelegateFiles(root),
+    ...checkDuplicateSkillsDir(root),
+    ...checkVendoredSkills(root),
+  );
   return errors;
 }
 

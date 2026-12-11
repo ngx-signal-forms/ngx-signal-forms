@@ -34,9 +34,10 @@ export function toPlainDate(value: string): Temporal.PlainDate {
 
 /**
  * Like {@link toPlainDate}, but returns null for an empty or malformed value.
- * The schemas use it so a half-typed date fails its rule instead of throwing.
+ * A half-typed date then fails its rule, or shows a fallback, instead of
+ * throwing.
  */
-function tryPlainDate(value: string): Temporal.PlainDate | null {
+export function tryPlainDate(value: string): Temporal.PlainDate | null {
   try {
     return toPlainDate(value);
   } catch {
