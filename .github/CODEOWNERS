@@ -10,6 +10,8 @@
 # Agents obey these files, and an MCP entry starts a command on the machine of
 # whoever opens a session. A change here needs the same review as CI.
 /AGENTS.md @the-ult
+/CODING_STANDARDS.md @the-ult
+/docs/agents/ @the-ult
 /.agents/ @the-ult
 /.claude/ @the-ult
 /.codex/ @the-ult

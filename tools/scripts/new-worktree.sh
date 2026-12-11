@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates a worktree for <branch> in the sibling `<repo>.worktrees/` folder,
-# or under $WORKTREE_ROOT, and installs its dependencies.
+# or under $WORKTREE_ROOT, and installs its dependencies. See docs/agents/sandbox.md.
 #
 # Run it outside the agent sandbox: it writes .git/config and the pnpm store.
 set -euo pipefail

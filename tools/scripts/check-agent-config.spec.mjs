@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import {
   AGENTS_MAX_BYTES,
   checkAgentConfig,
-  checkAdrsLinked,
+  checkAgentDocsLinked,
   checkAgentsRouterBudget,
   checkBannedPlanFiles,
   checkDelegateFiles,
@@ -375,19 +375,26 @@ void test('fails when AGENTS.md exceeds its byte budget', () => {
   });
 });
 
-void test('fails on an orphan ADR, and passes when a source file names it', () => {
+void test('fails on unlinked docs/agents files and orphan ADRs, and passes when linked', () => {
   withRepo({}, (root) => {
+    mkdirSync(join(root, 'docs/agents'), { recursive: true });
     mkdirSync(join(root, 'docs/decisions'), { recursive: true });
+    writeFileSync(join(root, 'docs/agents/orphan.md'), '# orphan\n');
     writeFileSync(join(root, 'docs/decisions/0099-sample.md'), '# ADR-0099\n');
 
-    const errors = checkAdrsLinked(root);
-    assert.equal(errors.length, 1);
-    assert.match(errors[0], /^docs\/decisions\/0099-sample\.md: orphan ADR/u);
+    const errors = checkAgentDocsLinked(root);
+    assert.equal(errors.length, 2);
+    assert.match(errors[0], /^docs\/agents\/orphan\.md: unlinked/u);
+    assert.match(errors[1], /^docs\/decisions\/0099-sample\.md: orphan ADR/u);
 
     writeFileSync(
-      join(root, 'seam.ts'),
-      '// See docs/decisions/0099-sample.md.\n',
+      join(root, 'AGENTS.md'),
+      '# Router\n- [orphan](docs/agents/orphan.md)\n',
     );
-    assert.deepEqual(checkAdrsLinked(root), []);
+    writeFileSync(
+      join(root, 'docs/agents/orphan.md'),
+      '# Linked\nSee [ADR-0099](../decisions/0099-sample.md).\n',
+    );
+    assert.deepEqual(checkAgentDocsLinked(root), []);
   });
 });

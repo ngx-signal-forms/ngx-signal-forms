@@ -2,8 +2,10 @@
 title: 'Contributing'
 ---
 
-This is the entry point for work on the repository. The commands that an agent
-runs are in [`AGENTS.md`](../AGENTS.md). Repository layout and packaging live in
+This is the entry point for work on the repository. Agent startup and action
+routes live in [`AGENTS.md`](../AGENTS.md). Code rules and task-specific sources
+live in [coding standards](../CODING_STANDARDS.md). Repository layout and
+packaging live in
 [Package architecture](./PACKAGE_ARCHITECTURE.md).
 
 ## Issues and pull requests
@@ -219,9 +221,8 @@ relax the check.
 
 ## Commit messages and PR titles
 
-`nx release` reads the commit subject to pick the version bump, and GitHub
-release notes include it verbatim: `feat:` is minor, `fix:` is patch, and `!` or
-a `BREAKING CHANGE:` footer is major.
+Follow the [commit standards](../CODING_STANDARDS.md#commits) for subject
+format and release-note safety.
 
 - The `commit-msg` hook runs commitlint with
   [`commitlint.config.cjs`](../commitlint.config.cjs). The hook does not

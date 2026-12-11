@@ -13,6 +13,11 @@
     // must stay byte-identical to what ng-packagr emits, so the API-surface
     // guard's diff is meaningful; reformatting them would fight every build.
     "packages/toolkit/api-reports/**",
+    // Nx skills must stay byte-identical to what `nx configure-ai-agents`
+    // writes. Do not format them.
+    ".agents/skills/link-workspace-packages/**",
+    ".agents/skills/monitor-ci/**",
+    ".agents/skills/nx-*/**",
     ".nx/cache/**",
     ".nx/workspace-data/**",
     ".angular/**",
