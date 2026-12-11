@@ -1,10 +1,12 @@
 import { computed, Signal } from '@angular/core';
 
 import {
+  calculateAge,
   Destination,
   isPassportExpired,
   isPassportValidForDeparture,
   lastDepartureDate,
+  toPlainDate,
   Traveler,
 } from '../schemas/wizard.schemas';
 
@@ -67,11 +69,11 @@ export type ReviewStepForm = {
 
 function formatDateRange(start: string, end: string): string {
   if (!start || !end) return 'Dates not set';
-  const startDate = new Date(start).toLocaleDateString('en-US', {
+  const startDate = toPlainDate(start).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
   });
-  const endDate = new Date(end).toLocaleDateString('en-US', {
+  const endDate = toPlainDate(end).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -99,20 +101,7 @@ export function createReviewStepForm(
 ): ReviewStepForm {
   const travelerDisplay = computed<TravelerDisplayData>(() => {
     const t = traveler();
-    // Calculate age from dateOfBirth if available
-    let age: number | null = null;
-    if (t.dateOfBirth) {
-      const birthDate = new Date(t.dateOfBirth);
-      const today = new Date();
-      age = today.getFullYear() - birthDate.getFullYear();
-      const monthDiff = today.getMonth() - birthDate.getMonth();
-      if (
-        monthDiff < 0 ||
-        (monthDiff === 0 && today.getDate() < birthDate.getDate())
-      ) {
-        age--;
-      }
-    }
+    const age = t.dateOfBirth ? calculateAge(t.dateOfBirth) : null;
 
     const passportStatus = getPassportStatus(
       t.passportExpiry,
@@ -140,7 +129,7 @@ export function createReviewStepForm(
       activities: d.activities.map((a: ReadonlyActivity) => ({
         name: a.name || 'Unnamed activity',
         date: a.date
-          ? new Date(a.date).toLocaleDateString('en-US', {
+          ? toPlainDate(a.date).toLocaleString('en-US', {
               month: 'short',
               day: 'numeric',
             })

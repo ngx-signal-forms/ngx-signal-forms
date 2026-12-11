@@ -32,6 +32,18 @@
         "command": "node --test tools/scripts/check-agent-config.spec.mjs && node tools/scripts/check-agent-config.mjs"
       }
     },
+    "check-domain-invariants-lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/oxlint/domain-invariants.spec.mjs"
+      }
+    },
+    "check-toolkit-styles": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/scripts/check-toolkit-styles.spec.mjs && node tools/scripts/check-toolkit-styles.mjs"
+      }
+    },
     "verify": {
       "executor": "nx:run-commands",
       "cache": false,
@@ -44,6 +56,8 @@
         { "projects": ["workspace"], "target": "check-docs7-site" },
         { "projects": ["workspace"], "target": "check-a11y-report-violations" },
         { "projects": ["workspace"], "target": "check-agent-config" },
+        { "projects": ["workspace"], "target": "check-domain-invariants-lint" },
+        { "projects": ["workspace"], "target": "check-toolkit-styles" },
         { "projects": ["toolkit"], "target": "check-documentation-starter" },
         { "projects": ["toolkit"], "target": "check-published-package" },
         { "projects": ["toolkit"], "target": "check-package-shape" },

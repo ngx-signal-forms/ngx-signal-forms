@@ -568,6 +568,90 @@ export default defineConfig({
       },
     },
     {
+      // `form-field-error.ts` resolves messages once through its
+      // `NgxHeadlessErrorState` host directive; it must not call
+      // `createErrorMessageSignal` directly. Keep the `assistive` layer rules.
+      files: ['packages/toolkit/assistive/form-field-error.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            ...entryImportRules('assistive'),
+            paths: [
+              ...entryImportRules('assistive').paths,
+              {
+                name: '@ngx-signal-forms/toolkit/headless',
+                importNames: ['createErrorMessageSignal'],
+                message:
+                  'Read resolvedErrors and resolvedWarnings from the NgxHeadlessErrorState host directive instead of resolving messages twice.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // Domain invariants enforced on jsdom specs (#840 items 1 and 2).
+      files: ['**/*.spec.ts'],
+      excludeFiles: ['**/*.browser.spec.ts', 'apps/*-e2e/**'],
+      jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
+      rules: {
+        'domain-invariants/no-browser-layout-apis-in-jsdom-spec': 'error',
+      },
+    },
+    {
+      // Specs must not read source files to assert on text (#840 item 2).
+      // Script unit specs and the structural JSDoc `@group` AST checker are
+      // exempt.
+      files: ['**/*.spec.ts'],
+      excludeFiles: [
+        'packages/toolkit/scripts/**/*.spec.ts',
+        'packages/toolkit/headless/src/group-tags.spec.ts',
+      ],
+      jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
+      rules: {
+        'domain-invariants/no-source-file-reads-in-spec': 'error',
+      },
+    },
+    {
+      // Toolkit component, service, dark-mode, and validation-error invariants
+      // (#840 items 2 and 3). `edited-control.ts` is the sole allowed root
+      // service in the toolkit.
+      files: ['packages/toolkit/**/*.ts'],
+      excludeFiles: toolkitTestFiles,
+      jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
+      rules: {
+        'domain-invariants/no-component-change-detection': 'error',
+        'domain-invariants/no-legacy-dark-mode-trigger': 'error',
+        'domain-invariants/no-validation-error-instanceof': 'error',
+      },
+    },
+    {
+      files: ['packages/toolkit/**/*.ts'],
+      excludeFiles: [
+        ...toolkitTestFiles,
+        'packages/toolkit/core/services/edited-control.ts',
+      ],
+      jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
+      rules: {
+        'domain-invariants/no-root-provided-service': 'error',
+      },
+    },
+    {
+      // Calendar-date code in the advanced demo uses Temporal.PlainDate
+      // (#840 item 4). `navigation.feature.ts` stores an instant timestamp
+      // (`lastSavedAt`), not a calendar date.
+      files: ['apps/demo/src/app/05-advanced/**/*.ts'],
+      excludeFiles: [
+        '**/*.spec.ts',
+        'apps/demo/src/app/05-advanced/advanced-wizard/stores/features/navigation.feature.ts',
+      ],
+      jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
+      rules: {
+        'domain-invariants/no-new-date-in-calendar-code': 'error',
+      },
+    },
+    {
       // A non-null assertion in shipped or demo source hides a real
       // `undefined`. Specs keep the warning: a failed assumption there fails
       // the test, not a user.

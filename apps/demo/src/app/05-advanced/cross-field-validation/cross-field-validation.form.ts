@@ -1,4 +1,5 @@
 import { Component, input, signal } from '@angular/core';
+import { Temporal } from 'temporal-polyfill';
 import {
   form,
   FormField,
@@ -38,7 +39,14 @@ const bookingSchema = schema<Booking>((path) => {
     const checkOut = ctx.value();
     const checkIn = ctx.valueOf(path.checkIn);
 
-    if (checkIn && checkOut && new Date(checkOut) <= new Date(checkIn)) {
+    if (
+      checkIn &&
+      checkOut &&
+      Temporal.PlainDate.compare(
+        Temporal.PlainDate.from(checkOut.slice(0, 10)),
+        Temporal.PlainDate.from(checkIn.slice(0, 10)),
+      ) <= 0
+    ) {
       return {
         kind: 'dateRange',
         message: 'Check-out must be after check-in',

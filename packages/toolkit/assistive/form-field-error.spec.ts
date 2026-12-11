@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { Component, signal } from '@angular/core';
 import {
   email,
@@ -1526,37 +1524,6 @@ describe('NgxFormFieldError', () => {
       expect(screen.getByRole('status')).toHaveTextContent(
         'PO boxes may delay delivery',
       );
-    });
-  });
-
-  describe('single resolution path and entry-point layering', () => {
-    // Source-level assertions. The properties they lock are invisible from the
-    // rendered DOM — a component that resolved its messages twice and one that
-    // reads the host directive's produce the same markup — so the source is
-    // the only place to assert them.
-
-    it('resolves messages once, through the host directive', () => {
-      const source = readFileSync(
-        resolve(import.meta.dirname, './form-field-error.ts'),
-        'utf8',
-      );
-
-      expect(source).not.toContain('createErrorMessageSignal');
-      expect(source).toContain('this.headless.resolvedErrors');
-      expect(source).toContain('this.headless.resolvedWarnings');
-    });
-
-    it('keeps every shipped assistive file clear of paths into form-field/', () => {
-      // Assembled from parts so this spec file does not match itself.
-      const upwardPath = `../form-field/`;
-      const dir = import.meta.dirname;
-      const offenders = readdirSync(dir)
-        .filter((name) => /\.(ts|css)$/u.test(name) && !name.includes('.spec.'))
-        .filter((name) =>
-          readFileSync(resolve(dir, name), 'utf8').includes(upwardPath),
-        );
-
-      expect(offenders).toEqual([]);
     });
   });
 });

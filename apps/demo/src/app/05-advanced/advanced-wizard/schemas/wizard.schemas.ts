@@ -60,6 +60,24 @@ export function todayPlainDate(): Temporal.PlainDate {
 }
 
 /**
+ * Whole calendar years elapsed since `dateOfBirth`. Null when empty or
+ * malformed.
+ */
+export function calculateAge(dateOfBirth: string): number | null {
+  const birthDate = tryPlainDate(dateOfBirth);
+  if (!birthDate) return null;
+  const today = todayPlainDate();
+  let age = today.year - birthDate.year;
+  if (
+    today.month < birthDate.month ||
+    (today.month === birthDate.month && today.day < birthDate.day)
+  ) {
+    age--;
+  }
+  return age;
+}
+
+/**
  * The day after `value` as `YYYY-MM-DD`, for a native date `min`. Null when
  * `value` is empty or malformed, so the attribute is left off.
  */
