@@ -32,6 +32,12 @@
         "command": "node --test tools/scripts/check-agent-config.spec.mjs && node tools/scripts/check-agent-config.mjs"
       }
     },
+    "check-agent-evals": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/agent-evals/ablation.spec.mjs"
+      }
+    },
     "check-domain-invariants-lint": {
       "executor": "nx:run-commands",
       "options": {
@@ -56,6 +62,7 @@
         { "projects": ["workspace"], "target": "check-docs7-site" },
         { "projects": ["workspace"], "target": "check-a11y-report-violations" },
         { "projects": ["workspace"], "target": "check-agent-config" },
+        { "projects": ["workspace"], "target": "check-agent-evals" },
         { "projects": ["workspace"], "target": "check-domain-invariants-lint" },
         { "projects": ["workspace"], "target": "check-toolkit-styles" },
         { "projects": ["toolkit"], "target": "check-documentation-starter" },

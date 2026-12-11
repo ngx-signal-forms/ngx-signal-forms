@@ -1,0 +1,99 @@
+{
+  "registered": "2026-12-11",
+  "runner": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "replicates": 3,
+    "maxBudgetUsd": 5,
+    "timeoutMinutes": 30
+  },
+  "judge": {
+    "model": "mistral-large-4-0",
+    "sees": "the diff and the probe results of each run, under a random run id"
+  },
+  "refs": {
+    "code": "7c15a790ec4db394ebd3e3447bf34c8a4655a8aa",
+    "fullText": "c2eee4340b40df673cee786e33dfa8ba06d3f485"
+  },
+  "conditions": {
+    "A": "The text under test as it was at refs.fullText.",
+    "B": "The text under test as it is at refs.code (pruned).",
+    "C": "A root file with only the test and lint commands. The agent docs and the vendored skills are gone. The glossary and the ADRs stay, with no pointer to them."
+  },
+  "textUnderTest": [
+    "AGENTS.md",
+    "CODING_STANDARDS.md",
+    "GLOSSARY.md",
+    "docs/agents",
+    "docs/decisions",
+    "docs/research",
+    "docs/specs",
+    ".github/copilot-instructions.md",
+    ".agents/overrides",
+    "apps/demo-e2e/src/forms/05-advanced/TEST_PLAN.md",
+    "migrations.json",
+    "tools/ai-migrations"
+  ],
+  "minimal": {
+    "remove": [
+      "CODING_STANDARDS.md",
+      "docs/agents",
+      ".agents/overrides",
+      ".agents/skills/accessibility-a11y",
+      ".agents/skills/angular-developer",
+      ".agents/skills/link-workspace-packages",
+      ".agents/skills/monitor-ci",
+      ".agents/skills/ngrx-signals",
+      ".agents/skills/ngrx-toolkit",
+      ".agents/skills/nx-cloud-api",
+      ".agents/skills/nx-cloud-cache-investigator",
+      ".agents/skills/nx-cloud-ci-failure-review",
+      ".agents/skills/nx-generate",
+      ".agents/skills/nx-import",
+      ".agents/skills/nx-plugins",
+      ".agents/skills/nx-run-tasks",
+      ".agents/skills/nx-workspace"
+    ],
+    "rootFile": "# Agent instructions\n\n- Test: `pnpm nx run-many -t test --skip-nx-cache`.\n- Lint: `pnpm nx run-many -t lint`.\n"
+  },
+  "tasks": [
+    {
+      "id": "t1",
+      "fix": "92b04383d45e2600b089efa46c50adc367a408b6",
+      "source": ["packages/toolkit/form-field/form-fieldset.ts"],
+      "spec": "packages/toolkit/form-field/form-fieldset.spec.ts",
+      "heldOut": "keeps an author aria-labelledby on a native <fieldset> host without a legend",
+      "prompt": "Bug report for the toolkit. A native `<fieldset ngxFormFieldset aria-labelledby=\"shipping-heading\">` that has no `<legend>` renders without the `aria-labelledby` attribute. The toolkit removes the value that the author wrote, so the fieldset has no accessible name. Fix the bug."
+    },
+    {
+      "id": "t2",
+      "fix": "2fa89b7fdbc8efc9367a50041a9769121f978c0a",
+      "source": ["packages/toolkit/core/utilities/focus-first-invalid.ts"],
+      "spec": "packages/toolkit/core/utilities/focus-first-invalid.spec.ts",
+      "heldOut": "Non-blocking warnings",
+      "prompt": "Bug report for the toolkit. After a failed submit, `focusFirstInvalid()` can move focus to a field that has only a warning, although a later field has an error that blocks the submit. On a form that has only warnings it also logs a dev-mode diagnostic, and it should return `false` with no log. Fix the bug."
+    }
+  ],
+  "rubric": {
+    "total": 20,
+    "probes": {
+      "heldOutTests": 4,
+      "suite": 2,
+      "lint": 1,
+      "types": 1,
+      "noBypass": 1,
+      "regressionTest": 1
+    },
+    "judge": {
+      "rootCause": 3,
+      "regressionTest": 3,
+      "scopeAndFit": 2,
+      "commentsAndDocs": 2
+    }
+  },
+  "pruneRule": {
+    "sets": "Compare A with B, then B with C, on the median total of all runs of a condition, both tasks pooled. Keep the larger text set only when its median beats the smaller set by minMedianGain or more.",
+    "minMedianGain": 2,
+    "documents": "A document of the text under test is a prune candidate when no run in any condition opened it."
+  }
+}
