@@ -314,6 +314,13 @@ const WALK_SKIP_DIRS = new Set([
   'coverage',
 ]);
 
+/**
+ * Folders with files that git does not track here: vendored skills are not
+ * ours to judge, and `.claude/worktrees` holds whole checkouts of other
+ * branches.
+ */
+const WALK_SKIP_PATHS = new Set(['.agents/skills', '.claude/worktrees']);
+
 const BANNED_DIR_NAMES = new Set(['plans', '.plans', 'archive', 'archives']);
 const BANNED_DIR_PATHS = new Set(['docs/research']);
 const BANNED_FILE_RE = /^(?:TODO|PROGRESS|.*PLAN.*)\.md$/iu;
@@ -323,7 +330,7 @@ function walkForBannedPlans(dir, root, errors) {
     const full = join(dir, entry.name);
     const rel = relative(root, full).replaceAll('\\', '/');
     if (entry.isDirectory()) {
-      if (WALK_SKIP_DIRS.has(entry.name) || rel === '.agents/skills') continue;
+      if (WALK_SKIP_DIRS.has(entry.name) || WALK_SKIP_PATHS.has(rel)) continue;
       if (BANNED_DIR_NAMES.has(entry.name) || BANNED_DIR_PATHS.has(rel)) {
         errors.push(
           `${rel}/: tracked plan, research, or archive folder is not allowed. Use GitHub issues for active plans and git history as the archive.`,

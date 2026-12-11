@@ -352,3 +352,13 @@ void test('fails when tracked plan, research, archive, or TODO/PROGRESS files ex
     assert.match(errors.join('\n'), /PROGRESS\.md:/u);
   });
 });
+
+void test('ignores plan files in a local worktree checkout under .claude', () => {
+  withRepo({}, (root) => {
+    const worktree = join(root, '.claude/worktrees/feature');
+    mkdirSync(worktree, { recursive: true });
+    writeFileSync(join(worktree, 'TEST_PLAN.md'), '# plan\n');
+
+    assert.deepEqual(checkBannedPlanFiles(root), []);
+  });
+});
