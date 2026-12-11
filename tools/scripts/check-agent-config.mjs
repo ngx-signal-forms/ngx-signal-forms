@@ -14,6 +14,9 @@
 //    can recreate it).
 // 4. Every vendored skill recorded in `skills-lock.json` matches its recorded
 //    SHA-256 content hash byte-for-byte.
+// 5. No tracked plan, archive, research, or TODO/PROGRESS markdown files live
+//    in git. GitHub issues hold active plans and specs; git history is the
+//    archive.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -300,6 +303,62 @@ export function checkVendoredSkills(root) {
   return errors;
 }
 
+const WALK_SKIP_DIRS = new Set([
+  '.git',
+  '.nx',
+  '.angular',
+  '.worktrees',
+  'node_modules',
+  'dist',
+  'tmp',
+  'coverage',
+]);
+
+/**
+ * Folders with files that git does not track here: vendored skills are not
+ * ours to judge, and `.claude/worktrees` holds whole checkouts of other
+ * branches.
+ */
+const WALK_SKIP_PATHS = new Set(['.agents/skills', '.claude/worktrees']);
+
+const BANNED_DIR_NAMES = new Set(['plans', '.plans', 'archive', 'archives']);
+const BANNED_DIR_PATHS = new Set(['docs/research']);
+const BANNED_FILE_RE = /^(?:TODO|PROGRESS|.*PLAN.*)\.md$/iu;
+
+function walkForBannedPlans(dir, root, errors) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    const rel = relative(root, full).replaceAll('\\', '/');
+    if (entry.isDirectory()) {
+      if (WALK_SKIP_DIRS.has(entry.name) || WALK_SKIP_PATHS.has(rel)) continue;
+      if (BANNED_DIR_NAMES.has(entry.name) || BANNED_DIR_PATHS.has(rel)) {
+        errors.push(
+          `${rel}/: tracked plan, research, or archive folder is not allowed. Use GitHub issues for active plans and git history as the archive.`,
+        );
+        continue;
+      }
+      walkForBannedPlans(full, root, errors);
+    } else if (entry.isFile() && BANNED_FILE_RE.test(entry.name)) {
+      errors.push(
+        `${rel}: tracked plan or task-list markdown file is not allowed. Move open items to GitHub issues.`,
+      );
+    }
+  }
+}
+
+/**
+ * Rejects tracked plan, archive, research, and TODO/PROGRESS files so living
+ * plans stay in GitHub issues and git history serves as the archive.
+ *
+ * @param {string} root repository root
+ * @returns {string[]} one message per problem
+ */
+export function checkBannedPlanFiles(root) {
+  const errors = [];
+  walkForBannedPlans(root, root, errors);
+  return errors.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 const MCP_FILES = [
   { file: '.mcp.json', parse: (text) => parseJsonServers(text, 'mcpServers') },
   { file: '.codex/config.toml', parse: parseCodexServers },
@@ -338,6 +397,7 @@ export function checkAgentConfig(root) {
     ...checkDelegateFiles(root),
     ...checkDuplicateSkillsDir(root),
     ...checkVendoredSkills(root),
+    ...checkBannedPlanFiles(root),
   );
   return errors;
 }

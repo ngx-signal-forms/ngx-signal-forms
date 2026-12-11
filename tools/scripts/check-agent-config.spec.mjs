@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import {
   checkAgentConfig,
+  checkBannedPlanFiles,
   checkDelegateFiles,
   checkDuplicateSkillsDir,
   checkVendoredSkills,
@@ -332,5 +333,32 @@ void test('passes vendored skill hash check when files match skills-lock.json an
     const missingErrors = checkVendoredSkills(root);
     assert.equal(missingErrors.length, 1);
     assert.match(missingErrors[0], /missing vendored skill directory/u);
+  });
+});
+
+void test('fails when tracked plan, research, archive, or TODO/PROGRESS files exist', () => {
+  withRepo({}, (root) => {
+    mkdirSync(join(root, 'plans'), { recursive: true });
+    mkdirSync(join(root, 'docs/research'), { recursive: true });
+    writeFileSync(join(root, 'TODO.md'), '# todo\n');
+    writeFileSync(join(root, 'TEST_PLAN.md'), '# plan\n');
+    writeFileSync(join(root, 'PROGRESS.md'), '# progress\n');
+    const errors = checkBannedPlanFiles(root);
+    assert.equal(errors.length, 5);
+    assert.match(errors.join('\n'), /docs\/research\//u);
+    assert.match(errors.join('\n'), /plans\//u);
+    assert.match(errors.join('\n'), /TODO\.md:/u);
+    assert.match(errors.join('\n'), /TEST_PLAN\.md:/u);
+    assert.match(errors.join('\n'), /PROGRESS\.md:/u);
+  });
+});
+
+void test('ignores plan files in a local worktree checkout under .claude', () => {
+  withRepo({}, (root) => {
+    const worktree = join(root, '.claude/worktrees/feature');
+    mkdirSync(worktree, { recursive: true });
+    writeFileSync(join(worktree, 'TEST_PLAN.md'), '# plan\n');
+
+    assert.deepEqual(checkBannedPlanFiles(root), []);
   });
 });
