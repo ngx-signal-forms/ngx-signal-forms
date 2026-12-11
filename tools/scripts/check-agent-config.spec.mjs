@@ -6,6 +6,9 @@ import { test } from 'node:test';
 import {
   checkAgentConfig,
   checkDelegateFiles,
+  checkDuplicateSkillsDir,
+  checkVendoredSkills,
+  computeSkillFolderHash,
   parseCodexServers,
   parseJsonServers,
 } from './check-agent-config.mjs';
@@ -40,6 +43,9 @@ function makeRepo(overrides = {}) {
       'servers',
       overrides['.vscode/mcp.json'] ?? vscode,
     ),
+    'skills-lock.json':
+      overrides['skills-lock.json'] ??
+      JSON.stringify({ skills: {}, version: 2 }),
   };
   const root = mkdtempSync(join(tmpdir(), 'check-agent-config-'));
   for (const [path, text] of Object.entries(files)) {
@@ -114,6 +120,7 @@ void test('flags differing args and differing command, and reports both in one r
       assert.deepEqual(checkAgentConfig(root), [
         'MCP server angular-cli: command differs: .mcp.json has "pnpm", .codex/config.toml has "npx", .gemini/settings.json has "pnpm", .vscode/mcp.json has "pnpm"',
         'MCP server nx-mcp: args differs: .mcp.json has ["exec","nx","mcp"], .codex/config.toml has ["exec","nx","mcp","--x"], .gemini/settings.json has ["exec","nx","mcp"]',
+        '.codex/config.toml: MCP server nx-mcp must use "pnpm" with ["exec","nx","mcp"], not "pnpm" ["exec","nx","mcp","--x"]',
       ]),
   );
 });
@@ -235,4 +242,95 @@ void test('fails on a server that has no command or has bad args', () => {
 
 void test('does not fail on a malformed line outside mcp_servers tables', () => {
   assert.deepEqual([...parseCodexServers('[features]\nmulti = [1,\n2]\n')], []);
+});
+
+void test('fails when .github/skills exists', () => {
+  withRepo({}, (root) => {
+    mkdirSync(join(root, '.github/skills/sample'), { recursive: true });
+    writeFileSync(join(root, '.github/skills/sample/SKILL.md'), '# copy\n');
+    const errors = checkDuplicateSkillsDir(root);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /^\.github\/skills exists/u);
+    assert.deepEqual(checkAgentConfig(root), errors);
+  });
+});
+
+void test('fails when nx-mcp uses npx instead of pnpm exec', () => {
+  const npxNx = { command: 'npx', args: ['nx', 'mcp'] };
+  withRepo(
+    {
+      '.mcp.json': { 'nx-mcp': npxNx, 'angular-cli': NG },
+      '.codex/config.toml': { 'nx-mcp': npxNx, 'angular-cli': NG },
+      '.gemini/settings.json': { 'nx-mcp': npxNx, 'angular-cli': NG },
+    },
+    (root) => {
+      const errors = checkAgentConfig(root);
+      assert.equal(errors.length, 3);
+      for (const error of errors) {
+        assert.match(error, /MCP server nx-mcp must use "pnpm"/u);
+      }
+    },
+  );
+});
+
+void test('fails when every file gives nx-mcp the same extra argument', () => {
+  const extra = { command: 'pnpm', args: ['exec', 'nx', 'mcp', '--x'] };
+  withRepo(
+    {
+      '.mcp.json': { 'nx-mcp': extra, 'angular-cli': NG },
+      '.codex/config.toml': { 'nx-mcp': extra, 'angular-cli': NG },
+      '.gemini/settings.json': { 'nx-mcp': extra, 'angular-cli': NG },
+    },
+    (root) => {
+      const errors = checkAgentConfig(root);
+      assert.equal(errors.length, 3);
+      for (const error of errors)
+        assert.match(error, /MCP server nx-mcp must use "pnpm"/u);
+    },
+  );
+});
+
+void test('the skill hash reads CRLF in a text file as LF, and leaves a binary file as it is', () => {
+  withRepo({}, (root) => {
+    const hashOf = (name, content) => {
+      const dir = join(root, name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'SKILL.md'), content);
+      return computeSkillFolderHash(dir);
+    };
+
+    assert.equal(hashOf('crlf', 'a\r\nb\r\n'), hashOf('lf', 'a\nb\n'));
+    assert.notEqual(
+      hashOf('binary-crlf', Buffer.from([0, 13, 10])),
+      hashOf('binary-lf', Buffer.from([0, 10])),
+    );
+  });
+});
+
+void test('passes vendored skill hash check when files match skills-lock.json and fails on drift or missing folder', () => {
+  withRepo({}, (root) => {
+    const skillDir = join(root, '.agents/skills/sample');
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(join(skillDir, 'SKILL.md'), '# sample\n');
+    const hash = computeSkillFolderHash(skillDir);
+    writeFileSync(
+      join(root, 'skills-lock.json'),
+      JSON.stringify({
+        version: 2,
+        skills: { sample: { computedHash: hash } },
+      }),
+    );
+
+    assert.deepEqual(checkVendoredSkills(root), []);
+
+    writeFileSync(join(skillDir, 'SKILL.md'), '# edited\n');
+    const driftErrors = checkVendoredSkills(root);
+    assert.equal(driftErrors.length, 1);
+    assert.match(driftErrors[0], /does not match skills-lock\.json/u);
+
+    rmSync(skillDir, { recursive: true, force: true });
+    const missingErrors = checkVendoredSkills(root);
+    assert.equal(missingErrors.length, 1);
+    assert.match(missingErrors[0], /missing vendored skill directory/u);
+  });
 });

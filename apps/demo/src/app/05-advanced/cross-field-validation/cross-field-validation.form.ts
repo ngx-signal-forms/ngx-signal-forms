@@ -1,4 +1,5 @@
 import { Component, input, signal } from '@angular/core';
+import { Temporal } from 'temporal-polyfill';
 import {
   form,
   FormField,
@@ -26,6 +27,20 @@ interface Booking {
   promoCode: string;
 }
 
+/**
+ * The calendar date of a date string, or null while the value is empty or
+ * half-typed. A validator runs on each edit, so it must not throw.
+ */
+function tryPlainDate(
+  value: string | null | undefined,
+): Temporal.PlainDate | null {
+  try {
+    return Temporal.PlainDate.from((value ?? '').slice(0, 10));
+  } catch {
+    return null;
+  }
+}
+
 const bookingSchema = schema<Booking>((path) => {
   required(path.checkIn, { message: 'Check-in date required' });
   required(path.checkOut, { message: 'Check-out date required' });
@@ -38,7 +53,13 @@ const bookingSchema = schema<Booking>((path) => {
     const checkOut = ctx.value();
     const checkIn = ctx.valueOf(path.checkIn);
 
-    if (checkIn && checkOut && new Date(checkOut) <= new Date(checkIn)) {
+    const checkInDate = tryPlainDate(checkIn);
+    const checkOutDate = tryPlainDate(checkOut);
+    if (
+      checkInDate &&
+      checkOutDate &&
+      Temporal.PlainDate.compare(checkOutDate, checkInDate) <= 0
+    ) {
       return {
         kind: 'dateRange',
         message: 'Check-out must be after check-in',

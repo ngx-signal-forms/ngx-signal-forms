@@ -1,10 +1,12 @@
 import { computed, Signal } from '@angular/core';
 
 import {
+  calculateAge,
   Destination,
   isPassportExpired,
   isPassportValidForDeparture,
   lastDepartureDate,
+  tryPlainDate,
   Traveler,
 } from '../schemas/wizard.schemas';
 
@@ -65,13 +67,20 @@ export type ReviewStepForm = {
 // UTILITIES
 // ══════════════════════════════════════════════════════════════════════════════
 
+/** A draft can hold a malformed date, so the review shows a label for it. */
+function formatDate(
+  value: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  return (
+    tryPlainDate(value)?.toLocaleString('en-US', options) ?? 'Invalid date'
+  );
+}
+
 function formatDateRange(start: string, end: string): string {
   if (!start || !end) return 'Dates not set';
-  const startDate = new Date(start).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
-  const endDate = new Date(end).toLocaleDateString('en-US', {
+  const startDate = formatDate(start, { month: 'short', day: 'numeric' });
+  const endDate = formatDate(end, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -99,20 +108,7 @@ export function createReviewStepForm(
 ): ReviewStepForm {
   const travelerDisplay = computed<TravelerDisplayData>(() => {
     const t = traveler();
-    // Calculate age from dateOfBirth if available
-    let age: number | null = null;
-    if (t.dateOfBirth) {
-      const birthDate = new Date(t.dateOfBirth);
-      const today = new Date();
-      age = today.getFullYear() - birthDate.getFullYear();
-      const monthDiff = today.getMonth() - birthDate.getMonth();
-      if (
-        monthDiff < 0 ||
-        (monthDiff === 0 && today.getDate() < birthDate.getDate())
-      ) {
-        age--;
-      }
-    }
+    const age = t.dateOfBirth ? calculateAge(t.dateOfBirth) : null;
 
     const passportStatus = getPassportStatus(
       t.passportExpiry,
@@ -140,10 +136,7 @@ export function createReviewStepForm(
       activities: d.activities.map((a: ReadonlyActivity) => ({
         name: a.name || 'Unnamed activity',
         date: a.date
-          ? new Date(a.date).toLocaleDateString('en-US', {
-              month: 'short',
-              day: 'numeric',
-            })
+          ? formatDate(a.date, { month: 'short', day: 'numeric' })
           : 'No date',
         duration: a.duration ? `${a.duration} hours` : 'Not specified',
         cost: a.cost ? `$${a.cost}` : 'Free',

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +26,6 @@ import { NgxFormField } from './index';
       <input id="nickname" type="text" [formField]="testForm.nickname" />
     </ngx-form-field-wrapper>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class OptionalMarkerFixture {
   readonly testForm = form(signal({ nickname: '' }));

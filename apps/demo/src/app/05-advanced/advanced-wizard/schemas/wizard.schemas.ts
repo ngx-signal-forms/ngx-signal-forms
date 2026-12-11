@@ -34,9 +34,10 @@ export function toPlainDate(value: string): Temporal.PlainDate {
 
 /**
  * Like {@link toPlainDate}, but returns null for an empty or malformed value.
- * The schemas use it so a half-typed date fails its rule instead of throwing.
+ * A half-typed date then fails its rule, or shows a fallback, instead of
+ * throwing.
  */
-function tryPlainDate(value: string): Temporal.PlainDate | null {
+export function tryPlainDate(value: string): Temporal.PlainDate | null {
   try {
     return toPlainDate(value);
   } catch {
@@ -57,6 +58,24 @@ function compareDateStrings(a: string, b: string): number | null {
 /** Today's calendar date in the local time zone. */
 export function todayPlainDate(): Temporal.PlainDate {
   return Temporal.Now.plainDateISO();
+}
+
+/**
+ * Whole calendar years elapsed since `dateOfBirth`. Null when empty or
+ * malformed.
+ */
+export function calculateAge(dateOfBirth: string): number | null {
+  const birthDate = tryPlainDate(dateOfBirth);
+  if (!birthDate) return null;
+  const today = todayPlainDate();
+  let age = today.year - birthDate.year;
+  if (
+    today.month < birthDate.month ||
+    (today.month === birthDate.month && today.day < birthDate.day)
+  ) {
+    age--;
+  }
+  return age;
 }
 
 /**

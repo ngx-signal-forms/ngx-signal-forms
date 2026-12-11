@@ -1,16 +1,22 @@
 // Fails when the agent config drifts from the rules AGENTS.md states.
 //
-// Two rules:
+// Rules:
 //
 // 1. The MCP server lists of Claude Code (`.mcp.json`), Codex
 //    (`.codex/config.toml`) and Gemini CLI (`.gemini/settings.json`) declare
 //    the same servers with the same `command` and `args`. VS Code
 //    (`.vscode/mcp.json`) does the same, except that it gets `nx-mcp` from
-//    Nx Console, so it may omit that one.
+//    Nx Console, so it may omit that one. `nx-mcp` must run via
+//    `pnpm exec nx mcp`, never `npx`.
 // 2. No Claude delegate file exists. Claude Code reads `AGENTS.md` natively,
 //    and such a file makes it skip `AGENTS.md`.
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+// 3. No duplicate `.github/skills/` directory exists (`nx configure-ai-agents`
+//    can recreate it).
+// 4. Every vendored skill recorded in `skills-lock.json` matches its recorded
+//    SHA-256 content hash byte-for-byte.
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 
 /** Servers that VS Code may omit. Nx Console provides `nx-mcp` there. */
 export const VSCODE_EXEMPT = new Set(['nx-mcp']);
@@ -164,6 +170,136 @@ export function checkDelegateFiles(root) {
   );
 }
 
+/**
+ * Flags a duplicate `.github/skills/` folder (`nx configure-ai-agents` can
+ * recreate it alongside `.agents/skills/`).
+ *
+ * @param {string} root repository root
+ * @returns {string[]} one message per problem
+ */
+export function checkDuplicateSkillsDir(root) {
+  if (!existsSync(join(root, '.github/skills'))) return [];
+  return [
+    '.github/skills exists. Keep shared skills in .agents/skills/ and delete .github/skills/.',
+  ];
+}
+
+/**
+ * Ensures `nx-mcp` runs through `pnpm exec`, not `npx`.
+ *
+ * @param {{ file: string, servers: Map<string, {command: string | undefined, args: string[]}> }[]} sources
+ * @returns {string[]} one message per problem
+ */
+export function checkNxMcpCommand(sources) {
+  const errors = [];
+  for (const { file, servers } of sources) {
+    const nx = servers.get('nx-mcp');
+    if (nx && (nx.command !== 'pnpm' || nx.args.join(' ') !== 'exec nx mcp')) {
+      errors.push(
+        `${file}: MCP server nx-mcp must use "pnpm" with ["exec","nx","mcp"], not ${JSON.stringify(nx.command)} ${JSON.stringify(nx.args)}`,
+      );
+    }
+  }
+  return errors;
+}
+
+const HASH_EXCLUDED_DIRS = new Set(['.git', '__pycache__', '__pypackages__']);
+
+function walkSkillFiles(dir, base = dir) {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (HASH_EXCLUDED_DIRS.has(entry.name)) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...walkSkillFiles(full, base));
+    } else if (entry.isFile() && entry.name !== 'metadata.json') {
+      files.push(relative(base, full).replaceAll('\\', '/'));
+    }
+  }
+  // Upstream sorts by the UTF-8 bytes of the path, not by UTF-16 code units.
+  return files.toSorted((a, b) =>
+    Buffer.compare(Buffer.from(a), Buffer.from(b)),
+  );
+}
+
+/** A file with no NUL byte is text, and upstream hashes text with LF endings. */
+function normalizeLineEndings(content) {
+  if (content.includes(0) || !content.includes('\r\n')) return content;
+  return Buffer.from(
+    content.toString('latin1').replaceAll('\r\n', '\n'),
+    'latin1',
+  );
+}
+
+/**
+ * Computes the `vercel-labs/skills` v2 folder hash (`skills-lock.json`
+ * `computedHash`): SHA-256 of `<relPath>\0<byteLength>\0<bytes>` for each file
+ * sorted by the bytes of its POSIX relative path, with CRLF turned into LF in
+ * text files, excluding `metadata.json` and VCS/cache dirs.
+ *
+ * @param {string} skillDir path to one installed skill directory
+ * @returns {string} lowercase hex SHA-256 digest
+ */
+export function computeSkillFolderHash(skillDir) {
+  const hash = createHash('sha256');
+  for (const relPath of walkSkillFiles(skillDir)) {
+    const content = normalizeLineEndings(readFileSync(join(skillDir, relPath)));
+    hash.update(relPath);
+    hash.update('\0');
+    hash.update(String(content.length));
+    hash.update('\0');
+    hash.update(content);
+  }
+  return hash.digest('hex');
+}
+
+/**
+ * Verifies every vendored skill in `skills-lock.json` is byte-identical to its
+ * recorded `computedHash`.
+ *
+ * @param {string} root repository root
+ * @returns {string[]} one message per problem
+ */
+export function checkVendoredSkills(root) {
+  const lockPath = join(root, 'skills-lock.json');
+  if (!existsSync(lockPath)) return ['skills-lock.json: file is missing'];
+
+  let lock;
+  try {
+    lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  } catch (error) {
+    return [`skills-lock.json: ${error.message}`];
+  }
+
+  const skills = lock?.skills;
+  if (skills === null || typeof skills !== 'object' || Array.isArray(skills)) {
+    return ['skills-lock.json: missing "skills" object'];
+  }
+
+  const errors = [];
+  for (const [name, entry] of Object.entries(skills)) {
+    const expected = entry?.computedHash;
+    if (typeof expected !== 'string' || expected.length === 0) {
+      errors.push(`skills-lock.json: skill ${name} has no computedHash`);
+      continue;
+    }
+    const skillDir = join(root, '.agents/skills', name);
+    if (!existsSync(skillDir)) {
+      errors.push(
+        `.agents/skills/${name}: missing vendored skill directory listed in skills-lock.json`,
+      );
+      continue;
+    }
+    const actual = computeSkillFolderHash(skillDir);
+    if (actual !== expected) {
+      errors.push(
+        `.agents/skills/${name}: hash ${actual} does not match skills-lock.json (${expected}). Keep vendored skills byte-identical to upstream and put workspace rules in .agents/overrides/.`,
+      );
+    }
+  }
+  return errors;
+}
+
 const MCP_FILES = [
   { file: '.mcp.json', parse: (text) => parseJsonServers(text, 'mcpServers') },
   { file: '.codex/config.toml', parse: parseCodexServers },
@@ -195,9 +331,14 @@ export function checkAgentConfig(root) {
   }
   // Compare only when every file parsed, so one broken file does not hide
   // behind a flood of "missing server" messages.
-  if (sources.length === MCP_FILES.length)
-    errors.push(...compareServers(sources));
-  errors.push(...checkDelegateFiles(root));
+  if (sources.length === MCP_FILES.length) {
+    errors.push(...compareServers(sources), ...checkNxMcpCommand(sources));
+  }
+  errors.push(
+    ...checkDelegateFiles(root),
+    ...checkDuplicateSkillsDir(root),
+    ...checkVendoredSkills(root),
+  );
   return errors;
 }
 
