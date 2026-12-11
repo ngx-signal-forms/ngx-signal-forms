@@ -1,5 +1,9 @@
 import { computed, signal, type Signal } from '@angular/core';
 
+// The bridge keeps its own id order (toolkit ids first, then registered ids).
+// Auto-ARIA has another order, and the two stay separate on purpose:
+// docs/decisions/0017-feedback-id-composition-stays-internal.md.
+
 /**
  * Public surface of an `aria-describedby` bridge.
  *

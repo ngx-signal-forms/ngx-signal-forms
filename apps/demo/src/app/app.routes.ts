@@ -4,6 +4,9 @@ import { getRouteTitle, SITE_NAME } from '@ngx-signal-forms/demo-shared';
 /**
  * Demo Application Routes
  *
+ * The target shape, an overview route and a live route per example, is in
+ * docs/decisions/0016-demo-examples-are-definitions-with-overview-and-live-routes.md.
+ *
  * Organized into sections showing progression from onboarding to advanced:
  * 1. Getting Started - Toolkit onboarding and setup best practices
  * 2. Toolkit Core - Error strategy and warning behavior

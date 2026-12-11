@@ -65,7 +65,8 @@ export function dedupeValidationErrors(
  *
  * Shared by `NgxHeadlessErrorState` (`error-state.ts`), `createFieldsetAggregation`
  * (`fieldset.ts`), and `createErrorMessageSignal` so all three surfaces stay in lockstep — changing
- * message resolution behaviour requires editing exactly one place.
+ * message resolution behaviour requires editing exactly one place
+ * (`docs/decisions/0003-deduplicate-error-message-resolution.md`).
  *
  * @internal
  */

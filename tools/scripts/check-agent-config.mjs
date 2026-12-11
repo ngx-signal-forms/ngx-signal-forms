@@ -447,7 +447,7 @@ export function checkAgentDocsLinked(root) {
         );
         if (!linked) {
           errors.push(
-            `${selfRel}: orphan ADR with no incoming link. Link it from AGENTS.md, docs/agents/domain-invariants.md, or a related doc.`,
+            `${selfRel}: orphan ADR with no incoming link. Link it from the code or the doc it governs.`,
           );
         }
       }
