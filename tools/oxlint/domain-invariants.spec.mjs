@@ -96,31 +96,6 @@ void test('no-source-file-reads-in-spec fails on readFileSync imports and calls'
   assert.equal(passing.status, 0);
 });
 
-void test('no-component-change-detection fails when changeDetection is set on @Component', () => {
-  const failing = lintFixture(
-    'no-component-change-detection',
-    'sample.ts',
-    `
-      declare function Component(meta: Record<string, unknown>): ClassDecorator;
-      @Component({ selector: 'x', changeDetection: 1 })
-      export class X {}
-    `,
-  );
-  assert.equal(failing.status, 1);
-  assert.equal(failing.diagnostics.length, 1);
-
-  const passing = lintFixture(
-    'no-component-change-detection',
-    'sample.ts',
-    `
-      declare function Component(meta: Record<string, unknown>): ClassDecorator;
-      @Component({ selector: 'x' })
-      export class X {}
-    `,
-  );
-  assert.equal(passing.status, 0);
-});
-
 void test('no-legacy-dark-mode-trigger fails on prefers-color-scheme and :host-context(.dark)', () => {
   const failing = lintFixture(
     'no-legacy-dark-mode-trigger',

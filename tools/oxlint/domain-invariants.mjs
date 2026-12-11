@@ -151,37 +151,6 @@ const plugin = {
       },
     },
 
-    'no-component-change-detection': {
-      meta: {
-        type: 'problem',
-        docs: {
-          description:
-            'Disallow setting changeDetection on toolkit @Component decorators (Angular 22 defaults to OnPush).',
-        },
-        schema: [],
-      },
-      create(context) {
-        return {
-          Decorator(node) {
-            const obj = findDecoratorObject(node, 'Component');
-            if (!obj) return;
-            for (const prop of obj.properties) {
-              if (
-                prop.type === 'Property' &&
-                propertyName(prop.key, prop.computed) === 'changeDetection'
-              ) {
-                context.report({
-                  node: prop,
-                  message:
-                    'Do not set changeDetection on a toolkit @Component. Angular 22 defaults to OnPush; leave the default unchanged.',
-                });
-              }
-            }
-          },
-        };
-      },
-    },
-
     'no-legacy-dark-mode-trigger': {
       meta: {
         type: 'problem',

@@ -466,6 +466,11 @@ export default defineConfig({
         '@angular-eslint/no-output-rename': 'error',
         '@angular-eslint/no-outputs-metadata-property': 'error',
         '@angular-eslint/prefer-inject': 'error',
+        // Angular 22 defaults to OnPush, so a component sets no strategy.
+        '@angular-eslint/prefer-on-push-component-change-detection': [
+          'error',
+          { allowExplicitOnPush: false },
+        ],
         '@angular-eslint/prefer-standalone': 'error',
         '@angular-eslint/use-pipe-transform-interface': 'error',
         '@angular-eslint/use-lifecycle-interface': 'warn',
@@ -621,7 +626,6 @@ export default defineConfig({
       excludeFiles: toolkitTestFiles,
       jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
       rules: {
-        'domain-invariants/no-component-change-detection': 'error',
         'domain-invariants/no-legacy-dark-mode-trigger': 'error',
         'domain-invariants/no-validation-error-instanceof': 'error',
       },

@@ -1,10 +1,4 @@
-import {
-  ApplicationRef,
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  signal,
-} from '@angular/core';
+import { ApplicationRef, Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
@@ -127,7 +121,6 @@ type FieldAppearance = 'inherit' | 'plain';
       </fieldset>
     </form>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class TintedFieldsetFixture {
   readonly validationSurface = input<'always' | 'never'>('always');
@@ -509,7 +502,6 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       </fieldset>
     </form>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class WarningFieldsetFixture {
   readonly testForm = form(signal({ group: { username: 'ab' } }), (path) => {
