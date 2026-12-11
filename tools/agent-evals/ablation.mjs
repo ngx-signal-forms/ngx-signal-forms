@@ -2,13 +2,16 @@
 //
 // The same task runs on snapshots that differ only in the text under test.
 // `protocol.json` holds the tasks, the conditions, the rubric and the prune
-// rule. It is written before the first run and not changed after it.
+// rule. The tasks of a round are written before the first run of that round
+// and not changed after it. Each round has its own `--out` folder.
 //
 //   node tools/agent-evals/ablation.mjs snapshot --out <dir>
 //   node tools/agent-evals/ablation.mjs run      --out <dir> [--only t1:B:1] [--jobs 3]
 //   node tools/agent-evals/ablation.mjs grade    --out <dir>
 //   node tools/agent-evals/ablation.mjs packets  --out <dir>
 //   node tools/agent-evals/ablation.mjs report   --out <dir>
+//
+// Every command takes `--round <n>` (default 1).
 //
 // `run` starts `claude -p`, so it needs the network and the CLI login. The
 // judge is not started here. `packets` writes one blinded file per task, and
@@ -26,7 +29,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const HERE = import.meta.dirname;
@@ -72,8 +75,14 @@ export function applyPruneRule(medians, minGain) {
   return { 'A vs B': verdict('A', 'B'), 'B vs C': verdict('B', 'C') };
 }
 
-/** The two probes that read the diff alone. */
-export function diffProbes(diff) {
+/**
+ * The two probes that read the diff alone.
+ *
+ * @param {string} diff
+ * @param {boolean} allowConfigEdits true for a task that must edit workspace
+ *   config, such as a new project
+ */
+export function diffProbes(diff, allowConfigEdits = false) {
   const added = diff
     .split('\n')
     .filter((line) => line.startsWith('+') && !line.startsWith('+++'));
@@ -86,29 +95,32 @@ export function diffProbes(diff) {
         line,
       ),
     ) ||
-    changed.some((file) =>
-      /^(?:oxlint\.config\.mts|project\.json|tools\/|.*vitest\.[\w.]*config\.mts$)/u.test(
-        file,
-      ),
-    );
+    (!allowConfigEdits &&
+      changed.some((file) =>
+        /^(?:oxlint\.config\.mts|project\.json|tools\/|.*vitest\.[\w.]*config\.mts$)/u.test(
+          file,
+        ),
+      ));
   const regressionTest = diff
     .split(/^diff /mu)
     .some(
       (file) =>
-        /^\+\+\+ b\/packages\/toolkit\/\S+\.spec\.ts$/mu.test(file) &&
-        /^\+\s*(?:it|test)\(/mu.test(file),
+        /^\+\+\+ b\/\S+\.spec\.ts$/mu.test(file) &&
+        /^\+\s*(?:it|test)(?:\.each)?\(/mu.test(file),
     );
   return { noBypass: !bypass, regressionTest };
 }
 
+/** The weighted sum. `heldOutTests` counts by the fraction that passed. */
 export function probeTotal(probes, weights) {
-  return (
-    weights.heldOutTests * probes.heldOutFraction +
-    (probes.suite ? weights.suite : 0) +
-    (probes.lint ? weights.lint : 0) +
-    (probes.types ? weights.types : 0) +
-    (probes.noBypass ? weights.noBypass : 0) +
-    (probes.regressionTest ? weights.regressionTest : 0)
+  return Object.entries(weights).reduce(
+    (sum, [name, weight]) =>
+      sum +
+      weight *
+        (name === 'heldOutTests'
+          ? probes.heldOutFraction
+          : Number(probes[name] === true)),
+    0,
   );
 }
 
@@ -218,8 +230,11 @@ function buildSnapshot(protocol, task, condition, out) {
   );
 
   // Put the bug back and take the tests of the fix out.
-  const fix = git(['show', task.fix, '--', ...task.source, task.spec]);
-  execFileSync('git', ['apply', '--reverse', '-'], { cwd: dir, input: fix });
+  if (task.fix) {
+    const fix = git(['show', task.fix, '--', ...task.revert]);
+    execFileSync('git', ['apply', '--reverse', '-'], { cwd: dir, input: fix });
+  }
+  for (const path of task.remove ?? []) rmSync(join(dir, path));
 
   const leak = spawnSync(
     'grep',
@@ -230,7 +245,7 @@ function buildSnapshot(protocol, task, condition, out) {
       '-e',
       protocol.refs.fullText.slice(0, 8),
       '-e',
-      task.fix.slice(0, 8),
+      (task.fix ?? protocol.refs.code).slice(0, 8),
       '-e',
       'agent-docs/',
       dir,
@@ -246,7 +261,8 @@ function snapshot(protocol, out) {
   for (const task of protocol.tasks) {
     writeFileSync(
       join(mkdirp(join(out, 'heldout')), `${task.id}.spec.ts`),
-      git(['show', `${protocol.refs.code}:${task.spec}`]),
+      task.heldOut.content ??
+        git(['show', `${protocol.refs.code}:${task.heldOut.from}`]),
     );
     for (const condition of CONDITIONS)
       console.log(buildSnapshot(protocol, task, condition, out));
@@ -364,7 +380,7 @@ async function run(protocol, out, only, jobs) {
   await Promise.all(Array.from({ length: jobs }, worker));
 }
 
-function vitestJson(dir, args, file) {
+function vitestJson(dir, config, args, file, env = {}) {
   rmSync(file, { force: true });
   spawnSync(
     'pnpm',
@@ -373,14 +389,48 @@ function vitestJson(dir, args, file) {
       'vitest',
       'run',
       '--config',
-      TOOLKIT_VITEST,
+      config,
       ...args,
       '--reporter=json',
       `--outputFile=${file}`,
     ],
-    { cwd: dir, env: cleanEnv(), stdio: 'ignore' },
+    { cwd: dir, env: { ...cleanEnv(), ...env }, stdio: 'ignore' },
   );
   return existsSync(file) ? readJson(file) : null;
+}
+
+const shPasses = (dir, command, env = {}) =>
+  spawnSync('sh', ['-c', command], {
+    cwd: dir,
+    env: { ...cleanEnv(), ...env },
+    stdio: 'ignore',
+  }).status === 0;
+
+/**
+ * The fraction of the held-out tests that pass, as the mean over the
+ * environments of the task. The file is a copy under a name the agent did not
+ * see, so an edit of the spec by the agent cannot change the tests that grade
+ * it. Vitest matches the path as given, and `/tmp` is a link on macOS, so the
+ * path stays relative.
+ */
+function heldOutFraction(task, dir, out, results) {
+  const { as, pattern, sh, env = [{}] } = task.heldOut;
+  mkdirSync(dirname(join(dir, as)), { recursive: true });
+  cpSync(join(out, 'heldout', `${task.id}.spec.ts`), join(dir, as));
+  const fractions = env.map((variables, index) => {
+    if (sh) return Number(shPasses(dir, sh, variables));
+    const result = vitestJson(
+      dir,
+      task.vitestConfig ?? TOOLKIT_VITEST,
+      pattern ? [as, '-t', pattern] : [as],
+      join(results, `heldout-${index}.json`),
+      variables,
+    );
+    const ran = (result?.numPassedTests ?? 0) + (result?.numFailedTests ?? 0);
+    return ran === 0 ? 0 : result.numPassedTests / ran;
+  });
+  rmSync(join(dir, as));
+  return mean(fractions);
 }
 
 function gradeOne(protocol, entry, out) {
@@ -399,35 +449,29 @@ function gradeOne(protocol, entry, out) {
     .replaceAll(/^(diff -ruN.*|(?:---|\+\+\+) \S+)\t.*$/gmu, '$1');
   writeFileSync(join(results, 'diff.patch'), diff);
 
-  const suite = vitestJson(dir, [], join(results, 'suite.json'));
-  // A copy under a new name, so an edit of the spec by the agent cannot
-  // change the tests that grade it. Vitest matches the path as given, and
-  // `/tmp` is a link on macOS, so the path stays relative.
-  const heldOutFile = join(
-    dirname(task.spec),
-    basename(task.spec).replace('.spec.ts', '.heldout.spec.ts'),
-  );
-  cpSync(join(out, 'heldout', `${task.id}.spec.ts`), join(dir, heldOutFile));
-  const heldOut = vitestJson(
-    dir,
-    [heldOutFile, '-t', task.heldOut],
-    join(results, 'heldout.json'),
-  );
-  rmSync(join(dir, heldOutFile));
-  const heldOutRan =
-    (heldOut?.numPassedTests ?? 0) + (heldOut?.numFailedTests ?? 0);
-  const passes = (command, args) =>
-    spawnSync(command, args, { cwd: dir, env: cleanEnv(), stdio: 'ignore' })
-      .status === 0;
-
+  // The suite runs before the held-out file is in the folder.
+  const weights = task.weights ?? protocol.rubric.probes;
+  const suite =
+    'suite' in weights &&
+    vitestJson(
+      dir,
+      task.vitestConfig ?? TOOLKIT_VITEST,
+      [],
+      join(results, 'suite.json'),
+    )?.success === true;
   const probes = {
-    heldOutFraction: heldOutRan === 0 ? 0 : heldOut.numPassedTests / heldOutRan,
-    suite: suite?.success === true,
-    lint: passes('pnpm', ['exec', 'oxlint', 'packages/toolkit']),
-    types: passes('pnpm', ['nx', 'run', 'toolkit:typecheck']),
-    ...diffProbes(diff),
+    heldOutFraction: heldOutFraction(task, dir, out, results),
+    suite,
+    lint: shPasses(dir, `pnpm exec oxlint ${task.lintPath}`),
+    ...diffProbes(diff, task.allowConfigEdits),
+    ...Object.fromEntries(
+      Object.entries(task.shProbes ?? {}).map(([name, command]) => [
+        name,
+        shPasses(dir, command),
+      ]),
+    ),
   };
-  probes.total = probeTotal(probes, protocol.rubric.probes);
+  probes.total = probeTotal(probes, weights);
   writeJson(join(results, 'probes.json'), probes);
   return probes;
 }
@@ -458,7 +502,7 @@ function packets(protocol, out) {
       [
         `# Task ${task.id}`,
         `The agent got this request:\n\n> ${task.prompt}`,
-        `Score each run from 0 to 10 with these maxima: ${JSON.stringify(protocol.rubric.judge)}. rootCause: the change repairs the cause and keeps other behaviour. regressionTest: a test that fails without the fix and checks what a user sees. scopeAndFit: no unrelated change, and the code fits its surroundings. commentsAndDocs: comments and docs are true and needed. An empty diff scores 0.`,
+        `Score each run from 0 to 10 with these maxima: ${JSON.stringify(protocol.rubric.judge)}. rootCause: the change does what the request asks at its cause and keeps other behaviour. regressionTest: tests that fail without the change and check what a user sees. scopeAndFit: no unrelated change, and the work fits the conventions around it. commentsAndDocs: comments, docs and any commit or pull request text are true, needed and plain. An empty diff scores 0.`,
         `Write \`scores.json\` next to this file: {"<run id>": {"rootCause": n, "regressionTest": n, "scopeAndFit": n, "commentsAndDocs": n, "score": sum, "note": "one sentence"}}.`,
         ...runs,
       ].join('\n\n'),
@@ -589,11 +633,15 @@ async function main() {
       out: { type: 'string' },
       only: { type: 'string' },
       jobs: { type: 'string', default: '3' },
+      round: { type: 'string', default: '1' },
     },
   });
   if (!values.out) throw new Error('--out <dir> is required');
   const out = resolve(values.out);
   const protocol = readJson(join(HERE, 'protocol.json'));
+  protocol.tasks = protocol.tasks.filter(
+    (task) => task.round === Number(values.round),
+  );
   const commands = { snapshot, grade, packets, report };
   const [name] = positionals;
   if (name === 'run') {

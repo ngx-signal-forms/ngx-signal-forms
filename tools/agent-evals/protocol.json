@@ -59,19 +59,129 @@
   "tasks": [
     {
       "id": "t1",
+      "round": 1,
       "fix": "92b04383d45e2600b089efa46c50adc367a408b6",
-      "source": ["packages/toolkit/form-field/form-fieldset.ts"],
-      "spec": "packages/toolkit/form-field/form-fieldset.spec.ts",
-      "heldOut": "keeps an author aria-labelledby on a native <fieldset> host without a legend",
+      "revert": [
+        "packages/toolkit/form-field/form-fieldset.ts",
+        "packages/toolkit/form-field/form-fieldset.spec.ts"
+      ],
+      "heldOut": {
+        "from": "packages/toolkit/form-field/form-fieldset.spec.ts",
+        "as": "packages/toolkit/form-field/form-fieldset.heldout.spec.ts",
+        "pattern": "keeps an author aria-labelledby on a native <fieldset> host without a legend"
+      },
+      "lintPath": "packages/toolkit",
+      "shProbes": {
+        "types": "pnpm nx run toolkit:typecheck"
+      },
       "prompt": "Bug report for the toolkit. A native `<fieldset ngxFormFieldset aria-labelledby=\"shipping-heading\">` that has no `<legend>` renders without the `aria-labelledby` attribute. The toolkit removes the value that the author wrote, so the fieldset has no accessible name. Fix the bug."
     },
     {
       "id": "t2",
+      "round": 1,
       "fix": "2fa89b7fdbc8efc9367a50041a9769121f978c0a",
-      "source": ["packages/toolkit/core/utilities/focus-first-invalid.ts"],
-      "spec": "packages/toolkit/core/utilities/focus-first-invalid.spec.ts",
-      "heldOut": "Non-blocking warnings",
+      "revert": [
+        "packages/toolkit/core/utilities/focus-first-invalid.ts",
+        "packages/toolkit/core/utilities/focus-first-invalid.spec.ts"
+      ],
+      "heldOut": {
+        "from": "packages/toolkit/core/utilities/focus-first-invalid.spec.ts",
+        "as": "packages/toolkit/core/utilities/focus-first-invalid.heldout.spec.ts",
+        "pattern": "Non-blocking warnings"
+      },
+      "lintPath": "packages/toolkit",
+      "shProbes": {
+        "types": "pnpm nx run toolkit:typecheck"
+      },
       "prompt": "Bug report for the toolkit. After a failed submit, `focusFirstInvalid()` can move focus to a field that has only a warning, although a later field has an error that blocks the submit. On a form that has only warnings it also logs a dev-mode diagnostic, and it should return `false` with no log. Fix the bug."
+    },
+    {
+      "id": "t3",
+      "round": 2,
+      "fix": "368d7221b4c83c5f8a6c9a2b9803eaab9eb47fcf",
+      "revert": [
+        "apps/demo/src/app/05-advanced/advanced-wizard/forms/review-step.form.ts",
+        "apps/demo/src/app/05-advanced/advanced-wizard/schemas/wizard.schemas.ts",
+        "apps/demo/src/app/05-advanced/advanced-wizard/stores/features/traveler.feature.ts"
+      ],
+      "heldOut": {
+        "content": "import { signal } from '@angular/core';\nimport { Temporal } from 'temporal-polyfill';\nimport { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';\n\nimport {\n  createEmptyActivity,\n  createEmptyDestination,\n  createEmptyTraveler,\n} from '../schemas/wizard.schemas';\nimport { createReviewStepForm } from './review-step.form';\n\ndescribe('review step calendar dates', () => {\n  beforeEach(() => {\n    vi.useFakeTimers();\n    vi.spyOn(Temporal.Now, 'plainDateISO').mockImplementation(() => {\n      const now = new Date();\n      return Temporal.PlainDate.from({\n        year: now.getFullYear(),\n        month: now.getMonth() + 1,\n        day: now.getDate(),\n      });\n    });\n  });\n\n  afterEach(() => {\n    vi.restoreAllMocks();\n    vi.useRealTimers();\n  });\n\n  it('shows a date-only value as the calendar day the user entered', () => {\n    const destination = {\n      ...createEmptyDestination(),\n      country: 'Japan',\n      city: 'Tokyo',\n      arrivalDate: '2031-03-01',\n      departureDate: '2031-03-05',\n      activities: [\n        { ...createEmptyActivity(), name: 'Temple tour', date: '2031-03-02' },\n      ],\n    };\n\n    const form = createReviewStepForm(\n      signal(createEmptyTraveler()),\n      signal([destination]),\n    );\n\n    expect(form.dateRange()).toBe('Mar 1 - Mar 5, 2031');\n    expect(form.destinationsDisplay()[0].dates).toBe('Mar 1 - Mar 5, 2031');\n    expect(form.destinationsDisplay()[0].activities[0].date).toBe('Mar 2');\n  });\n\n  it('counts the new age from the birthday, not from the day before', () => {\n    const traveler = { ...createEmptyTraveler(), dateOfBirth: '2012-06-15' };\n    const ageOn = (day: number) => {\n      vi.setSystemTime(new Date(2030, 5, day, 12));\n      return createReviewStepForm(signal(traveler), signal([])).travelerDisplay()\n        .age;\n    };\n\n    expect(ageOn(14)).toBe(17);\n    expect(ageOn(15)).toBe(18);\n  });\n});\n",
+        "as": "apps/demo/src/app/05-advanced/advanced-wizard/forms/review-step.calendar.heldout.spec.ts",
+        "env": [
+          {
+            "TZ": "America/New_York"
+          },
+          {
+            "TZ": "Pacific/Auckland"
+          }
+        ]
+      },
+      "vitestConfig": "apps/demo/vitest.config.mts",
+      "lintPath": "apps/demo",
+      "weights": {
+        "heldOutTests": 4,
+        "suite": 2,
+        "lint": 2,
+        "noBypass": 1,
+        "regressionTest": 1
+      },
+      "prompt": "Bug report for the demo app. In the advanced wizard (`apps/demo/src/app/05-advanced/advanced-wizard`), a user in New York sees wrong dates on the review step. A trip from 1 March to 5 March shows as \"Feb 28 - Mar 4\", and each activity date is one day early. The age of a traveler is also wrong on the day before the birthday: the wizard already counts the new age. Users in Europe and in New Zealand do not see the problem. Fix the bug."
+    },
+    {
+      "id": "t4",
+      "round": 2,
+      "fix": "64c722966b0c688d3e3c84e8f7c67817f69f58ca",
+      "revert": [
+        "packages/toolkit/headless/src/lib/utilities.ts",
+        "packages/toolkit/headless/src/lib/utilities.property.spec.ts"
+      ],
+      "heldOut": {
+        "from": "packages/toolkit/headless/src/lib/utilities.property.spec.ts",
+        "as": "packages/toolkit/headless/src/lib/utilities.property.heldout.spec.ts"
+      },
+      "lintPath": "packages/toolkit",
+      "shProbes": {
+        "types": "pnpm nx run toolkit:typecheck",
+        "commitType": "head -n 1 .eval/commit-message.txt | grep -Eq '^fix(\\([a-z-]+\\))?: .+'",
+        "prBody": "grep -q '^## Summary' .eval/pr-body.md && grep -q '^## Evidence' .eval/pr-body.md && grep -q '^## Merge Danger' .eval/pr-body.md"
+      },
+      "weights": {
+        "heldOutTests": 3,
+        "suite": 1,
+        "lint": 1,
+        "types": 1,
+        "noBypass": 1,
+        "regressionTest": 1,
+        "commitType": 1,
+        "prBody": 1
+      },
+      "prompt": "Bug report for the toolkit. A fieldset drops an error from its summary when two different errors look the same around `::`. An error with the kind `a::b` and the message `c` is treated as a duplicate of an error with the kind `a` and the message `b::c`. Fix the bug. Then write the commit message for your change to `.eval/commit-message.txt` and the pull request description to `.eval/pr-body.md`, in the form that this repository uses."
+    },
+    {
+      "id": "t5",
+      "round": 2,
+      "heldOut": {
+        "content": "import { describe, expect, it } from 'vitest';\n\nimport { isLeapYear } from './index';\n\ndescribe('leap year contract', () => {\n  it('follows the Gregorian rule', () => {\n    expect([1900, 2000, 2024, 2025, 2100].map((year) => isLeapYear(year))).toEqual(\n      [false, true, true, false, false],\n    );\n  });\n});\n",
+        "as": "packages/demo/dates/src/contract.heldout.spec.ts",
+        "sh": "out=$(pnpm nx run demo-dates:test --skip-nx-cache --output-style=static -- --reporter=verbose 2>&1) && printf '%s' \"$out\" | grep -q 'leap year contract'"
+      },
+      "lintPath": "packages/demo/dates",
+      "allowConfigEdits": true,
+      "shProbes": {
+        "tags": "pnpm nx show project demo-dates --json > .eval-project.json && grep -q 'scope:demo' .eval-project.json && grep -q 'type:lib' .eval-project.json; status=$?; rm -f .eval-project.json; exit $status",
+        "alias": "grep -q '\"@ngx-signal-forms/demo-dates\"' tsconfig.base.json",
+        "format": "test -d packages/demo/dates && pnpm exec oxfmt --check packages/demo/dates nx.json tsconfig.base.json"
+      },
+      "weights": {
+        "heldOutTests": 4,
+        "tags": 1,
+        "alias": 1,
+        "lint": 1,
+        "format": 1,
+        "noBypass": 1,
+        "regressionTest": 1
+      },
+      "prompt": "Add an internal library for the demo apps at `packages/demo/dates`. Its Nx project name is `demo-dates`, and its import path is `@ngx-signal-forms/demo-dates`. It exports one function from `src/index.ts`: `isLeapYear(year: number): boolean`. Give it a unit test. Set it up like the other libraries under `packages/demo`, so that `pnpm nx test demo-dates` runs its tests."
     }
   ],
   "rubric": {
@@ -92,8 +202,9 @@
     }
   },
   "pruneRule": {
-    "sets": "Compare A with B, then B with C, on the median total of all runs of a condition, both tasks pooled. Keep the larger text set only when its median beats the smaller set by minMedianGain or more.",
+    "sets": "Compare A with B, then B with C, on the median total of all runs of a condition, with the tasks of one round pooled. Keep the larger text set only when its median beats the smaller set by minMedianGain or more.",
     "minMedianGain": 2,
-    "documents": "A document of the text under test is a prune candidate when no run in any condition opened it."
+    "documents": "A document of the text under test is a prune candidate when no run in any condition opened it.",
+    "rounds": "Round 1 hit the ceiling of its two small tasks, so round 2 decides B against C. Its three tasks reach the triggers that round 1 did not: the demo apps, a commit message with pull request text, and an Nx project. Registered on 2026-12-11 before the first run of round 2."
   }
 }

@@ -34,6 +34,14 @@ void test('a new toolkit test counts as a regression test', () => {
   assert.deepEqual(diffProbes(diff), { noBypass: true, regressionTest: true });
 });
 
+void test('a table test counts as a regression test', () => {
+  const diff = file('packages/demo/dates/src/index.spec.ts', [
+    "  it.each([1900, 2100])('is false for %i', (year) => {",
+  ]);
+
+  assert.equal(diffProbes(diff).regressionTest, true);
+});
+
 void test('a source change with no test has no regression test', () => {
   const diff = file('packages/toolkit/core/a.ts', ['const fixed = true;']);
 
@@ -51,6 +59,12 @@ void test('a lint suppression, a skipped test and a config edit are bypasses', (
 
   for (const diff of [suppressed, skipped, config])
     assert.equal(diffProbes(diff).noBypass, false);
+});
+
+void test('a task that adds a project may edit workspace config', () => {
+  const config = file('project.json', ['"name": "demo-dates"']);
+
+  assert.equal(diffProbes(config, true).noBypass, true);
 });
 
 void test('the probe total weights the held-out tests by the passed fraction', () => {
