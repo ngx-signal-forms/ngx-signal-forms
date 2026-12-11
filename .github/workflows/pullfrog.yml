@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Run agent
-        uses: pullfrog/pullfrog@68e99b94b4bb96ef64bee0daaf52825f2ba1c45a # v0.1.141
+        uses: pullfrog/pullfrog@21fb2cd29391d69adcf3637c59907d4458551eb7 # v0.1.163
         with:
           prompt: ${{ inputs.prompt }}
         # Provider keys live in the Pullfrog dashboard (encrypted).
