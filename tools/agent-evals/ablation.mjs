@@ -218,13 +218,14 @@ function buildSnapshot(protocol, task, condition, out) {
     writeFileSync(join(dir, 'AGENTS.md'), protocol.minimal.rootFile);
   }
 
-  // `check-agent-config` tests the text under test itself, so it would fail
-  // for A and C. It leaves `verify` in every snapshot.
+  // Two checks leave `verify` in every snapshot. `check-agent-config` tests
+  // the text under test itself, so it would fail for A and C. The spec that
+  // `check-agent-evals` runs is in the folder that was removed above.
   const project = join(dir, 'project.json');
   writeFileSync(
     project,
-    readFileSync(project, 'utf8').replace(
-      /^\s*\{ "projects": \["workspace"\], "target": "check-agent-config" \},\n/mu,
+    readFileSync(project, 'utf8').replaceAll(
+      /^\s*\{ "projects": \["workspace"\], "target": "check-agent-(?:config|evals)" \},\n/gmu,
       '',
     ),
   );
