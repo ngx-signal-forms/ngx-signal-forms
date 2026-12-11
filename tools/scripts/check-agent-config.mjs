@@ -20,9 +20,13 @@
 // 6. `AGENTS.md` stays within its byte budget, every file under `docs/agents/`
 //    is linked from `AGENTS.md`, and every ADR under `docs/decisions/` has at
 //    least one incoming reference.
+// 7. The `playwright-cli` skill is the copy that ships inside the installed
+//    Playwright. An upgrade of Playwright changes the CLI, so the skill must
+//    follow it.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join, relative, resolve } from 'node:path';
 
 /** Servers that VS Code may omit. Nx Console provides `nx-mcp` there. */
 export const VSCODE_EXEMPT = new Set(['nx-mcp']);
@@ -306,6 +310,50 @@ export function checkVendoredSkills(root) {
   return errors;
 }
 
+/**
+ * The CLI skill folder inside the Playwright that the workspace installs, or
+ * `null` when Playwright is not installed.
+ *
+ * @param {string} root repository root
+ * @returns {string | null}
+ */
+export function bundledPlaywrightCliSkill(root) {
+  try {
+    let from = join(root, 'package.json');
+    for (const name of ['@playwright/test', 'playwright', 'playwright-core'])
+      from = createRequire(from).resolve(`${name}/package.json`);
+    return join(dirname(from), 'lib/tools/skills/playwright-cli');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verifies the committed `playwright-cli` skill is byte-identical to the one
+ * that `playwright cli install --skills` copies from the installed Playwright.
+ *
+ * @param {string} root repository root
+ * @param {string | null} bundled the skill folder inside the installed Playwright
+ * @returns {string[]} one message per problem
+ */
+export function checkPlaywrightCliSkill(
+  root,
+  bundled = bundledPlaywrightCliSkill(root),
+) {
+  const skillDir = join(root, '.agents/skills/playwright-cli');
+  if (!existsSync(skillDir)) return [];
+  if (bundled === null || !existsSync(bundled)) {
+    return [
+      '.agents/skills/playwright-cli: no installed Playwright with a CLI skill to compare with. Install the dependencies first.',
+    ];
+  }
+  return computeSkillFolderHash(skillDir) === computeSkillFolderHash(bundled)
+    ? []
+    : [
+        '.agents/skills/playwright-cli: differs from the skill in the installed Playwright. Run `pnpm exec playwright cli install --skills=agents` and commit the result.',
+      ];
+}
+
 const WALK_SKIP_DIRS = new Set([
   '.git',
   '.nx',
@@ -495,6 +543,7 @@ export function checkAgentConfig(root) {
     ...checkDelegateFiles(root),
     ...checkDuplicateSkillsDir(root),
     ...checkVendoredSkills(root),
+    ...checkPlaywrightCliSkill(root),
     ...checkBannedPlanFiles(root),
     ...checkAgentsRouterBudget(root),
     ...checkAgentDocsLinked(root),
