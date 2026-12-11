@@ -13,8 +13,10 @@
     // must stay byte-identical to what ng-packagr emits, so the API-surface
     // guard's diff is meaningful; reformatting them would fight every build.
     "packages/toolkit/api-reports/**",
-    // Nx skills must stay byte-identical to what `nx configure-ai-agents`
-    // writes. Do not format them.
+    // Vendored skills must stay byte-identical to their upstream source
+    // (`skills-lock.json` hashes, `nx configure-ai-agents`). Do not format
+    // them.
+    ".agents/skills/angular-developer/**",
     ".agents/skills/link-workspace-packages/**",
     ".agents/skills/monitor-ci/**",
     ".agents/skills/nx-*/**",
