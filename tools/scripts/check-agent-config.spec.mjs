@@ -375,6 +375,17 @@ void test('fails when AGENTS.md exceeds its byte budget', () => {
   });
 });
 
+void test('finds an unlinked doc in a subfolder of docs/agents', () => {
+  withRepo({ 'AGENTS.md': '# Router\n' }, (root) => {
+    mkdirSync(join(root, 'docs/agents/nested'), { recursive: true });
+    writeFileSync(join(root, 'docs/agents/nested/rules.md'), '# rules\n');
+
+    assert.deepEqual(checkAgentDocsLinked(root), [
+      'docs/agents/nested/rules.md: unlinked from AGENTS.md. Add a trigger pointer in AGENTS.md or delete the orphan.',
+    ]);
+  });
+});
+
 void test('fails on unlinked docs/agents files and orphan ADRs, and passes when linked', () => {
   withRepo({}, (root) => {
     mkdirSync(join(root, 'docs/agents'), { recursive: true });

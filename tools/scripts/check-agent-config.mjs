@@ -415,7 +415,8 @@ export function checkAgentDocsLinked(root) {
 
   const agentDocsDir = join(root, 'docs/agents');
   if (existsSync(agentDocsDir)) {
-    const agentDocs = readdirSync(agentDocsDir)
+    const agentDocs = readdirSync(agentDocsDir, { recursive: true })
+      .map((name) => name.replaceAll('\\', '/'))
       .filter((name) => name.endsWith('.md'))
       .toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     for (const name of agentDocs) {
