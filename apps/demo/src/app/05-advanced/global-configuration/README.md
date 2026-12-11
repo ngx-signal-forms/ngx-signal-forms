@@ -1,58 +1,48 @@
-# Global Toolkit Configuration
+# Global configuration
 
-## Intent
+Open `/advanced-scenarios/global-configuration` in the demo app.
 
-Shows how global toolkit defaults and app-level control-family presets (configured in `apps/demo/src/main.ts`) affect every form in the app, while one form can still override the error strategy locally.
+This example shows how app-wide toolkit defaults in [apps/demo/src/main.ts](../../../main.ts) combine with component-scoped providers and form-level overrides.
 
-## Toolkit features showcased
+## What this example uses
 
-- `provideNgxSignalFormsConfig()` — sets app-wide toolkit defaults (error strategy, labels, etc.).
-- `provideNgxSignalFormControlPresets()` — declares app-wide control presets (e.g. switch → `layout: 'inline-control'`, `ariaMode: 'auto'`).
-- Local override of `[errorStrategy]` on a single `<form>` — demonstrates that form-level settings still win over global defaults.
-- `NgxSignalFormToolkit` + `NgxFormField` wrapper — consume the inherited configuration automatically.
-- Bound control `id` values — deterministic ARIA linkage without hand-wiring.
+- `provideNgxSignalFormsConfig({ defaultErrorStrategy: 'on-touch' })` in [apps/demo/src/main.ts](../../../main.ts) for app-wide defaults.
+- `provideNgxSignalFormControlPresets({ switch: { layout: 'inline-control', ariaMode: 'auto' } })` in [apps/demo/src/main.ts](../../../main.ts) so the `role="switch"` input renders as a selection row with automatic ARIA.
+- Component-scoped `provideErrorMessages()` in [global-configuration.form.ts](global-configuration.form.ts) to override the `required` message for this form only.
+- Component-scoped `provideFieldLabels()` in [global-configuration.form.ts](global-configuration.form.ts) so `NgxFormFieldErrorSummary` shows readable labels instead of raw field keys.
+- Form-level `[errorStrategy]` input on `<form ngxSignalForm>` to override the global default for this form.
+- Declarative `form(model, globalConfigSchema, { submission })` with `createOnInvalidHandler()` and `<ngx-form-field-error-summary [autoFocus]="false">` so invalid submits focus the first invalid field without a focus race.
 
-## Form model
+The Current Configuration card inside [global-configuration.form.ts](global-configuration.form.ts) shows static notes plus the local `errorDisplayMode()` input, not a runtime inspector of resolved DI tokens.
 
-- Signal model: `signal<GlobalConfigModel>({ userEmail, userPhone, userWebsite, acceptTerms })`.
-- Schema: `form(model, globalConfigSchema)`.
+## Form model and validation rules
 
-## Validation rules
+The model is `GlobalConfigModel` (`userEmail`, `userPhone`, `userWebsite`, `acceptTerms`). This example has blocking errors only and no warnings.
 
-### Errors
-
-- Email — required; email format.
-- Phone — required; format `123-456-7890`.
-- Website — optional, but must be a valid URL when provided.
-- Accept terms — must be checked before submission.
-
-### Warnings
-
-- None.
-
-## Strong suites
-
-- Shows provider configuration and local inputs. The explanatory panel contains static/input-derived text, not a full resolved-config inspector.
-- Proves that app-level presets reach custom control semantics (the terms switch) without per-component configuration.
-- Makes the inheritance/override story concrete: global default + local override in one screen.
+- **Email.** Required with no explicit message, so the component `provideErrorMessages()` override appears, and valid email format.
+- **Phone.** Required and matches `123-456-7890` (`invalid-phone`).
+- **Website.** Optional, must be a valid HTTP or HTTPS URL when filled (`invalid-url`).
+- **Accept terms.** Must be checked before submission (`accept-terms`).
 
 ## Key files
 
-- [global-configuration.form.ts](global-configuration.form.ts) — form component and local overrides.
-- [global-configuration.validations.ts](global-configuration.validations.ts) — schema rules.
-- [global-configuration.page.ts](global-configuration.page.ts) — page wrapper and configuration panel.
-- `apps/demo/src/main.ts` — `provideNgxSignalFormsConfig()` and `provideNgxSignalFormControlPresets()` setup.
+- [global-configuration.model.ts](global-configuration.model.ts)
+- [global-configuration.validations.ts](global-configuration.validations.ts)
+- [global-configuration.form.ts](global-configuration.form.ts)
+- [global-configuration.page.ts](global-configuration.page.ts)
+- [apps/demo/src/main.ts](../../../main.ts)
 
-## How to test
+## Manual checks
 
-1. Run the demo and navigate to `/advanced-scenarios/global-configuration`.
-2. Inspect the configuration panel — confirm the global defaults in `main.ts` are reflected.
-3. Toggle the local error-strategy override and watch only this form's behavior change.
-4. Blur the accept-terms switch to verify the app-level preset keeps the row inline while auto-ARIA stays active.
-5. Enter an invalid phone or URL and confirm the format errors render.
-6. Submit without accepting the terms to confirm the error is blocking.
+1. Focus and blur Email Address while empty. Confirm the component-scoped `required` message appears.
+2. Change the error display mode in the page controls and confirm only this form's message timing changes.
+3. Blur the Accept terms of service switch and confirm it renders as a selection row with `aria-invalid="true"`.
+4. Enter an invalid phone number or URL and confirm the format errors appear.
+5. Submit the empty form and confirm the error summary lists readable labels ("Email Address", "Phone Number", "Terms of service") while focus moves to Email Address.
 
 ## Related
 
-- [Custom Controls](../../04-form-field-wrapper/custom-controls/README.md) — where the switch/checkbox/slider presets are exercised.
-- [Error Display Modes](../../02-toolkit-core/error-display-modes/README.md) — dedicated strategy deep dive.
+- [Custom controls](../../04-form-field-wrapper/custom-controls/README.md)
+- [Error display modes](../../02-toolkit-core/error-display-modes/README.md)
+- [Toolkit configuration reference](../../../../../../packages/toolkit/README.md#configuration)
+- [FAQ on app-wide error strategy](../../../../../../docs/FAQ.md#can-i-set-the-error-display-strategy-once-app-wide-and-override-it-per-form-or-per-field)

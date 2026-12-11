@@ -1,7 +1,15 @@
 # Demo shared utilities
 
-Internal components and utilities shared by repository demos. This is not a
-published toolkit entry point. Keep consumer-facing APIs in `packages/toolkit`.
+Internal components and route metadata shared by repository demos and `apps/demo-e2e`. This package is private to the workspace; keep consumer-facing APIs in `packages/toolkit`.
 
-Use the existing local imports as examples. Tests use Vitest, not Jest.
-Run the configured targets from the workspace root with `pnpm nx`.
+## Entry points
+
+- `@ngx-signal-forms/demo-shared` exports route paths, categories, and page titles (`src/lib/routes.metadata.ts`).
+- `@ngx-signal-forms/demo-shared/ui` exports `AriaSelectComponent`, `AriaAutocompleteComponent`, and their option types (`src/lib/ui/`).
+
+## Run commands
+
+```bash
+pnpm nx test demo-shared   # Vitest unit specs
+pnpm nx build demo-shared  # TypeScript build
+```
