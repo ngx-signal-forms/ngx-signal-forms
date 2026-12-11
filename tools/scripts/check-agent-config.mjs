@@ -319,6 +319,8 @@ export function checkVendoredSkills(root) {
  */
 export function bundledPlaywrightCliSkill(root) {
   try {
+    // A chain, not a list of fallbacks: pnpm does not hoist, so each package
+    // is found only from the one that depends on it.
     let from = join(root, 'package.json');
     for (const name of ['@playwright/test', 'playwright', 'playwright-core'])
       from = createRequire(from).resolve(`${name}/package.json`);
