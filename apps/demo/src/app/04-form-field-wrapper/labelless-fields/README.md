@@ -1,60 +1,51 @@
-# Labelless Form Fields
+# Labelless form fields
 
-## Intent
+Route: `/form-field-wrapper/labelless-fields`
 
-Not every field needs a visible `<label>`. This demo shows where the `NgxFormField` wrapper's reserved label space can legitimately collapse — search bars and card-labelled inputs via `aria-label`, or grouped fields under a shared heading via `role="group"` + `aria-labelledby`.
+This example shows five layouts where `ngx-form-field-wrapper` omits a projected `<label>` and collapses reserved label space across `standard`, `outline`, and `plain` appearances and vertical or horizontal orientation. Every labelless input still carries an accessible name through `aria-label`, and grouped phone inputs sit inside `role="group"` with `aria-labelledby`.
 
-## Toolkit features showcased
+## What this example uses
 
-- `NgxSignalFormToolkit` is an import bundle containing auto-ARIA and the `ngxSignalForm` context directive.
-- `NgxFormField` wrapper (`ngx-form-field-wrapper`) — collapses the reserved label row (standard/plain) or floating-label padding (outline) when no `<label>` is projected, across both orientations.
-- Prefix/suffix projection — search icon prefix, `$` prefix and `.00` suffix on the amount field.
-- `role="group"` + `aria-labelledby` — grouping the three phone-number parts under one heading instead of three labels.
-- Error messages that keep the wrapper's full width even when the input itself is narrowed via CSS (age, ZIP).
-- `createOnInvalidHandler()` — used in the form's `onInvalid` submission handler.
+- **Section 1 (Search).** Pairs an icon `[prefix]` with `aria-label="Search"` on `<input type="search">`.
+- **Section 2 (Phone number).** Places three labelless wrappers (`phoneCountry`, `phoneNumber`, `phoneExtension`) inside `role="group" aria-labelledby="phone-heading"`.
+- **Section 3 (Amount).** Uses a card heading with hardcoded `appearance="outline"`, a `$` `[prefix]`, and a `.00` `[suffix]`.
+- **Section 4 (Comparison).** Renders two wrappers bound to `labellessForm.comparison`, one with `<label>` and one without, to compare collapsed label space in vertical and horizontal orientation.
+- **Section 5 (Narrow inputs).** Applies `inline-size: fit-content` to `ngx-form-field-wrapper` inside `.narrow-age` and `.narrow-zip`, alongside `max-width: 5ch` (`age`) and `max-width: 9ch` (`zipCode`), so the wrapper and its error text wrap inside the narrowed column. The `otp` wrapper stays full width for comparison.
+- `createOnInvalidHandler()` focuses the first invalid control on failed submit.
 
-## Form model
+## Form model and rules
 
-- Signal model: `signal<LabellessFieldsModel>()` with `searchQuery`, `phoneCountry` / `phoneNumber` / `phoneExtension`, `amount`, `comparison`, `age`, `zipCode`, `otp`.
-- Schema: `form(model, labellessFieldsSchema, { submission })`.
+`labellessForm` validates `LabellessFieldsModel` (`searchQuery`, `phoneCountry`, `phoneNumber`, `phoneExtension`, `amount`, `comparison`, `age`, `zipCode`, `otp`) with `labellessFieldsSchema`:
 
-## Validation rules
+- `phoneCountry` is required (`Country code is required`).
+- `phoneNumber` has a minimum length of 7 (`Phone number must be at least 7 digits`).
+- `amount` has a minimum of 1 (`Amount must be greater than 0`).
+- `age` is required, with minimum 18 and maximum 120 (`Age is required`, `Must be 18 or older`, `Invalid age`). It initializes to `0`.
+- `zipCode` matches `12345` or `12345-6789` (`Format: 12345 or 12345-6789`).
+- `otp` matches exactly 6 digits (`Enter all six digits`).
+- `searchQuery`, `phoneExtension`, and `comparison` have no validation rules.
 
-### Errors
-
-- Phone group — `phoneCountry` required; `phoneNumber` min length 7.
-- Amount — `min(path.amount, 1)`, "Amount must be greater than 0".
-- Age — required, `min` 18, `max` 120.
-- Zip code — pattern `12345` or `12345-6789`.
-- OTP — pattern requiring exactly six digits.
-
-### Warnings
-
-- None.
-
-## Strong suites
-
-- The reference for deciding when a label is genuinely redundant versus when omitting one hurts usability.
-- Proves the wrapper's layout collapse works identically across all three appearances and both orientations.
-- Pairs narrow inputs (`max-width` on the `<input>`, not the wrapper) with deliberately long error copy to show the error region always keeps the wrapper's full width.
+This form has no warnings.
 
 ## Key files
 
-- [labelless-fields.form.ts](labelless-fields.form.ts) — component, model wiring, and the CSS that narrows individual inputs.
-- [labelless-fields.html](labelless-fields.html) — the five labelless patterns (search, grouped phone, card-labelled amount, with/without comparison, narrow inputs).
-- [labelless-fields.validations.ts](labelless-fields.validations.ts) — validation schema with the wide error messages.
-- [labelless-fields.page.ts](labelless-fields.page.ts) — page wrapper, appearance/orientation controls, and debugger.
+- [labelless-fields.form.ts](labelless-fields.form.ts) defines `LabellessFieldsFormComponent` and the narrow-wrapper CSS rules.
+- [labelless-fields.html](labelless-fields.html) defines all five labelless sections.
+- [labelless-fields.validations.ts](labelless-fields.validations.ts) defines `labellessFieldsSchema`.
+- [labelless-fields.model.ts](labelless-fields.model.ts) defines `LabellessFieldsModel`.
+- [labelless-fields.page.ts](labelless-fields.page.ts) renders appearance, orientation, and timing controls.
 
-## How to test
+## How to verify
 
-1. Run the demo and navigate to `/form-field-wrapper/labelless-fields`.
-2. Inspect the **Search** input's accessible name (DevTools Accessibility pane) → it's "Search", from `aria-label`, not the placeholder.
-3. Type `555` in **phone number**, tab away → "Phone number must be at least 7 digits"; leave country code empty → "Country code is required".
-4. Tab off **Amount** and **Age** without values → "Amount must be greater than 0" and "Must be 18 or older" both render at full wrapper width despite the narrow inputs.
-5. Type `1234` in **Zip** → "Format: 12345 or 12345-6789"; type `12345` in **passcode** → "Enter all six digits".
-6. Switch orientation to horizontal → the label column collapses for every labelless field; compare against section 4's "with vs without label" pair.
+1. Open `/form-field-wrapper/labelless-fields`.
+2. Inspect the Search input in the browser accessibility pane and verify that its accessible name is `Search` from `aria-label`.
+3. Leave Country code empty and type `555` in Phone number, then blur both to verify their errors.
+4. Focus and blur Amount (`0`) and Age (`0`) to see `Amount must be greater than 0` (full width) and `Must be 18 or older` (wrapped inside the narrowed wrapper).
+5. Enter `1234` in Zip and `12345` in One-time passcode, then blur to verify the pattern errors and compare the narrowed `zipCode` wrapper against the full-width `otp` wrapper.
+6. Switch orientation to Horizontal and compare the labelled and labelless wrappers in section 4.
 
 ## Related
 
-- [Field Marking](../field-marking/README.md) — another per-field wrapper micro-behavior demo (required/optional markers).
-- [Submission Patterns](../../05-advanced/submission-patterns/README.md) — declarative submission and the GOV.UK-style error summary.
+- [Theming guide: Rendering without a label](../../../../../../packages/toolkit/form-field/THEMING.md#rendering-without-a-label)
+- [Field marking](../field-marking/README.md)
+- [Submission patterns](../../05-advanced/submission-patterns/README.md)

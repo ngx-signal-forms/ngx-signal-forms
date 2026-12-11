@@ -1,38 +1,34 @@
-# Fieldset Appearance
+# Fieldset appearance
 
-## Intent
+Routes:
 
-A focused showroom for `NgxFormFieldset` that makes the grouped-feedback presentation APIs easy to compare without the noise of a full business form page. It reuses the same grouped patterns — address section, radio-group section, and password confirmation block — while a control panel swaps summary style, surface tone, nested aggregation, and placement.
+- `/form-field-wrapper/fieldset-appearance` (`example: 'appearance'`)
+- `/form-field-wrapper/fieldset-appearance/feedback` (`example: 'feedback'`)
+- `/form-field-wrapper/complex-forms/fieldset` (`example: 'composition'`)
 
-## Toolkit features showcased
+This folder backs three focused `NgxFormFieldset` routes that share one page shell and render [fieldset.form.ts](../complex-forms/fieldset.form.ts). Each route exposes only the display controls relevant to its topic, alongside shared `errorStrategy`, wrapper `appearance`, and `orientation` controls.
 
-- `NgxFormFieldset` grouped summary appearance via `feedbackAppearance`
-- Optional notification titles via `notificationTitle`
-- Summary formatting via `listStyle`
-- Base surface styling via `surfaceTone`
-- Validation tinting via `validationSurface`
-- Aggregation mode via `includeNestedErrors`
-- Shared placement comparison via `errorPlacement`
+## Routes and inputs compared
 
-## Why this page exists
+- **Appearance.** `/form-field-wrapper/fieldset-appearance` compares `appearance` (`outline`, `plain`), `surfaceTone` (`default`, `neutral`, `info`, `success`, `warning`, `danger`), and `validationSurface` (`never`, `always`) on the shipping address fieldset.
+- **Grouped feedback.** `/form-field-wrapper/fieldset-appearance/feedback` compares `feedbackAppearance` (`auto`, `plain`, `notification`), `listStyle` (`bullets`, `plain`), `errorPlacement` (`top`, `bottom`), and `notificationTitle` across the address fieldset, a delivery-method radio selection group (where `express` emits `warn:express-delivery`), and a single-field preview.
+- **Composition.** `/form-field-wrapper/complex-forms/fieldset` adds `includeNestedErrors` (`false` for group-only feedback or `true` to include child errors) on `fieldsetForm`, which includes a conditional billing address fieldset and cross-field password confirmation.
 
-`complex-forms` is the realistic long-form reference. This page is the focused API lab for the newer fieldset presentation inputs that would be too noisy to teach inside the larger demo.
+## Key files
 
-## Code structure
+- [fieldset-appearance.page.ts](fieldset-appearance.page.ts) switches page title, learning copy, and sub-navigation from the route `example` input.
+- [fieldset-appearance.form.ts](fieldset-appearance.form.ts) and [fieldset-appearance.form.html](fieldset-appearance.form.html) own the interactive control panel and form debugger.
+- [fieldset.form.ts](../complex-forms/fieldset.form.ts), [fieldset.form.html](../complex-forms/fieldset.form.html), and [fieldset.form.spec.ts](../complex-forms/fieldset.form.spec.ts) implement and test the underlying fieldset forms.
 
-- `fieldset-appearance.page.ts` keeps the page shell, header, and learning-content wiring lightweight.
-- `fieldset-appearance.form.ts` + `fieldset-appearance.form.html` own the interactive showcase state, display controls, and debugger split so the demo-specific behavior stays isolated from the page wrapper.
+## How to verify
 
-## What to compare
-
-1. Switch grouped feedback between `auto`, `plain`, and `notification`.
-2. Toggle `surfaceTone` through neutral/info/success/warning/danger and compare the base grouped surface.
-3. Turn `validationSurface` on to see the invalid/warning surface tint spread across the group.
-4. Switch between group-only feedback and `includeNestedErrors` to compare who owns the summary.
-5. Move grouped messages between `top` and `bottom` to compare reading order.
+1. Open `/form-field-wrapper/fieldset-appearance`, switch `fieldsetAppearance` between Bordered and Semantic only, test each `surfaceTone`, and toggle `validationSurface` to Tint surface while errors are visible.
+2. Open `/form-field-wrapper/fieldset-appearance/feedback`, compare `feedbackAppearance` (`auto`, `plain`, `notification`), toggle `listStyle`, `notificationTitle`, and `errorPlacement`, and select Express delivery to verify warning presentation.
+3. Open `/form-field-wrapper/complex-forms/fieldset`, toggle `includeNestedErrors` between Group only and Include nested, and test mismatched passwords and conditional billing fields.
 
 ## Related
 
-- [Complex Forms](../complex-forms/README.md) — long-form composition with nested sections and arrays.
-- [Fieldset + Utilities](../../03-headless/fieldset-utilities/README.md) — headless equivalent when you want to own the markup.
-- [Toolkit form-field README](../../../../../../packages/toolkit/form-field/README.md) — public API reference for wrapper and fieldset inputs.
+- [Complex forms](../complex-forms/README.md)
+- [Headless fieldset and utilities](../../03-headless/fieldset-utilities/README.md)
+- [Toolkit form-field README](../../../../../../packages/toolkit/form-field/README.md)
+- [Theming guide: Fieldset](../../../../../../packages/toolkit/form-field/THEMING.md#fieldset)

@@ -1,54 +1,50 @@
-# Field Identity (Custom Wrapper)
+# Field identity (custom wrapper)
 
-## Intent
+Route: `/form-field-wrapper/field-identity`
 
-This demo builds a custom wrapper with `NgxFieldIdentityProvider`. Its field
-name is independent of the bound control's DOM `id`.
+This example builds a custom wrapper (`IdentityFieldComponent`) that owns its field name through `NgxFieldIdentityProvider`, independent of the bound control's generated DOM `id`. It also places that wrapper inside a collapsible `<details>` element to show how auto-ARIA clears `aria-invalid` when a control has no layout box.
 
-Two behaviors, one story — a wrapper that owns its identity, inside UI that collapses:
+## What this example uses
 
-1. A widget generates its own inner `id` (`demo-widget-N`, from a module-level counter — the number depends on how many widgets the session has instantiated), and the wrapper declares `fieldName="emailAddress"`. The rendered message elements, and the `aria-describedby` that points at them, follow the declared name.
-2. The same wrapper inside a `<details>`. While collapsed the control has no layout box, so `aria-invalid` is removed rather than left stale.
+- `NgxFieldIdentityProvider` attaches via `hostDirectives` on `IdentityFieldComponent` with `inputs: ['fieldName']`. Host placement is required because projected controls resolve `NgxFieldIdentity` from the wrapper host injector.
+- `NGX_SIGNAL_FORM_FIELD_CONTEXT` shares `resolvedFieldName` so projected `<ngx-form-field-hint>` elements generate `${fieldName}-hint` IDs.
+- `NGX_SIGNAL_FORM_HINT_REGISTRY` exposes projected hint descriptors to `NgxSignalFormAutoAria` through dependency injection instead of DOM queries.
+- `NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY` stays untouched by the wrapper. The rendered `<ngx-form-field-error>` publishes its visibility state there, and auto-ARIA reads it back.
+- `GeneratedIdWidgetComponent` generates `demo-widget-N` IDs and imports `NgxSignalFormToolkit` in its own template, where `[formField]` lives.
+- `IdentityProbeComponent` reads the rendered DOM and calls `isElementCssVisible()` to display `control id`, `aria-invalid`, `aria-required`, `aria-describedby` token resolution, and layout visibility on the page.
 
-## Toolkit features showcased
+## Implementation notes
 
-- `NgxFieldIdentityProvider` composed via `hostDirectives` with its `fieldName` input exposed. It is selectorless — host placement is load-bearing, because that host element injector is what projected content resolves through.
-- `NGX_SIGNAL_FORM_FIELD_CONTEXT` — lets the projected `<ngx-form-field-hint>` correlate with the field.
-- `NGX_SIGNAL_FORM_HINT_REGISTRY` — feeds hint ids into `aria-describedby` through DI rather than a DOM query.
-- `NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY` — the wrapper never touches this token. The `<ngx-form-field-error>` it renders publishes the boolean that already gates its own live region, and auto-aria reads it back from there.
-- `NgxSignalFormAutoAria`'s per-render visibility probe — imported in the widget's template, because that is where `[formField]` is declared.
-- `isElementCssVisible()` — used by the on-page readout to show what the toolkit's own probe sees.
+- Name the wrapper's field input `field`, not `formField`. Both Angular `FormField` and `NgxSignalFormAutoAria` select on `[formField]`, so reusing that attribute name attaches both directives to the wrapper host.
+- Bind `[open]` on `<details>` to a signal and write it back on `(toggle)`. A bare `<details>` toggles in the browser without notifying Angular, so binding `[open]` triggers the render pass that re-probes layout visibility.
 
-## Form model
+## Form model and rules
 
-- Signal model: `signal<FieldIdentityModel>()` with `emailAddress` and `deliveryNote`.
-- Schema: `form(model, fieldIdentitySchema, { submission })`.
+`identityForm` validates `FieldIdentityModel` (`emailAddress`, `deliveryNote`) with `fieldIdentitySchema` and `createOnInvalidHandler()`. The page defaults to `immediate` mode so section 2 starts invalid without typing.
 
-## Validation rules
+- `emailAddress` is required and must match a basic email pattern.
+- `deliveryNote` is required.
 
-### Errors
+This form has no warnings.
 
-- `emailAddress` — required, plus a pattern check.
-- `deliveryNote` — required.
+## Key files
 
-Both are invalid while empty on purpose. The page defaults to the "Immediate" error display mode so the collapse behavior in section 2 is observable without typing first.
+- [field-identity.wrapper.ts](field-identity.wrapper.ts) defines `IdentityFieldComponent` (`ngx-demo-identity-field`).
+- [field-identity.widget.ts](field-identity.widget.ts) defines `GeneratedIdWidgetComponent` (`ngx-demo-generated-id-widget`).
+- [field-identity.probe.ts](field-identity.probe.ts) defines `IdentityProbeComponent` (`ngx-demo-identity-probe`).
+- [field-identity.form.ts](field-identity.form.ts) and [field-identity.html](field-identity.html) wire both sections.
+- [field-identity.validations.ts](field-identity.validations.ts) defines `fieldIdentitySchema`.
+- [field-identity.page.ts](field-identity.page.ts) renders the timing selector and form debugger.
 
-### Warnings
+## How to verify
 
-- None.
-
-## Strong suites
-
-- The only place in the catalog where a wrapper declares its own field name, so it is the reference for the third-party-widget and `role="group"` cases.
-- The readout under each control shows `control id`, `aria-invalid`, and every `aria-describedby` token with whether it resolves — a dangling id is visible as a red ✗ without opening DevTools.
-- Makes the channel split legible: the wrapper owns the name, hints and display timing keep resolving through their registries.
-
-## Gotchas worth copying
-
-- **Do not name the wrapper's field input `formField`.** Both `NgxSignalFormAutoAria` and Angular's own `FormField` select on `[formField]`, including on non-control elements. A wrapper that reuses the attribute name pulls both directives onto its host, and auto-aria then fails to inject `FORM_FIELD` on an element that is not a control. This wrapper names it `field`.
-- **Bind `<details open>` to a signal.** A bare `<details>` toggles in the browser without telling Angular, so nothing re-runs the render hook that re-probes visibility. The page binds `[open]` and writes the state back from `(toggle)`.
+1. Open `/form-field-wrapper/field-identity`.
+2. In section 1, verify that `control id` is `demo-widget-1` while `aria-describedby` references `emailAddress-hint` and `emailAddress-error`, with every token resolved.
+3. In section 2, collapse Delivery instructions and verify that `laid out` becomes `false` and `aria-invalid` is absent.
+4. Reopen Delivery instructions and verify that `laid out` returns to `true` and `aria-invalid` returns to `true`.
 
 ## Related
 
-- [`docs/CUSTOM_WRAPPERS.md`](../../../../../../docs/CUSTOM_WRAPPERS.md) — the four contracts and the identity seam.
-- ADR-0010 (per-channel identity resolution) and ADR-0011 (the host-directive design).
+- [Custom wrappers guide](../../../../../../docs/CUSTOM_WRAPPERS.md)
+- [ADR-0010: Field identity shadows registries per channel](../../../../../../docs/decisions/0010-field-identity-shadows-registries-per-channel.md)
+- [ADR-0011: Field identity provider host directive](../../../../../../docs/decisions/0011-field-identity-provider-host-directive.md)

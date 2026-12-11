@@ -1,63 +1,58 @@
-# Complex Forms with Form Field Wrapper
+# Complex forms
 
-## Intent
+Route: `/form-field-wrapper/complex-forms`
 
-A realistic, non-trivial form with nested objects, dynamic arrays, and mixed control families. Shows how the `NgxFormField` wrapper keeps templates readable, error handling consistent, and switch/checkbox rows explicit as forms grow in size.
+This example builds an application form with nested objects, dynamic arrays, grouped fieldsets, selection rows, and a radio selection group using `NgxFormField`.
 
-## Toolkit features showcased
+## What this example uses
 
-- `NgxSignalFormToolkit` is an import bundle for auto-ARIA and form context.
-- `NgxFormField` wrapper — automatic label/error/hint layout for every field.
-- `NgxFormFieldset` — realistic section structure with grouped state.
-- Wrapper-owned grouped radio feedback for the contact-method choice group.
-- Dynamic array mutations on signal models (add/remove skills and contacts).
-- Explicit `ngxSignalFormControl="checkbox"` semantics so checkbox rows land on the right wrapper layout. Native `role="switch"` checkboxes are recognized automatically.
+- `NgxSignalFormToolkit` provides auto-ARIA and form context, while `NgxFormField` provides `<ngx-form-field-wrapper>` and `<ngx-form-fieldset>`.
+- `NgxFormFieldset` groups each section and shows the cross-field `Passwords must match` error on `complexForm.credentials`. Leaf errors stay on their field wrappers.
+- Dynamic arrays (`skills` and `contacts`) add and remove rows by updating `#model` immutably, with `#focusAfterRemoval()` moving focus to the next row or the Add button when a row leaves the DOM.
+- Explicit `ngxSignalFormControl="checkbox"` opts the notifications checkbox into the wrapper selection row layout. `SwitchControlComponent` renders a native `role="switch"` checkbox that the wrapper recognizes automatically.
+- The contact-method radio selection group sets `fieldName="contact-method"` and `showMarkerWhen="none"` on `<ngx-form-field-wrapper>` so the wrapper owns grouped error and warning feedback.
+- `createOnInvalidHandler()` focuses the first invalid control on failed submit.
 
-## Form model
+This folder also contains [fieldset.form.ts](fieldset.form.ts), which powers the three fieldset routes documented in [Fieldset appearance](../fieldset-appearance/README.md).
 
-- Signal model: `signal<ComplexFormModel>()` with nested `personalInfo`, `addressInfo`, `skills[]`, `contacts[]`, `preferences`.
-- Schema: `form(model, complexFormSchema)`.
+## Form model and rules
 
-## Validation rules
+`complexForm` validates `ComplexFormModel` (`personalInfo`, `addressInfo`, `skills[]`, `contacts[]`, `credentials`, `preferences`) with `complexFormSchema`. Ordinary submission blocks warning-only invalid states in this example.
 
-### Errors
+Blocking errors:
 
-- Personal info — first/last name required, min length 2; email required + email format; age required, min 18, max 120.
-- Address info — street, city, zip, country required; ZIP pattern `12345` or `12345-6789`.
-- Skills — each entry requires name and level (1–10).
-- Contacts — type and value required; value min length 3.
-- Credentials — password required + min length 8; confirm password required; grouped fieldset shows `Passwords must match`.
-- Preferences — contact method required.
+- In `personalInfo`, `firstName` and `lastName` are required (minimum length 2), `email` is required and valid, and `age` is required (18 to 120).
+- In `addressInfo`, `street`, `city`, `zipCode`, and `country` are required, and `zipCode` matches `12345` or `12345-6789`.
+- In `skills`, each row requires `name` (minimum length 2) and `level` (1 to 10).
+- In `contacts`, each row requires `type` and `value` (minimum length 3).
+- In `credentials`, `password` is required (minimum length 8), `confirmPassword` is required, and `validateTree()` checks that both match.
+- In `preferences`, `contactMethod` is required.
 
-### Warnings
+Warnings:
 
-- `warn:sms-rate` — warns when the preferred contact method is SMS (carrier rates may apply).
-
-## Strong suites
-
-- Best reference for _shape-heavy_ forms: nested objects + arrays + per-row validation in one place.
-- Shows the wrapper scaling without the template devolving into manual `aria-*` plumbing.
-- Makes the switch/checkbox opt-in ergonomics concrete (see preferences section).
+- `warn:sms-rate` appears when `preferences.contactMethod` is `sms`.
 
 ## Key files
 
-- [complex-forms.form.ts](complex-forms.form.ts) — model, array mutation helpers, wrapper wiring.
-- [complex-forms.form.html](complex-forms.form.html) — wrapper usage and layout.
-- [complex-forms.validations.ts](complex-forms.validations.ts) — nested schema rules.
-- [complex-forms.page.ts](complex-forms.page.ts) — page wrapper and debugger.
+- [complex-forms.form.ts](complex-forms.form.ts) defines `ComplexFormsComponent`, array helpers, and focus recovery.
+- [complex-forms.form.html](complex-forms.form.html) defines the wrapper, fieldset, prefix, and suffix layout.
+- [complex-forms.validations.ts](complex-forms.validations.ts) defines `complexFormSchema`.
+- [complex-forms.model.ts](complex-forms.model.ts) defines `ComplexFormModel`.
+- [complex-forms.page.ts](complex-forms.page.ts) renders the appearance, orientation, placement, and timing controls.
 
-## How to test
+## How to verify
 
-1. Run the demo and navigate to `/form-field-wrapper/complex-forms`.
-2. Add and remove entries in the skills and contacts arrays to exercise per-row validation.
-3. Enter an age outside 18–120 or a malformed ZIP to see field-level errors.
-4. Enter different values in password and confirm password to see the credentials fieldset surface the shared mismatch error.
-5. Blur the contact-method radio group without choosing an option to see the wrapper-owned grouped error surface.
-6. Choose `SMS` as contact method to trigger the warning. Ordinary submission still blocks this warning-only invalid state.
-7. Toggle the newsletter switch and notification checkbox and confirm each renders with the correct wrapper layout and ARIA wiring.
-8. Submit with errors. Leaf errors appear in their wrappers; fieldsets keep the default group-only aggregation.
+1. Open `/form-field-wrapper/complex-forms`.
+2. Add and remove rows in Skills and Contact Methods and verify per-row validation and focus recovery after removal.
+3. Enter an age outside 18 to 120 or an invalid ZIP code to check field-level errors.
+4. Enter mismatched values in Password and Confirm Password to verify the `Passwords must match` message on the credentials fieldset.
+5. Blur the Preferred contact method radio group with no choice selected to check the grouped error, then select SMS to trigger `warn:sms-rate`.
+6. Toggle the newsletter switch and notifications checkbox to verify their selection row layout and ARIA attributes.
+7. Submit with errors and verify that leaf errors appear in wrappers while fieldsets keep group-only aggregation.
 
 ## Related
 
-- [Custom Controls](../custom-controls/README.md) — wrapper integration for custom value controls.
-- [Headless Fieldset + Utilities](../../03-headless/fieldset-utilities/README.md) — headless equivalent of the grouping patterns.
+- [Complex nested forms guide](../../../../../../docs/COMPLEX_NESTED_FORMS.md)
+- [Fieldset appearance](../fieldset-appearance/README.md)
+- [Custom controls](../custom-controls/README.md)
+- [Headless fieldset and utilities](../../03-headless/fieldset-utilities/README.md)

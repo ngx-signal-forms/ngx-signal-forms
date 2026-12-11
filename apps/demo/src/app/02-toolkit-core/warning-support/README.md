@@ -1,58 +1,51 @@
-# Warning Support
+# Warning support
 
-## Intent
+Route: `/toolkit-core/warning-support`
 
-Real-world forms often need _non-blocking_ feedback — "weak password", "disposable email domain" — that guides users without preventing submission. This demo shows the toolkit's `warn:*` convention, warning-aware styling, and warning-tolerant submission.
+This example pairs blocking validation errors with non-blocking warnings (`warn:*`) on an account signup form. Warnings guide the user without preventing submission.
 
-## Toolkit features showcased
+## What this example uses
 
-- `warn:*` error kinds — any `ValidationError` whose `kind` starts with `warn:` is treated as advisory.
-- `NgxFormFieldError` — renders blocking errors with `role="alert"` and warnings with `role="status"`, relying on those roles' implicit live-region semantics, plus distinct styling.
-- Declarative warning-tolerant submission — the form uses `ignoreValidators: 'all'` together with `hasOnlyWarnings()` so warnings do not block a valid submission while blocking errors still do.
-- Separation of blocking errors from warnings at the form-state level.
+- `warn:*` error kinds classify non-blocking warnings. Any `ValidationError` whose `kind` starts with `warn:` renders as a warning.
+- `NgxFormField` (`<ngx-form-field-wrapper>`) delegates to `NgxFormFieldError`, which renders blocking errors with `role="alert"` and warnings with `role="status"`.
+- Declarative submission combines `ignoreValidators: 'all'` with `hasOnlyWarnings(this.passwordForm().errorSummary())` so warnings do not block submit, while blocking errors call `createOnInvalidHandler()` and stop submit.
+- The page controls switch `[errorStrategy]` between `immediate` and `on-touch`. Warning timing stays on the default `on-touch` strategy.
 
-## Form model
+## Form model and rules
 
-- Signal model: `signal<PasswordFormModel>({ username, email, password })`.
-- Schema: `form(model, passwordFormSchema)` with declarative `{ submission }` configuration.
+The component creates `passwordForm` with `form(this.#formModel, passwordFormSchema, { submission })` from `PasswordFormModel` (`username`, `email`, `password`).
 
-## Validation rules
+Blocking errors:
 
-### Errors
+- `username` is required and has a minimum length of 3 characters.
+- `email` is required and must be a valid email address.
+- `password` is required and has a minimum length of 8 characters.
 
-- Username — required; min length 3.
-- Email — required; email format.
-- Password — required; min length 8.
+Warnings:
 
-### Warnings
-
-- `warn:short-username` — username between 3 and 5 characters.
-- `warn:disposable-email` — email from a disposable provider (`tempmail.com`, `throwaway.email`, `10minutemail.com`).
-- `warn:weak-password` — password between 8 and 11 characters.
-- `warn:simple-password` — password uses fewer than 3 of 4 character classes (upper/lower/digit/symbol).
-
-## Strong suits
-
-- Clearest example of the `warn:*` convention and the visual/ARIA split between errors and warnings.
-- Shows declarative warning-tolerant submission through the `submission` form option.
-- Good reference for policy-style guidance where blocking would be user-hostile.
+- `warn:short-username` appears when `username` has 3 to 5 characters.
+- `warn:disposable-email` appears when `email` uses `tempmail.com`, `throwaway.email`, or `10minutemail.com`.
+- `warn:weak-password` appears when `password` has 8 to 11 characters.
+- `warn:simple-password` appears when `password` has at least 8 characters and uses fewer than 3 character classes (uppercase, lowercase, digits, symbols).
 
 ## Key files
 
-- [warning-support.validations.ts](warning-support.validations.ts) — blocking rules and `warn:*` advisories.
-- [warning-support.form.ts](warning-support.form.ts) — declarative warning-tolerant submission wiring.
-- [warning-support.page.ts](warning-support.page.ts) — page wrapper and debugger.
+- [warning-support.validations.ts](warning-support.validations.ts) defines `passwordFormSchema` with blocking rules and `warn:*` rules.
+- [warning-support.form.ts](warning-support.form.ts) configures warning-tolerant submission and field wrappers.
+- [warning-support.model.ts](warning-support.model.ts) defines `PasswordFormModel`.
+- [warning-support.page.ts](warning-support.page.ts) renders the timing switcher and form debugger.
 
-## How to test
+## How to verify
 
-1. Run the demo and navigate to `/toolkit-core/warning-support`.
-2. Enter username `abcd` — submission stays enabled; the amber "short username" warning appears.
-3. Enter email `me@tempmail.com` — disposable email warning appears.
-4. Enter password `password123` — weak + simple warnings appear (still submittable).
-5. Clear each required field to see blocking errors render in red with `role="alert"`.
-6. Submit with only warnings present — confirm the action runs; submit with a blocking error — confirm it is rejected.
+1. Open `/toolkit-core/warning-support`.
+2. Enter `abcd` in Username and blur to see the `warn:short-username` warning.
+3. Enter `me@tempmail.com` in Email and blur to see `warn:disposable-email`.
+4. Enter `password123` in Password and blur to see `warn:weak-password` and `warn:simple-password`.
+5. Submit with only warnings present and verify that the form submits and shows the success message.
+6. Clear a required field, blur, verify that a blocking error renders with `role="alert"`, and submit to verify that submission stops.
 
 ## Related
 
-- [Vest-Only Validation](../../05-advanced/vest-validation/README.md) — warnings coming from a Vest suite in the dedicated Validation section.
-- [Zod + Vest Validation](../../05-advanced/zod-vest-validation/README.md) — layered errors + warnings in the dedicated Validation section.
+- [Warning support guide](../../../../../../docs/WARNINGS_SUPPORT.md)
+- [Vest validation](../../05-advanced/vest-validation/README.md)
+- [Zod and Vest validation](../../05-advanced/zod-vest-validation/README.md)

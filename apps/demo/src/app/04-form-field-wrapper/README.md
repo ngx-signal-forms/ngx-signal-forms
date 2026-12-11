@@ -1,30 +1,25 @@
 # Form field wrapper
 
-Wrapper-based form composition with `@ngx-signal-forms/toolkit/form-field`. One component (`ngx-form-field-wrapper`) handles labels, layout, errors, warnings, hints, character counts, and ARIA.
+This section covers wrapper-based form composition with `@ngx-signal-forms/toolkit/form-field`. One component (`ngx-form-field-wrapper`) handles labels, field markers, hints, character counts, errors, warnings, and ARIA attributes.
 
-## Demos in this section
+## Examples in this section
 
-- **[complex-forms](./complex-forms/README.md):** nested objects, dynamic arrays, `NgxFormFieldset`, and mixed controls (including `ngxSignalFormControl="checkbox"`).
-- **[fieldset-appearance](./fieldset-appearance/README.md):** `feedbackAppearance`, `surfaceTone`, `validationSurface`, `listStyle`, and `includeNestedErrors`.
-- **[custom-controls](./custom-controls/README.md):** `FormValueControl` controls, field-shaped comboboxes, sliders with `ariaMode: 'manual'`, and component-scoped presets.
-- **[field-marking](./field-marking/README.md):** `showMarkerWhen` (`required`, `optional`, `none`), custom markers, and `NgxFormMarkingLegend`.
-- **[labelless-fields](./labelless-fields/README.md):** wrappers without projected labels, `aria-label` accessible names, and `role="group"` layouts.
-- **[brand-theming](./brand-theming/README.md):** public CSS custom properties, light and dark mode, and stateful colors.
-- **[field-identity](./field-identity/README.md):** a custom wrapper composing `NgxFieldIdentityProvider` inside a collapsible container.
+- [Complex forms](./complex-forms/README.md) combines nested objects, dynamic arrays, `NgxFormFieldset`, selection rows (`ngxSignalFormControl="checkbox"` and switch), and a radio selection group.
+- [Fieldset appearance](./fieldset-appearance/README.md) powers three routes for `NgxFormFieldset` shells, grouped feedback (`feedbackAppearance`, `listStyle`, `errorPlacement`, `notificationTitle`), and nested aggregation (`includeNestedErrors`).
+- [Custom controls](./custom-controls/README.md) compares field-shaped controls (`input-like`), widget-shaped `FormValueControl` controls (`slider` with `ariaMode: 'manual'`), a third-party datepicker adapter, and component-scoped presets.
+- [Field marking](./field-marking/README.md) compares `showMarkerWhen` (`required`, `optional`, `none`), custom marker text, and `NgxFormMarkingLegend`.
+- [Labelless fields](./labelless-fields/README.md) omits projected `<label>` elements with `aria-label`, `role="group"` headings, and narrow wrappers.
+- [Brand theming](./brand-theming/README.md) re-themes the wrapper in light and dark mode using only public tokens.
+- [Field identity](./field-identity/README.md) builds a custom wrapper with `NgxFieldIdentityProvider` inside a collapsible `<details>` container.
 
 ## Core concepts
 
-- **The wrapper.** `ngx-form-field-wrapper` projects labels, controls, hints, and counters into a consistent layout. See the [form-field README](../../../../../packages/toolkit/form-field/README.md).
-- **Appearances.** `standard`, `outline`, and `plain`. Theme with CSS custom properties; see the [theming guide](../../../../../packages/toolkit/form-field/THEMING.md).
-- **Control semantics.** Declare `ngxSignalFormControl` when native inference does not cover the control. Native checkboxes with `role="switch"` infer automatically, while third-party switches (`mat-slide-toggle`, `p-toggleswitch`, Spartan switch) put `role="switch"` on an inner element and need `ngxSignalFormControl="switch"`. See [ADR-0001](../../../../../docs/decisions/0001-control-semantics-architecture.md) and [docs/CUSTOM_CONTROLS.md](../../../../../docs/CUSTOM_CONTROLS.md).
-- **Fieldset grouping.** `<ngx-form-fieldset>` aggregates group-level errors and optional nested errors. See [docs/COMPLEX_NESTED_FORMS.md](../../../../../docs/COMPLEX_NESTED_FORMS.md).
-
-## When to use this section
-
-- You want one reusable field shell with built-in layout, markers, hints, errors, and theming.
-- Skip when your design system owns all field markup; use [03-headless](../03-headless/README.md) instead.
+- `ngx-form-field-wrapper` projects labels, controls, prefixes, suffixes, hints, and character counters into `standard`, `outline`, or `plain` layouts. See the [form-field README](../../../../../packages/toolkit/form-field/README.md) and [theming guide](../../../../../packages/toolkit/form-field/THEMING.md).
+- Control semantics declare `ngxSignalFormControl` when native inference does not cover a control. Native checkboxes with `role="switch"` infer automatically, while third-party switches (`mat-slide-toggle`, `p-toggleswitch`, Spartan switch) place `role="switch"` on an inner element and need `ngxSignalFormControl="switch"`. See [ADR-0001](../../../../../docs/decisions/0001-control-semantics-architecture.md) and [custom controls](../../../../../docs/CUSTOM_CONTROLS.md).
+- `<ngx-form-fieldset>` groups related fields and aggregates group-level and optional nested errors. See [complex nested forms](../../../../../docs/COMPLEX_NESTED_FORMS.md).
 
 ## Next steps
 
-- Continue to [05-advanced](../05-advanced/README.md) for submission patterns, async validation, server errors, and wizards.
-- Or revisit [02-toolkit-core](../02-toolkit-core/README.md) to compare error display strategies.
+- Continue to [Advanced scenarios](../05-advanced/README.md) for submission patterns, async validation, server errors, and multi-step forms.
+- Use [Headless](../03-headless/README.md) if your design system owns all field markup.
+- Revisit [Toolkit core](../02-toolkit-core/README.md) to compare message timing strategies.

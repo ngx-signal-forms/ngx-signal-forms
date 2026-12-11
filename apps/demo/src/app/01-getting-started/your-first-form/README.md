@@ -1,54 +1,44 @@
-# Your First Form
+# Your first form
 
-## Intent
+Route: `/getting-started/your-first-form`
 
-Your introduction to `@ngx-signal-forms/toolkit`. Takes a plain contact form and shows how the toolkit's core directives remove the accessibility boilerplate you would otherwise hand-wire in bare Angular Signal Forms templates.
+This example builds a three-field contact form with plain HTML inputs and the core toolkit directives. It adds automatic ARIA attributes and error rendering without adopting the form field wrapper.
 
-## Toolkit features showcased
+## What this example uses
 
-- `NgxSignalFormToolkit` is an import bundle containing auto-ARIA and form-context directives, plus Angular's `FormRoot`.
-- `NgxFormFieldError` — strategy-aware error rendering with `role="alert"` and automatic message resolution.
-- `errorStrategy` binding — switch between `on-touch`, `on-submit`, and `immediate` from a single input.
-- `createOnInvalidHandler()` — declarative focus-first-invalid behavior on failed submit.
+- `NgxSignalFormToolkit` imports `FormRoot`, `NgxSignalForm`, `NgxSignalFormAutoAria`, and `NgxSignalFormControl`.
+- `NgxFormFieldError` renders errors with `role="alert"` and resolves messages according to the active strategy.
+- `[errorStrategy]` on `<form ngxSignalForm>` switches message timing between `on-touch`, `on-submit`, and `immediate`.
+- `createOnInvalidHandler()` moves focus to the first invalid control on a failed submit.
 
-## Form model
+## Form model and rules
 
-- Signal model: `signal<ContactFormModel>({ name, email, message })`.
-- Schema: `form(model, contactFormSchema, { submission })`.
+The component creates `contactForm` with `form(this.#model, contactFormSchema, { submission })` from `ContactFormModel` (`name`, `email`, `message`).
 
-## Validation rules
+- `name` is required and has a minimum length of 2 characters.
+- `email` is required and must be a valid email address.
+- `message` is required and has a minimum length of 10 characters.
 
-### Errors
-
-- Name — required; min length 2.
-- Email — required; email format.
-- Message — required; min length 10.
-
-### Warnings
-
-- None.
-
-## Strong suites
-
-- Simplest possible toolkit onboarding: one directive, one error component, zero manual ARIA wiring.
-- Shows the `errorStrategy` knob without pulling in wrappers, headless utilities, or external validators.
-- Good baseline to fork when building a new form from scratch.
+This form has no warnings.
 
 ## Key files
 
-- [your-first-form.form.ts](your-first-form.form.ts) — component, model, toolkit directives.
-- [your-first-form.validations.ts](your-first-form.validations.ts) — schema definition.
-- [your-first-form.page.ts](your-first-form.page.ts) — page wrapper and error-strategy selector.
+- [your-first-form.form.ts](your-first-form.form.ts) defines the form component, model signal, and submit handler.
+- [your-first-form.validations.ts](your-first-form.validations.ts) defines `contactFormSchema`.
+- [your-first-form.model.ts](your-first-form.model.ts) defines `ContactFormModel`.
+- [your-first-form.page.ts](your-first-form.page.ts) renders the example page, timing controls, and form debugger.
 
-## How to test
+## How to verify
 
-1. Run the demo and navigate to `/getting-started/your-first-form`.
-2. Inspect any input in devtools — confirm `aria-required`, `aria-invalid`, and `aria-describedby` appear automatically.
-3. Switch the error strategy dropdown between "On Touch", "On Submit", and "Immediate" and observe how errors surface without code changes.
-4. Submit an empty form to see focus move to the first invalid field.
-5. Fix one field at a time and confirm each error clears as rules pass.
+1. Open `/getting-started/your-first-form`.
+2. Inspect an input in browser developer tools and verify that `aria-required`, `aria-invalid`, and `aria-describedby` update automatically.
+3. Switch the timing control between On Touch, On Submit, and Immediate to compare when errors appear.
+4. Submit the empty form and verify that focus moves to the Name input.
+5. Enter valid values for each field and verify that each error clears.
 
 ## Related
 
-- [Error Display Modes](../../02-toolkit-core/error-display-modes/README.md) — deeper dive into strategies.
-- [Complex Forms](../../04-form-field-wrapper/complex-forms/README.md) — next step with the wrapper component.
+- [Toolkit README](../../../../../../packages/toolkit/README.md)
+- [Assistive README](../../../../../../packages/toolkit/assistive/README.md)
+- [Error display modes](../../02-toolkit-core/error-display-modes/README.md)
+- [Complex forms](../../04-form-field-wrapper/complex-forms/README.md)

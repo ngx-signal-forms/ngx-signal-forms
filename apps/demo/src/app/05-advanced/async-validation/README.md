@@ -1,57 +1,43 @@
-# Async Validation
+# Async validation
 
-## Intent
+Open `/advanced-scenarios/async-validation` in the demo app.
 
-Validating against a server ("is this username taken?") is notoriously tricky: race conditions, debouncing, loading indicators, and canceling stale requests. This demo shows how Angular Signal Forms' `validateHttp` and the toolkit's wrapper handle the lifecycle declaratively.
+This example compares two remote validation timings side by side using Angular Signal Forms `validateHttp()`, `debounce()`, and toolkit warning submission.
 
-## Toolkit features showcased
+## What this example uses
 
-- `validateHttp(path, { request, onSuccess, onError })` — built-in async validator with automatic cancellation on value change.
-- `pending()` drives the suffix spinner and submit-disabled state. This demo does not render a `status()` readout.
-- `NgxFormField` wrapper — picks up pending state and renders consistent feedback.
-- Suffix projection (`<span suffix>`) inside the wrapper — pattern for loading indicators next to the input.
-- `createOnInvalidHandler()` — focus-first-invalid on submit.
-- Declarative `submission` uses `ignoreValidators: 'all'` and `hasOnlyWarnings()` to permit warnings. The action checks `pending()` and sends blocking errors to `createOnInvalidHandler()`.
+- `validateHttp(path, { request, debounce, onSuccess, onError })` on `username` with a 350 ms typing debounce and automatic request cancellation on value change.
+- `debounce(path.usernameOnBlur, 'blur')` paired with `validateHttp()` on `usernameOnBlur` so the model updates and validates when focus leaves the control.
+- `pending()` to render a `<span suffix>` loading indicator and mark the submit button busy through `BusyButtonDirective`.
+- `reloadValidation()` on the "Recheck both" button to re-run async checks on demand.
+- `getError()` to read the latest `usernameTaken` and `usernameTakenOnBlur` error messages directly.
+- `warningError()` inside `onError` paired with `ignoreValidators: 'all'`, `hasOnlyWarnings()`, and `createOnInvalidHandler()` in declarative `submission`. See [docs/WARNINGS_SUPPORT.md](../../../../../../docs/WARNINGS_SUPPORT.md#form-submission-behavior).
 
-## Form model
+## Form model and validation rules
 
-- Model fields: `username` and `usernameOnBlur`. The first debounces requests by 350 ms; the second delays model updates until blur.
-- Schema: `form(model, registrationSchema, { submission })`.
+The model is `Registration` with `username` and `usernameOnBlur`, bound by `form(model, registrationSchema, { submission })`. The MSW handler in [apps/demo/src/mocks/handlers.ts](../../../mocks/handlers.ts) serves `GET fake-api/check-user/:username` with a 450 ms delay and rejects `admin` regardless of case.
 
-## Validation rules
-
-### Errors
-
-- Both usernames are required and need at least three characters.
-- `validateHttp` hits `fake-api/check-user/:value`. An unavailable response emits `usernameTaken` or `usernameTakenOnBlur` for the matching field.
-
-### Warnings
-
-- Request errors emit `warn:availabilityUnknown`. The submission action permits warnings when no blocking errors remain. It also checks `pending()` before it submits. See the [warning submission contract](../../../../../../docs/WARNINGS_SUPPORT.md#form-submission-behavior).
-
-## Strong suites
-
-- Canonical async validation reference: no manual `switchMap`, no manual cancellation, no manual pending flag.
-- Integrates cleanly with submission — button is disabled while `pending()` is true so you cannot submit an unresolved check.
-- Shows the suffix projection pattern for loading indicators inside the wrapper.
+- **Errors.** Both fields are required and need at least 3 characters. An unavailable response emits `usernameTaken` on `username` or `usernameTakenOnBlur` on `usernameOnBlur`.
+- **Warnings.** Request failures emit `warn:availabilityUnknown`. Submission continues when only warnings remain and no async check is pending.
 
 ## Key files
 
-- [async-validation.form.ts](async-validation.form.ts) — `validateHttp` setup, submission wiring, state debugger.
-- [async-validation.page.ts](async-validation.page.ts) — page wrapper.
+- [async-validation.form.ts](async-validation.form.ts)
+- [async-validation.page.ts](async-validation.page.ts)
+- [async-validation.form.spec.ts](async-validation.form.spec.ts)
 
-## How to test
+## Manual checks
 
-1. Run the demo and navigate to `/advanced-scenarios/async-validation`.
-2. Type `admin` quickly and inspect requests. Cancellation prevents stale results from winning; it does not guarantee that only one request starts.
-3. Watch the "Checking…" suffix appear while the simulated request is in flight.
-4. Leave the value as `admin` and wait — confirm the `usernameTaken` error renders once the response arrives.
-5. Change to a different value and confirm the error clears as the new validation succeeds.
-6. Try to submit while validation is pending. Confirm the button blocks the action.
-7. Make the availability request fail. Submit with no blocking errors and confirm the status message appears.
-8. Submit with a required or taken username. Confirm the first invalid field receives focus.
+1. Type `admin` in Username. Confirm the Checking suffix appears and the `usernameTaken` error renders after the response arrives.
+2. Type `admin` in Username (blur debounce). Confirm no request starts until focus leaves the input.
+3. Change either field to another value of at least 3 characters and confirm the error clears.
+4. Click "Recheck both" and confirm both fields run validation again.
+5. Submit while a check is pending and confirm the action returns without completing.
+6. Block `fake-api/check-user/*` in DevTools, trigger a check, and confirm the warning allows submission when no blocking error exists.
+7. Submit with a required or taken username and confirm focus moves to the first invalid field.
 
 ## Related
 
-- [Cross-Field Validation](../cross-field-validation/README.md) — synchronous validators that read sibling fields.
-- [Submission Patterns](../submission-patterns/README.md) — declarative submission paired with async rules.
+- [Cross-field validation](../cross-field-validation/README.md)
+- [Submission patterns](../submission-patterns/README.md)
+- [FAQ on debounced async validation](../../../../../../docs/FAQ.md#how-do-i-do-debounced-async-validation-eg-username-availability-and-show-the-pending-state)

@@ -1,70 +1,42 @@
-# Error Message Signal
+# Error message signal
 
-> **Flat error iteration:** `createErrorMessageSignal` — visibility gating, message resolution, and stable ARIA IDs in one primitive.
+Route: `/headless/error-message-signal`
 
-## 🎯 What this demo shows
+This example binds one password field to three `createErrorMessageSignal()` instances, one per `includeWarnings` mode, and swaps an error-message registry at runtime. The form uses Angular `FormRoot` and `FormField` directly and owns `aria-invalid` and `aria-describedby` manually.
 
-A password field wired to three simultaneous `createErrorMessageSignal` instances, each demonstrating a different `includeWarnings` mode, plus a live registry swap button to show reactive message re-resolution.
+## What this example uses
 
-## 📐 Key patterns
+- `createErrorMessageSignal()` combines visibility gating, three-tier message resolution, and stable per-message IDs in one signal. When message timing hides errors, the signal returns `[]`, so the template iterates with `@for` without an outer `@if`.
+- Three `includeWarnings` modes run side by side:
+  - The default mode (`blockingErrors`, `fieldName: 'password'`) returns blocking errors (`required`, `minLength`).
+  - `includeWarnings: true` (`allErrors`, `fieldName: 'password-all'`) returns blocking errors first, then warnings.
+  - `includeWarnings: 'only'` (`warningsOnly`, `fieldName: 'password-warnings'`) returns `warn:*` entries inside an `<aside>`.
+- `activeRegistry` toggles between `REGISTRY_VERBOSE` and `REGISTRY_TERSE`. All three signals re-resolve messages automatically when the registry signal changes.
+- `ariaDescribedByBlocking` builds `aria-describedby` from `blockingErrors().map((e) => e.id)`. These are per-message IDs, unlike `ngx-form-field-wrapper`, which uses `{fieldName}-error` and `{fieldName}-warning` containers. If a field can emit repeated error kinds, use unique track keys and IDs per entry.
+- `createOnInvalidHandler()` focuses the invalid input on failed submit.
 
-### Flat `@for` — no outer `@if`
+## Form model and rules
 
-```html
-<ul>
-  @for (entry of errors(); track $index) {
-  <li [id]="entry.id">{{ entry.message }}</li>
-  }
-</ul>
-```
+`passwordForm` validates `PasswordModel` (`password`) with `passwordSchema`:
 
-The signal already handles visibility gating: when errors shouldn't be shown (field untouched, form not submitted) it returns `[]`, so the list renders nothing naturally. No wrapper `@if` required.
+- Blocking errors: `required` and `minLength(8)`.
+- Warnings: `warn:weak-password` for non-empty values shorter than 12 characters, and `warn:no-special-chars` when the value has no non-alphanumeric symbol.
 
-### `aria-describedby` from signal IDs
+## Key files
 
-```typescript
-readonly ariaDescribedByBlocking = computed(() => {
-  const ids = this.blockingErrors().map(e => e.id);
-  return ids.length > 0 ? ids.join(' ') : null;
-});
-```
+- [error-message-signal.form.ts](error-message-signal.form.ts) defines the schema, registries, three `createErrorMessageSignal()` calls, and `ariaDescribedByBlocking`.
+- [error-message-signal.form.html](error-message-signal.form.html) renders the registry toggle, password input, and three output sections.
+- [error-message-signal.page.ts](error-message-signal.page.ts) renders the example page and form debugger.
 
-```html
-<input [attr.aria-describedby]="ariaDescribedByBlocking()" />
-```
+## How to verify
 
-These are per-message IDs. The wrapper uses `{fieldName}-error` and
-`{fieldName}-warning` containers instead. A renderer swap must preserve those
-containers or update `aria-describedby`. Repeated kinds also need unique IDs
-when rendering individual entries. The actual demo selects manual ARIA ownership.
+1. Open `/headless/error-message-signal`.
+2. Focus and blur the empty password input to see the `required` error in modes 1 and 2, while mode 3 stays empty.
+3. Type `abcdefgh` and blur to see `warn:weak-password` and `warn:no-special-chars` in modes 2 and 3, while mode 1 stays empty.
+4. Click Swap registry and verify that all visible messages switch between verbose and terse copy.
+5. Inspect the password input to verify that `aria-describedby` lists the rendered blocking error IDs.
 
-### Reactive registry swap
+## Related
 
-```typescript
-readonly activeRegistry = signal<ErrorMessageRegistry>(REGISTRY_VERBOSE);
-
-readonly errors = createErrorMessageSignal(
-  () => this.form.password(),
-  { fieldName: 'password', errorMessages: this.activeRegistry },
-);
-
-toggleRegistry(): void {
-  this.activeRegistry.set(this.verboseRegistry() ? REGISTRY_TERSE : REGISTRY_VERBOSE);
-  this.verboseRegistry.update((value) => !value);
-}
-```
-
-Swapping `activeRegistry` causes all three signal instances to re-resolve their messages without re-creating them.
-
-## 🔍 Three `includeWarnings` modes
-
-| Mode          | Option                    | Output                                  |
-| ------------- | ------------------------- | --------------------------------------- |
-| Blocking only | _(default)_               | `required`, `minLength` errors          |
-| All           | `includeWarnings: true`   | Blocking first, then warnings           |
-| Warnings only | `includeWarnings: 'only'` | `warn:*` entries, rendered in `<aside>` |
-
-## ➡️ Related
-
-- [Headless section README](../README.md) — overview of all headless demos
-- [packages/toolkit/headless/README.md](../../../../../../packages/toolkit/headless/README.md) — `createErrorMessageSignal` API reference
+- [Headless README](../README.md)
+- [Toolkit headless API reference](../../../../../../packages/toolkit/headless/README.md)

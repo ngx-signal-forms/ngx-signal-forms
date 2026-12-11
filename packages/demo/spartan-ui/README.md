@@ -1,63 +1,21 @@
-# ui-helm
+# `ui-helm`
 
-Spartan's `@spartan-ng/helm` UI components, originally scaffolded into the
-workspace via the Spartan CLI (`nx g @spartan-ng/cli:ui …`). Spartan ships
-with a copy-the-source distribution model (à la shadcn/ui): the helm
-components are installed _into_ your repo so you own them and can theme
-them locally.
+Vendored `@spartan-ng/helm` components for `apps/demo-spartan` (`checkbox`, `icon`, `input`, `label`, `select`, `utils`). They were generated from `@spartan-ng/cli` and live in this repository so `apps/demo-spartan` can own and adapt them locally.
 
-## These files are NOT kept identical to CLI output
+## Intentional divergence from CLI output
 
-Earlier revisions of this README claimed the files under
-`packages/demo/spartan-ui/{checkbox,icon,input,label,select,utils}` were kept
-byte-identical to the Spartan CLI's output. That claim is false and has
-been for a while — diffing against `@spartan-ng/cli@1.0.4`'s generator
-templates shows real divergence, most of it intentional:
+The files under `packages/demo/spartan-ui/` are not byte-identical to stock Spartan CLI output. Differences fall into three categories:
 
-- **Deep form-state integration.** `hlm-input`'s `error: 'auto' | true`
-  CVA variant, `hlm-checkbox`'s `_spartanInvalid`/`_errorStateClass`
-  wiring, and `hlm-select-trigger`'s `afterEveryRender`-gated
-  `aria-invalid` correction (see the doc comment in
-  `select/src/lib/hlm-select-trigger.ts`) all exist to make these
-  components track `ngx-signal-forms`' field state correctly — upstream's
-  stock output has no equivalent. Regenerating via the CLI would silently
-  drop this integration, not just cosmetic styling.
-- **Restored-but-previously-dropped upstream surface (audit #148 / #182).**
-  `forceInvalid` forwarding on `hlm-input` and `hlm-select-trigger`, the
-  `data-slot="input"` host attribute on `hlm-input`, and the
-  scroll-up/down affordances had drifted out of these files relative to
-  upstream v1.0.4 with no accompanying reason — those have been restored
-  to match upstream, since they don't conflict with the form-state
-  integration above.
-- **Older Tailwind utility styling.** The class strings in this lib
-  predate upstream's newer semantic `spartan-*` class-name convention
-  (visible by diffing e.g. `hlm-select-trigger.ts` against the CLI
-  template) and have not been migrated. Swapping to the new class names
-  requires vendoring upstream's companion CSS layer too, which this repo
-  does not currently do — left as-is rather than half-migrated.
+- Form-state integration. `hlm-input` (`error: 'auto' | true`), `hlm-checkbox` (`_spartanInvalid` and `_errorStateClass`), and `hlm-select-trigger` (`afterEveryRender` layout-gated `aria-invalid` using `BrnFieldControl.spartanInvalid()`) wire these components to `ngx-signal-forms` field state. Regenerating from the CLI would drop this behavior.
+- Restored upstream APIs. `forceInvalid` forwarding on `hlm-input` and `hlm-select-trigger`, `data-slot="input"` on `hlm-input`, and `hlm-select-scroll-up` / `hlm-select-scroll-down` match upstream Spartan where they do not conflict with form-state integration.
+- Older Tailwind utility classes. Class strings predate upstream's `spartan-*` semantic class names and stay as-is because this workspace does not vendor Spartan's companion CSS layer.
 
-## Regenerating from the CLI is a manual merge, not a drop-in
+## Updating from the Spartan CLI
 
-Because of the above, **do not** run `nx g @spartan-ng/cli:ui …` and
-blindly accept its output for these files — it will regress the
-form-state integration this demo depends on. Treat a regenerate as a
-three-way diff: upstream's new baseline, this repo's current file, and
-the toolkit-integration bits that must survive the merge.
+Do not run `nx g @spartan-ng/cli:ui` and overwrite these files directly. Treat any regeneration as a three-way merge between upstream output, the current file, and the form-state integration above.
 
-PR review suggestions that target `packages/demo/spartan-ui/*` should call out
-which category (integration / restorable drift / styling-convention drift)
-a proposed change falls into — restorable-drift fixes (like #182 above)
-are welcome; wholesale regeneration is not, without a plan for
-re-threading the integration pieces.
+When proposing changes under `packages/demo/spartan-ui/`, note which category the change belongs to (form-state integration, upstream API alignment, or styling).
 
 ## Consumed in-tree only
 
-This library is not consumed from built or published artifacts in this
-repo. Apps consume it through the `@spartan-ng/helm/*` tsconfig path
-aliases declared in
-`tsconfig.base.json`, which point directly at each secondary
-entrypoint's `src/index.ts`. The build target, `package.json`
-peerDependencies, and `ng-package.json` files are leftover Spartan-CLI
-scaffolding for a hypothetical future publish path; if/when the lib
-becomes a real package, the executor (`@nx/angular:ng-packagr-lite` →
-`@nx/angular:package`) and peerDeps need to be revisited at that point.
+`apps/demo-spartan` consumes this library directly from source through the `@spartan-ng/helm/*` path aliases in `tsconfig.base.json`. The `build` target (`@nx/angular:ng-packagr-lite`), `package.json` `dependencies`, and `ng-package.json` files are leftover CLI configuration. Revisit the executor (`@nx/angular:package`) and dependency declarations if this library is ever published.

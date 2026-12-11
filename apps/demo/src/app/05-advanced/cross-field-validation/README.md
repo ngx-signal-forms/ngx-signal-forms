@@ -1,56 +1,41 @@
-# Cross-Field Validation
+# Cross-field validation
 
-## Intent
+Open `/advanced-scenarios/cross-field-validation` in the demo app.
 
-Validating a single field is easy; validating _relationships_ between fields ("check-out must be after check-in", "this promo only applies when guest count is small") depends on multiple signals. This demo shows how to use `validate()` with `ctx.valueOf(path.*)` to reach sibling values cleanly.
+This example validates rules that depend on sibling fields using `validate()` and `ctx.valueOf()`. Errors attach to the dependent field (`checkOut` and `promoCode`) instead of the form root.
 
-## Toolkit features showcased
+## What this example uses
 
-- `validate(path, (ctx) => …)` — schema-level cross-field validator.
-- `ctx.valueOf(path.sibling)` — the supported way to read another field's value from inside a validator.
-- Custom `kind` strings (`dateRange`, `invalidPromo`) — routed to the matching error messages by the toolkit.
-- `NgxFormField` wrapper + `NgxFormFieldHint` — hint text that explains the cross-field rule in-line.
-- `createOnInvalidHandler()` — focus-first-invalid on submit.
+- `validate(path, (ctx) => ...)` with `ctx.valueOf(path.sibling)` to re-run when either side of a relationship changes.
+- `Temporal.PlainDate` from `temporal-polyfill` to compare `checkOut` and `checkIn` by calendar date without UTC time-zone shifts.
+- Inline error objects with custom `kind` values (`dateRange`, `invalidPromo`) and explicit `message` strings.
+- `NgxFormField` (`ngx-form-field-wrapper` and `ngx-form-field-hint`) for layout and inline rule hints.
+- Declarative `form(model, bookingSchema, { submission })` with `createOnInvalidHandler()` for focus on invalid submit.
 
-## Form model
+## Form model and validation rules
 
-- Signal model: `signal<Booking>({ checkIn, checkOut, guests, promoCode })`.
-- Schema: `form(model, bookingSchema, { submission })`.
+The model is `Booking` (`checkIn`, `checkOut`, `guests`, `promoCode`), bound with `form(model, bookingSchema, { submission })`. This example has blocking errors only and no warnings.
 
-## Validation rules
-
-### Errors
-
-- Check-in — required.
-- Check-out — required; must be strictly after check-in (`dateRange`).
-- Guests — required; min 1; max 10.
-- Promo code: `SMALLGROUP` requires guests ≤ 4 (`invalidPromo`). The schema does not impose that restriction on `STARTER100`.
-
-### Warnings
-
-- None.
-
-## Strong suites
-
-- Cleanest reference for reading sibling values from a validator without touching the signal model directly.
-- Shows the design decision point ("attach error to field vs. group") in practice — errors land on the secondary field (`checkOut`, `promoCode`), not the parent group.
-- Validators fire reactively when either side of the relationship changes.
+- **Check-in.** Required.
+- **Check-out.** Required, and strictly after `checkIn` (`dateRange`).
+- **Guests.** Required, minimum 1, maximum 10.
+- **Promo code.** `SMALLGROUP` requires 4 or fewer guests (`invalidPromo`).
 
 ## Key files
 
-- [cross-field-validation.form.ts](cross-field-validation.form.ts) — schema, cross-field validators, wrapper wiring.
-- [cross-field-validation.page.ts](cross-field-validation.page.ts) — page wrapper.
+- [cross-field-validation.form.ts](cross-field-validation.form.ts)
+- [cross-field-validation.page.ts](cross-field-validation.page.ts)
 
-## How to test
+## Manual checks
 
-1. Run the demo and navigate to `/advanced-scenarios/cross-field-validation`.
-2. Pick a check-out date _before_ the check-in date — confirm the `dateRange` error appears on check-out.
-3. Change the check-in date so the range becomes valid — confirm the error clears without touching check-out.
-4. Enter promo code `SMALLGROUP` with guests ≤ 4 — no error.
-5. Bump the guests count to 6 — confirm the promo field invalidates immediately (validator runs on sibling change).
-6. Submit an invalid form and confirm focus lands on the first invalid cross-field error.
+1. Pick a check-out date on or before the check-in date. Confirm the `dateRange` error appears on Check-Out.
+2. Move the check-in date earlier so the range is valid. Confirm the error clears without editing Check-Out.
+3. Enter `SMALLGROUP` with 4 or fewer guests and confirm no error appears.
+4. Increase Guests to 5 or higher and confirm Promo Code shows the `invalidPromo` error.
+5. Submit an invalid form and confirm focus lands on the first invalid field.
 
 ## Related
 
-- [Async Validation](../async-validation/README.md) — server-backed validators.
-- [Advanced Wizard](../advanced-wizard/README.md) — cross-step (not just cross-field) validation.
+- [Async validation](../async-validation/README.md)
+- [Advanced wizard](../advanced-wizard/README.md)
+- [Field state patterns](../field-state-patterns/README.md)
