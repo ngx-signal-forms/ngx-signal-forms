@@ -17,6 +17,9 @@
 // 5. No tracked plan, archive, research, or TODO/PROGRESS markdown files live
 //    in git. GitHub issues hold active plans and specs; git history is the
 //    archive.
+// 6. `AGENTS.md` stays within its byte budget, every file under `docs/agents/`
+//    is linked from `AGENTS.md`, and every ADR under `docs/decisions/` has at
+//    least one incoming reference.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -359,6 +362,101 @@ export function checkBannedPlanFiles(root) {
   return errors.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
+export const AGENTS_MAX_BYTES = 4096;
+
+/**
+ * Keeps `AGENTS.md` thin so always-loaded root context does not bloat.
+ *
+ * @param {string} root repository root
+ * @returns {string[]} one message per problem
+ */
+export function checkAgentsRouterBudget(root) {
+  const agentsPath = join(root, 'AGENTS.md');
+  if (!existsSync(agentsPath)) return ['AGENTS.md: file is missing'];
+  const bytes = Buffer.byteLength(readFileSync(agentsPath, 'utf8'), 'utf8');
+  if (bytes > AGENTS_MAX_BYTES) {
+    return [
+      `AGENTS.md: ${bytes} bytes exceeds the ${AGENTS_MAX_BYTES}-byte router budget. Move detailed rules to a linked doc or a lint rule.`,
+    ];
+  }
+  return [];
+}
+
+function walkTextFiles(dir, root, out) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    const rel = relative(root, full).replaceAll('\\', '/');
+    if (entry.isDirectory()) {
+      if (WALK_SKIP_DIRS.has(entry.name) || WALK_SKIP_PATHS.has(rel)) continue;
+      walkTextFiles(full, root, out);
+    } else if (
+      entry.isFile() &&
+      /\.(md|ts|mts|js|mjs|cjs)$/u.test(entry.name)
+    ) {
+      out.push({ full, rel });
+    }
+  }
+}
+
+/**
+ * Verifies every file under `docs/agents/` is linked from `AGENTS.md` and every
+ * ADR under `docs/decisions/` has at least one incoming reference elsewhere in
+ * the repository.
+ *
+ * @param {string} root repository root
+ * @returns {string[]} one message per problem
+ */
+export function checkAgentDocsLinked(root) {
+  const errors = [];
+  const agentsPath = join(root, 'AGENTS.md');
+  const agentsText = existsSync(agentsPath)
+    ? readFileSync(agentsPath, 'utf8')
+    : '';
+
+  const agentDocsDir = join(root, 'docs/agents');
+  if (existsSync(agentDocsDir)) {
+    const agentDocs = readdirSync(agentDocsDir, { recursive: true })
+      .map((name) => name.replaceAll('\\', '/'))
+      .filter((name) => name.endsWith('.md'))
+      .toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    for (const name of agentDocs) {
+      if (!agentsText.includes(`docs/agents/${name}`)) {
+        errors.push(
+          `docs/agents/${name}: unlinked from AGENTS.md. Add a trigger pointer in AGENTS.md or delete the orphan.`,
+        );
+      }
+    }
+  }
+
+  const decisionsDir = join(root, 'docs/decisions');
+  if (existsSync(decisionsDir)) {
+    const adrs = readdirSync(decisionsDir)
+      .filter((name) => name.endsWith('.md'))
+      .toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    if (adrs.length > 0) {
+      const files = [];
+      walkTextFiles(root, root, files);
+      const contents = files.map((file) => ({
+        rel: file.rel,
+        text: readFileSync(file.full, 'utf8'),
+      }));
+      for (const name of adrs) {
+        const selfRel = `docs/decisions/${name}`;
+        const linked = contents.some(
+          ({ rel, text }) => rel !== selfRel && text.includes(name),
+        );
+        if (!linked) {
+          errors.push(
+            `${selfRel}: orphan ADR with no incoming link. Link it from AGENTS.md, docs/agents/domain-invariants.md, or a related doc.`,
+          );
+        }
+      }
+    }
+  }
+
+  return errors;
+}
+
 const MCP_FILES = [
   { file: '.mcp.json', parse: (text) => parseJsonServers(text, 'mcpServers') },
   { file: '.codex/config.toml', parse: parseCodexServers },
@@ -398,6 +496,8 @@ export function checkAgentConfig(root) {
     ...checkDuplicateSkillsDir(root),
     ...checkVendoredSkills(root),
     ...checkBannedPlanFiles(root),
+    ...checkAgentsRouterBudget(root),
+    ...checkAgentDocsLinked(root),
   );
   return errors;
 }

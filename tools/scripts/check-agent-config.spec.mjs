@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import {
+  AGENTS_MAX_BYTES,
   checkAgentConfig,
+  checkAgentDocsLinked,
+  checkAgentsRouterBudget,
   checkBannedPlanFiles,
   checkDelegateFiles,
   checkDuplicateSkillsDir,
@@ -47,6 +50,7 @@ function makeRepo(overrides = {}) {
     'skills-lock.json':
       overrides['skills-lock.json'] ??
       JSON.stringify({ skills: {}, version: 2 }),
+    'AGENTS.md': overrides['AGENTS.md'] ?? '# Agent instructions\n',
   };
   const root = mkdtempSync(join(tmpdir(), 'check-agent-config-'));
   for (const [path, text] of Object.entries(files)) {
@@ -360,5 +364,48 @@ void test('ignores plan files in a local worktree checkout under .claude', () =>
     writeFileSync(join(worktree, 'TEST_PLAN.md'), '# plan\n');
 
     assert.deepEqual(checkBannedPlanFiles(root), []);
+  });
+});
+
+void test('fails when AGENTS.md exceeds its byte budget', () => {
+  withRepo({ 'AGENTS.md': 'a'.repeat(AGENTS_MAX_BYTES + 1) }, (root) => {
+    const errors = checkAgentsRouterBudget(root);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /exceeds the \d+-byte router budget/u);
+  });
+});
+
+void test('finds an unlinked doc in a subfolder of docs/agents', () => {
+  withRepo({ 'AGENTS.md': '# Router\n' }, (root) => {
+    mkdirSync(join(root, 'docs/agents/nested'), { recursive: true });
+    writeFileSync(join(root, 'docs/agents/nested/rules.md'), '# rules\n');
+
+    assert.deepEqual(checkAgentDocsLinked(root), [
+      'docs/agents/nested/rules.md: unlinked from AGENTS.md. Add a trigger pointer in AGENTS.md or delete the orphan.',
+    ]);
+  });
+});
+
+void test('fails on unlinked docs/agents files and orphan ADRs, and passes when linked', () => {
+  withRepo({}, (root) => {
+    mkdirSync(join(root, 'docs/agents'), { recursive: true });
+    mkdirSync(join(root, 'docs/decisions'), { recursive: true });
+    writeFileSync(join(root, 'docs/agents/orphan.md'), '# orphan\n');
+    writeFileSync(join(root, 'docs/decisions/0099-sample.md'), '# ADR-0099\n');
+
+    const errors = checkAgentDocsLinked(root);
+    assert.equal(errors.length, 2);
+    assert.match(errors[0], /^docs\/agents\/orphan\.md: unlinked/u);
+    assert.match(errors[1], /^docs\/decisions\/0099-sample\.md: orphan ADR/u);
+
+    writeFileSync(
+      join(root, 'AGENTS.md'),
+      '# Router\n- [orphan](docs/agents/orphan.md)\n',
+    );
+    writeFileSync(
+      join(root, 'docs/agents/orphan.md'),
+      '# Linked\nSee [ADR-0099](../decisions/0099-sample.md).\n',
+    );
+    assert.deepEqual(checkAgentDocsLinked(root), []);
   });
 });
