@@ -6,9 +6,10 @@ Route to the matching source before you edit or review code. Load each file only
 
 - **Toolkit consumer or `apps/demo*` changes** -> load [`.agents/skills/ngx-signal-forms/SKILL.md`](.agents/skills/ngx-signal-forms/SKILL.md). For Angular code, also load `angular-developer`; for HTML, CSS, or UI TypeScript, load `accessibility-a11y` (WCAG 2.2 AA).
 - **Error or warning timing, `aria-describedby` order, `NgxFieldIdentity`, Vest bound paths, CSS tokens, or demo example routes** -> read [`GLOSSARY.md`](GLOSSARY.md), [`docs/agents/domain-invariants.md`](docs/agents/domain-invariants.md), and the linked [`docs/decisions/`](docs/decisions/) ADRs.
-- **Prose, Conventional Commits (`nx release`, backtick `@word`), or PR review judgement** -> read [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
+- **Prose, a commit type (`nx release` version bump), a new web platform API, or PR review judgement** -> read [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 - **Removing or renaming a public export** -> update `tools/scripts/removed-symbols.json` per [`docs/CONTRIBUTING.md#removing-a-public-export`](docs/CONTRIBUTING.md#removing-a-public-export).
 - **Layout, computed CSS, focus, media queries, or axe assertions** -> write `*.browser.spec.ts` per [`docs/TESTING.md#toolkit-specs-jsdom-or-browser`](docs/TESTING.md#toolkit-specs-jsdom-or-browser).
+- **One spec, or date code across time zones (`demo:test-timezones`)** -> read [`docs/TESTING.md#run-one-spec`](docs/TESTING.md#run-one-spec).
 - **Nx skills (`nx-*`, `monitor-ci`, `link-workspace-packages`)** -> read [`.agents/overrides/nx.md`](.agents/overrides/nx.md) first; workspace overrides win.
 - **GitHub issues, PRs, security advisories, or bot reviews** -> read [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
 - **Nx daemon sockets, worktrees, or `browser-tests` outside the sandbox** -> read [`docs/agents/sandbox.md`](docs/agents/sandbox.md).

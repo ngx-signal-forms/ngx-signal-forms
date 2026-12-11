@@ -8,20 +8,11 @@ Write in Simplified Technical English. Use short, active sentences with one mean
 
 ## Commits
 
-Use Conventional Commits. `nx release` reads the subject to pick the version bump, and GitHub release notes include it verbatim: `feat:` is minor, `fix:` is patch, and `!` or a `BREAKING CHANGE:` footer is major. Put every `@word` in backticks so GitHub does not treat it as a user mention. Author commits as `Arjen <4863062+the-ult@users.noreply.github.com>`.
+`nx release` reads the commit subject to pick the version bump, and GitHub release notes include it verbatim: `feat:` is minor, `fix:` is patch, and `!` or a `BREAKING CHANGE:` footer is major. Author commits as `Arjen <4863062+the-ult@users.noreply.github.com>`.
 
-## Testing judgement
+## Browser support
 
-- Read [`docs/TESTING.md#toolkit-specs-jsdom-or-browser`](docs/TESTING.md#toolkit-specs-jsdom-or-browser) before picking jsdom or browser mode, and [`docs/TESTING.md#run-one-spec`](docs/TESTING.md#run-one-spec) for single-spec commands and `demo:test-timezones`.
-- Test the user-visible contract, not only internal signal state. Assert excluded output when absence matters.
-- Make each regression test fail without the fix.
-- Verify state transitions across partial edits, invalid values, navigation, reset, resume, and submission. Keep validation and submission consistent with visible data.
-
-## Documentation and compatibility
-
-- Describe public behavior and preserved contracts in docs and comments, not incidental internals.
-- Keep code examples complete enough to type-check against the current public API.
-- Check primary sources for Angular, Signal Forms, MDN, and Baseline against the repository's browser targets before adopting new platform APIs.
+[`.browserslistrc`](.browserslistrc) is the support contract for a new web platform API. Baseline is a signal, not the contract.
 
 ## Review decisions
 
