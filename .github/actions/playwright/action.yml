@@ -1,0 +1,58 @@
+name: Install Playwright browsers
+description: >-
+  Restores the Playwright browsers from the cache, or installs them, and
+  installs the system libraries they need. Run the setup action first.
+
+inputs:
+  browsers:
+    description: >-
+      Space-separated browsers, for example `chromium firefox`. Empty installs
+      every browser.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # One cache per browser set, keyed on the lockfile that pins Playwright:
+    # `playwright-all-…`, `playwright-chromium-…`, `playwright-chromium-firefox-…`.
+    - name: Name the browser set
+      id: browsers
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        set=${BROWSERS:-all}
+        echo "set=${set// /-}" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright browsers
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ steps.browsers.outputs.set }}-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+
+    # The runner image ships Google's Chrome apt source. Playwright installs
+    # its own browsers and only needs Ubuntu's archives for system libraries,
+    # so drop the source before `install-deps` runs `apt-get update`. That
+    # third-party mirror has served a mismatched package index and broken
+    # every CI job that touched apt.
+    - name: Drop the Google Chrome apt source
+      shell: bash
+      run: sudo rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources
+
+    # Composite steps take no `timeout-minutes`, so `timeout` stops a hung
+    # download or apt run.
+    - name: Install Playwright browsers
+      if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      # $BROWSERS is unquoted on purpose: each browser is one argument.
+      run: timeout 10m pnpm exec playwright install --with-deps $BROWSERS
+
+    - name: Install Playwright system dependencies
+      if: ${{ steps.cache.outputs.cache-hit == 'true' }}
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: timeout 10m pnpm exec playwright install-deps $BROWSERS

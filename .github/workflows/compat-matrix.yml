@@ -25,6 +25,7 @@ on:
       - '.node-version'
       - 'tools/scripts/compat-matrix-override.mjs'
       - '.github/workflows/compat-matrix.yml'
+      - '.github/actions/**'
 
 permissions:
   contents: read
@@ -111,58 +112,18 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        name: Install pnpm
-        with:
-          run_install: false
-
-      - name: Set up Node (matrix version)
-        if: ${{ matrix.node != '' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      # An empty `matrix.node` uses the repository's `.node-version`.
+      - uses: ./.github/actions/setup
         with:
           node-version: ${{ matrix.node }}
           check-latest: ${{ matrix.name == 'node-lts-26' }}
-          cache: 'pnpm'
-
-      - name: Set up Node (repo default)
-        if: ${{ matrix.node == '' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Set up Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
-        with:
-          mode: firewall
-
-      - run: sfw pnpm install --frozen-lockfile
 
       # Playwright setup runs against the untouched lockfile, before any
       # override, so its cache key stays stable across cells and isn't
       # invalidated by a temporary version override.
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: ./.github/actions/playwright
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-
-      # The runner image ships Google's Chrome apt source. Playwright installs
-      # its own browsers and only needs Ubuntu's archives for system libraries,
-      # so drop the source before `install-deps` runs `apt-get update`. That
-      # third-party mirror has served a mismatched package index and broken
-      # every CI job that touched apt.
-      - name: Drop the Google Chrome apt source
-        run: sudo rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-
-      - name: Install Playwright system dependencies
-        run: pnpm exec playwright install-deps chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+          browsers: chromium
 
       - name: Apply version override
         if: ${{ matrix.override != '' }}

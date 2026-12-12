@@ -69,6 +69,9 @@ jobs:
         with:
           persist-credentials: false
 
+      # Not ./.github/actions/setup: this job installs nothing before
+      # pnpm/update, and it keeps the pnpm store cache out of a job that
+      # installs newly resolved packages.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         name: Install pnpm
         with:

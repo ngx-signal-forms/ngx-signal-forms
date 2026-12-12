@@ -204,6 +204,8 @@ jobs:
         id: node_version
         run: echo "version=$(tr -d '[:space:]' < .node-version)" >> "$GITHUB_OUTPUT"
 
+      # Not ./.github/actions/setup: a manual run can check out an older tag
+      # or SHA, which may not have that action.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         name: Install pnpm
         with:

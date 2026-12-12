@@ -34,55 +34,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        name: Install pnpm
+      - uses: ./.github/actions/setup
         with:
-          run_install: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Set up Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
-        with:
-          mode: firewall
-
-      - name: Install pinned npm CLI
-        run: |
-          sfw npm install --global --ignore-scripts "npm@$(cat .npm-version)"
-          npm --version
-
-      - run: sfw pnpm install --frozen-lockfile
+          npm: 'true'
 
       # `strictPeerDependencies` is off, so peer conflicts do not fail the
       # install. This step makes them visible.
       - name: Check peer dependencies
         run: pnpm peers check
 
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-all-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-
-      # The runner image ships Google's Chrome apt source. Playwright installs
-      # its own browsers and only needs Ubuntu's archives for system libraries,
-      # so drop the source before `install-deps` runs `apt-get update`. That
-      # third-party mirror has served a mismatched package index and broken
-      # every CI job that touched apt.
-      - name: Drop the Google Chrome apt source
-        run: sudo rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-
-      - name: Install Playwright system dependencies
-        run: pnpm exec playwright install-deps
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+      - uses: ./.github/actions/playwright
 
       - name: Configure Nx Cloud access
         id: nx_cloud
@@ -268,45 +229,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        name: Install pnpm
+      - uses: ./.github/actions/setup
+
+      - uses: ./.github/actions/playwright
         with:
-          run_install: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Set up Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
-        with:
-          mode: firewall
-
-      - run: sfw pnpm install --frozen-lockfile
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-
-      # The runner image ships Google's Chrome apt source. Playwright installs
-      # its own browsers and only needs Ubuntu's archives for system libraries,
-      # so drop the source before `install-deps` runs `apt-get update`. That
-      # third-party mirror has served a mismatched package index and broken
-      # every CI job that touched apt.
-      - name: Drop the Google Chrome apt source
-        run: sudo rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-
-      - name: Install Playwright system dependencies
-        run: pnpm exec playwright install-deps chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+          browsers: chromium
 
       - name: Run demo-e2e shard
         env:
@@ -345,30 +272,17 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        name: Install pnpm
+      # Install only the toolkit and its dependencies.
+      # `@ngx-signal-forms/toolkit...` includes the toolkit and its transitive
+      # workspace deps but excludes apps/demo* and any future demo apps that
+      # depend on the toolkit. Demo design-system deps therefore never enter
+      # node_modules in this job.
+      - uses: ./.github/actions/setup
         with:
-          run_install: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
+          filter: '@ngx-signal-forms/toolkit...'
 
       - name: Assert toolkit declares no design-system deps
         run: pnpm check:toolkit-peer-deps
-
-      - name: Set up Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
-        with:
-          mode: firewall
-
-      - name: Install only toolkit + its dependencies
-        # `--filter "@ngx-signal-forms/toolkit..."` includes the toolkit and
-        # its transitive workspace deps but excludes apps/demo* and any
-        # future demo apps that depend on the toolkit. Demo design-system
-        # deps therefore never enter node_modules in this job.
-        run: sfw pnpm install --frozen-lockfile --filter "@ngx-signal-forms/toolkit..."
 
       - name: Build toolkit
         run: pnpm exec nx build toolkit
@@ -392,45 +306,11 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        name: Install pnpm
+      - uses: ./.github/actions/setup
+
+      - uses: ./.github/actions/playwright
         with:
-          run_install: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Set up Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
-        with:
-          mode: firewall
-
-      - run: sfw pnpm install --frozen-lockfile
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-
-      # The runner image ships Google's Chrome apt source. Playwright installs
-      # its own browsers and only needs Ubuntu's archives for system libraries,
-      # so drop the source before `install-deps` runs `apt-get update`. That
-      # third-party mirror has served a mismatched package index and broken
-      # every CI job that touched apt.
-      - name: Drop the Google Chrome apt source
-        run: sudo rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-
-      - name: Install Playwright system dependencies
-        run: pnpm exec playwright install-deps chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+          browsers: chromium
 
       - name: Run coverage
         run: pnpm exec nx run workspace:coverage --outputStyle=static
@@ -472,49 +352,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-        name: Install pnpm
-        with:
-          run_install: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version-file: '.node-version'
-          cache: 'pnpm'
-
-      - name: Set up Socket Firewall
-        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
-        with:
-          mode: firewall
-
-      - run: sfw pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       # Both engines: the scan runs in Chromium + Firefox for cross-engine
       # accessibility coverage of the last-2-versions browser policy.
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: ./.github/actions/playwright
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-firefox-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-
-      # The runner image ships Google's Chrome apt source. Playwright installs
-      # its own browsers and only needs Ubuntu's archives for system libraries,
-      # so drop the source before `install-deps` runs `apt-get update`. That
-      # third-party mirror has served a mismatched package index and broken
-      # every CI job that touched apt.
-      - name: Drop the Google Chrome apt source
-        run: sudo rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium firefox
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 10
-
-      - name: Install Playwright system dependencies
-        run: pnpm exec playwright install-deps chromium firefox
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 10
+          browsers: chromium firefox
 
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c
 
