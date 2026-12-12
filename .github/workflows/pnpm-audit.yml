@@ -1,0 +1,104 @@
+name: pnpm audit fix
+
+# Opens one pull request that fixes the vulnerabilities `pnpm audit` reports,
+# transitive ones included. Dependabot cannot do this here: its security
+# updates fail on `catalog:` specifiers (see .github/dependabot.yml).
+# Dependabot bumps direct dependencies and GitHub Actions. This workflow
+# patches what those bumps leave vulnerable.
+#
+# pnpm/update first runs `pnpm audit --fix=update`, which re-resolves the
+# vulnerable packages to patched versions. It then runs `pnpm audit --fix`
+# for what is left, which adds entries to `overrides:` in
+# pnpm-workspace.yaml. The reviewer adds the advisory comment that the
+# `overrides:` block asks for to each new entry.
+#
+# The pull request always uses the branch `chore/fix-vulnerabilities`. Each
+# run rebuilds it from `main` and force-pushes it, so at most one stays open.
+#
+# Token: a pull request that `GITHUB_TOKEN` opens starts no other workflow,
+# so CI and the required `PR title` check do not run on it. Set these to let
+# a GitHub App open the pull request instead:
+#   - repository variable `DEPS_UPDATE_APP_CLIENT_ID`
+#   - Actions secret `DEPS_UPDATE_APP_PRIVATE_KEY`
+# The App needs "Contents" and "Pull requests" write access. Do not put it on
+# the bypass list of a ruleset: this job installs newly resolved packages
+# while the token is in reach. Without the App, the job falls back to
+# `GITHUB_TOKEN`, and a person closes and reopens the pull request to start
+# its checks.
+#
+# Security: triggers are `schedule` and `workflow_dispatch` on the default
+# branch only. `pnpm install` runs build scripts only for the packages that
+# `allowBuilds` in pnpm-workspace.yaml permits (`strictDepBuilds` fails the
+# install on any other), and `minimumReleaseAge` still holds new versions
+# back for two days. The job runs no build or test of the updated graph; CI
+# does that on the pull request.
+
+on:
+  schedule:
+    # Monday 05:00 UTC, the same day as the weekly Dependabot run.
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pnpm-audit-fix
+  cancel-in-progress: false
+
+jobs:
+  audit-fix:
+    if: ${{ github.repository == 'ngx-signal-forms/ngx-signal-forms' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Used only by the `GITHUB_TOKEN` fallback. With the App, its own token
+    # pushes the branch and opens the pull request.
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      # `pnpm install` runs the root `prepare` script, which installs the
+      # simple-git-hooks hooks. The action's `git commit` would then run
+      # lint-staged and commitlint. CI checks the result instead.
+      SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        name: Install pnpm
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: '.node-version'
+
+      - name: Create the pull request token
+        id: app-token
+        if: ${{ vars.DEPS_UPDATE_APP_CLIENT_ID != '' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.DEPS_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPS_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Fix vulnerabilities and open the pull request
+        uses: pnpm/update@5bd0720faaf9d3a74c4f8363b069a602a532ac4b # v0.1.1
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
+          update-deps: audit
+          audit-fix: both
+          # `build` has `semverBump: none` in nx.json. The action's default,
+          # `fix:`, would release a patch for a lockfile-only change.
+          commit-message: 'build(deps): fix vulnerable dependencies'
+          pr-title: 'build(deps): fix vulnerable dependencies'
+          pr-body: |
+            Fixes the vulnerabilities that `pnpm audit` reports. `pnpm audit --fix=update` re-resolved what it could. `pnpm audit --fix` added an override for each of the rest.
+
+            Before you merge:
+            - Give each new `overrides:` entry in `pnpm-workspace.yaml` a comment that names its advisory, as that block asks.
+            - Run `pnpm audit` to see what is still open.
+
+            Made by `.github/workflows/pnpm-audit.yml`.

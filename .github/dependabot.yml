@@ -6,10 +6,12 @@
 # specifier during a *security* update, which is why the default security-update
 # job failed with `vite | unknown_error` and opened zero PRs.
 #
-# The durable fix for TRANSITIVE advisories in this repo is the `overrides:`
-# block in pnpm-workspace.yaml — pin the patched range there and run
-# `pnpm install`. Dependabot below handles DIRECT dependency version bumps and
-# GitHub Actions; it is not relied on for transitive security patching.
+# TRANSITIVE advisories go to `.github/workflows/pnpm-audit.yml`. Every
+# Monday it runs `pnpm audit --fix` through pnpm/update: it re-resolves what
+# it can, adds `overrides:` entries to pnpm-workspace.yaml for the rest, and
+# opens one pull request. Dependabot below handles DIRECT
+# dependency version bumps and GitHub Actions; it is not relied on for
+# transitive security patching.
 #
 # Grouping and auto-merge:
 # `.github/workflows/dependabot-auto-merge.yml` reads the highest update type in
