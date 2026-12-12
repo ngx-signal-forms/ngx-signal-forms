@@ -15,23 +15,24 @@ name: pnpm audit fix
 # The pull request always uses the branch `chore/fix-vulnerabilities`. Each
 # run rebuilds it from `main` and force-pushes it, so at most one stays open.
 #
-# Token: a pull request that `GITHUB_TOKEN` opens starts no other workflow,
-# so CI and the required `PR title` check do not run on it. Set these to let
-# a GitHub App open the pull request instead:
+# Token: a GitHub App opens the pull request, because one that
+# `GITHUB_TOKEN` opens starts no other workflow, so CI and the required
+# `PR title` check would not run on it. The job is skipped until these are
+# set:
 #   - repository variable `DEPS_UPDATE_APP_CLIENT_ID`
 #   - Actions secret `DEPS_UPDATE_APP_PRIVATE_KEY`
 # The App needs "Contents" and "Pull requests" write access. Do not put it on
 # the bypass list of a ruleset: this job installs newly resolved packages
-# while the token is in reach. Without the App, the job falls back to
-# `GITHUB_TOKEN`, and a person closes and reopens the pull request to start
-# its checks.
+# while the token is in reach.
 #
-# Security: triggers are `schedule` and `workflow_dispatch` on the default
-# branch only. `pnpm install` runs build scripts only for the packages that
-# `allowBuilds` in pnpm-workspace.yaml permits (`strictDepBuilds` fails the
-# install on any other), and `minimumReleaseAge` still holds new versions
-# back for two days. The job runs no build or test of the updated graph; CI
-# does that on the pull request.
+# Security: the job runs only on `main`, from the schedule or a manual run.
+# `GITHUB_TOKEN` can only read. Every pnpm command that pnpm/update runs goes
+# through Socket Firewall, as installs in the other workflows do. `pnpm
+# install` runs build scripts only for the packages that `allowBuilds` in
+# pnpm-workspace.yaml permits (`strictDepBuilds` fails the install on any
+# other), and `minimumReleaseAge` still holds new versions back for two
+# days. The job runs no build or test of the updated graph; CI does that on
+# the pull request.
 
 on:
   schedule:
@@ -47,14 +48,17 @@ concurrency:
 
 jobs:
   audit-fix:
-    if: ${{ github.repository == 'ngx-signal-forms/ngx-signal-forms' }}
+    # A manual run can target any branch. Only `main` may run this job.
+    if: >-
+      ${{
+        github.repository == 'ngx-signal-forms/ngx-signal-forms' &&
+        github.ref == 'refs/heads/main' &&
+        vars.DEPS_UPDATE_APP_CLIENT_ID != ''
+      }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Used only by the `GITHUB_TOKEN` fallback. With the App, its own token
-    # pushes the branch and opens the pull request.
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     env:
       # `pnpm install` runs the root `prepare` script, which installs the
       # simple-git-hooks hooks. The action's `git commit` would then run
@@ -74,9 +78,28 @@ jobs:
         with:
           node-version-file: '.node-version'
 
+      - name: Set up Socket Firewall
+        uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
+        with:
+          mode: firewall
+
+      # pnpm/update calls `pnpm` from PATH and gives no way to prefix it. This
+      # `pnpm` comes first on PATH and runs `sfw pnpm`, with the real pnpm's
+      # directory put first so that `sfw` finds the real pnpm, not this one.
+      - name: Route pnpm through Socket Firewall
+        run: |
+          real="$(dirname "$(command -v pnpm)")"
+          shim="$RUNNER_TEMP/sfw-pnpm"
+          mkdir -p "$shim"
+          cat > "$shim/pnpm" <<EOF
+          #!/usr/bin/env bash
+          PATH="$real:\$PATH" exec sfw pnpm "\$@"
+          EOF
+          chmod +x "$shim/pnpm"
+          echo "$shim" >> "$GITHUB_PATH"
+
       - name: Create the pull request token
         id: app-token
-        if: ${{ vars.DEPS_UPDATE_APP_CLIENT_ID != '' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.DEPS_UPDATE_APP_CLIENT_ID }}
@@ -87,7 +110,7 @@ jobs:
       - name: Fix vulnerabilities and open the pull request
         uses: pnpm/update@5bd0720faaf9d3a74c4f8363b069a602a532ac4b # v0.1.1
         with:
-          token: ${{ steps.app-token.outputs.token || github.token }}
+          token: ${{ steps.app-token.outputs.token }}
           update-deps: audit
           audit-fix: both
           # `build` has `semverBump: none` in nx.json. The action's default,
