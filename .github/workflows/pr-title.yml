@@ -71,6 +71,8 @@ jobs:
             echo "::notice::Base branch has no commitlint.config.cjs yet, so the PR-title check is skipped for this PR."
           fi
 
+      # Not ./.github/actions/setup: a local action loads from the base SHA
+      # checked out above, and this job also installs with `--ignore-scripts`.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         name: Install pnpm
         if: steps.config.outputs.exists == 'true'
