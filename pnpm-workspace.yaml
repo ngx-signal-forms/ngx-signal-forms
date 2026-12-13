@@ -83,6 +83,10 @@ overrides:
   # Keep the optional OXC WASI bindings within the wasm-runtime peer range.
   '@oxc-parser/binding-wasm32-wasi>@emnapi/core': '2.0.0-beta.2'
   '@oxc-parser/binding-wasm32-wasi>@emnapi/runtime': '2.0.0-beta.2'
+  css-what@>=2.0.0 <8.1.0: ^8.1.0
+  minimatch@>=11.0.6 <=11.0.9: ^11.0.10
+  minimatch@>=7.4.0 <=11.0.7: ^11.0.8
+  zod@<4.6.6: ^4.6.6
 catalogs:
   # Keep both Analog packages on 3.0.0. With 3.0.1 the demo-e2e route sweep
   # fails in CI (Linux Chromium): every route logs failed dynamic imports of
