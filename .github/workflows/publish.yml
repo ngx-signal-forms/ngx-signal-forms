@@ -204,12 +204,14 @@ jobs:
         id: node_version
         run: echo "version=$(tr -d '[:space:]' < .node-version)" >> "$GITHUB_OUTPUT"
 
+      # Not ./.github/actions/setup: a manual run can check out an older tag
+      # or SHA, which may not have that action.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         name: Install pnpm
         with:
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: '.node-version'
           cache: 'pnpm'
@@ -385,7 +387,7 @@ jobs:
     # It publishes with the npm bundled with Node (from `.node-version`); the
     # preflight step checks that version.
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ needs.build.outputs.node_version }}
           registry-url: 'https://registry.npmjs.org'
@@ -509,7 +511,7 @@ jobs:
         with:
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: '.node-version'
           cache: 'pnpm'
@@ -549,7 +551,7 @@ jobs:
     # This job must install nothing and run no repo script: it holds the OIDC
     # token. Do not add `pnpm install`, `npm ci`, a checkout or a build step.
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ needs.build.outputs.node_version }}
           registry-url: 'https://registry.npmjs.org'

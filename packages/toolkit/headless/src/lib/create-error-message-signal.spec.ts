@@ -687,7 +687,7 @@ describe('createErrorMessageSignal — name() fallback on a real field', () => {
 
     // Sanity-check the assumption this regression test relies on: Angular's
     // real field name is prefixed.
-    expect(contactForm.email().name()).toMatch(/^\w+\.form\d+\.email$/);
+    expect(contactForm.email().name()).toMatch(/^\w+\.form\d+\.email$/u);
 
     expect(resolved()[0]?.id).toBe('email-error-required');
   });

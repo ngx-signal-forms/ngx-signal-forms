@@ -25,7 +25,7 @@ const REPO_URL = 'https://github.com/ngx-signal-forms/ngx-signal-forms';
 
 // `[label](target "title")`. The label may hold one level of brackets, as in
 // [`[formField]` guide](./x.md).
-const LINK = /(!?\[(?:[^[\]\n]|\[[^\]\n]*\])*\]\()([^\s)]+)([^)]*\))/g;
+const LINK = /(!?\[(?:[^[\]\n]|\[[^\]\n]*\])*\]\()([^\s)]+)([^)]*\))/gu;
 
 /** Every page path in a docs.json navigation tree, in order. */
 export function collectPages(node, pages = []) {
@@ -81,7 +81,7 @@ export function rewriteNavigation(node) {
 function forEachProseLine(lines, visit) {
   let fence = null;
   lines.forEach((line, index) => {
-    const marker = line.match(/^\s*(`{3,}|~{3,})/);
+    const marker = line.match(/^\s*(`{3,}|~{3,})/u);
     if (marker) {
       if (!fence) fence = marker[1];
       else if (marker[1][0] === fence[0] && marker[1].length >= fence.length)
@@ -115,8 +115,8 @@ export function pageAnchors(markdown) {
   const used = new Set();
   const repeats = new Map();
   forEachProseLine(markdown.split('\n'), (line, index) => {
-    for (const [, id] of line.matchAll(/\sid="([^"]+)"/g)) anchors.set(id, {});
-    const heading = line.match(/^#{1,6}\s+(.*?)\s*#*\s*$/);
+    for (const [, id] of line.matchAll(/\sid="([^"]+)"/gu)) anchors.set(id, {});
+    const heading = line.match(/^#{1,6}\s+(.*?)\s*#*\s*$/u);
     if (!heading) return;
     // Same rule as github-slugger: skip suffixes that another heading already took.
     const base = githubSlug(heading[1]);
@@ -128,7 +128,7 @@ export function pageAnchors(markdown) {
     }
     used.add(slug);
     // Docs7 matches GitHub for plain words and spaces; anything else needs an explicit id.
-    const plain = slug === base && /^[A-Za-z0-9 -]+$/.test(heading[1]);
+    const plain = slug === base && /^[A-Za-z0-9 -]+$/u.test(heading[1]);
     anchors.set(slug, { line: index, plain });
   });
   return anchors;
@@ -146,7 +146,7 @@ export function rewriteLinks(markdown, { file, routes, ref, kind }) {
   const errors = [];
   const anchorLinks = [];
   const rewrite = (target) => {
-    if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(target)) return target;
+    if (/^(?:[A-Za-z][A-Za-z\d+.-]*:|\/\/)/u.test(target)) return target;
     const hashIndex = target.indexOf('#');
     const path = hashIndex === -1 ? target : target.slice(0, hashIndex);
     const hash = hashIndex === -1 ? '' : target.slice(hashIndex);
@@ -160,7 +160,7 @@ export function rewriteLinks(markdown, { file, routes, ref, kind }) {
           ? path.slice(1)
           : posix.join(posix.dirname(file), path),
       )
-      .replace(/\/$/, '');
+      .replace(/\/$/u, '');
     if (resolved === '..' || resolved.startsWith('../')) {
       errors.push(`${file}: link leaves the repo: ${target}`);
       return target;

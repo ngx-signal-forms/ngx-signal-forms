@@ -93,7 +93,6 @@ export function readFormFieldWrapperDomSnapshot(
   // its parent on branch change. Moving `[formField]` to a sibling
   // inside the same template branch without a re-render is an
   // author-error edge case this cache does not catch.
-  // oxlint-disable-next-line @typescript-eslint/prefer-optional-chain -- rewriting to `cachedControl?.isConnected` trades one lint rule for another (strict-boolean-expressions on the resulting nullable boolean)
   const cacheHit =
     cachedControl?.isConnected &&
     hostEl.contains(cachedControl) &&
@@ -112,7 +111,6 @@ export function readFormFieldWrapperDomSnapshot(
   // never appears in the *rendered* box tree, but it is still a real DOM
   // node one level below `hostEl`, and `:scope >` is a DOM-structure
   // combinator that `display` cannot change.
-  // oxlint-disable-next-line @typescript-eslint/prefer-optional-chain -- see cacheHit above
   const mainSlot =
     cachedMainSlot?.isConnected && hostEl.contains(cachedMainSlot)
       ? cachedMainSlot
@@ -129,7 +127,6 @@ export function readFormFieldWrapperDomSnapshot(
           // inside it, so both slots are checked first in document order.
           ':scope > .ngx-signal-form-field-wrapper__layout > .ngx-signal-form-field-wrapper__content > .ngx-signal-form-field-wrapper__main',
         );
-  // oxlint-disable-next-line @typescript-eslint/prefer-optional-chain -- see cacheHit above
   const label =
     cachedLabel?.isConnected && hostEl.contains(cachedLabel)
       ? cachedLabel

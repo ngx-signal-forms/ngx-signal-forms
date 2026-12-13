@@ -124,7 +124,7 @@ function escapeOutsideCode(text: string): string {
   // CommonMark then renders as literal text - leaving `@foo` un-fenced and
   // still a real GitHub mention.
   const withEscapedBackticks = text.replaceAll('`', '\\`');
-  return withEscapedBackticks.replace(
+  return withEscapedBackticks.replaceAll(
     BARE_MENTION,
     (mention) => `\`${mention}\``,
   );
@@ -272,7 +272,6 @@ export default class ProjectChangelogRenderer extends DefaultChangelogRenderer {
   }
 
   private hasMigrationGuide(): boolean {
-    // oxlint-disable-next-line no-unsafe-return, no-unsafe-call -- Oxc cannot resolve Node's existsSync type through this ESM renderer.
     return existsSync(this.migrationGuidePath());
   }
 

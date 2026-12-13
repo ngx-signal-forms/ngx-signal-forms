@@ -40,7 +40,7 @@ import { labellessFieldsSchema } from './labelless-fields.validations';
     }
 
     .labelless-section h3 {
-      font-size: 1rem;
+      font-size: var(--text-base);
       font-weight: 600;
       margin: 0 0 0.75rem;
     }
@@ -64,7 +64,7 @@ import { labellessFieldsSchema } from './labelless-fields.validations';
     }
 
     .comparison-grid > p {
-      font-size: 0.75rem;
+      font-size: var(--text-xs);
       color: var(--color-text-muted);
       margin: 0;
     }

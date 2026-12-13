@@ -75,7 +75,9 @@ export function isFieldStateHidden(
  * reason {@link isFieldStateHidden} does: the form-field wrapper specs still
  * hand-roll partial field mocks that carry no `required` signal.
  *
- * @internal Reachable only through the package-internal `/core` entry.
+ * Reachable only through the package-internal `/core` entry.
+ *
+ * @internal
  */
 export function isFieldStateRequired(
   fieldState: Pick<FieldState<unknown>, 'required'>,

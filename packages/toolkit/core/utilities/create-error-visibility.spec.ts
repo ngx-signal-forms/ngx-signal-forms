@@ -441,7 +441,7 @@ describe('createErrorVisibility – standalone via injector opt', () => {
     const fieldState = createMockFieldState(true, true);
 
     expect(() => createErrorVisibility(fieldState)).toThrow(
-      /createErrorVisibility\(\) can only be used within an injection context/i,
+      /createErrorVisibility\(\) can only be used within an injection context/iu,
     );
   });
 });

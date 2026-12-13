@@ -5,7 +5,7 @@ function parseValidationCounts(headerText: string | null): {
   visible: number;
   total: number;
 } {
-  const match = headerText?.match(/Validation Errors (\d+)\/(\d+)/);
+  const match = headerText?.match(/Validation Errors (\d+)\/(\d+)/u);
   expect(match).toBeTruthy();
   if (!match) {
     throw new Error('Expected validation counts in debugger header');
@@ -68,7 +68,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
     }) => {
       const debuggerPanel = getDebugger(page);
       const validationErrorsHeader = debuggerPanel.getByText(
-        /Validation Errors \d+\/\d+/,
+        /Validation Errors \d+\/\d+/u,
       );
       await expect(validationErrorsHeader).toBeVisible();
 
@@ -101,7 +101,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
 
       const debuggerPanel = getDebugger(page);
       const validationErrorsHeader = debuggerPanel.getByText(
-        /Validation Errors \d+\/\d+/,
+        /Validation Errors \d+\/\d+/u,
       );
       await expect(validationErrorsHeader).toBeVisible();
 
@@ -161,7 +161,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
       await lastNameInput.blur();
 
       let headerText = await debuggerPanel
-        .getByText(/Validation Errors \d+\/\d+/)
+        .getByText(/Validation Errors \d+\/\d+/u)
         .textContent();
       let counts = parseValidationCounts(headerText);
       expect(counts.visible).toBe(1);
@@ -175,7 +175,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
       await emailInput.blur();
 
       headerText = await debuggerPanel
-        .getByText(/Validation Errors \d+\/\d+/)
+        .getByText(/Validation Errors \d+\/\d+/u)
         .textContent();
       counts = parseValidationCounts(headerText);
       expect(counts.visible).toBe(2);
@@ -186,7 +186,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
       await streetInput.blur();
 
       headerText = await debuggerPanel
-        .getByText(/Validation Errors \d+\/\d+/)
+        .getByText(/Validation Errors \d+\/\d+/u)
         .textContent();
       counts = parseValidationCounts(headerText);
       expect(counts.visible).toBe(3);
@@ -207,7 +207,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
     }) => {
       const debuggerPanel = getDebugger(page);
       await expect(
-        debuggerPanel.getByText(/Errors hidden until you touch.*fields/i),
+        debuggerPanel.getByText(/Errors hidden until you touch.*fields/iu),
       ).toBeVisible();
     });
 
@@ -218,7 +218,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
 
       const debuggerPanel = getDebugger(page);
       await expect(
-        debuggerPanel.getByText(/Errors shown because fields were touched/i),
+        debuggerPanel.getByText(/Errors shown because fields were touched/iu),
       ).toBeVisible();
     });
   });

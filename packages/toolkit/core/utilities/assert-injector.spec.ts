@@ -25,7 +25,7 @@ describe('assertInjector', () => {
 
   it('throws outside an injection context without an injector', () => {
     expect(() => readToken()).toThrow(
-      /readToken\(\) can only be used within an injection context/i,
+      /readToken\(\) can only be used within an injection context/iu,
     );
   });
 

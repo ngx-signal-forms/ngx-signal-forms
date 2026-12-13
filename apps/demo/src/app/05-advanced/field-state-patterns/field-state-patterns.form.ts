@@ -70,7 +70,9 @@ const fieldStatePatternsSchema = schema<FieldStatePatternsModel>((path) => {
   imports: [FormField, NgxSignalFormToolkit, NgxFormField],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Field State Patterns Demo</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Field State Patterns Demo
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         Angular 22 made <code>&#123; when &#125;</code> the consistent way to
         drive dynamic field state. This demo shows when to hide, disable, or
@@ -118,7 +120,7 @@ const fieldStatePatternsSchema = schema<FieldStatePatternsModel>((path) => {
         [errorStrategy]="errorDisplayMode()"
         class="max-w-3xl space-y-6"
       >
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="stateForm.workEmail"
             [appearance]="appearance()"
@@ -155,7 +157,7 @@ const fieldStatePatternsSchema = schema<FieldStatePatternsModel>((path) => {
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="stateForm.mobileNumber"
             [appearance]="appearance()"

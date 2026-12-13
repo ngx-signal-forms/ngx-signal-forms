@@ -10,10 +10,6 @@
     "angular-cli": {
       "command": "pnpm",
       "args": ["exec", "ng", "mcp"]
-    },
-    "playwright-test": {
-      "command": "npx",
-      "args": ["playwright", "run-test-mcp-server"]
     }
   }
 }

@@ -41,7 +41,7 @@ import { ServerIntegrationComponent } from './server-integration.form';
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
       cursor: pointer;
     }
   `,

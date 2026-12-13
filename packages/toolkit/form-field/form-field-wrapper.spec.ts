@@ -427,7 +427,7 @@ describe('NgxSignalFormWrapperComponent', () => {
       // guards against a false pass where only one happened to be present.
       expect(tokens.length).toBeGreaterThan(1);
       for (const token of tokens) {
-        expect(token).not.toMatch(/\s/);
+        expect(token).not.toMatch(/\s/u);
         expect(container.querySelector(`#${token}`)).toBeTruthy();
       }
     });
@@ -473,7 +473,7 @@ describe('NgxSignalFormWrapperComponent', () => {
 
       for (const idList of [labelledBy, describedBy]) {
         for (const token of (idList ?? '').split(' ')) {
-          expect(token).not.toMatch(/\s/);
+          expect(token).not.toMatch(/\s/u);
           expect(container.querySelector(`#${token}`)).toBeTruthy();
         }
       }

@@ -1,206 +1,110 @@
-# Reusable Wizard Component
+# Reusable wizard component
 
-A generic wizard component that uses `ng-template` with `NgTemplateOutlet` for lazy step rendering.
+`<ngx-wizard>` is a shared demo component that renders only the active step using `<ng-template ngxWizardStep>` and `NgTemplateOutlet`.
 
-## Why Template Projection?
+## Why template projection
 
-Angular offers two main content projection patterns:
-
-| Pattern                            | Instantiation    | When to Use                  |
-| ---------------------------------- | ---------------- | ---------------------------- |
-| `ng-content`                       | Always (eager)   | Static content, simple slots |
-| `ng-template` + `NgTemplateOutlet` | On demand (lazy) | Conditional/dynamic content  |
-
-From Angular docs:
-
-> You should NOT conditionally include `<ng-content>` with `@if`, `@for`, or `@switch`. Angular always instantiates and creates DOM nodes for content rendered to a `<ng-content>` placeholder, even if that `<ng-content>` placeholder is hidden.
-
-For wizards, we want **lazy instantiation** — only the active step should be created. This:
-
-- Reduces initial load time
-- Prevents loading resources (country lists, API calls) for steps not yet visited
-- Enables `@defer` within step templates for further code-splitting
+Unlike `<ng-content>`, which instantiates projected children eagerly even inside conditional blocks, `<ng-template>` with `NgTemplateOutlet` creates only the active step. Lazy instantiation avoids running data loaders for unvisited steps and works with `@defer` inside step templates for code splitting.
 
 ## Usage
-
-### Basic Example
 
 ```html
 <ngx-wizard
   [(currentStep)]="currentStep"
   [completedSteps]="completedSteps()"
-  (stepChange)="onStepChange($event)"
+  [canNavigate]="guardStep"
   (wizardSubmit)="onSubmit($event)"
 >
-  <ng-template ngxWizardStep="personal" label="Personal Info">
-    <app-personal-info-form />
+  <ng-template ngxWizardStep="account" label="Account">
+    <app-account-step />
   </ng-template>
 
-  <ng-template ngxWizardStep="address" label="Address">
-    <app-address-form />
+  <ng-template ngxWizardStep="shipping" label="Shipping">
+    @defer {
+    <app-shipping-step />
+    } @placeholder {
+    <p>Loading step...</p>
+    }
   </ng-template>
 
   <ng-template ngxWizardStep="review" label="Review">
-    <app-review />
+    <app-review-step />
   </ng-template>
 </ngx-wizard>
 ```
 
-### With @defer for Lazy Loading
+## Navigation, guards, and keyboard behavior
 
-Combine template projection with `@defer` for maximum lazy loading:
+- **Direct versus sequential navigation.** `goToStep()` checks `canNavigateToStep()` first, allowing direct jumps only to the current, already-visited, or completed step when `allowStepClick` is `true`. `next()` and `previous()` skip `canNavigateToStep()`.
+- **Synchronous and async guards.** `goToStep()`, `next()`, and `previous()` all emit `stepChange` first, check `event.defaultPrevented` synchronously, and then await `canNavigate(event)` before updating `currentStep`. Use `canNavigate` for any guard that awaits async validation.
+- **Enter key handling.** Pressing Enter inside a `text`, `email`, `password`, `search`, `tel`, or `url` `<input>` calls `next()`, or `submit()` on the last step, when `showNavigation` is `true`. When `showNavigation` is `false`, it emits `enterPress` so a host with custom buttons can handle it. Enter is ignored during IME composition or inside an expanded `role="combobox"`.
+- **Focus management.** `<ngx-wizard>` does not move focus on step changes. Host components own step-heading focus.
 
-```html
-<ngx-wizard [(currentStep)]="currentStep">
-  <ng-template ngxWizardStep="step1" label="Basic Info">
-    <!-- Instantiated when step is active -->
-    <app-basic-form />
-  </ng-template>
+## API reference
 
-  <ng-template ngxWizardStep="step2" label="Advanced">
-    <!-- Template instantiation is lazy, PLUS @defer splits the bundle -->
-    @defer {
-    <app-advanced-form />
-    } @placeholder {
-    <p>Loading...</p>
-    }
-  </ng-template>
-</ngx-wizard>
-```
+### `WizardComponent` inputs
 
-### Validation with canNavigate
+| Input            | Type                        | Default      | Description                                                                   |
+| ---------------- | --------------------------- | ------------ | ----------------------------------------------------------------------------- |
+| `currentStep`    | `string`                    | `''`         | Active step ID, two-way bound via `model()`.                                  |
+| `completedSteps` | `string[]`                  | `[]`         | Completed step IDs used for progress and `canNavigateToStep()`.               |
+| `showNavigation` | `boolean`                   | `true`       | Renders the built-in Previous, Next, and Submit buttons.                      |
+| `previousLabel`  | `string`                    | `'Previous'` | Previous button label.                                                        |
+| `nextLabel`      | `string`                    | `'Next'`     | Next button label.                                                            |
+| `submitLabel`    | `string`                    | `'Submit'`   | Submit button label on the last step.                                         |
+| `allowStepClick` | `boolean`                   | `true`       | Enables clicking progress-header step buttons.                                |
+| `canNavigate`    | `WizardCanNavigate \| null` | `null`       | Guard awaited before navigation; return `false` or `Promise<false>` to block. |
 
-`stepChange`'s `preventDefault()` is only checked _synchronously_, immediately
-after the event is emitted — an `await` inside the handler is always too
-late. For guards that need to validate asynchronously, bind the `canNavigate`
-input instead; it is awaited by `goToStep()` before the step actually
-changes:
+### `WizardComponent` outputs
 
-```html
-<ngx-wizard [(currentStep)]="currentStep" [canNavigate]="guardStep">
-  ...
-</ngx-wizard>
-```
+| Output         | Type                    | Description                                                                 |
+| -------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `stepChange`   | `WizardNavigationEvent` | Emitted before navigation. Call `preventDefault()` synchronously to cancel. |
+| `wizardSubmit` | `WizardSubmitEvent`     | Emitted when Submit is clicked or Enter is pressed on the last step.        |
+| `enterPress`   | `void`                  | Emitted on Enter in a text-like input when `showNavigation` is `false`.     |
 
-```typescript
-protected guardStep: WizardCanNavigate = async (event) => {
-  // Only validate when moving forward
-  if (event.toIndex > event.fromIndex) {
-    const isValid = await this.validateStep(event.fromStep);
-    if (!isValid) {
-      this.focusFirstError();
-    }
-    return isValid;
-  }
-  return true;
-};
-```
+### `WizardComponent` methods
 
-### Custom Navigation
+| Method                              | Return type     | Description                                                               |
+| ----------------------------------- | --------------- | ------------------------------------------------------------------------- |
+| `goToStep(stepId: string)`          | `Promise<void>` | Navigates to `stepId` if `canNavigateToStep(stepId)` and guards allow it. |
+| `next()`                            | `Promise<void>` | Navigates to the next step if guards allow it.                            |
+| `previous()`                        | `Promise<void>` | Navigates to the previous step if guards allow it.                        |
+| `submit()`                          | `void`          | Emits `wizardSubmit`.                                                     |
+| `isStepCompleted(stepId: string)`   | `boolean`       | Returns whether `stepId` is in `completedSteps()`.                        |
+| `canNavigateToStep(stepId: string)` | `boolean`       | Returns whether header navigation to `stepId` is enabled.                 |
 
-Disable built-in navigation and provide your own:
+### `WizardStepDirective` inputs
 
-```html
-<ngx-wizard [(currentStep)]="currentStep" [showNavigation]="false">
-  <ng-template ngxWizardStep="step1" label="Step 1">
-    <app-step1 (validated)="moveToStep('step2')" />
-  </ng-template>
-</ngx-wizard>
+Applied to `<ng-template>` elements inside `<ngx-wizard>`.
 
-<div class="my-custom-nav">
-  <button (click)="wizard.previous()">Back</button>
-  <button (click)="validateAndNext()">Continue</button>
-</div>
-```
+| Input           | Type      | Required | Description                                                                         |
+| --------------- | --------- | -------- | ----------------------------------------------------------------------------------- |
+| `ngxWizardStep` | `string`  | Yes      | Unique step ID.                                                                     |
+| `label`         | `string`  | Yes      | Label shown in the step indicator.                                                  |
+| `optional`      | `boolean` | No       | Optional step flag, default `false`. Stored as metadata and not read by the wizard. |
+| `icon`          | `string`  | No       | Text or symbol shown in place of the step number.                                   |
 
-## API Reference
+### `WizardStepContext`
 
-### WizardComponent
+Available in step templates via `let-` bindings, for example `let-stepNumber="stepNumber"`.
 
-#### WizardComponent Inputs
-
-| Input            | Type                        | Default      | Description                                                                                 |
-| ---------------- | --------------------------- | ------------ | ------------------------------------------------------------------------------------------- |
-| `currentStep`    | `string`                    | `''`         | Current active step ID (two-way bindable)                                                   |
-| `completedSteps` | `string[]`                  | `[]`         | Array of completed step IDs                                                                 |
-| `showNavigation` | `boolean`                   | `true`       | Show built-in navigation buttons                                                            |
-| `previousLabel`  | `string`                    | `'Previous'` | Previous button text                                                                        |
-| `nextLabel`      | `string`                    | `'Next'`     | Next button text                                                                            |
-| `submitLabel`    | `string`                    | `'Submit'`   | Submit button text                                                                          |
-| `allowStepClick` | `boolean`                   | `true`       | Allow clicking step indicators to navigate                                                  |
-| `canNavigate`    | `WizardCanNavigate \| null` | `null`       | Async-aware guard checked before every navigation; return `false`/`Promise<false>` to block |
-
-#### WizardComponent Outputs
-
-| Output         | Type                    | Description                                                    |
-| -------------- | ----------------------- | -------------------------------------------------------------- |
-| `stepChange`   | `WizardNavigationEvent` | Emitted before step change. Call `preventDefault()` to cancel. |
-| `wizardSubmit` | `WizardSubmitEvent`     | Emitted when submit is clicked on last step                    |
-
-#### WizardComponent Methods
-
-| Method                              | Description                            |
-| ----------------------------------- | -------------------------------------- |
-| `goToStep(stepId: string)`          | Navigate to a specific step            |
-| `next()`                            | Navigate to the next step              |
-| `previous()`                        | Navigate to the previous step          |
-| `submit()`                          | Trigger the submit event               |
-| `isStepCompleted(stepId: string)`   | Check if a step is completed           |
-| `canNavigateToStep(stepId: string)` | Check if navigation to step is allowed |
-
-### WizardStepDirective
-
-Applied to `<ng-template>` elements to define wizard steps.
-
-#### WizardStepDirective Inputs
-
-| Input           | Type      | Required | Description                            |
-| --------------- | --------- | -------- | -------------------------------------- |
-| `ngxWizardStep` | `string`  | Yes      | Unique step identifier                 |
-| `label`         | `string`  | Yes      | Display label for step indicator       |
-| `optional`      | `boolean` | No       | Whether the step can be skipped        |
-| `icon`          | `string`  | No       | Icon to display instead of step number |
-
-### WizardStepContext
-
-Context available in step templates via `let-` syntax:
-
-```html
-<ng-template
-  ngxWizardStep="step1"
-  label="Step 1"
-  let-stepNum
-  let-isActive="isActive"
->
-  <h2>Step {{ stepNum }}</h2>
-  <p>Active: {{ isActive }}</p>
-</ng-template>
-```
-
-| Property      | Type      | Description                            |
-| ------------- | --------- | -------------------------------------- |
-| `$implicit`   | `number`  | Zero-based step index                  |
-| `stepNumber`  | `number`  | One-based step number                  |
-| `isActive`    | `boolean` | Whether this step is currently active  |
-| `isCompleted` | `boolean` | Whether this step is completed         |
-| `canNavigate` | `boolean` | Whether user can navigate to this step |
+| Property      | Type      | Description                                             |
+| ------------- | --------- | ------------------------------------------------------- |
+| `$implicit`   | `number`  | Zero-based index of the active step.                    |
+| `stepNumber`  | `number`  | One-based number of the active step.                    |
+| `isActive`    | `boolean` | Always `true` because only the active template renders. |
+| `isCompleted` | `boolean` | Result of `isStepCompleted()` for the active step.      |
+| `canNavigate` | `boolean` | Always `true` for the active step.                      |
 
 ## Styling
 
-The component uses CSS custom properties for theming:
+`wizard.scss` reads two CSS custom properties with fallbacks to the demo theme tokens:
 
-```css
-:root {
-  --wizard-color-primary: #3b82f6;
-  --wizard-color-success: #22c55e;
-}
-```
+- `--wizard-color-primary` falls back to `--color-brand-strong` for active step badges and `--gradient-brand` for the progress bar.
+- `--wizard-color-success` falls back to `#15803d` for completed step badges.
 
-Or override the component styles entirely using `::ng-deep` or by providing custom CSS classes.
+## Examples using this component
 
-## Deferred step content
-
-The [advanced wizard](../../05-advanced/advanced-wizard/README.md) uses
-`<ngx-wizard>` with projected step templates and `@defer` inside them.
-The shared component provides progress and navigation; deferred content
-controls when each step implementation loads. These mechanisms work together.
+- [Single-model wizard](../../05-advanced/single-model-wizard/README.md) uses `<ngx-wizard>` with built-in navigation and `[canNavigate]`.
+- [Advanced wizard](../../05-advanced/advanced-wizard/README.md) uses `<ngx-wizard>` with custom navigation, `enterPress`, and `@defer` step content.

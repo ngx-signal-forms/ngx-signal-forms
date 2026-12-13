@@ -26,21 +26,21 @@ export default defineConfig({
     // executing the smoke spec.
     alias: [
       {
-        find: /^@ngx-signal-forms\/toolkit\/headless$/,
+        find: /^@ngx-signal-forms\/toolkit\/headless$/u,
         replacement: resolve(
           distToolkit,
           'fesm2022/ngx-signal-forms-toolkit-headless.mjs',
         ),
       },
       {
-        find: /^@ngx-signal-forms\/toolkit\/assistive$/,
+        find: /^@ngx-signal-forms\/toolkit\/assistive$/u,
         replacement: resolve(
           distToolkit,
           'fesm2022/ngx-signal-forms-toolkit-assistive.mjs',
         ),
       },
       {
-        find: /^@ngx-signal-forms\/toolkit$/,
+        find: /^@ngx-signal-forms\/toolkit$/u,
         replacement: resolve(
           distToolkit,
           'fesm2022/ngx-signal-forms-toolkit.mjs',

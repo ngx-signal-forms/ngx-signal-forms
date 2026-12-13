@@ -121,7 +121,7 @@ function createInitialComplexFormModel(): ComplexFormModel {
 
     .array-empty {
       margin-block: 0.25rem 0.5rem;
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
       color: var(--color-text-muted);
     }
 
@@ -149,7 +149,7 @@ function createInitialComplexFormModel(): ComplexFormModel {
       border-radius: 0.75rem;
       background: color-mix(in srgb, #eef2ff 75%, white);
       color: #4338ca;
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
       font-weight: 600;
       letter-spacing: 0.01em;
       transition:
@@ -181,7 +181,7 @@ function createInitialComplexFormModel(): ComplexFormModel {
       block-size: 1.25rem;
       border-radius: 9999px;
       background: rgb(99 102 241 / 0.12);
-      font-size: 0.9rem;
+      font-size: var(--text-sm);
       line-height: 1;
     }
 
@@ -220,13 +220,13 @@ export class ComplexFormsComponent {
   protected readonly personalInfoGridClass = computed(() =>
     this.isStandardHorizontalLayout()
       ? 'grid grid-cols-1 gap-x-4 gap-y-4'
-      : 'grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2',
+      : 'grid grid-cols-1 gap-x-4 gap-y-4 @lg:grid-cols-2',
   );
 
   protected readonly addressPairGridClass = computed(() =>
     this.isStandardHorizontalLayout()
       ? 'grid grid-cols-1 gap-x-4 gap-y-4'
-      : 'grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2',
+      : 'grid grid-cols-1 gap-x-4 gap-y-4 @lg:grid-cols-2',
   );
 
   /** Form data model */

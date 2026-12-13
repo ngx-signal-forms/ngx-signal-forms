@@ -15,16 +15,16 @@ import { resolve } from 'node:path';
 const here = import.meta.dirname;
 const pkgPath = resolve(here, '../../packages/toolkit/package.json');
 
-// Keep in step with `bannedExternalImports` in oxlint.config.ts.
+// Keep in step with `bannedExternalImports` in oxlint.config.mts.
 const FORBIDDEN_PATTERNS = [
-  /^@angular\/cdk(\/.*)?$/,
-  /^@angular\/material(\/.*)?$/,
-  /^@angular\/material-.*/,
-  /^primeng(\/.*)?$/,
-  /^primeicons(\/.*)?$/,
-  /^@primeuix\/.+/,
-  /^@primeng\/.+/,
-  /^@spartan-ng\/.+/,
+  /^@angular\/cdk(\/.*)?$/u,
+  /^@angular\/material(\/.*)?$/u,
+  /^@angular\/material-.*/u,
+  /^primeng(\/.*)?$/u,
+  /^primeicons(\/.*)?$/u,
+  /^@primeuix\/.+/u,
+  /^@primeng\/.+/u,
+  /^@spartan-ng\/.+/u,
 ];
 
 const FORBIDDEN_FIELDS = ['dependencies', 'peerDependencies'];

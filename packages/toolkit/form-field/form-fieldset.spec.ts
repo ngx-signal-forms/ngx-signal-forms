@@ -739,7 +739,7 @@ describe('NgxFormFieldset', () => {
 
       for (const idList of [describedBy, labelledBy]) {
         for (const token of (idList ?? '').split(' ')) {
-          expect(token).not.toMatch(/\s/);
+          expect(token).not.toMatch(/\s/u);
           expect(container.querySelector(`#${token}`)).toBeTruthy();
         }
       }

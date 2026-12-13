@@ -255,6 +255,25 @@ describe('createReviewStepForm', () => {
       expect(form.totalRequirements()).toBe(2);
     });
 
+    it('shows a label for a malformed date and does not throw', () => {
+      const destination: Destination = {
+        ...populatedDestination(),
+        arrivalDate: '2031-13-45',
+        activities: [
+          { ...createEmptyActivity(), name: 'Tour', date: 'not-a-date' },
+        ],
+      };
+
+      const form = setup(createEmptyTraveler(), [destination]);
+
+      expect(form.destinationsDisplay()[0].dates).toBe(
+        'Invalid date - Mar 20, 2031',
+      );
+      expect(form.destinationsDisplay()[0].activities[0].date).toBe(
+        'Invalid date',
+      );
+    });
+
     it('spans the earliest arrival to the latest departure', () => {
       const later: Destination = {
         ...populatedDestination(),

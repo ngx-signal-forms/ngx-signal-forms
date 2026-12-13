@@ -1,4 +1,5 @@
 import { Component, input, signal } from '@angular/core';
+import { Temporal } from 'temporal-polyfill';
 import {
   form,
   FormField,
@@ -26,6 +27,20 @@ interface Booking {
   promoCode: string;
 }
 
+/**
+ * The calendar date of a date string, or null while the value is empty or
+ * half-typed. A validator runs on each edit, so it must not throw.
+ */
+function tryPlainDate(
+  value: string | null | undefined,
+): Temporal.PlainDate | null {
+  try {
+    return Temporal.PlainDate.from((value ?? '').slice(0, 10));
+  } catch {
+    return null;
+  }
+}
+
 const bookingSchema = schema<Booking>((path) => {
   required(path.checkIn, { message: 'Check-in date required' });
   required(path.checkOut, { message: 'Check-out date required' });
@@ -38,7 +53,13 @@ const bookingSchema = schema<Booking>((path) => {
     const checkOut = ctx.value();
     const checkIn = ctx.valueOf(path.checkIn);
 
-    if (checkIn && checkOut && new Date(checkOut) <= new Date(checkIn)) {
+    const checkInDate = tryPlainDate(checkIn);
+    const checkOutDate = tryPlainDate(checkOut);
+    if (
+      checkInDate &&
+      checkOutDate &&
+      Temporal.PlainDate.compare(checkOutDate, checkInDate) <= 0
+    ) {
       return {
         kind: 'dateRange',
         message: 'Check-out must be after check-in',
@@ -74,7 +95,9 @@ const bookingSchema = schema<Booking>((path) => {
   ],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Cross-Field Validation</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Cross-Field Validation
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         Demonstrates validation rules that depend on multiple fields.
       </p>
@@ -85,7 +108,7 @@ const bookingSchema = schema<Booking>((path) => {
         [errorStrategy]="errorDisplayMode()"
         class="max-w-md space-y-6"
       >
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 @md:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="bookingForm.checkIn"
             [appearance]="appearance()"

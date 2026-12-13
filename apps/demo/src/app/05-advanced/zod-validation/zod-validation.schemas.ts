@@ -9,7 +9,9 @@ function requiredSelect<const TValue extends readonly [string, ...string[]]>(
 ) {
   return z
     .union([z.literal(''), z.enum(values)])
-    .refine((value): value is TValue[number] => value !== '', { message });
+    .refine((value): value is TValue[number] => value !== '', {
+      error: message,
+    });
 }
 
 export const zodBaselineAccountSchema = z.object({

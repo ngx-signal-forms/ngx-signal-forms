@@ -91,7 +91,6 @@ export interface CreateWarningVisibilityOptions {
    * unit tests, `runInInjectionContext` wrappers).
    */
   // Angular's Injector is inherently mutable; Readonly<Injector> is not practical here.
-  // oxlint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Angular's Injector is mutable by design
   readonly injector?: Injector;
 }
 
@@ -117,10 +116,10 @@ export interface CreateWarningVisibilityOptions {
  *
  * ## When NOT to use
  *
- * Reach for `resolveWarningStrategyFromContext()` + `shouldShowWarnings()`
- * from `@ngx-signal-forms/toolkit/core` (toolkit-internal) when a surface needs
- * the resolved strategy as public API, or composes the presence check into a
- * larger pipeline of its own.
+ * A surface that needs the resolved strategy as public API reads it with
+ * `resolveWarningStrategyFromContext()` from `@ngx-signal-forms/toolkit/core`
+ * (toolkit-internal) and still gets visibility from this seam. Do not call
+ * `shouldShowWarnings()` from a surface: lint rejects it (ADR-0006).
  *
  * @param field Reactive or static field state. Nullish values short-circuit
  *   the result to `false`.

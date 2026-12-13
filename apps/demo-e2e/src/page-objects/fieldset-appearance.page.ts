@@ -182,7 +182,7 @@ export class FieldsetAppearancePage extends BaseFormPage {
     // alert so "no grouped error" still reads as zero matches.
     return this.getGroupedMessages(fieldset)
       .getByRole('alert')
-      .filter({ hasText: /\S/ })
+      .filter({ hasText: /\S/u })
       .first();
   }
 

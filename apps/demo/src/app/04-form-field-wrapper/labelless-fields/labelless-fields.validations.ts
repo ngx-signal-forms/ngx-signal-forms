@@ -29,11 +29,11 @@ export const labellessFieldsSchema = schema<LabellessFieldsModel>((path) => {
   min(path.age, 18, { message: 'Must be 18 or older' });
   max(path.age, 120, { message: 'Invalid age' });
 
-  pattern(path.zipCode, /^\d{5}(-\d{4})?$/, {
+  pattern(path.zipCode, /^\d{5}(-\d{4})?$/u, {
     message: 'Format: 12345 or 12345-6789',
   });
 
-  pattern(path.otp, /^\d{6}$/, {
+  pattern(path.otp, /^\d{6}$/u, {
     message: 'Enter all six digits',
   });
 });

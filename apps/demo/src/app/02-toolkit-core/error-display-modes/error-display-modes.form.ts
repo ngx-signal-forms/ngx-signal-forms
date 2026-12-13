@@ -56,7 +56,7 @@ const INITIAL_MODEL: ProductFeedbackModel = {
         </span>
       </div>
 
-      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="mt-3 grid gap-2 @md:grid-cols-2">
         <div
           class="rounded-md bg-white/80 px-3 py-2 text-xs text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200"
         >

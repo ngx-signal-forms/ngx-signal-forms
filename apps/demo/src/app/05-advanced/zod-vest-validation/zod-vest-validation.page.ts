@@ -124,7 +124,7 @@ import { ZodVestValidationComponent } from './zod-vest-validation.form';
         while this route adds policy and advisory guidance.
       </p>
 
-      <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <div class="mt-4 grid gap-4 @lg:grid-cols-2">
         <article
           class="rounded-lg border border-emerald-200 bg-emerald-50/90 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/40"
         >

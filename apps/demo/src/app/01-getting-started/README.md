@@ -1,23 +1,18 @@
 # Getting started
 
-Entry point into `@ngx-signal-forms/toolkit`. Shows the smallest setup that delivers auto-ARIA, strategy-aware error timing, and `NgxFormFieldError` without pulling in the full field wrapper.
+This section introduces `@ngx-signal-forms/toolkit` with the smallest setup for auto-ARIA, strategy-aware message timing, and `NgxFormFieldError`. It does not use the form field wrapper.
 
-## Demos in this section
+## Examples in this section
 
-- **[your-first-form](./your-first-form/README.md):** contact form using `NgxSignalFormToolkit`, auto-ARIA, `NgxFormFieldError`, and a strategy toggle (`immediate`, `on-touch`, `on-submit`).
+- [Your first form](./your-first-form/README.md) builds a contact form with `NgxSignalFormToolkit`, `NgxFormFieldError`, and a message timing switcher (`immediate`, `on-touch`, `on-submit`).
 
 ## Core concepts
 
-- **Auto-ARIA.** Selects eligible `[formField]` hosts when imported in the template. `ngxSignalForm` adds optional form context and is not required to enable auto-ARIA. See the [toolkit README](../../../../../packages/toolkit/README.md).
-- **Error strategy.** Controls when errors appear (`on-touch` by default). Deep dive in [error-display-modes](../02-toolkit-core/error-display-modes/README.md).
-- **Assistive components.** `NgxFormFieldError` handles visibility, message resolution, and ARIA without per-field `@if` blocks. See the [assistive README](../../../../../packages/toolkit/assistive/README.md).
-
-## When to use this section
-
-- You want accessible validation feedback on your own markup without adopting the field wrapper.
-- Skip ahead to [04-form-field-wrapper](../04-form-field-wrapper/README.md) if you want the full `NgxFormField` layout, hints, and character count out of the box.
+- Auto-ARIA binds to eligible `[formField]` hosts when imported in the component template. Adding `ngxSignalForm` supplies optional form context, and auto-ARIA works without it. See the [toolkit README](../../../../../packages/toolkit/README.md).
+- Message timing controls when validation errors appear, with `on-touch` as the default. See [error display modes](../02-toolkit-core/error-display-modes/README.md).
+- `NgxFormFieldError` renders field errors with message resolution and ARIA wiring, without per-field `@if` blocks. See the [assistive README](../../../../../packages/toolkit/assistive/README.md).
 
 ## Next steps
 
-- Continue to [02-toolkit-core](../02-toolkit-core/README.md) for error timing strategies and non-blocking warnings.
-- Or jump to [04-form-field-wrapper](../04-form-field-wrapper/README.md) for the styled field wrapper.
+- Continue to [Toolkit core](../02-toolkit-core/README.md) for message timing strategies and non-blocking warnings.
+- Skip to [Form field wrapper](../04-form-field-wrapper/README.md) if you want `ngx-form-field-wrapper` with built-in labels, hints, and character counts.

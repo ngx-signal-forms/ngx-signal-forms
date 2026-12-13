@@ -135,7 +135,7 @@ describe('MatFormFieldWrapper.toolkitAriaDescribedBy', () => {
     const user = userEvent.setup();
     const view = await setup();
 
-    const emailInput = view.getByLabelText(/email/i) as HTMLInputElement;
+    const emailInput = view.getByLabelText(/email/iu) as HTMLInputElement;
 
     // Seed Material's `aria-describedby` chain by triggering touched +
     // invalid state. After blur Material registers its rendered <mat-error>
@@ -156,12 +156,12 @@ describe('MatFormFieldWrapper.toolkitAriaDescribedBy', () => {
       expect(composed).not.toBeNull();
     });
 
-    const ids = (composed ?? '').split(/\s+/).filter(Boolean);
+    const ids = (composed ?? '').split(/\s+/u).filter(Boolean);
 
     // Material's preserved IDs (e.g. mat-error) live in the bound control's
     // `aria-describedby` and end up preserved verbatim in the composition.
     const preservedIds = (emailInput.getAttribute('aria-describedby') ?? '')
-      .split(/\s+/)
+      .split(/\s+/u)
       .filter(Boolean);
     for (const preservedId of preservedIds) {
       expect(ids).toContain(preservedId);
@@ -192,7 +192,7 @@ describe('MatFormFieldWrapper.toolkitAriaDescribedBy', () => {
    */
   it('reacts to the bound control’s aria-describedby changing outside the signal graph', async () => {
     const view = await setup();
-    const emailInput = view.getByLabelText(/email/i) as HTMLInputElement;
+    const emailInput = view.getByLabelText(/email/iu) as HTMLInputElement;
     const wrapper = view.fixture.componentInstance.wrapper();
 
     // Let the bound-control content query settle so `preservedIds` has a
@@ -213,7 +213,7 @@ describe('MatFormFieldWrapper.toolkitAriaDescribedBy', () => {
 
     await waitFor(() => {
       const ids = (wrapper.toolkitAriaDescribedBy() ?? '')
-        .split(/\s+/)
+        .split(/\s+/u)
         .filter(Boolean);
       expect(ids).toContain('mat-mdc-error-simulated-0');
     });
@@ -325,7 +325,7 @@ describe('MatFormFieldWrapper warning timing (#506)', () => {
     });
 
     const wrapper = view.fixture.componentInstance.wrapper();
-    const nicknameInput = view.getByLabelText(/nickname/i);
+    const nicknameInput = view.getByLabelText(/nickname/iu);
 
     // Type a warning-triggering value without blurring or submitting. The
     // field has no blocking error, so `strategy="on-submit"` never gates

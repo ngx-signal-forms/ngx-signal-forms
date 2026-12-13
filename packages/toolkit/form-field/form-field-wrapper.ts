@@ -332,8 +332,9 @@ const FIELD_BOX_INTERACTIVE_SELECTOR = [
 
       Horizontal layout turns it into the real CSS Grid container and gives
       it \`container-type: inline-size\` instead of putting either on
-      \`:host\` itself — see docs/agents/domain-invariants.md for why the grid
-      belongs on this structural child, not \`:host\`.
+      \`:host\` itself. A container size query cannot restyle its own
+      container, and containment on the host breaks intrinsic sizing in
+      consumer layouts.
     -->
     <div class="ngx-signal-form-field-wrapper__layout">
       <!-- Label slot (outside bordered container for standard layout, visually inside for outline via CSS) -->
@@ -677,7 +678,7 @@ export class NgxFormFieldWrapper<TValue = unknown> {
   /**
    * Reference to the host element for DOM queries.
    */
-  readonly #elementRef = inject(ElementRef<HTMLElement>);
+  readonly #elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /**
    * Author-supplied `aria-labelledby` / `aria-describedby`, captured at
@@ -1232,7 +1233,6 @@ export class NgxFormFieldWrapper<TValue = unknown> {
           this.#cachedMainSlot,
           this.#cachedLabel,
         ),
-      // oxlint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- afterEveryRender passes DOM-backed render state with mutable HTMLElement references.
       write: (snapshot) => {
         this.#cachedMainSlot = snapshot.mainSlot;
         this.#cachedLabel = snapshot.label;

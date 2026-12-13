@@ -15,7 +15,7 @@ export class SubmissionPatternsPage extends ErrorStrategyFormPage {
 
   constructor(page: Page) {
     super(page);
-    this.submitButton = this.getSubmitButton(/Create Account/i);
+    this.submitButton = this.getSubmitButton(/Create Account/iu);
     this.stateIndicator = this.page.locator('text=Submission State').first();
     this.stateBadge = this.page.getByTestId('submission-state-badge');
   }

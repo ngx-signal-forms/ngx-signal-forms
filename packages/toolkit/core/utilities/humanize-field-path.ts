@@ -59,11 +59,12 @@ export function humanizeFieldPath(fieldName: string): string {
  * Resolver functions receive the stripped path, not the raw `{appId}.form0.*`
  * name.
  *
+ * Used only within `@ngx-signal-forms/toolkit` package entries.
+ *
  * @param rawName - Raw field name that may include Angular's
  *   `{appId}.form{n}.` prefix
  * @returns Field name with the Angular internal form prefix removed
- *
- * @internal Used only within `@ngx-signal-forms/toolkit` package entries.
+ * @internal
  */
 export function stripAngularFormPrefix(rawName: string): string {
   return rawName.trim().replace(ANGULAR_FORM_NAME_PREFIX, '');

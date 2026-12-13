@@ -1,60 +1,52 @@
-# Headless Fieldset + Utilities
+# Headless fieldset and utilities
 
-## Intent
+Route: `/headless/fieldset-utilities`
 
-Shows the headless bundle for teams that want full control over markup and styling. Uses renderless directives for fieldset grouping and form summaries, plus composable utilities (`createErrorState`, `createCharacterCount`, `createFieldStateFlags`) to build custom UI sections without bringing in the wrapper component.
+This example builds a delivery form without `ngx-form-field-wrapper`. It combines renderless directives for form summaries, fieldsets, and field names with plain signal factories for a fully custom textarea section.
 
-## Toolkit features showcased
+## What this example uses
 
-- `NgxHeadlessToolkit` — barrel import for the headless directive bundle.
-- `ngxHeadlessErrorSummary` — clickable, strategy-aware form-level summary.
-- `ngxHeadlessFieldset` — grouped state and aggregated errors.
-- `ngxHeadlessErrorState` — per-field error visibility driven by the active strategy.
-- `ngxHeadlessFieldName` resolves field identity and feedback IDs, not display labels.
-- `createErrorState()`, `createCharacterCount()`, `createFieldStateFlags()` — composable factories for custom UI.
-- For `provideFieldLabels()`, see the [global configuration demo](../../05-advanced/global-configuration/README.md).
+- `NgxHeadlessToolkit` imports `ngxHeadlessErrorSummary`, `ngxHeadlessFieldset`, `ngxHeadlessErrorState`, and `ngxHeadlessFieldName`.
+- `ngxHeadlessErrorSummary` renders a clickable summary of form errors. Clicking an entry calls `entry.focus()`.
+- `ngxHeadlessFieldset` wraps the shipping address group with `[includeNestedErrors]="true"` and exposes group state (`isTouched`, `isDirty`, `isInvalid`, `isPending`) and aggregated errors and warnings.
+- `ngxHeadlessFieldName` resolves field identity and feedback IDs. For display labels in summaries, see [Global configuration](../../05-advanced/global-configuration/README.md).
+- `createErrorState()`, `createCharacterCount()`, and `createFieldStateFlags()` drive the delivery notes field directly as plain signals, paired with `NgxFormFieldCharacterCount` (`[liveAnnounce]="true"`) for comparison.
+- `NgxSignalForm` (`[errorStrategy]`) shares the active message timing across the headless directives, while `createErrorState()` receives `this.errorDisplayMode` explicitly because it runs in the component injector above `<form>`.
+- `createOnInvalidHandler()` focuses the first invalid control on failed submit.
 
-## Form model
+## Form model and rules
 
-- Signal model: `signal<HeadlessDeliveryModel>()`.
-- Schema: `form(model, deliverySchema)`.
+`deliveryForm` validates `HeadlessDeliveryModel` (`contactEmail`, `address.street`, `address.city`, `address.postalCode`, `deliveryNotes`) with `deliverySchema`. This form uses ordinary submission, so warning-only invalid states also block submit.
 
-## Validation rules
+Blocking errors:
 
-### Errors
+- `contactEmail` is required and must be a valid email address.
+- `address.street` is required and has a minimum length of 3 characters.
+- `address.city` is required and has a minimum length of 2 characters.
+- `address.postalCode` is required and has a minimum length of 5 characters.
+- `deliveryNotes` has a maximum length of 200 characters.
 
-- Contact email — required; email format.
-- Address street — required; min length.
-- Address city — required; min length.
-- Address postal code is required, with minimum length five.
-- Delivery notes — max length 200.
+Warnings:
 
-### Warnings
-
-- `warn:postal-format` — postal code does not match ZIP pattern.
-- `warn:short-notes` — delivery notes shorter than 20 characters.
-
-## Strong suites
-
-- The go-to reference for design systems that cannot adopt the `NgxFormField` wrapper and need to own every DOM node.
-- Utilities demonstrate that error/character/flag state are available as plain functions — no component needed.
-- Combines headless state with root and assistive imports for custom rendering.
+- `warn:postal-format` appears when `address.postalCode` does not match the 5-digit or 5-plus-4 ZIP pattern.
+- `warn:short-notes` appears when `deliveryNotes` has 1 to 19 characters.
 
 ## Key files
 
-- [fieldset-utilities.form.ts](fieldset-utilities.form.ts) — headless directives and utility composition.
-- [fieldset-utilities.page.ts](fieldset-utilities.page.ts) — page wrapper and debugger.
+- [fieldset-utilities.form.ts](fieldset-utilities.form.ts) defines `deliverySchema`, the headless utility signals, and submit handling.
+- [fieldset-utilities.form.html](fieldset-utilities.form.html) renders the headless summary, address fieldset, and delivery notes field.
+- [fieldset-utilities.page.ts](fieldset-utilities.page.ts) renders the timing controls, debugger, and wrapper-versus-headless guidance card.
 
-## How to test
+## How to verify
 
-1. Run the demo and navigate to `/headless/fieldset-utilities`.
-2. Submit an empty form — observe the clickable summary aggregate every error; click an entry to focus its control.
-3. Type `1234` in postal code. It produces a format warning and a blocking minimum-length error. This demo uses ordinary submission, which also blocks warning-only invalidity.
-4. Type fewer than 20 characters in delivery notes to trigger the short-notes warning.
-5. Watch the character count section update live via `createCharacterCount()`.
-6. Inspect aggregated fieldset errors in the address group.
+1. Open `/headless/fieldset-utilities`.
+2. Submit the empty form, verify that the summary lists every error, and click an entry to verify focus moves to that input.
+3. Enter `1234` in Postal code and blur to see the blocking minimum-length error hide the `warn:postal-format` warning on that field, then enter `ABCDE` to see the warning alone.
+4. Type fewer than 20 characters in Delivery notes and blur to trigger `warn:short-notes`, and verify that both character counters update as you type.
+5. Check the shipping address fieldset summary to verify aggregated child errors and warnings.
 
 ## Related
 
-- [Complex Forms](../../04-form-field-wrapper/complex-forms/README.md) — the wrapper-based equivalent.
-- [Submission Patterns](../../05-advanced/submission-patterns/README.md) — shares the error-summary idea with assistive components.
+- [Toolkit headless API reference](../../../../../../packages/toolkit/headless/README.md)
+- [Complex forms](../../04-form-field-wrapper/complex-forms/README.md)
+- [Submission patterns](../../05-advanced/submission-patterns/README.md)

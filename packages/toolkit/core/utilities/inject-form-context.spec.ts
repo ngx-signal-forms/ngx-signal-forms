@@ -69,7 +69,7 @@ describe('injectFormContext', () => {
   it('should throw when called outside injection context without injector', () => {
     expect(() => {
       injectFormContext();
-    }).toThrow(/can only be used within an injection context/i);
+    }).toThrow(/can only be used within an injection context/iu);
   });
 
   it('should access submittedStatus signal from context', () => {

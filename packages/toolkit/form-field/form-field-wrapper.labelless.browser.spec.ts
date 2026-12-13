@@ -167,7 +167,7 @@ describe('NgxFormFieldWrapper — without a label', () => {
       '.ngx-signal-form-field-wrapper__layout',
     );
     const gridTemplateAreas = getComputedStyle(layout!).gridTemplateAreas;
-    expect(gridTemplateAreas).toMatch(/messages/);
+    expect(gridTemplateAreas).toMatch(/messages/u);
   });
 
   it('keeps the horizontal label column when a label is projected', async () => {

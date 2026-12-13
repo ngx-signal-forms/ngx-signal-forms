@@ -61,7 +61,7 @@ test.describe('Warning Support Demo', () => {
       const warningStatus = page.page.locator(ROLE_STATUS_SELECTOR);
       await expect(warningStatus.first()).toBeVisible();
       await expect(warningStatus.first()).toContainText(
-        /12\+ characters for better security/i,
+        /12\+ characters for better security/iu,
       );
     });
 
@@ -75,7 +75,7 @@ test.describe('Warning Support Demo', () => {
       // Should show warning about character mixing
       const warningStatus = page.page.locator(ROLE_STATUS_SELECTOR);
       await expect(warningStatus).toContainText(
-        /mixing uppercase, lowercase, numbers/i,
+        /mixing uppercase, lowercase, numbers/iu,
       );
     });
 
@@ -87,7 +87,7 @@ test.describe('Warning Support Demo', () => {
       const warningStatus = page.page.locator(ROLE_STATUS_SELECTOR);
       await expect(warningStatus.first()).toBeVisible();
       await expect(warningStatus.first()).toContainText(
-        /6\+ characters for better security/i,
+        /6\+ characters for better security/iu,
       );
     });
 
@@ -103,7 +103,7 @@ test.describe('Warning Support Demo', () => {
 
       // Success message should appear (warnings don't block submission)
       await expect(page.successMessage).toBeVisible({ timeout: 3000 });
-      await expect(page.successMessage).toContainText(/created successfully/i);
+      await expect(page.successMessage).toContainText(/created successfully/iu);
     });
 
     test('should display both errors and warnings simultaneously', async () => {
@@ -122,7 +122,7 @@ test.describe('Warning Support Demo', () => {
       // Should show error for email (role="alert")
       const errors = page.page.locator(ROLE_ALERT_SELECTOR);
       await expect(errors.first()).toBeVisible();
-      await expect(errors.first()).toContainText(/required/i);
+      await expect(errors.first()).toContainText(/required/iu);
     });
 
     test('should use correct ARIA roles for errors vs warnings', async () => {
@@ -152,7 +152,7 @@ test.describe('Warning Support Demo', () => {
 
       // Should have warning class applied
       await expect(usernameFormField).toHaveClass(
-        /ngx-signal-form-field-wrapper--warning/,
+        /ngx-signal-form-field-wrapper--warning/u,
       );
     });
 
@@ -167,7 +167,7 @@ test.describe('Warning Support Demo', () => {
 
       // Should NOT have warning class - errors take priority
       await expect(usernameFormField).not.toHaveClass(
-        /ngx-signal-form-field-wrapper--warning/,
+        /ngx-signal-form-field-wrapper--warning/u,
       );
     });
   });
@@ -245,9 +245,9 @@ test.describe('Warning Support Demo', () => {
 
       // Success message should appear (role="status" for non-critical updates)
       await expect(page.successMessage).toBeVisible({ timeout: 3000 });
-      await expect(page.successMessage).toContainText(/created successfully/i);
+      await expect(page.successMessage).toContainText(/created successfully/iu);
       await expect(page.successMessage).toContainText(
-        /warnings did not block/i,
+        /warnings did not block/iu,
       );
     });
 

@@ -37,7 +37,7 @@ async function fillTravelerStep(
   await page.getByLabel('Last Name').fill(data.lastName);
   await page.getByLabel('Email').fill(data.email);
   await page.getByLabel('Passport Number').fill(data.passport);
-  await page.getByLabel(/Expiry Date/i).fill(data.expiry);
+  await page.getByLabel(/Expiry Date/iu).fill(data.expiry);
   await page.getByLabel('Nationality').fill(data.nationality);
 }
 
@@ -46,10 +46,10 @@ async function fillTripStepMinimal(
   dates: { arrival: string; departure: string; activity: string } = tripDates,
 ): Promise<void> {
   const dest1 = page.getByRole('group', { name: 'Destination 1' });
-  await dest1.getByLabel(/Country/i).fill('Japan');
-  await dest1.getByLabel(/City/i).fill('Tokyo');
-  await dest1.getByLabel(/Arrival Date/i).fill(dates.arrival);
-  await dest1.getByLabel(/Departure Date/i).fill(dates.departure);
+  await dest1.getByLabel(/Country/iu).fill('Japan');
+  await dest1.getByLabel(/City/iu).fill('Tokyo');
+  await dest1.getByLabel(/Arrival Date/iu).fill(dates.arrival);
+  await dest1.getByLabel(/Departure Date/iu).fill(dates.departure);
 
   const activity1 = dest1
     .locator('.activity-card')
@@ -85,7 +85,7 @@ const passportTooCloseMessage =
  * focus, and the error is announced.
  */
 async function expectPassportTooCloseBlocked(page: Page): Promise<void> {
-  const expiry = page.getByLabel(/Expiry Date/i);
+  const expiry = page.getByLabel(/Expiry Date/iu);
   await expect(
     page.getByRole('heading', { name: 'Traveler Information' }),
   ).toBeVisible();
@@ -120,7 +120,7 @@ test.describe('Advanced Wizard Demo', () => {
       await page.getByLabel('Passport Number').fill('A1234567');
 
       // Set passport expiry more than six months after the trip.
-      await page.getByLabel(/Expiry Date/i).fill(tripDates.passportExpiry);
+      await page.getByLabel(/Expiry Date/iu).fill(tripDates.passportExpiry);
       await page.getByLabel('Nationality').fill('Dutch');
 
       // Navigate to Trip step
@@ -151,12 +151,12 @@ test.describe('Advanced Wizard Demo', () => {
 
       // Fill Destination 1
       const dest1 = page.getByRole('group', { name: 'Destination 1' });
-      await dest1.getByLabel(/Country/i).fill('Japan');
-      await dest1.getByLabel(/City/i).fill('Tokyo');
+      await dest1.getByLabel(/Country/iu).fill('Japan');
+      await dest1.getByLabel(/City/iu).fill('Tokyo');
 
       // Set trip dates in the next calendar year.
-      await dest1.getByLabel(/Arrival Date/i).fill(tripDates.arrival);
-      await dest1.getByLabel(/Departure Date/i).fill(tripDates.departure);
+      await dest1.getByLabel(/Arrival Date/iu).fill(tripDates.arrival);
+      await dest1.getByLabel(/Departure Date/iu).fill(tripDates.departure);
 
       // Target the default activity (Activity 1)
       const activity1 = dest1
@@ -218,9 +218,9 @@ test.describe('Advanced Wizard Demo', () => {
 
       // Valid for the trip, but less than the six-month buffer.
       await page
-        .getByLabel(/Expiry Date/i)
+        .getByLabel(/Expiry Date/iu)
         .fill(tripDates.passportExpiryTooSoon);
-      await page.getByLabel(/Expiry Date/i).blur();
+      await page.getByLabel(/Expiry Date/iu).blur();
 
       // Expect specific error message from Zod schema, scoped to the alert
       // live region — the same text appears in the page's "Try This" guide.
@@ -230,8 +230,8 @@ test.describe('Advanced Wizard Demo', () => {
       await expect(passportAlert).toBeVisible();
 
       // Fix expiry to more than six months after the trip.
-      await page.getByLabel(/Expiry Date/i).fill(tripDates.passportExpiry);
-      await page.getByLabel(/Expiry Date/i).blur();
+      await page.getByLabel(/Expiry Date/iu).fill(tripDates.passportExpiry);
+      await page.getByLabel(/Expiry Date/iu).blur();
 
       // Error should disappear
       await expect(passportAlert).toBeHidden();
@@ -273,21 +273,21 @@ test.describe('Advanced Wizard Demo', () => {
     await page.getByLabel('Last Name').fill('Doe');
     await page.getByLabel('Email').fill('jane@example.com');
     await page.getByLabel('Passport Number').fill('B1234567');
-    await page.getByLabel(/Expiry Date/i).fill(tripDates.passportExpiry);
+    await page.getByLabel(/Expiry Date/iu).fill(tripDates.passportExpiry);
     await page.getByLabel('Nationality').fill('US');
     await page.getByRole('button', { name: 'Next' }).click();
 
     await test.step('Validate Departure after Arrival', async () => {
       const dest1 = page.getByRole('group', { name: 'Destination 1' });
-      await dest1.getByLabel(/Country/i).fill('France');
-      await dest1.getByLabel(/City/i).fill('Paris');
+      await dest1.getByLabel(/Country/iu).fill('France');
+      await dest1.getByLabel(/City/iu).fill('Paris');
 
       // clearly wrong dates
-      await dest1.getByLabel(/Arrival Date/i).fill(tripDates.arrival);
+      await dest1.getByLabel(/Arrival Date/iu).fill(tripDates.arrival);
       await dest1
-        .getByLabel(/Departure Date/i)
+        .getByLabel(/Departure Date/iu)
         .fill(tripDates.departureBeforeArrival);
-      await dest1.getByLabel(/Departure Date/i).blur();
+      await dest1.getByLabel(/Departure Date/iu).blur();
 
       // Scoped to the alert live region — the same text appears in the
       // page's "Try This" guide.
@@ -297,7 +297,7 @@ test.describe('Advanced Wizard Demo', () => {
       await expect(departureAlert).toBeVisible();
 
       // Fix
-      await dest1.getByLabel(/Departure Date/i).fill(tripDates.departure);
+      await dest1.getByLabel(/Departure Date/iu).fill(tripDates.departure);
       await expect(departureAlert).toBeHidden();
     });
   });
@@ -308,18 +308,18 @@ test.describe('Advanced Wizard Demo', () => {
     await page.getByLabel('Last Name').fill('Doe');
     await page.getByLabel('Email').fill('jane@example.com');
     await page.getByLabel('Passport Number').fill('B1234567');
-    await page.getByLabel(/Expiry Date/i).fill(tripDates.passportExpiry);
+    await page.getByLabel(/Expiry Date/iu).fill(tripDates.passportExpiry);
     await page.getByLabel('Nationality').fill('US');
     await page.getByRole('button', { name: 'Next' }).click();
 
     await test.step('Validate Activity Date within Trip Range', async () => {
       const dest1 = page.getByRole('group', { name: 'Destination 1' });
-      await dest1.getByLabel(/Country/i).fill('Germany');
-      await dest1.getByLabel(/City/i).fill('Berlin');
+      await dest1.getByLabel(/Country/iu).fill('Germany');
+      await dest1.getByLabel(/City/iu).fill('Berlin');
 
       // Trip: June 1st to June 10th
-      await dest1.getByLabel(/Arrival Date/i).fill(tripDates.arrival);
-      await dest1.getByLabel(/Departure Date/i).fill(tripDates.departure);
+      await dest1.getByLabel(/Arrival Date/iu).fill(tripDates.arrival);
+      await dest1.getByLabel(/Departure Date/iu).fill(tripDates.departure);
 
       const activity1 = dest1.locator('.activity-card').first();
       await activity1.getByLabel('Activity Name').fill('Museum');
@@ -353,7 +353,7 @@ test.describe('Advanced Wizard Demo', () => {
     await page.getByLabel('Last Name').fill('Doe');
     await page.getByLabel('Email').fill('jane@example.com');
     await page.getByLabel('Passport Number').fill('B1234567');
-    await page.getByLabel(/Expiry Date/i).fill(tripDates.passportExpiry);
+    await page.getByLabel(/Expiry Date/iu).fill(tripDates.passportExpiry);
     await page.getByLabel('Nationality').fill('US');
     await page.getByRole('button', { name: 'Next' }).click();
 
@@ -361,8 +361,8 @@ test.describe('Advanced Wizard Demo', () => {
       const dest1 = page.getByRole('group', { name: 'Destination 1' });
 
       // Set a date in the past (e.g., 2020)
-      await dest1.getByLabel(/Arrival Date/i).fill('2020-01-01');
-      await dest1.getByLabel(/Arrival Date/i).blur();
+      await dest1.getByLabel(/Arrival Date/iu).fill('2020-01-01');
+      await dest1.getByLabel(/Arrival Date/iu).blur();
 
       // Scoped to the alert live region — the same text appears in the
       // page's "Try This" guide.
@@ -372,7 +372,7 @@ test.describe('Advanced Wizard Demo', () => {
       await expect(arrivalAlert).toBeVisible();
 
       // Fix
-      await dest1.getByLabel(/Arrival Date/i).fill(tripDates.arrival);
+      await dest1.getByLabel(/Arrival Date/iu).fill(tripDates.arrival);
       await expect(arrivalAlert).toBeHidden();
     });
   });
@@ -409,7 +409,7 @@ test.describe('Advanced Wizard Demo', () => {
 
     // Once onSuccess fires, store.lastSavedAt drives the DatePipe output in
     // the status row. Format is `Last saved: h:mm a` (e.g., "Last saved: 6:34 PM").
-    await expect(statusRow).toContainText(/Last saved: \d{1,2}:\d{2}/);
+    await expect(statusRow).toContainText(/Last saved: \d{1,2}:\d{2}/u);
   });
 
   test('resumes the auto-saved draft after a reload', async ({ page }) => {
@@ -460,8 +460,8 @@ test.describe('Advanced Wizard Demo', () => {
 
     await page.getByRole('button', { name: 'Next' }).click();
     const dest1 = page.getByRole('group', { name: 'Destination 1' });
-    await expect(dest1.getByLabel(/City/i)).toHaveValue('Tokyo');
-    await expect(dest1.getByLabel(/Arrival Date/i)).toHaveValue(
+    await expect(dest1.getByLabel(/City/iu)).toHaveValue('Tokyo');
+    await expect(dest1.getByLabel(/Arrival Date/iu)).toHaveValue(
       tripDates.arrival,
     );
   });
@@ -511,13 +511,13 @@ test.describe('Advanced Wizard Demo', () => {
     const travelerStep = page
       .locator('.wizard-step-button')
       .filter({ hasText: 'Traveler Info' });
-    await expect(travelerStep).not.toHaveClass(/completed/);
+    await expect(travelerStep).not.toHaveClass(/completed/u);
 
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(
       page.getByRole('heading', { name: 'Trip Details' }),
     ).toBeVisible();
-    await expect(travelerStep).toHaveClass(/completed/);
+    await expect(travelerStep).toHaveClass(/completed/u);
   });
 
   test('resumes text typed in the trip step without clicking Next', async ({
@@ -566,14 +566,14 @@ test.describe('Advanced Wizard Demo', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     const dest1 = page.getByRole('group', { name: 'Destination 1' });
-    await expect(dest1.getByLabel(/City/i)).toHaveValue('Tokyo');
-    await expect(dest1.getByLabel(/Arrival Date/i)).toHaveValue(
+    await expect(dest1.getByLabel(/City/iu)).toHaveValue('Tokyo');
+    await expect(dest1.getByLabel(/Arrival Date/iu)).toHaveValue(
       tripDates.arrival,
     );
     // The trip step was never finished with Next.
     await expect(
       page.locator('.wizard-step-button').filter({ hasText: 'Trip Details' }),
-    ).not.toHaveClass(/completed/);
+    ).not.toHaveClass(/completed/u);
   });
 
   test('keeps focus and caret in a field while autosave runs', async ({
@@ -656,7 +656,7 @@ test.describe('Advanced Wizard Demo', () => {
 
     // Traveler summary
     const travelerSection = page.locator('.review-section', {
-      has: page.getByRole('heading', { name: /Traveler Information/ }),
+      has: page.getByRole('heading', { name: /Traveler Information/u }),
     });
     await expect(travelerSection).toContainText('Alice Smith');
     await expect(travelerSection).toContainText('alice.smith@example.com');
@@ -664,20 +664,20 @@ test.describe('Advanced Wizard Demo', () => {
 
     // Trip overview summary: 1 destination, ≥1 activity, ≥1 requirement
     const tripSection = page.locator('.review-section', {
-      has: page.getByRole('heading', { name: /Trip Overview/ }),
+      has: page.getByRole('heading', { name: /Trip Overview/u }),
     });
-    await expect(tripSection).toContainText(/1 destination\b/);
-    await expect(tripSection).toContainText(/1 activity\b/);
-    await expect(tripSection).toContainText(/1 requirement\b/);
+    await expect(tripSection).toContainText(/1 destination\b/u);
+    await expect(tripSection).toContainText(/1 activity\b/u);
+    await expect(tripSection).toContainText(/1 requirement\b/u);
 
     // Destinations detail
     const destinationsSection = page.locator('.review-section', {
-      has: page.getByRole('heading', { name: /^Destinations$/ }),
+      has: page.getByRole('heading', { name: /^Destinations$/u }),
     });
-    await expect(destinationsSection).toContainText(/Japan|Tokyo/);
+    await expect(destinationsSection).toContainText(/Japan|Tokyo/u);
     await expect(destinationsSection).toContainText('Sushi Making');
     await expect(destinationsSection.locator('.badge')).toContainText(
-      /1 activity\b/,
+      /1 activity\b/u,
     );
   });
 
@@ -958,7 +958,7 @@ test.describe('Advanced Wizard Demo', () => {
 
     await test.step('Trip stays enabled and marked completed after being skipped over', async () => {
       await expect(tripStep).toBeEnabled();
-      await expect(tripStep).toHaveClass(/completed/);
+      await expect(tripStep).toHaveClass(/completed/u);
     });
   });
 
@@ -1011,15 +1011,15 @@ test.describe('Advanced Wizard Demo', () => {
 
     await backToTravelerStep(page);
     await expect(progressStep(page, 'Trip Details')).not.toHaveClass(
-      /completed/,
+      /completed/u,
     );
 
     // The values stay in the draft, so nothing typed is lost.
     await page.getByRole('button', { name: 'Next' }).click();
     const dest1 = page.getByRole('group', { name: 'Destination 1' });
-    await expect(dest1.getByLabel(/Country/i)).toHaveValue('Japan');
-    await expect(dest1.getByLabel(/City/i)).toHaveValue('Tokyo');
-    await expect(dest1.getByLabel(/Arrival Date/i)).toHaveValue(
+    await expect(dest1.getByLabel(/Country/iu)).toHaveValue('Japan');
+    await expect(dest1.getByLabel(/City/iu)).toHaveValue('Tokyo');
+    await expect(dest1.getByLabel(/Arrival Date/iu)).toHaveValue(
       tripDates.arrival,
     );
   });
@@ -1058,7 +1058,7 @@ test.describe('Advanced Wizard Demo', () => {
     // stays inside the new range.
     await page
       .getByRole('group', { name: 'Destination 1' })
-      .getByLabel(/Departure Date/i)
+      .getByLabel(/Departure Date/iu)
       .fill(`${tripYear}-09-15`);
     await page.getByRole('button', { name: 'Next' }).click();
 
@@ -1143,9 +1143,9 @@ test.describe('Advanced Wizard Demo', () => {
 
     await expect(page.getByLabel('First Name')).toHaveValue('John');
     // Committed data that fails the schema must not count as a finished step.
-    await expect(progressStep(page, 'Traveler Info')).toHaveClass(/completed/);
+    await expect(progressStep(page, 'Traveler Info')).toHaveClass(/completed/u);
     await expect(progressStep(page, 'Trip Details')).not.toHaveClass(
-      /completed/,
+      /completed/u,
     );
 
     await page.getByRole('button', { name: 'Next' }).click();
@@ -1153,13 +1153,13 @@ test.describe('Advanced Wizard Demo', () => {
     // `<input type="date">` drops a malformed value and the form writes the
     // empty value back, so the user sees the required error. The schema's
     // "Enter a valid date" rule guards committed data, not the screen.
-    await expect(dest1.getByLabel(/Arrival Date/i)).toHaveValue('');
+    await expect(dest1.getByLabel(/Arrival Date/iu)).toHaveValue('');
 
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(
       page.getByRole('heading', { name: 'Trip Details', exact: true }),
     ).toBeVisible();
-    await expect(dest1.getByLabel(/Arrival Date/i)).toHaveAttribute(
+    await expect(dest1.getByLabel(/Arrival Date/iu)).toHaveAttribute(
       'aria-invalid',
       'true',
     );
@@ -1277,7 +1277,7 @@ for (const { timezoneId, expiringOn0116IsExpired } of zones) {
       await expectPassportTooCloseBlocked(page);
 
       // One day later passes.
-      await page.getByLabel(/Expiry Date/i).fill('2028-03-01');
+      await page.getByLabel(/Expiry Date/iu).fill('2028-03-01');
       await page.getByRole('button', { name: 'Next' }).click();
       await expect(
         page.getByRole('heading', { name: 'Trip Details', exact: true }),

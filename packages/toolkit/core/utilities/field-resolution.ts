@@ -75,7 +75,7 @@ const warnInnerWhitespace = createDevWarnOnce();
  * @internal
  */
 export function sanitizeFieldNameForId(fieldName: string): string {
-  if (!/\s/.test(fieldName)) {
+  if (!/\s/u.test(fieldName)) {
     return fieldName;
   }
 
@@ -89,7 +89,7 @@ export function sanitizeFieldNameForId(fieldName: string): string {
       'single `aria-describedby` token.',
     fieldName,
   );
-  return fieldName.replaceAll(/\s+/g, '-');
+  return fieldName.replaceAll(/\s+/gu, '-');
 }
 
 /**
@@ -290,12 +290,12 @@ export interface AriaDescribedByChainOptions {
  *
  * @example
  * ```typescript
+ * readonly #showErrors = createErrorVisibility(this.fieldState);
+ *
  * protected readonly describedBy = computed(() =>
  *   buildAriaDescribedBy('accessibilityAudit', {
  *     baseIds: ['accessibilityAudit-hint'],
- *     showErrors: shouldShowErrors(
- *       fieldState.invalid(), fieldState.touched(), strategy, submittedStatus,
- *     ),
+ *     showErrors: this.#showErrors(),
  *   }),
  * );
  * ```

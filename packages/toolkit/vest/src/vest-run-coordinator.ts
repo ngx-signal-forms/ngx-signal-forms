@@ -1,7 +1,5 @@
 import type { SuiteResult } from 'vest';
 
-/* oxlint-disable @typescript-eslint/prefer-readonly-parameter-types -- The coordinator drives real Vest suite objects and Vest's own field-exclusion arrays, neither of which the `vest` package models as readonly. */
-
 /**
  * Vest 6.3.2's real field-exclusion argument, mirrored locally because the
  * public `vest` package entrypoint exports the `only()` *hook function* but
@@ -1070,5 +1068,3 @@ export function createVestRunCoordinator(): VestRunCoordinator {
 
   return { request, invalidate };
 }
-
-/* oxlint-enable @typescript-eslint/prefer-readonly-parameter-types */

@@ -6,10 +6,6 @@ args = ["exec", "nx", "mcp"]
 command = "pnpm"
 args = ["exec", "ng", "mcp"]
 
-[mcp_servers.playwright-test]
-command = "npx"
-args = ["playwright", "run-test-mcp-server"]
-
 [features]
 multi_agent = true
 

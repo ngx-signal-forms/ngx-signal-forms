@@ -8,7 +8,8 @@ import type { BookingValue } from './routed-steps.model';
  * It is not real HTTP. Each call resolves after an in-memory delay, which is
  * sufficient to show the loading state and the failure of a step.
  */
-const SIMULATED_LATENCY_MS = 400;
+/** Simulated network latency of every API call; specs advance fake timers by this amount. */
+export const SIMULATED_LATENCY_MS = 400;
 
 const TIME_SLOTS = ['09:00', '11:30', '14:00', '16:30'] as const;
 

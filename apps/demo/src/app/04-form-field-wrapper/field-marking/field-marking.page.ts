@@ -182,7 +182,7 @@ const MODE_OPTIONS: readonly { value: FieldMarkingMode; label: string }[] = [
       grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
       gap: 0.5rem;
       align-items: center;
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
     }
 
     .text-controls__row input {
@@ -199,7 +199,7 @@ const MODE_OPTIONS: readonly { value: FieldMarkingMode; label: string }[] = [
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      font-size: 0.875rem;
+      font-size: var(--text-sm);
       cursor: pointer;
     }
   `,

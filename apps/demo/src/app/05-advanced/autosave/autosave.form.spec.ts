@@ -65,7 +65,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
   it('never PATCHes before the debounce settles, then PATCHes exactly the settled value', async () => {
     const { fixture } = await setup();
 
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
     const settledValue = 'Historian of computing, and so much more.';
 
     fireEvent.input(bio, { target: { value: settledValue } });
@@ -98,7 +98,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
     fireEvent.input(bio, { target: { value: 'A settled edit.' } });
     fixture.detectChanges();
 
@@ -115,7 +115,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
   it('reaches the failure state on a settled value containing the failure marker, and Retry save reissues it', async () => {
     const { fixture } = await setup();
 
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
     fireEvent.input(bio, { target: { value: 'FAIL_SAVE this please' } });
     fixture.detectChanges();
 
@@ -130,7 +130,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
 
-    const retryButton = screen.getByRole('button', { name: /retry save/i });
+    const retryButton = screen.getByRole('button', { name: /retry save/iu });
     expect(retryButton).toBeInTheDocument();
     // The field is still unsaved after a failure.
     expect(bio.value).toBe('FAIL_SAVE this please');
@@ -151,7 +151,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
   it('succeeds on the next debounce cycle once the failure marker is removed', async () => {
     const { fixture } = await setup();
 
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
     fireEvent.input(bio, { target: { value: 'FAIL_SAVE this please' } });
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(500);
@@ -178,7 +178,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
 
     expect(bio.value).toBe('This is fine now.');
     expect(
-      screen.queryByRole('button', { name: /retry save/i }),
+      screen.queryByRole('button', { name: /retry save/iu }),
     ).not.toBeInTheDocument();
   });
 
@@ -186,9 +186,9 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
 
     const displayName = screen.getByLabelText(
-      /display name/i,
+      /display name/iu,
     ) as HTMLInputElement;
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
 
     // Invalid: below the 2-character minimum.
     fireEvent.input(displayName, { target: { value: 'A' } });
@@ -209,7 +209,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
 
     // First edit settles and dispatches a PATCH.
     fireEvent.input(bio, { target: { value: 'First settled edit.' } });
@@ -262,9 +262,9 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const component = fixture.componentInstance;
 
     const displayName = screen.getByLabelText(
-      /display name/i,
+      /display name/iu,
     ) as HTMLInputElement;
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
 
     fireEvent.input(bio, { target: { value: 'Bio sent first.' } });
     fixture.detectChanges();
@@ -302,12 +302,12 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
     fireEvent.input(bio, { target: { value: 'A throwaway edit.' } });
     fixture.detectChanges();
 
     // A throwaway edit that never gets the chance to settle/save.
-    fireEvent.click(screen.getByRole('button', { name: /reset demo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /reset demo/iu }));
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
@@ -329,14 +329,14 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const bio = screen.getByLabelText(/bio/i) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
     fireEvent.input(bio, { target: { value: 'Saved, then reset.' } });
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(500);
     fixture.detectChanges();
     const req = httpMock.expectOne(AUTOSAVE_ENDPOINT);
 
-    fireEvent.click(screen.getByRole('button', { name: /reset demo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /reset demo/iu }));
     fixture.detectChanges();
 
     // The PATCH sent before the reset resolves afterwards. The form now shows

@@ -7,7 +7,7 @@ import { Component, input } from '@angular/core';
   // screen reader announces the new page (#571). It keeps the heading out of
   // the Tab order.
   template: `
-    <header class="mb-8 text-center">
+    <header class="mb-section text-center">
       <h1 class="page-title" tabindex="-1">{{ title() }}</h1>
       @if (subtitle(); as sub) {
         <p class="page-subtitle">{{ sub }}</p>

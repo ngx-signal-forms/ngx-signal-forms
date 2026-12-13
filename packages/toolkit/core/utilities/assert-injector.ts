@@ -19,10 +19,8 @@ type InjectionContextDebugFn = Function;
  * @internal
  */
 export function assertInjector<Runner extends () => unknown>(
-  // oxlint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   fn: InjectionContextDebugFn,
   // Angular's Injector is inherently mutable.
-  // oxlint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   injector: Injector | undefined | null,
   runner: Runner,
 ): ReturnType<Runner> {

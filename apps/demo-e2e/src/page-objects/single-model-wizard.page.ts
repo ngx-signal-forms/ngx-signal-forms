@@ -36,7 +36,7 @@ export class SingleModelWizardPage extends BaseFormPage {
     this.streetInput = this.page.getByLabel('Street address');
     this.cityInput = this.page.getByLabel('City');
     this.postalCodeInput = this.page.getByLabel('Postal code');
-    this.expressShippingCheckbox = this.page.getByLabel(/Express shipping/i);
+    this.expressShippingCheckbox = this.page.getByLabel(/Express shipping/iu);
     this.nextButton = this.page.getByRole('button', { name: 'Next' });
     this.previousButton = this.page.getByRole('button', { name: 'Previous' });
     this.confirmOrderButton = this.page.getByRole('button', {

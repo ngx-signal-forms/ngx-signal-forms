@@ -94,8 +94,8 @@ describe('field-resolution', () => {
       // `id=` and the generated `aria-describedby` token identical.
       const name = sanitizeFieldNameForId('x other-id');
       expect(name).toBe('x-other-id');
-      expect(name.split(/\s/)).toHaveLength(1);
-      expect(generateErrorId(name).split(/\s/)).toHaveLength(1);
+      expect(name.split(/\s/u)).toHaveLength(1);
+      expect(generateErrorId(name).split(/\s/u)).toHaveLength(1);
     });
 
     it('collapses multiple inner whitespace characters into one hyphen', () => {

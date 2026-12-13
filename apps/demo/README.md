@@ -1,6 +1,6 @@
 # `@ngx-signal-forms/toolkit` interactive demo
 
-Runnable examples showing Angular Signal Forms with `@ngx-signal-forms/toolkit`, from a first form to custom wrappers, validation layering, and multi-step wizards.
+Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each example pairs an example overview with a live example.
 
 ## Demo sections
 
@@ -14,7 +14,7 @@ Runnable examples showing Angular Signal Forms with `@ngx-signal-forms/toolkit`,
 
 | Example                                                                        | Route                               | Covers                                                      |
 | ------------------------------------------------------------------------------ | ----------------------------------- | ----------------------------------------------------------- |
-| [error-display-modes](./src/app/02-toolkit-core/error-display-modes/README.md) | `/toolkit-core/error-display-modes` | `immediate`, `on-touch`, and `on-submit` timing strategies  |
+| [error-display-modes](./src/app/02-toolkit-core/error-display-modes/README.md) | `/toolkit-core/error-display-modes` | `immediate`, `on-touch`, and `on-submit` message timing     |
 | [warning-support](./src/app/02-toolkit-core/warning-support/README.md)         | `/toolkit-core/warning-support`     | Non-blocking `warn:*` rules and warning-tolerant submission |
 
 ### 3. Headless (`03-headless/`)
@@ -29,12 +29,12 @@ Runnable examples showing Angular Signal Forms with `@ngx-signal-forms/toolkit`,
 | Example                                                                              | Route                                                                                         | Covers                                                                     |
 | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | [complex-forms](./src/app/04-form-field-wrapper/complex-forms/README.md)             | `/form-field-wrapper/complex-forms`, `/form-field-wrapper/complex-forms/fieldset`             | Nested objects, dynamic arrays, grouped fieldsets, and mixed controls      |
-| [fieldset-appearance](./src/app/04-form-field-wrapper/fieldset-appearance/README.md) | `/form-field-wrapper/fieldset-appearance`, `/form-field-wrapper/fieldset-appearance/feedback` | Fieldset appearances, surface tones, feedback styles, and error placement  |
+| [fieldset-appearance](./src/app/04-form-field-wrapper/fieldset-appearance/README.md) | `/form-field-wrapper/fieldset-appearance`, `/form-field-wrapper/fieldset-appearance/feedback` | Fieldset appearances, visual tones, feedback styles, and error placement   |
 | [custom-controls](./src/app/04-form-field-wrapper/custom-controls/README.md)         | `/form-field-wrapper/custom-controls`                                                         | `FormValueControl` controls, field-shaped comboboxes, sliders, and presets |
 | [labelless-fields](./src/app/04-form-field-wrapper/labelless-fields/README.md)       | `/form-field-wrapper/labelless-fields`                                                        | Wrappers without projected labels and `aria-label` guidance                |
 | [field-identity](./src/app/04-form-field-wrapper/field-identity/README.md)           | `/form-field-wrapper/field-identity`                                                          | Custom wrapper composing `NgxFieldIdentityProvider` inside collapsible UI  |
 | [field-marking](./src/app/04-form-field-wrapper/field-marking/README.md)             | `/form-field-wrapper/field-marking`                                                           | `showMarkerWhen`, custom markers, and `NgxFormMarkingLegend`               |
-| [brand-theming](./src/app/04-form-field-wrapper/brand-theming/README.md)             | `/form-field-wrapper/brand-theming`                                                           | Public CSS custom properties, light and dark themes, and contrast checks   |
+| [brand-theming](./src/app/04-form-field-wrapper/brand-theming/README.md)             | `/form-field-wrapper/brand-theming`                                                           | Public tokens, light and dark themes, and contrast checks                  |
 
 ### 5. Validation (`/validation/*`, source in `05-advanced/`)
 
@@ -64,7 +64,7 @@ Runnable examples showing Angular Signal Forms with `@ngx-signal-forms/toolkit`,
 ## Run the demo
 
 ```bash
-# Development server (http://localhost:4600)
+# Development server (http://127.0.0.1:4600)
 pnpm nx serve demo
 
 # Production build
@@ -78,27 +78,27 @@ pnpm nx run demo-e2e:e2e-toolkit
 pnpm nx run demo-e2e:e2e-demo-app
 ```
 
-Use `demo-e2e:e2e-toolkit` for the toolkit forms suite or `demo-e2e:e2e-demo-app` for the demo UI suite. These targets do not clear port 4600; the Playwright config reuses an existing server on that port when one responds.
+Use `demo-e2e:e2e-toolkit` for the toolkit forms suite or `demo-e2e:e2e-demo-app` for the demo UI suite. Playwright reuses an existing server on port 4600 when one responds.
 
 ## Copy a working example
 
-Use the [tested root starter](../../README.md#quick-start) for a complete component with labels, imports, validation, and a submission action. For assistive-only rendering without the wrapper, start from [your-first-form](./src/app/01-getting-started/your-first-form/README.md).
+Use the [root quick start](../../README.md#quick-start) for a full component with labels, imports, validation, and a submit action. For assistive-only rendering without the wrapper, start with [your-first-form](./src/app/01-getting-started/your-first-form/README.md).
 
-Angular owns form state and submission. Toolkit directives and components add feedback, ARIA wiring, and layout. Always test your finished pages with a keyboard, screen reader, and contrast checks.
+Angular owns form state and submission. Toolkit directives and components add feedback, ARIA wiring, and layout. Test finished pages with a keyboard, a screen reader, and contrast checks.
 
 ## Technology stack
 
-- **Angular:** 22.3 (stable Signal Forms)
-- **TypeScript:** ~6.0 (strict mode)
-- **Toolkit:** `@ngx-signal-forms/toolkit`
-- **Styling:** Tailwind CSS 4
-- **Testing:** Vitest (unit), Playwright (E2E)
+- Angular 22.3 with Signal Forms
+- TypeScript 6.0 in strict mode
+- `@ngx-signal-forms/toolkit`
+- Tailwind CSS 4
+- Vitest for unit tests and Playwright for end-to-end tests
+
+Read exact pinned versions in `pnpm-workspace.yaml`.
 
 ## Troubleshooting
 
-- **Signal Forms type errors:** confirm Angular 22+ is installed, import from `@angular/forms/signals`, and run `pnpm nx build toolkit` if workspace types are stale.
-- **Toolkit directives have no effect:** import `NgxSignalFormToolkit` from `@ngx-signal-forms/toolkit` (and `NgxFormField` when using wrappers) in the component's `imports` array.
-- **ARIA attributes missing:** make sure each bound control has a stable `id` (or the wrapper has `fieldName`) and `NgxSignalFormAutoAria` is imported in the template that renders `[formField]`.
-- **"This page could not be shown":** the app shell wraps the routed page and right-rail controls in Angular `@boundary` blocks (developer preview in Angular 22.2). Open the browser console for the `DemoErrorHandler.onViewError` log. Errors thrown inside `effect()` bypass `@boundary` and go to the global `ErrorHandler`.
-
-Start with [01-getting-started/your-first-form](./src/app/01-getting-started/your-first-form/README.md).
+- Signal Forms type errors. Confirm Angular 22 or newer is installed, import from `@angular/forms/signals`, and run `pnpm nx build toolkit` if workspace types are stale.
+- Toolkit directives have no effect. Import `NgxSignalFormToolkit` from `@ngx-signal-forms/toolkit`, and `NgxFormField` when you use wrappers, in the component `imports` array.
+- Missing ARIA attributes. Give each bound control a stable `id`, or set `fieldName` on the wrapper, and import `NgxSignalFormAutoAria` in the template that renders `[formField]`.
+- Page shows "This page could not be shown". The app shell wraps the routed page and right-rail controls in Angular `@boundary` blocks. Open the browser console for the `DemoErrorHandler.onViewError` log. Errors thrown inside `effect()` bypass `@boundary` and reach the global `ErrorHandler`.

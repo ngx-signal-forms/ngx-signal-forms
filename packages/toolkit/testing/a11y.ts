@@ -204,7 +204,9 @@ async function settleFiniteAnimations(): Promise<void> {
   // `finished` rejects when an animation is cancelled; that also settles it.
   await Promise.race([
     Promise.allSettled(pending.map((animation) => animation.finished)),
-    new Promise((resolve) => setTimeout(resolve, ANIMATION_SETTLE_LIMIT_MS)),
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, ANIMATION_SETTLE_LIMIT_MS);
+    }),
   ]);
 }
 
@@ -414,6 +416,8 @@ function hasVisibleBoxShadow(boxShadow: string): boolean {
       .trim()
       .split(/\s+/u)
       .filter((token) => token.length > 0)
+      // Tokens are CSS lengths such as `4px`; `Number()` would give NaN.
+      // oxlint-disable-next-line unicorn/prefer-number-coercion
       .map((token) => Number.parseFloat(token));
     // Computed order is offsetX, offsetY, blurRadius, spreadRadius.
     const [, , blurRadius = 0, spreadRadius = 0] = lengths;

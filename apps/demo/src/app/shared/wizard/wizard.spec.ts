@@ -44,7 +44,7 @@ async function renderThreeStepWizard() {
 
 /** The progress-header button for a given step label, e.g. "Step 2". */
 function stepHeaderButton(label: string) {
-  return screen.getByRole('button', { name: new RegExp(label) });
+  return screen.getByRole('button', { name: new RegExp(label, 'u') });
 }
 
 function navButton(label: 'Next' | 'Previous') {

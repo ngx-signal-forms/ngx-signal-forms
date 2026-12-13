@@ -46,7 +46,9 @@ export function dedupeValidationErrors(
   const result: ValidationError[] = [];
 
   for (const error of errors) {
-    const key = `${error.kind}::${error.message ?? ''}`;
+    // JSON keeps kind and message apart. A plain separator lets kind `a::b`
+    // with message `c` collide with kind `a` with message `b::c`.
+    const key = JSON.stringify([error.kind, error.message ?? '']);
     if (seen.has(key)) {
       continue;
     }
@@ -63,7 +65,8 @@ export function dedupeValidationErrors(
  *
  * Shared by `NgxHeadlessErrorState` (`error-state.ts`), `createFieldsetAggregation`
  * (`fieldset.ts`), and `createErrorMessageSignal` so all three surfaces stay in lockstep — changing
- * message resolution behaviour requires editing exactly one place.
+ * message resolution behaviour requires editing exactly one place
+ * (`docs/decisions/0003-deduplicate-error-message-resolution.md`).
  *
  * @internal
  */

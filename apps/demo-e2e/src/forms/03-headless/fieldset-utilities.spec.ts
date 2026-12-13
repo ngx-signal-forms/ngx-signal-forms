@@ -33,7 +33,7 @@ test.describe('Headless - Fieldset + Utilities', () => {
 
       await test.step('Verify delivery notes section with utilities', async () => {
         await expect(page.getByLabel('Notes')).toBeVisible();
-        await expect(page.getByText(/0\s*\/\s*200/).first()).toBeVisible();
+        await expect(page.getByText(/0\s*\/\s*200/u).first()).toBeVisible();
       });
 
       await test.step('Verify action buttons', async () => {
@@ -56,7 +56,7 @@ test.describe('Headless - Fieldset + Utilities', () => {
       page,
     }) => {
       await test.step('Verify initial utility count', async () => {
-        await expect(page.getByText(/0\s*\/\s*200/).first()).toBeVisible();
+        await expect(page.getByText(/0\s*\/\s*200/u).first()).toBeVisible();
       });
 
       await test.step('Update notes and verify utility count reacts', async () => {
@@ -64,7 +64,7 @@ test.describe('Headless - Fieldset + Utilities', () => {
         await notesInput.fill('Enough detail for utility flags');
         await notesInput.blur();
 
-        await expect(page.getByText(/31\s*\/\s*200/).first()).toBeVisible();
+        await expect(page.getByText(/31\s*\/\s*200/u).first()).toBeVisible();
       });
     });
   });
@@ -102,7 +102,7 @@ test.describe('Headless - Fieldset + Utilities', () => {
       await test.step('Click the email summary entry', async () => {
         await page
           .getByTestId('delivery-form-summary')
-          .getByRole('button', { name: /Email is required/i })
+          .getByRole('button', { name: /Email is required/iu })
           .click();
       });
 
@@ -418,7 +418,7 @@ test.describe('Headless - Fieldset + Utilities', () => {
         await expect(page.getByLabel('Contact email *')).toHaveValue('');
         await expect(page.getByLabel('Street *')).toHaveValue('');
         await expect(page.getByLabel('Notes')).toHaveValue('');
-        await expect(page.getByText(/0\s*\/\s*200/).first()).toBeVisible();
+        await expect(page.getByText(/0\s*\/\s*200/u).first()).toBeVisible();
       });
     });
   });
@@ -449,7 +449,7 @@ test.describe('Headless - Fieldset + Utilities', () => {
       });
 
       await test.step('Verify aria-describedby points to error', async () => {
-        await expect(emailInput).toHaveAttribute('aria-describedby', /error/);
+        await expect(emailInput).toHaveAttribute('aria-describedby', /error/u);
         const describedBy = await emailInput.getAttribute('aria-describedby');
         const errorElement = page.locator(`#${describedBy}`);
         await expect(errorElement).toBeVisible();

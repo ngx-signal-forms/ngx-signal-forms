@@ -136,7 +136,6 @@ function* walkLeaves(node: AnyFieldTree): Generator<AnyFieldTree> {
       // expect — its leaves are silently dropped from the summary, so surface
       // it in dev mode rather than letting the legend quietly under-count.
       if (isDevMode() && !(Array.isArray(entry) && entry[1] == null)) {
-        // oxlint-disable-next-line no-console -- dev-mode shape-mismatch signal
         console.error(
           '[ngx-signal-forms] field-optionality: unrecognised FieldTree ' +
             `iteration entry (${typeof entry}); its leaves are NOT counted. ` +
@@ -159,7 +158,6 @@ function readRequired(leaf: AnyFieldTree): boolean {
     // (or a nullish state) is a contract violation, not a normal leaf — flag it
     // in dev mode so a FieldTree API change is loud rather than silent.
     if (isDevMode() && (state == null || 'required' in state)) {
-      // oxlint-disable-next-line no-console -- dev-mode shape-mismatch signal
       console.error(
         '[ngx-signal-forms] field-optionality: leaf state is missing a ' +
           'callable `required()`; treating the field as optional. The ' +

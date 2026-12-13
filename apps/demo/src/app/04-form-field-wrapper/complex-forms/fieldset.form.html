@@ -212,12 +212,12 @@
       Use Message placement to move the summary above or below the controls.
     </p>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-4 @md:grid-cols-2">
       <ngx-form-field-wrapper
         [appearance]="appearance()"
         [orientation]="orientation()"
         [formField]="fieldsetForm.shippingAddress.street"
-        class="sm:col-span-2"
+        class="@md:col-span-2"
       >
         <label for="shippingStreet">Street Address</label>
         <input
@@ -263,7 +263,7 @@
         [appearance]="appearance()"
         [orientation]="orientation()"
         [formField]="fieldsetForm.shippingAddress.country"
-        class="sm:col-span-2"
+        class="@md:col-span-2"
       >
         <label for="shippingCountry">Country</label>
         <select
@@ -318,12 +318,12 @@
       Separate billing address for invoice delivery.
     </p>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-4 @md:grid-cols-2">
       <ngx-form-field-wrapper
         [appearance]="appearance()"
         [orientation]="orientation()"
         [formField]="fieldsetForm.billingAddress.street"
-        class="sm:col-span-2"
+        class="@md:col-span-2"
       >
         <label for="billingStreet">Street Address</label>
         <input
@@ -366,7 +366,7 @@
         [appearance]="appearance()"
         [orientation]="orientation()"
         [formField]="fieldsetForm.billingAddress.country"
-        class="sm:col-span-2"
+        class="@md:col-span-2"
       >
         <label for="billingCountry">Country</label>
         <select
@@ -469,7 +469,7 @@
       Cross-field validation: passwords must match. Errors shown at group level.
     </p>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-4 @md:grid-cols-2">
       <ngx-form-field-wrapper
         [appearance]="appearance()"
         [orientation]="orientation()"

@@ -1,10 +1,4 @@
-import {
-  ApplicationRef,
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  signal,
-} from '@angular/core';
+import { ApplicationRef, Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormField, form, required, validate } from '@angular/forms/signals';
 import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
@@ -12,6 +6,7 @@ import { NgxFormFieldCharacterCount } from '@ngx-signal-forms/toolkit/assistive'
 import { render } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
+import { finishRunningAnimations } from '../testing/a11y-internal';
 import { NgxFormField } from './index';
 
 /**
@@ -126,7 +121,6 @@ type FieldAppearance = 'inherit' | 'plain';
       </fieldset>
     </form>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class TintedFieldsetFixture {
   readonly validationSurface = input<'always' | 'never'>('always');
@@ -306,15 +300,8 @@ async function renderFieldset(
   );
   await userEvent.tab();
   await TestBed.inject(ApplicationRef).whenStable();
-  // Let color transitions finish so computed colors are final.
-  await expect
-    .poll(
-      () =>
-        document
-          .getAnimations()
-          .filter((animation) => animation.playState === 'running').length,
-    )
-    .toBe(0);
+  // Finish color transitions immediately so computed colors are final.
+  await finishRunningAnimations();
 
   const surface = container.querySelector<HTMLElement>('#surface')!;
   const fieldset = surface.querySelector<HTMLElement>('fieldset')!;
@@ -453,14 +440,7 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
     ]) {
       surface.style.setProperty(token, override);
     }
-    await expect
-      .poll(
-        () =>
-          document
-            .getAnimations()
-            .filter((animation) => animation.playState === 'running').length,
-      )
-      .toBe(0);
+    await finishRunningAnimations();
 
     const texts = surfaceTexts(surface);
     for (const name of [
@@ -487,10 +467,11 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       appearance: 'plain',
     });
     surface.style.setProperty('--ngx-form-field-hint-color', override);
+    await finishRunningAnimations();
 
-    await expect
-      .poll(() => asRgb(getComputedStyle(surfaceTexts(surface).hint).color))
-      .toBe(override);
+    expect(asRgb(getComputedStyle(surfaceTexts(surface).hint).color)).toBe(
+      override,
+    );
   });
 });
 
@@ -521,7 +502,6 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       </fieldset>
     </form>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class WarningFieldsetFixture {
   readonly testForm = form(signal({ group: { username: 'ab' } }), (path) => {
@@ -552,14 +532,7 @@ describe('NgxFormFieldset — warning legend on the danger surface tone (#535)',
         fieldset.classList.contains('ngx-signal-form-fieldset--warning'),
       )
       .toBe(true);
-    await expect
-      .poll(
-        () =>
-          document
-            .getAnimations()
-            .filter((animation) => animation.playState === 'running').length,
-      )
-      .toBe(0);
+    await finishRunningAnimations();
     const legend = fieldset.querySelector<HTMLElement>('legend')!;
     return { surface, fieldset, legend };
   }
@@ -590,16 +563,14 @@ describe('NgxFormFieldset — warning legend on the danger surface tone (#535)',
       '--ngx-signal-form-fieldset-warning-border-color',
       'rgb(120, 0, 80)',
     );
-    await expect
-      .poll(() => asRgb(getComputedStyle(legend).color))
-      .toBe('rgb(120, 0, 80)');
+    await finishRunningAnimations();
+    expect(asRgb(getComputedStyle(legend).color)).toBe('rgb(120, 0, 80)');
 
     surface.style.setProperty(
       '--ngx-signal-form-fieldset-warning-legend-color',
       'rgb(0, 80, 120)',
     );
-    await expect
-      .poll(() => asRgb(getComputedStyle(legend).color))
-      .toBe('rgb(0, 80, 120)');
+    await finishRunningAnimations();
+    expect(asRgb(getComputedStyle(legend).color)).toBe('rgb(0, 80, 120)');
   });
 });

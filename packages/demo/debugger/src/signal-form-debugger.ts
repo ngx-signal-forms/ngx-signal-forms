@@ -634,7 +634,6 @@ export class NgxSignalFormDebugger {
         }
 
         this.#warnedUnknownStatus = true;
-        // oxlint-disable-next-line no-console -- dev-mode misconfiguration signal
         console.warn(
           `[ngx-signal-forms] NgxSignalFormDebugger: unknown SubmittedStatus "${status as string}". ` +
             'Update the debugger label switch to cover this value.',

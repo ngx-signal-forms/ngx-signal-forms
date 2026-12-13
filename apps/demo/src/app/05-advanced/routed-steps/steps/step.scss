@@ -4,7 +4,7 @@
 
 .step-heading {
   margin-bottom: 1rem;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 
@@ -32,7 +32,7 @@
   gap: 1rem;
 
   dt {
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -63,6 +63,6 @@
 
 .step-error__reason {
   margin-bottom: 1rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }

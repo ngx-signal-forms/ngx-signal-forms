@@ -70,7 +70,6 @@ export function resolveUnionInput<T extends string>(
       options.expectedLabel ??
       allowed.map((literal) => `'${literal}'`).join(' | ');
     const fallbackText = options.fallbackLabel ?? `'${options.fallback}'`;
-    // oxlint-disable-next-line no-console -- dev-mode misconfiguration signal
     console.error(
       `[ngx-signal-forms] ${options.component}: unknown ${options.prop} "${String(value)}". ` +
         `Expected ${expected}. Falling back to ${fallbackText}.${options.hint ?? ''}`,

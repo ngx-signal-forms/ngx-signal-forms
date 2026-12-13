@@ -1,4 +1,7 @@
-import { expectNoA11yViolations } from '../testing/a11y-internal';
+import {
+  expectNoA11yViolations,
+  finishRunningAnimations,
+} from '../testing/a11y-internal';
 import { commands } from 'vitest/browser';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderFixture } from './form-field-wrapper.color-scheme.fixture';
@@ -35,14 +38,7 @@ const DARK_ERROR = 'rgb(252, 165, 165)'; // #fca5a5
  */
 async function switchOsScheme(colorScheme: 'light' | 'dark'): Promise<void> {
   await commands.emulateColorScheme(colorScheme);
-  await expect
-    .poll(
-      () =>
-        document
-          .getAnimations()
-          .filter((animation) => animation.playState === 'running').length,
-    )
-    .toBe(0);
+  await finishRunningAnimations();
 }
 
 /** Color of the inline "Full name" error (the fieldset's panel has its own). */

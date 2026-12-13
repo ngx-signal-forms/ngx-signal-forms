@@ -75,7 +75,7 @@ test.describe('Your First Form with Toolkit (POM Example)', () => {
   test('should show validation errors after blur (on-touch mode)', async ({
     page,
   }) => {
-    await verifyErrorsAfterBlur(page, 'input#contact-name', /required/i);
+    await verifyErrorsAfterBlur(page, 'input#contact-name', /required/iu);
     await expect(formPage.errorAlerts.first()).toBeVisible();
   });
 
@@ -130,7 +130,7 @@ test.describe('Your First Form with Toolkit (POM Example)', () => {
       /// Get the error associated with the email field specifically
       const emailError = formPage.page.locator('#contact-email-error');
       await expect(emailError).toBeVisible();
-      await expect(emailError).toContainText(/email|valid/i);
+      await expect(emailError).toContainText(/email|valid/iu);
     });
   });
 

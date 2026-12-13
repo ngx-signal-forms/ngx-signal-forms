@@ -107,7 +107,7 @@ describe('NgxSpartanFormField warning timing (#506)', () => {
     });
 
     const wrapper = view.fixture.componentInstance.wrapper();
-    const nicknameInput = view.getByLabelText(/nickname/i);
+    const nicknameInput = view.getByLabelText(/nickname/iu);
 
     // Type a warning-triggering value without blurring or submitting. The
     // field has no blocking error, so the form's on-submit error strategy
@@ -194,16 +194,16 @@ describe('NgxSpartanFormFieldError follows the wrapper-resolved warningStrategy 
       ],
     });
 
-    const nicknameInput = screen.getByLabelText(/nickname/i);
+    const nicknameInput = screen.getByLabelText(/nickname/iu);
 
     await user.type(nicknameInput, 'Al');
     expect(
-      screen.queryByText(/short nicknames are easy to confuse/i),
+      screen.queryByText(/short nicknames are easy to confuse/iu),
     ).toBeNull();
 
     await user.tab();
     expect(
-      await screen.findByText(/short nicknames are easy to confuse/i),
+      await screen.findByText(/short nicknames are easy to confuse/iu),
     ).toBeTruthy();
   });
 });
@@ -269,7 +269,7 @@ describe('NgxSpartanFormField does not suppress a warning-only field (#506 C2)',
     });
 
     const wrapper = view.fixture.componentInstance.wrapper();
-    const nicknameInput = view.getByLabelText(/nickname/i);
+    const nicknameInput = view.getByLabelText(/nickname/iu);
 
     // Touching a field that is invalid() only because of a `warn:` error —
     // never a real blocking error — must not suppress the warning.
@@ -309,7 +309,7 @@ describe('NgxSpartanFormField toolkitAriaDescribedBy tracks the warning region (
     });
 
     const wrapper = view.fixture.componentInstance.wrapper();
-    const nicknameInput = view.getByLabelText(/nickname/i);
+    const nicknameInput = view.getByLabelText(/nickname/iu);
 
     // No blocking error and nothing typed yet — no warning id expected.
     expect(wrapper.toolkitAriaDescribedBy() ?? '').not.toContain(
@@ -410,7 +410,7 @@ describe('NgxSpartanFormFieldError applies blocking-error precedence to the rend
       ],
     });
 
-    const nicknameInput = screen.getByLabelText(/nickname/i);
+    const nicknameInput = screen.getByLabelText(/nickname/iu);
 
     // Touch an empty field: `required` fails (blocking, visible on-touch)
     // and the warning condition (`trimmed.length < 5`) is also true.
@@ -418,8 +418,8 @@ describe('NgxSpartanFormFieldError applies blocking-error precedence to the rend
     await user.tab();
     await fixture.whenStable();
 
-    expect(screen.getByText(/nickname is required/i)).toBeTruthy();
-    expect(screen.queryByText(/easy to confuse/i)).toBeNull();
+    expect(screen.getByText(/nickname is required/iu)).toBeTruthy();
+    expect(screen.queryByText(/easy to confuse/iu)).toBeNull();
     const describedByWithError =
       nicknameInput.getAttribute('aria-describedby') ?? '';
     expect(describedByWithError).toContain('nickname-error');
@@ -431,8 +431,8 @@ describe('NgxSpartanFormFieldError applies blocking-error precedence to the rend
     await user.tab();
     await fixture.whenStable();
 
-    expect(screen.queryByText(/nickname is required/i)).toBeNull();
-    expect(screen.getByText(/easy to confuse/i)).toBeTruthy();
+    expect(screen.queryByText(/nickname is required/iu)).toBeNull();
+    expect(screen.getByText(/easy to confuse/iu)).toBeTruthy();
     const describedByWithWarning =
       nicknameInput.getAttribute('aria-describedby') ?? '';
     expect(describedByWithWarning).not.toContain('nickname-error');

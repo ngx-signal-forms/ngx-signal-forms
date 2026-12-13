@@ -55,10 +55,7 @@ export const BOUND_CONTROL_SELECTOR =
  *
  * @internal
  */
-export function findBoundControl(
-  // oxlint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- DOM APIs operate on mutable HTMLElement instances.
-  hostEl: HTMLElement,
-): HTMLElement | null {
+export function findBoundControl(hostEl: HTMLElement): HTMLElement | null {
   const element = hostEl.querySelector(BOUND_CONTROL_SELECTOR);
   return isHtmlElement(element) ? element : null;
 }

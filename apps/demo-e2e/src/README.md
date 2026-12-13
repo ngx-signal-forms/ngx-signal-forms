@@ -1,159 +1,46 @@
-# Demo E2E Tests
+# Demo end-to-end tests
 
-## Test Organization
+Playwright tests for `apps/demo`.
 
-This directory contains end-to-end tests for the ngx-signal-forms demo application, organized into two main categories:
+## Test organization
 
-### 1. UI Tests (`ui/`)
+- `ui/` tests the app shell and UI behavior (`navigation.spec.ts`, `page-chrome-content.spec.ts`, `responsive.spec.ts`, `route-focus.spec.ts`).
+- `forms/` tests toolkit behavior grouped by demo section (`01-getting-started/`, `02-toolkit-core/`, `03-headless/`, `04-form-field-wrapper/`, `05-advanced/`) plus `route-sweep.spec.ts`, which checks every demo route renders with no browser errors.
+- `accessibility.spec.ts` runs the WCAG 2.2 AA route sweep against the a11y baseline. `demo-e2e:a11y` runs it, and `playwright.config.ts` excludes it from functional `e2e` runs.
+- `fixtures/` holds shared ARIA selectors (`aria-selectors.ts`) and form validation helpers (`form-validation.fixture.ts`).
+- `page-objects/` holds Page Object Model classes for demo examples.
 
-These tests verify the **demo application's specific UI implementation**:
-
-- **`navigation.spec.ts`** - Navigation system, theme switching, route handling
-- **`responsive.spec.ts`** - Narrow-screen layout, scrolling, and focus management
-- **`page-chrome-content.spec.ts`** - App-shell/content contract across routes (sidenav, config bar, page titles)
-
-### 2. Form Tests (`forms/`)
-
-These tests verify **form/toolkit behavior** (validation, submission, debugger interactions, and display-control effects) provided by @ngx-signal-forms/toolkit, organized by demo app section:
-
-- **`01-getting-started/`** - Onboarding and basic form examples
-  - `nav-tree.spec.ts` - Navigation tree interaction
-  - `your-first-form.spec.ts` - First form validation and keyboard submission
-
-- **`02-toolkit-core/`** - Core toolkit features
-  - `aria-attributes.spec.ts` - ARIA accessibility attributes
-  - `aria-strategy-integration.spec.ts` - ARIA strategy integration
-  - `error-display-modes.spec.ts` - Error display strategy modes
-  - `form-accessibility.spec.ts` - Form accessibility features
-  - `warning-support.spec.ts` - Warning support
-
-- **`03-headless/`** - Headless primitives
-  - `error-message-signal.spec.ts` - Error message signal
-  - `fieldset-utilities.spec.ts` - Fieldset utilities
-
-- **`04-form-field-wrapper/`** - Form field wrapper component
-  - `complex-forms.spec.ts` - Complex forms with nested structures
-  - `custom-controls.spec.ts` - Custom control integration
-  - `fieldset-appearance.spec.ts` - Fieldset appearance
-  - `labelless-fields.spec.ts` - Labelless field patterns
-  - `field-identity.spec.ts` - Custom wrapper owning its field name; aria-invalid on a control with no layout box
-  - `signal-form-debugger.spec.ts` - Signal form debugger
-
-- **`05-advanced/`** - Advanced scenarios
-  - `advanced-wizard.spec.ts` - Multi-step wizard
-  - `async-validation.spec.ts` - Async validation
-  - `cross-field-validation.spec.ts` - Cross-field validation
-  - `global-configuration.spec.ts` - Global toolkit configuration
-  - `submission-patterns.spec.ts` - Form submission patterns
-  - `vest-validation.spec.ts` - Vest validation
-  - `zod-validation.spec.ts` - Zod validation
-  - `zod-vest-validation.spec.ts` - Combined Zod + Vest validation
-  - `server-integration.spec.ts` - Loading, retry, and server validation
-
-- **`route-sweep.spec.ts`** - Every demo route renders without browser errors
-
-### 3. Accessibility Tests (`accessibility.spec.ts`)
-
-- WCAG 2.2 AA compliance tests for all demo routes
-
-### 4. Shared Fixtures (`fixtures/`)
-
-- `aria-selectors.ts` - ARIA role selectors
-- `form-validation.fixture.ts` - Reusable form validation helpers
-
-### 5. Page Objects (`page-objects/`)
-
-Page Object Model classes for major demo pages.
-
-## Running Tests
-
-Run all tests:
+## Run tests
 
 ```bash
+# Functional specs (excludes accessibility.spec.ts)
 pnpm nx run demo-e2e:e2e
-```
 
-Run toolkit/form-functionality tests only:
-
-```bash
+# Toolkit form behavior only (forms/, excludes @layout)
 pnpm nx run demo-e2e:e2e-toolkit
-```
 
-This lane excludes tests tagged with `@layout`, so large look-and-feel/layout
-refactors should not fail toolkit behavior coverage.
-
-Run demo app UI/look-and-feel/content tests only:
-
-```bash
+# Demo app UI only (ui/)
 pnpm nx run demo-e2e:e2e-demo-app
-```
 
-Run all layout-sensitive checks (demo app UI + form tests tagged `@layout`):
-
-```bash
+# Layout-sensitive checks (ui/ and forms/ tests tagged @layout)
 pnpm nx run demo-e2e:e2e-layout
-```
 
-Run WCAG route-sweep accessibility tests:
+# Production build and preview check
+pnpm nx run demo-e2e:e2e-production
 
-```bash
+# WCAG 2.2 AA route sweep
 pnpm nx run demo-e2e:a11y
 ```
 
-Run form tests for a specific section:
+Run a single spec or headed mode by forwarding arguments to Playwright:
 
 ```bash
 pnpm nx run demo-e2e:e2e -- forms/02-toolkit-core/error-display-modes.spec.ts
-```
-
-Run with headed mode for debugging:
-
-```bash
 pnpm nx run demo-e2e:e2e -- --headed
 ```
 
-## Test Structure Best Practices
+## Authoring conventions
 
-- Use `@layout` in test titles for layout/visual assertions (e.g. screenshot
-  baselines, spacing/grid contracts).
-- Keep form behavior tests focused on toolkit semantics (validation,
-  submission, ARIA/debug state, display-control behavior) and avoid page-copy
-  coupling.
-
-- Use `test.describe()` to group related tests
-- Use `test.beforeEach()` for common setup
-- Use `test.step()` for logical groupings within a test
-- Use `expect().toBeVisible()` for visibility checks
-- Use `expect().toHaveCount()` for counting elements
-- Use `expect().toContainText()` for text content verification
-- Wait for appropriate load states with `waitForLoadState()`
-- Verify ARIA attributes for accessibility
-- Test keyboard navigation for interactive elements
-
-## Playwright CLI Patterns
-
-For debugging and manual testing, you can use the `playwright-cli` tool:
-
-```bash
-# Open browser and navigate
-playwright-cli open http://127.0.0.1:4600
-playwright-cli goto /getting-started/your-first-form
-
-# Interact with elements
-playwright-cli click e5
-playwright-cli fill e10 "test value"
-playwright-cli select e15 "option-value"
-
-# Take screenshots
-playwright-cli screenshot
-
-# Close browser
-playwright-cli close
-```
-
-## Recent Changes
-
-The navigation tests were updated to work with the new nav-tree component structure:
-
-- Category buttons are now in a nav with `aria-label="Documentation sections"`
-- Tests updated to use `page.getByLabel('Documentation sections')` instead of `page.getByLabel('Site navigation')`
+- Tag layout and screenshot assertions with `@layout` in the test title so `demo-e2e:e2e-toolkit` skips them during visual refactors.
+- Keep `forms/` specs focused on toolkit behavior (validation, submission, ARIA, debugger state, and display controls) rather than example overview copy.
+- Keep `ui/` specs focused on app shell navigation, focus management, theme switching, and responsive layout.

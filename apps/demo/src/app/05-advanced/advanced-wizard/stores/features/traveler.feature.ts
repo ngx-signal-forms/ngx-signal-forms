@@ -10,6 +10,7 @@ import {
 } from '@ngrx/signals';
 
 import {
+  calculateAge,
   createEmptyTraveler,
   isPassportExpired,
   Traveler,
@@ -51,17 +52,8 @@ export function withTravelerManagement() {
       isAdult: () => {
         const dob = traveler().dateOfBirth;
         if (!dob) return false;
-        const today = new Date();
-        const birthDate = new Date(dob);
-        const age = today.getFullYear() - birthDate.getFullYear();
-        const monthDiff = today.getMonth() - birthDate.getMonth();
-        if (
-          monthDiff < 0 ||
-          (monthDiff === 0 && today.getDate() < birthDate.getDate())
-        ) {
-          return age - 1 >= 18;
-        }
-        return age >= 18;
+        const age = calculateAge(dob);
+        return age !== null && age >= 18;
       },
       hasValidPassport: () => {
         const passport = traveler().passportExpiry;

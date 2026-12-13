@@ -26,14 +26,13 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],
     /**
-     * Angular TestBed stays most predictable when specs run in isolated forks.
+     * `vmThreads` runs each spec file in its own VM context, which keeps
+     * Angular TestBed state isolated without paying per-file Node fork startup.
      */
-    pool: 'forks',
+    pool: 'vmThreads',
     /**
-     * The custom-control specs drive `userEvent.type()` keystroke by keystroke
-     * through a full demo form, so each render pass is real work. That stays
-     * near 2s on a developer machine but crosses the 5s default on shared CI
-     * runners, which made the legacy-datepicker spec flake.
+     * Full-form demo specs render complex components in jsdom and can exceed
+     * the 5s default on slower shared CI runners.
      */
     testTimeout: 20_000,
   },

@@ -62,7 +62,7 @@ The `set*` writers stay `@internal` and stay stripped from the published `.d.ts`
 
 ## Planned feedback-ID composition refactor
 
-The [feedback-ID composition specification](../specs/feedback-id-composition.md)
+The [feedback-ID composition specification in #760](https://github.com/ngx-signal-forms/ngx-signal-forms/issues/760)
 records the direction agreed on 2026-11-05. Implementation is pending; the
 accepted shadowing decision above remains unchanged.
 

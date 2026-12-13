@@ -97,10 +97,10 @@ export const passwordFormSchema = schema<PasswordFormModel>((path) => {
   validate(path.password, (ctx) => {
     const value = ctx.value();
     if (value && value.length >= 8) {
-      const hasUpperCase = /[A-Z]/.test(value);
-      const hasLowerCase = /[a-z]/.test(value);
-      const hasNumbers = /\d/.test(value);
-      const hasSpecialChars = /[!@#$%^&*(),.?":{}|<>]/.test(value);
+      const hasUpperCase = /[A-Z]/u.test(value);
+      const hasLowerCase = /[a-z]/u.test(value);
+      const hasNumbers = /\d/u.test(value);
+      const hasSpecialChars = /[!@#$%^&*(),.?":{}|<>]/u.test(value);
 
       const typeCount = [
         hasUpperCase,

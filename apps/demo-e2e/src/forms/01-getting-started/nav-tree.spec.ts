@@ -16,7 +16,7 @@ test.describe('Demo app navigation tree', () => {
         name: 'Documentation sections',
       });
       const advancedButton = nav.getByRole('button', {
-        name: /Advanced Scenarios/i,
+        name: /Advanced Scenarios/iu,
       });
 
       await expect(advancedButton).toHaveAttribute('aria-expanded', 'false');
@@ -32,7 +32,7 @@ test.describe('Demo app navigation tree', () => {
 
     await test.step('Verify navigation landed on the Global Configuration page', async () => {
       await expect(page).toHaveURL(
-        /\/advanced-scenarios\/global-configuration$/,
+        /\/advanced-scenarios\/global-configuration$/u,
       );
       await expect(
         page.getByRole('heading', {
@@ -66,7 +66,7 @@ test.describe('Demo app navigation tree', () => {
         name: 'Documentation sections',
       });
       const formFieldButton = nav.getByRole('button', {
-        name: /Form Field Wrapper/i,
+        name: /Form Field Wrapper/iu,
       });
 
       await expect(formFieldButton).toHaveAttribute('aria-expanded', 'false');
@@ -74,7 +74,7 @@ test.describe('Demo app navigation tree', () => {
 
       await expect(formFieldButton).toHaveAttribute('aria-expanded', 'true');
       await expect(
-        nav.getByRole('link', { name: /Complex Forms \(Nested \+ Arrays\)/i }),
+        nav.getByRole('link', { name: /Complex Forms \(Nested \+ Arrays\)/iu }),
       ).toBeVisible();
 
       await test.step('Collapse and verify inert state', async () => {

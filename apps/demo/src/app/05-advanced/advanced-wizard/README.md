@@ -1,101 +1,59 @@
-# Advanced Wizard (Travel Booking)
+# Advanced wizard
 
-## Intent
+Open `/advanced-scenarios/advanced-wizard` in the demo app.
 
-The most complex demo in the app: a three-step travel-booking wizard built on a **form-per-step** architecture, a shared NgRx Signal Store as source of truth, cross-field and cross-step validation, lazy-loaded step components, and auto-save on a draft state. This is the reference for putting every advanced toolkit feature together in one surface.
+This three-step travel-booking wizard uses one `form()` per step, a route-scoped NgRx SignalStore, Zod 4 validation, cross-step passport checks, `@defer` lazy steps, and draft autosave with resume.
 
-## Toolkit features showcased
+## What this example uses
 
-- `NgxSignalFormToolkit` — shared form context across every step component.
-- `NgxFormField` wrapper — consistent layout and errors across heterogeneous step forms.
-- `createOnInvalidHandler()` + `validateAndFocus()` — focus-first-invalid on every NEXT click.
-- `validateStandardSchema(path, zodSchema)` — Zod 4 schemas for structural rules.
-- Per-step `form()` factories fed by a `linkedSignal()` reading from the store — bridges Angular's `WritableSignal` requirement with NgRx's `DeepSignal`.
-- Cross-field validators (`validate(path, ctx => …)`) and cross-step validation (passport vs. trip dates).
-- `@defer` block lazy-loading of step components, coordinated via a `WizardStepInterface` and a generic `viewChild`.
+- `NgxSignalFormToolkit` and `NgxFormField` for form context, wrapper layout, and error display in each step.
+- `validateStandardSchema()` with Zod 4 schemas and `requiredFromStandardSchema()` for required metadata and `aria-required`.
+- `validate(path.passportExpiry, ...)` in [forms/traveler-step.form.ts](forms/traveler-step.form.ts) for the cross-step passport rule.
+- `submitWithWarnings()` and `focusFirstInvalid()` inside each step's `validateAndFocus()` method.
+- Local `linkedSignal()` form models that read the store's draft slices and write back through `signalMethod` (`syncTravelerDraft` and `syncDestinationsDraft`).
+- `@defer` blocks in [components/wizard-container.html](components/wizard-container.html) coordinated through [wizard-step.interface.ts](wizard-step.interface.ts) and `viewChild`.
+- `@ngrx/signals` (`withLinkedState`, `rxMethod`), `@ngrx/signals/resource` (`extendResource`, `withPreviousValueOnLoading`, `withValueOnError`), and `@ngrx-toolkit/core` (`withMutations`, `httpMutation`, `withResource`, `withStorageSync`, `withSessionStorage`).
+- MSW handlers in [apps/demo/src/mocks/handlers.ts](../../../mocks/handlers.ts) for draft and booking endpoints.
 
-## Form model
+## Architecture
 
-- Each step owns its own `form()`: `TravelerStepForm`, `TripStepForm`.
-- Local `linkedSignal<T>(() => store.travelerDraft())` gives each form a writable model that follows the store's draft slice.
-- A `signalMethod` on the store (`syncTravelerDraft`, `syncDestinationsDraft`) copies the typed model back into the draft slice. The step component calls it in a field initializer, so Angular destroys the effect with the component.
-- Moving forward commits the active step: Next, or a click on a later step in the progress header. Both validate the step first. Previous, or a click on an earlier step, only moves back: the typed values stay in the draft. Autosave observes the draft and the committed data.
-- `withLinkedState` on the store creates draft copies that reset when the committed data changes or a saved draft loads.
+- **Committed and draft state.** The store keeps committed slices (`traveler`, `destinations`) and live draft slices (`travelerDraft`, `destinationsDraft`). Forward navigation through Next or a later progress-header step validates and commits the active step. Previous and earlier-step clicks keep typed edits in the draft without marking the step complete. Step completion markers (`stepValidation`) and final booking submission read committed state only.
+- **No reset loop.** Each step's `linkedSignal()` reads the draft slice and writes the same object reference back through `signalMethod`. Because the reference matches, `linkedSignal()` does not reset the focused control. [forms/trip-step.form.ts](forms/trip-step.form.ts) wraps the array in `{ destinations }` and compares array identity in `computation` for the same reason.
+- **Route-scoped store and resume.** [advanced-wizard.routes.ts](advanced-wizard.routes.ts) provides `WizardStore` on the route instead of root, so `withAutoCleanupInjectors()` destroys the store and cancels pending autosaves when the user leaves. `withStorageSync` stores only `draftId` in `sessionStorage`, while MSW stores full `WizardDraft` payloads under its own `sessionStorage` key. On every route visit, `withResource` loads the stored draft through `httpResource`. Fields stay disabled while loading. A confirmed booking or reset clears `draftId`, so the next visit starts empty.
+- **Autosave.** `WizardStore` passes `draftSummary`, which holds committed state and `inProgress` draft state, to an `rxMethod` with `debounceTime(2000)` and saves through `httpMutation`. [components/wizard-container.ts](components/wizard-container.ts) uses `effect((onCleanup) => ...)` to delay and hold the saving indicator without flicker.
+- **Calendar dates.** All date rules compare `Temporal.PlainDate` values from `temporal-polyfill` through helpers in [schemas/wizard.schemas.ts](schemas/wizard.schemas.ts) so local dates never shift across UTC boundaries. Run `pnpm nx run demo:test-timezones` after changing any date rule. In Vitest, `vi.setSystemTime()` updates `Temporal.Now`. In Playwright, Chromium ships native `Temporal`, so timezone tests delete `globalThis.Temporal` before calling `page.clock.setFixedTime()`.
 
 ## Validation rules
 
-### Errors
+This example has blocking errors only and no warnings.
 
-- Traveler — first/last name required; email format; passport number required; passport expiry required and in the future; nationality required.
-- Trip — at least one destination; country/city required; arrival date required and not in the past; departure date after arrival; at least one activity per destination.
-- Activity — name required; date required; duration non-negative.
-- Requirement — description min length 3.
-- Cross-field — activity date must fall within its destination's date range.
-- Cross-step — passport must remain valid at least 6 months after the last trip departure.
-
-### Warnings
-
-- None.
-
-## Strong suites
-
-- The only demo that exercises **cross-step** validation, not just cross-field — shows how to compose rules that depend on data from earlier steps.
-- Models the "draft + commit" pattern that keeps step forms isolated from each other until the user explicitly advances.
-- Proves that `@defer` + lazy step loading works without breaking the toolkit's form context or focus management.
-- Demonstrates the Angular 22 `effect((onCleanup) => …)` pattern for timed UI state (saving indicators).
-
-## Architecture in brief
-
-**Committed and in-progress state.** The store keeps both.
-
-- Committed (`traveler`, `destinations`): set by Next. Step completion markers (`stepValidation`) and submit read only this.
-- In progress (`travelerDraft`, `destinationsDraft`): what the user has typed. Step forms write here through the `signalMethod` write-back, and `canProceed` reads here because the current step is not committed yet.
-
-Typing never marks a step as completed.
-
-**No reset loop.** The form model is a `linkedSignal` over the draft, and the write-back changes that draft. The write-back hands over the same object the model already holds, so the `linkedSignal` sees no change and the field in focus keeps its value, caret and touched state. The trip form's `computation` returns the previous model when the array is the same one. The write-back has no debounce of its own, because autosave already debounces.
-
-**Lazy steps.** Each step is a `@defer` block so step-specific dependencies (validation libraries, data lists) ship as separate chunks. A shared `WizardStepInterface` lets the container call `validateAndFocus()` / `commitToStore()` / `focusHeading()` on whichever step is currently loaded.
-
-**Auto-save.** The store passes the `draftSummary` signal straight to an `rxMethod`, which tracks it and persists through `httpMutation`. The saved `WizardDraft` has the committed `traveler` and `destinations`, plus an optional `inProgress` part with what the user typed. Saving indicator uses the `onCleanup` effect pattern so debounced timers cancel on re-run.
-
-**Dates.** Every date rule compares `Temporal.PlainDate` values from the `temporal-polyfill` package, through the helpers in `schemas/wizard.schemas.ts`. A `Date` built from `'YYYY-MM-DD'` is UTC midnight, but "today" is local, so a mix of the two moves a rule by one day east or west of UTC. Run `pnpm nx run demo:test-timezones` after a change to a date rule. In Vitest, `vi.setSystemTime()` also sets `Temporal.Now`. In Playwright it does not, because Chromium has native Temporal: the e2e timezone tests delete `globalThis.Temporal` in an init script before `page.clock.setFixedTime()`.
-
-**Resume.** The store's `withStorageSync` keeps only the draft id in `sessionStorage`. The MSW mock server keeps the full drafts under its own `sessionStorage` key, in place of a server database. On each visit, `withResource` loads that draft through an `httpResource`, wrapped by `extendResource` with `withPreviousValueOnLoading()` and `withValueOnError(undefined)`. Committed `traveler` and `destinations` are `withLinkedState` over the loaded draft, so no effect copies it. The step buttons and fields stay disabled while the draft loads. A failed load shows an error, and the next save starts a new draft and clears the error. The committed slices come from the committed part of the draft. The draft slices come from the `inProgress` part. When a draft has no `inProgress` part, they come from the committed part. The form fields show the draft slices. So a reload brings back text typed in the current step. A step you did not finish with Next is not marked as completed. A reset clears both parts. A confirmed booking clears the stored draft id, so a reload starts empty.
+- **Traveler.** `firstName` and `lastName` are required. `email` must be a valid email address. `passportNumber` needs at least 6 characters. `passportExpiry` is required and must be strictly after today, because today counts as expired. `nationality` needs at least 2 characters.
+- **Destination.** At least one destination is required. `country` and `city` need at least 2 characters. `arrivalDate` is required and must be today or later. `departureDate` is required and must be after `arrivalDate`. Each destination needs at least one activity.
+- **Activity and requirement.** Activity `name` needs at least 2 characters, `date` is required, `duration` is non-negative, optional `cost` is non-negative, and requirement `description` needs at least 3 characters.
+- **Cross-field.** `DestinationSchema.superRefine()` requires each activity date to fall within its destination's arrival and departure dates.
+- **Cross-step.** Passport expiry must be more than 6 months after the latest departure date. [forms/traveler-step.form.ts](forms/traveler-step.form.ts) validates against the live `destinationsDraft`, [forms/review-step.form.ts](forms/review-step.form.ts) computes `passportStatus` from committed state, and `WizardStore.submit()` blocks booking when the committed passport check fails.
 
 ## Key files
 
-- [forms/traveler-step.form.ts](forms/traveler-step.form.ts) — traveler form + cross-step passport rule.
-- [forms/trip-step.form.ts](forms/trip-step.form.ts) — destinations, activities, and cross-field rules.
-- [forms/review-step.form.ts](forms/review-step.form.ts) — review-page data and the cross-step passport check.
-- [schemas/wizard.schemas.ts](schemas/wizard.schemas.ts) — Zod schemas, factories, and the `Temporal.PlainDate` helpers.
-- [stores/wizard.store.ts](stores/wizard.store.ts) — store composition, draft state, and auto-save.
-- [stores/features/navigation.feature.ts](stores/features/navigation.feature.ts) — current step and `goToStep()`. Previous and Next live in `wizard-container.ts`.
-- [stores/features/saved-draft.feature.ts](stores/features/saved-draft.feature.ts) — stored draft id and the draft resource.
-- [components/wizard-container.ts](components/wizard-container.ts) — step navigation, commit flow, `@defer` coordination.
-- `components/*-step.ts` — individual step UI implementations.
+- [advanced-wizard.routes.ts](advanced-wizard.routes.ts)
+- [schemas/wizard.schemas.ts](schemas/wizard.schemas.ts)
+- [forms/traveler-step.form.ts](forms/traveler-step.form.ts), [forms/trip-step.form.ts](forms/trip-step.form.ts), and [forms/review-step.form.ts](forms/review-step.form.ts)
+- [stores/wizard.store.ts](stores/wizard.store.ts), [stores/features/navigation.feature.ts](stores/features/navigation.feature.ts), and [stores/features/saved-draft.feature.ts](stores/features/saved-draft.feature.ts)
+- [components/wizard-container.ts](components/wizard-container.ts) and `components/*-step.ts`
 
-## Other tools
+## Manual checks
 
-- **Zod 4** schemas via `validateStandardSchema()`.
-- **NgRx Signal Store** (`@ngrx/signals`) for `withLinkedState()` and rxjs interop (`rxMethod`).
-- **`@ngrx-toolkit/core`** for `withMutations()` and `httpMutation()`.
-- **MSW** mock APIs in `apps/demo/src/mocks/*`.
-
-## How to test
-
-1. Run the demo and navigate to `/advanced-scenarios/advanced-wizard`.
-2. Walk the traveler step with one required field empty — click NEXT and confirm focus lands on the first invalid field.
-3. Fill the traveler step and advance; confirm the auto-save indicator appears briefly (effect `onCleanup` pattern).
-4. On the trip step, add a destination and activity, then set an activity date outside the destination range — confirm the cross-field error.
-5. Go back to traveler, set a passport expiry before the trip end — confirm the cross-step validation error on the review step.
-6. Navigate away and back. The root-provided store survives route re-entry; re-entry alone does not reload server state. Test explicit reload separately.
+1. Leave a required traveler field empty and click Next. Confirm focus moves to the first invalid field.
+2. Fill the traveler step and advance. Wait 2 seconds and confirm the autosave timestamp updates.
+3. On the trip step, set an activity date outside the destination range and confirm the activity date shows an error.
+4. Set a departure date less than 6 months before passport expiry and advance to Review. Confirm Passport Status reports "Not valid for this trip" and Confirm Booking shows an error.
+5. Go back to Traveler with that trip draft in place. Confirm the passport expiry field shows the 6-month error.
+6. Leave the route and return. Confirm a new `WizardStore` resumes the saved draft from `sessionStorage`.
 
 ## Related
 
-- [Single-Model Wizard](../single-model-wizard/README.md) — the single-`form()`
-  alternative to this demo's form-per-step architecture; read together for the contrast.
-- [Cross-Field Validation](../cross-field-validation/README.md) — the simpler cross-field primer.
-- [Submission Patterns](../submission-patterns/README.md) — declarative submission in a single-screen form.
-- [Global Configuration](../global-configuration/README.md) — app-level defaults the wizard also consumes.
-- [Autosave](../autosave/README.md) — the native `debounce()` schema rule replacing this wizard's own RxJS-based auto-save draft, for simple field-level cases.
+- [Single-model wizard](../single-model-wizard/README.md)
+- [Cross-field validation](../cross-field-validation/README.md)
+- [Submission patterns](../submission-patterns/README.md)
+- [Autosave](../autosave/README.md)
+- [Validation strategy](../../../../../../docs/VALIDATION_STRATEGY.md)

@@ -64,7 +64,6 @@ export class NgxFieldVisibilityRegistry {
       !this.#warnedDuplicateFor.has(descriptor.fieldName)
     ) {
       this.#warnedDuplicateFor.add(descriptor.fieldName);
-      // oxlint-disable-next-line no-console -- dev-only a11y diagnostic
       console.warn(
         `[ngx-signal-forms] NgxFieldVisibilityRegistry: more than one ` +
           `message-rendering surface registered for field "${descriptor.fieldName}". ` +

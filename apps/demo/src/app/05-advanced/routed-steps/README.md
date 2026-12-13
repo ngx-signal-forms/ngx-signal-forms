@@ -1,198 +1,86 @@
-# Routed Steps
+# Routed steps
 
 ## Intent
 
-A three-step booking form (Attendee → Time slot → Review) where each step is a
-**child route**, and each step route has a **router error boundary**. One
-`form()` lives above the outlet. When a step throws, the router shows a
-fallback in place of that step only. The form, the step navigation and the
-entries of the other steps stay.
+This example shows a three-step booking form with Attendee, Time slot, and Review child routes, each with a router error boundary. One `form()` lives above `<router-outlet>`. When a step throws, the router renders a fallback in place of that step only, while the form, step navigation, and entries from the other steps stay intact.
 
-Router error boundaries are in developer preview in Angular 22.3
-(`withErrorBoundaries()` and the `errorComponent` route property). Read the
-[Angular guide](https://angular.dev/guide/routing/error-boundaries) for the
-full contract.
+Router error boundaries use `withErrorBoundaries()` and the `errorComponent` route property, which are in developer preview in Angular 22.3. Read the [Angular error boundaries guide](https://angular.dev/guide/routing/error-boundaries) for the full contract.
 
-This example is a sibling of
-[`single-model-wizard`](../single-model-wizard/README.md), which has the same
-one-model design without routes.
+Compare this example with [Single-model wizard](../single-model-wizard/README.md), which uses the same single-model design without child routes.
 
-## Toolkit features showcased
+## Toolkit features used
 
-- **Toolkit form context through the outlet.** `[formRoot]` and
-  `ngxSignalForm` are on the `<form>` element around `<router-outlet>`. The
-  router creates each step below that element, so toolkit components in a step
-  get the form context. `<ngx-form-marking-legend />` in a step has no
-  `[formTree]`: it finds the form through that context.
-- **Nothing to restore after a failure.** `ngx-form-field-wrapper` reads the
-  values, the touched state and the errors from the field state. That state
-  lives in the form, not in the step component. A new instance of a step shows
-  the same values and the same errors.
-- **A step gate in a route guard.** `markAsTouched()` on the part of the form
-  that a step owns makes the wrappers show the errors of that step.
-  `focusFirstInvalid()` moves focus to the first invalid control.
+- **Form context across `<router-outlet>`.** `[formRoot]` and `ngxSignalForm` sit on the `<form>` element around `<router-outlet>`. Because the router mounts each step below that element, toolkit components inside a step inherit the form context. `<ngx-form-marking-legend />` works without `[formTree]`.
+- **State survives step failure.** `ngx-form-field-wrapper` reads values, touched state, and errors from the shared `BookingForm` instance rather than from step components. Recreating a failed step restores the same values and errors.
+- **Step gating in a route guard.** `markAsTouched()` on a step subtree displays that step's errors, and `focusFirstInvalid()` moves focus to the first invalid control.
 
-## Form model
+## Form model and validation
 
-```ts
-interface BookingValue {
-  attendee: { fullName: string; email: string };
-  timeSlot: { slot: string; notes: string };
-}
-```
+`BookingForm` in `routed-steps.booking.ts` holds the `BookingValue` signal with `attendee` and `timeSlot` subtrees, plus one `form(model, bookingSchema, { submission })` call. The parent route provides `BookingForm` and `WorkshopApiService`, so every step shares one instance, and `withAutoCleanupInjectors()` in `apps/demo/src/main.ts` cleans them up when the visitor leaves the example.
 
-`BookingForm` is an injectable that holds the model signal and the one
-`form(model, bookingSchema, { submission })` call. The parent route provides
-it, so each step route injects the same instance.
-
-## Validation rules
+During submission, `BookingForm` compares the current form value with the submitted snapshot before setting `confirmed` to `true`, so edits made while the request is in flight do not mark the changed booking as confirmed.
 
 ### Errors
 
-- Attendee: full name is required. Email is required and must be an email
-  address.
-- Time slot: a time slot is required. The notes can have 200 characters at
-  most.
+- **Attendee.** `fullName` is required, and `email` is required and must be a valid email address.
+- **Time slot.** `slot` is required, and `notes` allows at most 200 characters.
 
 ### Warnings
 
 - None.
 
-## How the routes are built
+## Routes, failure, and recovery
 
-```ts
-{
-  path: '',
-  providers: [WorkshopApiService, BookingForm], // older than every step
-  loadComponent: () => import('./routed-steps.page'),
-  children: [
-    { path: '', pathMatch: 'full', redirectTo: 'attendee' },
-    {
-      path: 'time-slot',
-      component: TimeSlotStepComponent,
-      errorComponent: StepErrorComponent, // shown in place of a failed step
-      canActivate: [stepReachable('time-slot')],
-    },
-    // attendee, review
-  ],
-}
-```
+- **Error boundary setup.** `apps/demo/src/main.ts` calls `provideRouter(appRoutes, ..., withErrorBoundaries({ onError: logRouteError }))`. Routes without `errorComponent` keep falling back to the app shell `@boundary`, which `apps/demo/src/app/app.render-errors.spec.ts` verifies.
+- **Triggering a step failure.** `TimeSlotStepComponent` loads slots with `resource()` and reads `timeSlots.value()` without an error branch. When **Fail the time slot list** is checked, `WorkshopApiService.loadTimeSlots()` rejects after 400 ms, `timeSlots.value()` throws, and the router mounts `StepErrorComponent` in the outlet with the thrown error on its `error` input.
+- **Recovering from the fallback.** Angular's router has no reset method for an error boundary. `StepErrorComponent.retry()` navigates to `this.#router.url` with `onSameUrlNavigation: 'reload'`, which destroys the fallback and creates a new step instance. Navigating to another step also clears the fallback.
 
-`main.ts` turns the feature on for the app:
+## Step gate
 
-```ts
-provideRouter(appRoutes, withErrorBoundaries({ onError: logRouteError }));
-```
+`stepReachable(target)` in `routed-steps.guard.ts` guards the `time-slot` and `review` routes and allows entry only when `BookingForm.firstInvalidStepBefore(target)` returns `null`.
 
-A route without `errorComponent` is not changed by this: its errors go to the
-`@boundary` of the app shell, as before. `app.render-errors.spec.ts` runs with
-the feature on and proves that.
-
-## How a step fails
-
-`TimeSlotStepComponent` loads the time slots with `resource()`. Its template
-has no branch for a failed load:
-
-```html
-@for (slot of timeSlots.value(); track slot) {
-<option [value]="slot">{{ slot }}</option>
-}
-```
-
-`value()` of a failed resource throws. The router catches the error and
-creates `StepErrorComponent` in the outlet. The component gets the error
-through its `error` input.
-
-The **Fail the time slot list** display control makes the fake API reject each
-load, so you can see this state.
-
-## How the fallback recovers
-
-```ts
-protected retry(): void {
-  void this.#router.navigateByUrl(this.#router.url, {
-    onSameUrlNavigation: 'reload',
-  });
-}
-```
-
-The router has no reset function for an error boundary. The same navigation
-with `onSameUrlNavigation: 'reload'` makes the router destroy the fallback and
-create the step again. A navigation to another step also removes the fallback.
-
-## How the step gate works
-
-`stepReachable(step)` makes the `canActivate` guard of the second and the
-third step. It opens a step only when **all** earlier steps are valid:
-
-- **Next on an invalid step:** the navigation stops. The guard marks the
-  fields of the step as touched and moves focus to the first invalid control.
-- **A deep link or a history entry to a later step:** the router goes to the
-  first step that is not valid. That step shows no errors, because the visitor
-  did not try to leave it.
-
-The step navigation uses the same rule: a step is a link only when the visitor
-can open it. Thus a visitor cannot skip an invalid step, also not through the
-browser history.
+- **Blocked Next click.** When the visitor is already on the blocking step, the guard calls `BookingForm.revealErrors(blocker)` to touch that step's fields and focus the first invalid control, then returns `false`.
+- **Deep link or history jump.** When the visitor navigates directly to a later step while an earlier step is invalid, the guard redirects to the first invalid step without touching its fields.
+- **Matching step navigation.** `RoutedStepsComponent` renders a step as a link only when all earlier steps are valid, so the visitor cannot skip an invalid step, including through browser history.
 
 ## Keyboard and screen-reader behavior
 
-- Each step, and the fallback, has a heading with `tabindex="-1"`. The
-  heading takes focus when it replaces other step content: after a step
-  change, after "Try again", and when a step fails. The control that the
-  visitor used is gone at that moment, so focus would drop to `<body>`.
-- The heading does not take focus when the visitor comes from another page.
-  The app shell then moves focus to the page heading.
-- The app shell treats a step change as the same page: it does not scroll to
-  the top and does not move focus to the page heading. See `getExamplePath()`
-  in `packages/demo/shared`.
-- After a successful submit, focus moves to the confirmation, because the
-  submit button goes away.
+- Each step and `StepErrorComponent` has an `h2` heading with `tabindex="-1"`. `focusHeadingOnStepChange()` focuses that heading after a step change, after **Try again**, and when a step fails, preventing focus from dropping to `<body>`.
+- When the visitor arrives from another example, `focusHeadingOnStepChange()` does nothing so the app shell moves focus to the page heading.
+- `getExamplePath()` in `packages/demo/shared` treats step URLs as the same example, so the app shell does not scroll to the top or move focus to the page heading on step changes.
+- After a successful submit, `ReviewStepComponent` moves focus to the confirmation message because the submit button disappears.
 
 ## What a router error boundary does not catch
 
-- Errors in guards and resolvers. Those are navigation errors: use
-  `withNavigationErrorHandler()`.
-- Errors in the `errorComponent`. Those go to the `@boundary` of the app
-  shell.
-- The router does not send a caught error to `ErrorHandler`. Use the `onError`
-  option of `withErrorBoundaries()` to log it.
+- Guard and resolver errors are navigation errors; handle them with `withNavigationErrorHandler()`.
+- Errors thrown inside `errorComponent` fall back to the app shell `@boundary`.
+- Caught step errors do not go to `ErrorHandler`; use the `onError` option on `withErrorBoundaries()` to log them.
 
 ## Key files
 
-- [routed-steps.routes.ts](routed-steps.routes.ts): the route config with the
-  providers, the guards and the `errorComponent` of each step.
-- [routed-steps.booking.ts](routed-steps.booking.ts): `BookingForm`, the one
-  `form()` and the step rules.
-- [routed-steps.guard.ts](routed-steps.guard.ts): the step gate.
-- [routed-steps.form.ts](routed-steps.form.ts) and
-  [routed-steps.form.html](routed-steps.form.html): the `<form>` element, the
-  step navigation and the outlet.
-- [steps/time-slot-step.ts](steps/time-slot-step.ts): the step that can fail.
-- [steps/step-error.ts](steps/step-error.ts): the fallback with "Try again".
-- [steps/step-focus.ts](steps/step-focus.ts): the focus rule for step
-  headings.
+- [routed-steps.routes.ts](routed-steps.routes.ts) defines the parent providers, child routes, guards, and `errorComponent` entries.
+- [routed-steps.booking.ts](routed-steps.booking.ts) defines `BookingForm`, the shared `form()`, submission handling, and step helpers.
+- [routed-steps.guard.ts](routed-steps.guard.ts) defines `stepReachable()` and `stepUrl()`.
+- [routed-steps.form.ts](routed-steps.form.ts) and [routed-steps.form.html](routed-steps.form.html) render the outer `<form>`, step navigation, and `<router-outlet>`.
+- [steps/time-slot-step.ts](steps/time-slot-step.ts) loads time slots with `resource()` and lets load failures bubble to the boundary.
+- [steps/step-error.ts](steps/step-error.ts) renders the error fallback and **Try again** reload.
+- [steps/step-focus.ts](steps/step-focus.ts) manages step-heading focus on within-example transitions.
 
 ## How to test
 
 1. Run the demo and go to `/advanced-scenarios/routed-steps`.
-2. Select **Next** on the empty Attendee step. The step stays, the errors
-   show, and focus moves to the first invalid field.
-3. Fill in the step and go to **Time slot**. Choose a time slot and type a
-   note. Go **Back**.
-4. Select **Fail the time slot list** in the display controls and go to
-   **Time slot**. The fallback shows in place of the step. The step
-   navigation and the form state panel stay.
-5. Clear **Fail the time slot list** and select **Try again**. The step comes
-   back with your time slot and your note.
+2. Select **Next: Time slot** on the empty Attendee step. Confirm you stay on Attendee, errors appear, and focus moves to **Full name**.
+3. Fill in Attendee, go to **Time slot**, choose a slot, type a note, and select **Back**.
+4. Check **Fail the time slot list** in the display controls and go to **Time slot**. Confirm the fallback replaces only the step while the step navigation and form state panel stay visible.
+5. Clear **Fail the time slot list** and select **Try again**. Confirm the step returns with your selected slot and note intact.
 6. Go to **Review** and select **Confirm booking**.
 
-Automated: `pnpm nx test demo -- routed-steps` and
-`pnpm nx e2e demo-e2e -- src/forms/05-advanced/routed-steps.spec.ts --project=chromium`.
+Automated tests:
+
+- `pnpm nx test demo -- routed-steps`
+- `pnpm nx e2e demo-e2e -- src/forms/05-advanced/routed-steps.spec.ts --project=chromium`
 
 ## Related
 
-- [Single-Model Wizard](../single-model-wizard/README.md): one model with
-  steps that are not routes.
-- [Server Integration](../server-integration/README.md): a failed `resource()`
-  load that the template handles itself, without a boundary.
+- [Single-model wizard](../single-model-wizard/README.md) shows the same single-model design without child routes.
+- [Server integration](../server-integration/README.md) handles a failed `resource()` load in the component template without a router error boundary.

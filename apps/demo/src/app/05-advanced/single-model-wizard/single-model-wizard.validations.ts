@@ -1,7 +1,7 @@
 import { required, schema, validate } from '@angular/forms/signals';
 import type { SingleModelWizardValue } from './single-model-wizard.model';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 /**
  * Free/consumer email providers. Express shipping is reserved for accounts

@@ -201,7 +201,7 @@ describe('packages/toolkit/package.json', () => {
     // (see docs/COMPATIBILITY.md) and the /vest README's "requires vest@6" wording.
     const vestRange = packageJson.peerDependencies?.['vest'];
     expect(vestRange).toBeTruthy();
-    expect(vestRange).toMatch(/<7\.0\.0/);
+    expect(vestRange).toMatch(/<7\.0\.0/u);
   });
 });
 
@@ -210,7 +210,7 @@ describe('packages/toolkit/project.json build target', () => {
 
   it('copies LICENSE into the publish root alongside README.md', () => {
     const copiesLicense = buildCommands.some((command) =>
-      /\bcp\b.*\bLICENSE\b.*dist\/packages\/toolkit/.test(command),
+      /\bcp\b.*\bLICENSE\b.*dist\/packages\/toolkit/u.test(command),
     );
     expect(copiesLicense).toBe(true);
   });

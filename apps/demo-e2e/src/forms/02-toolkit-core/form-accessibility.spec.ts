@@ -38,8 +38,8 @@ test.describe('Accessibility - Form Accessibility', () => {
 
     await test.step('Assert no redundant aria attrs', async () => {
       const alert = page.locator('form [role="alert"]').first();
-      await expect(alert).not.toHaveAttribute('aria-live', /.*/);
-      await expect(alert).not.toHaveAttribute('aria-atomic', /.*/);
+      await expect(alert).not.toHaveAttribute('aria-live', /.*/u);
+      await expect(alert).not.toHaveAttribute('aria-atomic', /.*/u);
     });
   });
 
@@ -68,8 +68,8 @@ test.describe('Accessibility - Form Accessibility', () => {
 
     await test.step('Assert no redundant aria attrs', async () => {
       const status = page.locator(ROLE_STATUS_SELECTOR).first();
-      await expect(status).not.toHaveAttribute('aria-live', /.*/);
-      await expect(status).not.toHaveAttribute('aria-atomic', /.*/);
+      await expect(status).not.toHaveAttribute('aria-live', /.*/u);
+      await expect(status).not.toHaveAttribute('aria-atomic', /.*/u);
     });
   });
 

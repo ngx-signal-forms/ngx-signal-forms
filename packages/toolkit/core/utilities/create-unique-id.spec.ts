@@ -1,4 +1,8 @@
-import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
+import {
+  createEnvironmentInjector,
+  EnvironmentInjector,
+  runInInjectionContext,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { createUniqueId, NgxSignalFormIdCounter } from './create-unique-id';
@@ -18,7 +22,10 @@ import { createUniqueId, NgxSignalFormIdCounter } from './create-unique-id';
  */
 describe('createUniqueId', () => {
   const runInInjector = <T>(injector: EnvironmentInjector, fn: () => T): T => {
-    return injector.runInContext(fn);
+    // `EnvironmentInjector` implements `Injector` but does not extend it, so
+    // the class-instance rule sees a different class. Angular accepts it.
+    // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment
+    return runInInjectionContext(injector, fn);
   };
 
   /**
@@ -79,8 +86,8 @@ describe('createUniqueId', () => {
     const a = createUniqueId('raw');
     const b = createUniqueId('raw');
 
-    expect(a).toMatch(/^raw-\d+$/);
-    expect(b).toMatch(/^raw-\d+$/);
+    expect(a).toMatch(/^raw-\d+$/u);
+    expect(b).toMatch(/^raw-\d+$/u);
     expect(a).not.toBe(b);
   });
 });

@@ -24,9 +24,9 @@ Three Vitest projects feed it, and all three are required:
 
 | Project           | Environment             | Covers                          |
 | ----------------- | ----------------------- | ------------------------------- |
-| `toolkit-jsdom`   | jsdom, forks pool       | the bulk of the unit specs      |
+| `toolkit-jsdom`   | jsdom, vmThreads pool   | the bulk of the unit specs      |
 | `toolkit-browser` | Chromium via Playwright | `*.browser.spec.ts`, incl. a11y |
-| `demo`            | jsdom, forks pool       | demo specs driving the toolkit  |
+| `demo`            | jsdom, vmThreads pool   | demo specs driving the toolkit  |
 
 Vitest instruments once across all three projects and emits a single merged
 report. There is no separate merge step.
@@ -64,6 +64,13 @@ alone would look worse still. Only the merged run says anything true.
 
 Thresholds therefore apply once, to the merged result, and are declared only in
 `vitest.coverage.config.mts`.
+
+Each threshold sits about two points below the measured result. A drop larger
+than that fails the run, and a small difference between operating systems
+does not. A deleted spec fails the run only when it takes that much coverage
+with it. `vest` and `core/utilities` also have their own floor, because they
+hold the densest logic. Raise a value when coverage rises. Lower one only with
+a reason in the pull request.
 
 ## Nx and Playwright
 

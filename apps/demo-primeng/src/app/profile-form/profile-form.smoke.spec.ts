@@ -119,9 +119,9 @@ describe('demo-primeng smoke spec', () => {
       ],
     });
 
-    const input = screen.getByLabelText(/email/i);
+    const input = screen.getByLabelText(/email/iu);
     if (!(input instanceof HTMLInputElement)) {
-      throw new Error('Expected an <input> element for the email control.');
+      throw new TypeError('Expected an <input> element for the email control.');
     }
 
     // Touch the field so the on-touch / immediate strategy lights up. Using
@@ -146,7 +146,7 @@ describe('demo-primeng smoke spec', () => {
     //     error element's id must be `profile-email-error`.
     const describedBy = input.getAttribute('aria-describedby');
     expect(describedBy).not.toBeNull();
-    expect(describedBy?.split(/\s+/)).toContain('profile-email-error');
+    expect(describedBy?.split(/\s+/u)).toContain('profile-email-error');
     expect(errorEl.id).toBe('profile-email-error');
   });
 
@@ -155,9 +155,9 @@ describe('demo-primeng smoke spec', () => {
 
     await render(HostNoRendererCmp);
 
-    const input = screen.getByLabelText(/email/i);
+    const input = screen.getByLabelText(/email/iu);
     if (!(input instanceof HTMLInputElement)) {
-      throw new Error('Expected an <input> element for the email control.');
+      throw new TypeError('Expected an <input> element for the email control.');
     }
     await user.click(input);
     await user.tab();
@@ -171,7 +171,7 @@ describe('demo-primeng smoke spec', () => {
     // The toolkit fallback still emits a {fieldName}-error id linked through
     // aria-describedby, so the seam stays correct without any renderer.
     const describedBy = input.getAttribute('aria-describedby');
-    expect(describedBy?.split(/\s+/)).toContain('profile-email-error');
+    expect(describedBy?.split(/\s+/u)).toContain('profile-email-error');
   });
 
   it('resolves field name from the bound control id (tier-3) when input is omitted', async () => {
@@ -183,9 +183,9 @@ describe('demo-primeng smoke spec', () => {
       ],
     });
 
-    const input = screen.getByLabelText(/email/i);
+    const input = screen.getByLabelText(/email/iu);
     if (!(input instanceof HTMLInputElement)) {
-      throw new Error('Expected an <input> element for the email control.');
+      throw new TypeError('Expected an <input> element for the email control.');
     }
     await user.click(input);
     await user.tab();
@@ -196,6 +196,8 @@ describe('demo-primeng smoke spec', () => {
     // the implicit name.
     expect(errorEl.id).toBe('profile-email-implicit-error');
     const describedBy = input.getAttribute('aria-describedby');
-    expect(describedBy?.split(/\s+/)).toContain('profile-email-implicit-error');
+    expect(describedBy?.split(/\s+/u)).toContain(
+      'profile-email-implicit-error',
+    );
   });
 });

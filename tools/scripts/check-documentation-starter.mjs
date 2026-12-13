@@ -111,7 +111,7 @@ try {
     assert.equal(fixture.componentInstance.savedEmail(), 'reader@example.com');
     assert.match(
       fixture.nativeElement.querySelector('p[role="status"]').textContent,
-      /Saved: reader@example.com/,
+      /Saved: reader@example.com/u,
     );
     console.log(
       'Starter: strict Angular compilation and invalid/valid DOM submission passed.',

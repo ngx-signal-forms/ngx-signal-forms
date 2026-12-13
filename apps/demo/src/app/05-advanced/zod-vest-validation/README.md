@@ -1,65 +1,61 @@
-# Zod + Vest Validation
+# Zod and Vest validation
 
 ## Intent
 
-Shows the practical layered strategy for non-trivial forms: use **Zod** for structural/contract rules (types, required, format, length) and **Vest** for business policy and advisory warnings. Both layers render through the same toolkit field wrappers and error-strategy controls.
+This example layers Zod for structural rules such as types, required values, format, and length with Vest for business policy and advisory warnings on one `form()`. Both layers render through the same `ngx-form-field-wrapper` components and display controls.
 
-## Toolkit features showcased
+## Toolkit features used
 
-- `validateStandardSchema(path, zodSchema)` — Standard Schema adapter consuming Zod 4.
-- `validateVest(path, suite, { includeWarnings: true })` — first-class Vest adapter mapping both blocking errors and `warn:*` advisories from the same suite run.
-- Layered validators on one `form()` call — errors from both layers are rendered identically by the wrapper.
-- `ngx-form-field-wrapper` + `ngx-form-field-error` — uniform rendering of blocking errors and warnings.
-- `[formRoot]` declarative submission with `ignoreValidators: 'all'` + `hasOnlyWarnings()` — warning-tolerant submission under Angular 22.
+- **Layered schema validators.** `zodVestValidationSchema` registers `validateStandardSchema(path, zodVestAccountSchema)` and `validateVest(path, zodVestBusinessSuite, { includeWarnings: true, resetOnDestroy: true })` on the same bound path. Both validators run independently; Vest does not wait for Zod to pass.
+- **Required field metadata.** `requiredFromStandardSchema()` wires `aria-required` and required markers for the 6 structurally required fields: `firstName`, `lastName`, `email`, `password`, `accountType`, and `country`. `companyName` and `vatNumber` are conditionally required by Vest instead.
+- **Uniform error and warning display.** `ngx-form-field-wrapper` renders Zod errors, Vest blocking errors, and Vest warnings through `ngx-form-field-error`.
+- **Warning-tolerant submission.** `[formRoot]` with `ignoreValidators: 'all'`, `hasOnlyWarnings()`, and `createOnInvalidHandler()` lets warning-only forms submit while focusing the first invalid control on blocking errors. See [docs/WARNINGS_SUPPORT.md](../../../../../../docs/WARNINGS_SUPPORT.md).
 
-## Form model
+## Form model and validation
 
-- Signal model: `signal<ZodVestAccountModel>()` typed from the Zod schema.
-- Schema: `form(model, composedSchema)` applying `validateStandardSchema` and `validateVest` on the same `path`.
+`ZodVestValidationModel` is typed as `z.input<typeof zodVestAccountSchema>` and initialized by `createZodVestValidationModel()`.
 
-## Validation rules
+### Errors from Zod
 
-### Errors (from Zod — structural)
+- `firstName` and `lastName` are required.
+- `email` is required and must be a valid email address.
+- `password` must be at least 12 characters.
+- `accountType` and `country` must be selected.
 
-- Required/format/length rules per field come from `zodVestAccountSchema` (see the schemas file).
-- Zod and Vest contribute independently. Vest uses its own rule conditions; it does not wait for Zod to succeed.
+### Errors from Vest
 
-### Errors (from Vest — policy)
+- `companyName` is required for `business` accounts.
+- `vatNumber` is required for `business` accounts in `DE`, `NL`, or `BE`, and must remain empty for `personal` accounts.
+- `email` cannot use `gmail.com`, `outlook.com`, or `yahoo.com` for `business` accounts.
+- `password` cannot contain the user's `firstName` or `lastName`.
 
-- Business account using a free email (`gmail.com`, `outlook.com`, `yahoo.com`) — rejected.
-- Password containing the user's first or last name — rejected.
-- Business account in `DE`, `NL`, or `BE` without a VAT number — rejected.
+### Warnings from Vest
 
-### Warnings (from Vest)
-
-- Password long enough but missing symbols — warning.
-- VAT number missing the country prefix — warning.
-
-## Strong suites
-
-- Best reference when you want the type-safety of a schema _and_ the expressiveness of a rulebook in the same form.
-- Clear separation of concerns: Zod guards the contract, Vest guards the policy.
-- Demonstrates that two independent validation layers can share the toolkit rendering surface without special casing.
+- Any non-empty `password` without a symbol from `!@#$%^&*` emits a warning. Error precedence hides the warning whenever a blocking error is visible on `password`.
+- A non-empty `vatNumber` on a `business` account that does not start with the selected country code emits a warning.
 
 ## Key files
 
-- [zod-vest-validation.schemas.ts](zod-vest-validation.schemas.ts) — Zod schema and typed initial model.
-- [zod-vest-validation.rules.ts](zod-vest-validation.rules.ts) — Vest business rules (errors + warnings).
-- [zod-vest-validation.form.ts](zod-vest-validation.form.ts) — layered validator wiring and toolkit integration.
-- [zod-vest-validation.page.ts](zod-vest-validation.page.ts) — page wrapper and debugger.
+- [zod-vest-validation.schemas.ts](zod-vest-validation.schemas.ts) defines `zodVestAccountSchema`, `ZodVestValidationModel`, and `createZodVestValidationModel()`.
+- [zod-vest-validation.rules.ts](zod-vest-validation.rules.ts) defines `zodVestBusinessSuite` with policy errors and `warn()` calls.
+- [zod-vest-validation.form.ts](zod-vest-validation.form.ts) defines `zodVestValidationSchema`, warning-tolerant submission, and field wrappers.
+- [zod-vest-validation.page.ts](zod-vest-validation.page.ts) renders display controls, the form, the state debugger, and the baseline comparison panel.
 
 ## How to test
 
-1. Run the demo and navigate to `/validation/zod-vest-validation`.
-2. Leave fields empty and inspect structural errors. Both validators are registered independently, not as a sequential pipeline.
-3. Fill the fields, choose `Business`, and enter a `gmail.com` address. Confirm Vest contributes the business-email policy error.
-4. Include your first or last name inside the password — confirm the Vest policy error.
-5. Choose `Business` with `DE`, `NL`, or `BE` and leave VAT empty — confirm the blocking error.
-6. Enter a long password with letters only (no symbols) — warning appears without blocking submission.
-7. Enter a VAT number without the country prefix — warning appears without blocking submission.
-8. Submit with only warnings present — confirm the action runs via `hasOnlyWarnings()` gating.
+1. Run the demo and go to `/validation/zod-vest-validation`.
+2. Submit the empty form and inspect the Zod structural errors.
+3. Fill the fields, choose **Business**, and enter a `gmail.com` email. Confirm Vest reports the business-email policy error.
+4. Include your first or last name in **Password** and confirm Vest reports the password policy error.
+5. Choose **Business** with `DE`, `NL`, or `BE` and leave **VAT number** empty. Confirm the blocking error appears.
+6. Switch to **Personal** with a non-empty **VAT number** and confirm the blocking error appears.
+7. Enter a 12-character password with letters only, or a business VAT number without the country prefix. Confirm warnings appear without blocking submission.
+8. Select **Provision account** while only warnings remain and confirm submission succeeds via `hasOnlyWarnings()`.
 
 ## Related
 
-- [Vest-Only Validation](../vest-validation/README.md) — when Vest alone is enough.
-- [Warning Support](../../02-toolkit-core/warning-support/README.md) — toolkit-only warning convention.
+- [Validation strategy](../../../../../../docs/VALIDATION_STRATEGY.md) explains when to choose Angular validators, Zod, Vest, or a layered setup.
+- [Vest integration README](../../../../../../packages/toolkit/vest/README.md) documents `validateVest()` options and suite lifecycle.
+- [Zod-only validation](../zod-validation/README.md) shows the structural baseline alone.
+- [Vest-only validation](../vest-validation/README.md) uses Vest without Zod.
+- [Warning support](../../02-toolkit-core/warning-support/README.md) explains the `warn:` convention.

@@ -18,8 +18,11 @@ const shouldStartWebServer = !process.env['BASE_URL'];
 const browserChannel =
   process.env['PLAYWRIGHT_BROWSER_CHANNEL'] ??
   (!isCI && process.platform === 'darwin' ? 'chrome' : undefined);
-const parsedCiWorkers = Number.parseInt(process.env['PW_WORKERS'] ?? '', 10);
-const ciWorkers = parsedCiWorkers > 0 ? parsedCiWorkers : 2;
+const parsedCiWorkers = Number(process.env['PW_WORKERS']);
+const ciWorkers =
+  Number.isInteger(parsedCiWorkers) && parsedCiWorkers > 0
+    ? parsedCiWorkers
+    : 2;
 
 /**
  * Read environment variables from file.
@@ -38,7 +41,7 @@ export default defineConfig({
   // (src/accessibility.spec.ts); keep it out of the functional e2e run so the
   // two suites stay independently runnable. The slash anchor is deliberate: it
   // must not also match the existing forms/**/*-accessibility.spec.ts specs.
-  testIgnore: /[\\/]accessibility\.spec\.ts$/,
+  testIgnore: /[\\/]accessibility\.spec\.ts$/u,
   updateSnapshots: isCI ? 'none' : 'missing',
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,

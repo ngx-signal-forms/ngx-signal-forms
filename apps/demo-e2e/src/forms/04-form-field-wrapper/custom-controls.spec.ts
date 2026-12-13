@@ -238,10 +238,10 @@ test.describe('Custom Signal Forms Controls', () => {
         );
         await expect(page.emailUpdatesSwitch).toHaveAttribute(
           'aria-describedby',
-          /emailUpdates-error/,
+          /emailUpdates-error/u,
         );
         await expect(switchWrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--invalid/,
+          /ngx-signal-form-field-wrapper--invalid/u,
         );
       });
 
@@ -256,7 +256,7 @@ test.describe('Custom Signal Forms Controls', () => {
         );
         await expect(page.emailUpdatesSwitch).not.toHaveAttribute(
           'aria-describedby',
-          /emailUpdates-error/,
+          /emailUpdates-error/u,
         );
       });
     });
@@ -283,7 +283,7 @@ test.describe('Custom Signal Forms Controls', () => {
         );
         await expect(page.shareReviewPubliclyCheckbox).toHaveAttribute(
           'aria-describedby',
-          /shareReviewPublicly-error/,
+          /shareReviewPublicly-error/u,
         );
         await expect(checkboxWrapper).toHaveAttribute(
           'data-ngx-signal-form-control-kind',
@@ -306,7 +306,7 @@ test.describe('Custom Signal Forms Controls', () => {
         );
         await expect(page.shareReviewPubliclyCheckbox).not.toHaveAttribute(
           'aria-describedby',
-          /shareReviewPublicly-error/,
+          /shareReviewPublicly-error/u,
         );
       });
     });
@@ -513,7 +513,7 @@ test.describe('Custom Signal Forms Controls', () => {
         // The autoAria directive should add aria-describedby
         await expect(page.ratingControl).toHaveAttribute(
           'aria-describedby',
-          /rating-error/,
+          /rating-error/u,
         );
       });
     });
@@ -622,10 +622,10 @@ test.describe('Custom Signal Forms Controls', () => {
           'input-like',
         );
         await expect(wrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--textual/,
+          /ngx-signal-form-field-wrapper--textual/u,
         );
         await expect(wrapper).not.toHaveClass(
-          /ngx-signal-form-field-wrapper--padded-control/,
+          /ngx-signal-form-field-wrapper--padded-control/u,
         );
       });
 
@@ -678,7 +678,7 @@ test.describe('Custom Signal Forms Controls', () => {
           'input-like',
         );
         await expect(wrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--textual/,
+          /ngx-signal-form-field-wrapper--textual/u,
         );
       });
     });
@@ -889,7 +889,7 @@ test.describe('Custom Signal Forms Controls', () => {
             'horizontal',
           );
           await expect(wrapper).toHaveClass(
-            /ngx-signal-form-field-wrapper--horizontal/,
+            /ngx-signal-form-field-wrapper--horizontal/u,
           );
         }
       });
@@ -900,7 +900,7 @@ test.describe('Custom Signal Forms Controls', () => {
 
           await expect(wrapper).toHaveAttribute('data-orientation', 'vertical');
           await expect(wrapper).not.toHaveClass(
-            /ngx-signal-form-field-wrapper--horizontal/,
+            /ngx-signal-form-field-wrapper--horizontal/u,
           );
         }
       });
@@ -942,7 +942,7 @@ test.describe('Custom Signal Forms Controls', () => {
 
           await expect(wrapper).toHaveAttribute('data-orientation', 'vertical');
           await expect(wrapper).not.toHaveClass(
-            /ngx-signal-form-field-wrapper--horizontal/,
+            /ngx-signal-form-field-wrapper--horizontal/u,
           );
         }
       });
@@ -961,7 +961,7 @@ test.describe('Custom Signal Forms Controls', () => {
         for (const controlId of ['productName', 'feedback']) {
           const wrapper = page.getWrapperByControlId(controlId);
           await expect(wrapper).toHaveAttribute('outline', '');
-          await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/);
+          await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/u);
         }
       });
 
@@ -970,9 +970,9 @@ test.describe('Custom Signal Forms Controls', () => {
         const content = page.getWrapperContentByControlId('framework');
 
         await expect(wrapper).toHaveAttribute('outline', '');
-        await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/);
+        await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/u);
         await expect(wrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--textual/,
+          /ngx-signal-form-field-wrapper--textual/u,
         );
         await expect(wrapper).toHaveAttribute(
           'data-ngx-signal-form-control-kind',
@@ -991,9 +991,9 @@ test.describe('Custom Signal Forms Controls', () => {
         const wrapper = page.getWrapperByControlId('frameworkSelect');
         const content = page.getWrapperContentByControlId('frameworkSelect');
 
-        await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/);
+        await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/u);
         await expect(wrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--textual/,
+          /ngx-signal-form-field-wrapper--textual/u,
         );
         await expect(wrapper).toHaveAttribute(
           'data-ngx-signal-form-control-kind',
@@ -1016,8 +1016,8 @@ test.describe('Custom Signal Forms Controls', () => {
         ]) {
           const wrapper = page.getWrapperByControlId(controlId);
           await expect(wrapper).not.toHaveAttribute('outline', '');
-          await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/);
-          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/);
+          await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/u);
+          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/u);
         }
       });
 
@@ -1025,7 +1025,7 @@ test.describe('Custom Signal Forms Controls', () => {
         for (const controlId of ['emailUpdates', 'shareReviewPublicly']) {
           const wrapper = page.getWrapperByControlId(controlId);
           await expect(wrapper).not.toHaveAttribute('outline', '');
-          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/);
+          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/u);
         }
 
         await expect(
@@ -1083,7 +1083,7 @@ test.describe('Custom Signal Forms Controls', () => {
           const initialBorderColor = initialBorderColors.get(controlId);
 
           await expect(wrapper).toHaveClass(
-            /ngx-signal-form-field-wrapper--invalid/,
+            /ngx-signal-form-field-wrapper--invalid/u,
           );
           expect(initialBorderColor).toBeDefined();
 
@@ -1100,10 +1100,10 @@ test.describe('Custom Signal Forms Controls', () => {
           const content = page.getWrapperContentByControlId(controlId);
 
           await expect(wrapper).toHaveClass(
-            /ngx-signal-form-field-wrapper--invalid/,
+            /ngx-signal-form-field-wrapper--invalid/u,
           );
-          await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/);
-          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/);
+          await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/u);
+          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/u);
           expect(initialBorderColor).toBeDefined();
 
           await expect
@@ -1119,9 +1119,9 @@ test.describe('Custom Signal Forms Controls', () => {
           const initialBorderColor = initialBorderColors.get(controlId);
 
           await expect(wrapper).toHaveClass(
-            /ngx-signal-form-field-wrapper--invalid/,
+            /ngx-signal-form-field-wrapper--invalid/u,
           );
-          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/);
+          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/u);
           await expect(wrapper).not.toHaveAttribute('outline', '');
           expect(initialBorderColor).toBeDefined();
 
@@ -1141,15 +1141,15 @@ test.describe('Custom Signal Forms Controls', () => {
         );
 
         await expect(page.getWrapperByControlId('productName')).toHaveClass(
-          /ngx-signal-forms-outline/,
+          /ngx-signal-forms-outline/u,
         );
 
         for (const controlId of ['rating', 'serviceRating', 'wouldRecommend']) {
           await expect(page.getWrapperByControlId(controlId)).toHaveClass(
-            /ngx-signal-forms-plain/,
+            /ngx-signal-forms-plain/u,
           );
           await expect(page.getWrapperByControlId(controlId)).not.toHaveClass(
-            /ngx-signal-forms-outline/,
+            /ngx-signal-forms-outline/u,
           );
         }
       });
@@ -1215,11 +1215,11 @@ test.describe('Custom Signal Forms Controls', () => {
 
         await expect(wrapper).toHaveAttribute('data-orientation', 'vertical');
         await expect(wrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--textual/,
+          /ngx-signal-form-field-wrapper--textual/u,
         );
-        await expect(wrapper).not.toHaveClass(/ngx-signal-forms-plain/);
+        await expect(wrapper).not.toHaveClass(/ngx-signal-forms-plain/u);
         await expect(wrapper).not.toHaveClass(
-          /ngx-signal-form-field-wrapper--horizontal/,
+          /ngx-signal-form-field-wrapper--horizontal/u,
         );
       });
     });
@@ -1235,11 +1235,11 @@ test.describe('Custom Signal Forms Controls', () => {
 
         await expect(wrapper).toHaveAttribute('data-orientation', 'horizontal');
         await expect(wrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--textual/,
+          /ngx-signal-form-field-wrapper--textual/u,
         );
-        await expect(wrapper).not.toHaveClass(/ngx-signal-forms-plain/);
+        await expect(wrapper).not.toHaveClass(/ngx-signal-forms-plain/u);
         await expect(wrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--horizontal/,
+          /ngx-signal-form-field-wrapper--horizontal/u,
         );
       });
     });
@@ -1251,12 +1251,12 @@ test.describe('Custom Signal Forms Controls', () => {
 
       await test.step('Verify outlined textual wrappers and plain custom wrappers keep expected classes', async () => {
         const outlinedWrapper = page.getWrapperByControlId('productName');
-        await expect(outlinedWrapper).toHaveClass(/ngx-signal-forms-outline/);
+        await expect(outlinedWrapper).toHaveClass(/ngx-signal-forms-outline/u);
 
         for (const controlId of ['rating', 'serviceRating', 'wouldRecommend']) {
           const wrapper = page.getWrapperByControlId(controlId);
-          await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/);
-          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/);
+          await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/u);
+          await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/u);
         }
       });
 
@@ -1299,9 +1299,9 @@ test.describe('Custom Signal Forms Controls', () => {
         const wrapper = page.getWrapperByControlId('productName');
 
         await expect(wrapper).toHaveAttribute('data-orientation', 'horizontal');
-        await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/);
+        await expect(wrapper).toHaveClass(/ngx-signal-forms-plain/u);
         await expect(wrapper).toHaveClass(
-          /ngx-signal-form-field-wrapper--horizontal/,
+          /ngx-signal-form-field-wrapper--horizontal/u,
         );
       });
     });
@@ -1404,7 +1404,7 @@ test.describe('Custom Signal Forms Controls', () => {
 
       await test.step('Verify the standard trigger is a separate trailing action', async () => {
         await page.showStandardAppearance();
-        await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/);
+        await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/u);
 
         const [contentBox, triggerBox, wrapperBox] = await Promise.all([
           content.boundingBox(),
@@ -1429,7 +1429,7 @@ test.describe('Custom Signal Forms Controls', () => {
 
       await test.step('Verify the outline trigger is the integrated trailing action', async () => {
         await page.showOutlineAppearance();
-        await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/);
+        await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/u);
 
         const [contentBox, inputBox, triggerBox] = await Promise.all([
           content.boundingBox(),
@@ -1478,14 +1478,14 @@ test.describe('Custom Signal Forms Controls', () => {
         );
         await expect(page.birthDateInput).toHaveAttribute(
           'aria-describedby',
-          /birthDate-error/,
+          /birthDate-error/u,
         );
       });
 
       await test.step('Verify the error message renders as a parse error', async () => {
         const error = page.getErrorById('birthDate');
         await expect(error).toBeVisible();
-        await expect(error).toContainText(/not a date in yyyy-mm-dd format/i);
+        await expect(error).toContainText(/not a date in yyyy-mm-dd format/iu);
       });
     });
 
@@ -1495,7 +1495,7 @@ test.describe('Custom Signal Forms Controls', () => {
 
       const error = page.getErrorById('birthDate');
       await expect(error).toBeVisible();
-      await expect(error).toContainText(/not a real calendar date/i);
+      await expect(error).toContainText(/not a real calendar date/iu);
     });
 
     test('should clear the parse error once the typed text becomes a real date', async () => {
@@ -1563,7 +1563,7 @@ test.describe('Custom Signal Forms Controls', () => {
       });
 
       await test.step('Reset the form and verify the widget clears back to empty', async () => {
-        await page.getSubmitButton(/reset/i).click();
+        await page.getSubmitButton(/reset/iu).click();
         await expect(page.birthDateInput).toHaveValue('');
       });
     });

@@ -18,7 +18,7 @@ export const profileFormSchema = schema<ProfileFormModel>((path) => {
   // without preventing submission.
   validate(path.email, (ctx) => {
     const value = ctx.value();
-    if (value && /\S+@(gmail|yahoo|hotmail|outlook)\.\S+/i.test(value)) {
+    if (value && /\S+@(gmail|yahoo|hotmail|outlook)\.\S+/iu.test(value)) {
       return warningError(
         'personal-email',
         'Heads up — personal email domains may complicate account recovery.',

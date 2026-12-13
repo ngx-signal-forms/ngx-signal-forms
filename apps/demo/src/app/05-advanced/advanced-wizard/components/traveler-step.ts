@@ -18,7 +18,6 @@ import {
 import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
 import {
   dayAfter,
-  type Destination,
   lastDepartureDate,
   todayPlainDate,
 } from '../schemas/wizard.schemas';
@@ -26,18 +25,6 @@ import {
 import { createTravelerStepForm } from '../forms/traveler-step.form';
 import { WizardStore } from '../stores/wizard.store';
 import { WizardStepInterface } from '../wizard-step.interface';
-
-type ReadonlyRequirement = Readonly<
-  Destination['activities'][number]['requirements'][number]
->;
-type ReadonlyActivity = Readonly<
-  Omit<Destination['activities'][number], 'requirements'>
-> & {
-  readonly requirements: readonly ReadonlyRequirement[];
-};
-type ReadonlyDestination = Readonly<Omit<Destination, 'activities'>> & {
-  readonly activities: readonly ReadonlyActivity[];
-};
 
 @Component({
   selector: 'ngx-traveler-step',
@@ -118,7 +105,7 @@ type ReadonlyDestination = Readonly<Omit<Destination, 'activities'>> & {
         <fieldset class="mt-4 border-t pt-4">
           <legend class="mb-3 text-lg font-medium">Passport Information</legend>
 
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 @md:grid-cols-2">
             <!-- Passport Number -->
             <ngx-form-field-wrapper
               [formField]="travelerForm.passportNumber"

@@ -24,7 +24,6 @@ import {
   type ZodVestValidationModel,
 } from './zod-vest-validation.schemas';
 
-/* oxlint-disable @typescript-eslint/prefer-readonly-parameter-types -- Angular Signal Forms schema callbacks use SchemaPathTree, which is framework-defined and not modeled as a readonly parameter type. */
 const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
   path: Readonly<SchemaPathTree<Readonly<ZodVestValidationModel>>>,
 ) => {
@@ -46,7 +45,6 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
     resetOnDestroy: true,
   });
 };
-/* oxlint-enable @typescript-eslint/prefer-readonly-parameter-types */
 
 @Component({
   selector: 'ngx-zod-vest-validation',
@@ -54,7 +52,9 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
   imports: [FormField, NgxSignalFormToolkit, NgxFormField],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Zod + Vest Validation Demo</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Zod + Vest Validation Demo
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         Zod covers the contract shape. Vest adds business policy. Angular Signal
         Forms and the toolkit present both layers through one form tree, while
@@ -106,7 +106,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
         [errorStrategy]="errorDisplayMode()"
         class="max-w-3xl space-y-6"
       >
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.firstName"
             [appearance]="appearance()"
@@ -136,7 +136,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.email"
             [appearance]="appearance()"
@@ -167,7 +167,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.accountType"
             [appearance]="appearance()"
@@ -200,7 +200,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
           </ngx-form-field-wrapper>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 @lg:grid-cols-2">
           <ngx-form-field-wrapper
             [formField]="accountForm.companyName"
             [appearance]="appearance()"

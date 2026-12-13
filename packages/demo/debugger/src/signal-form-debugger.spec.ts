@@ -320,7 +320,7 @@ describe('NgxSignalFormDebugger', () => {
       const warningBadge = warnEl.querySelector(
         'ngx-signal-form-debugger-badge[data-appearance="warning"]',
       );
-      expect(warningBadge?.textContent).toMatch(/\d+\/\d+/);
+      expect(warningBadge?.textContent).toMatch(/\d+\/\d+/u);
     });
 
     it('should report Valid (not Invalid) for forms with only warn:* errors', () => {
@@ -346,7 +346,7 @@ describe('NgxSignalFormDebugger', () => {
       const warningBadge = warnEl.querySelector(
         'ngx-signal-form-debugger-badge[data-appearance="warning"]',
       );
-      expect(warningBadge?.textContent).toMatch(/\d+\/\d+/);
+      expect(warningBadge?.textContent).toMatch(/\d+\/\d+/u);
     });
   });
 

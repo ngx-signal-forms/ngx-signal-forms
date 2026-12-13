@@ -80,7 +80,9 @@ import { SubmitStatusComponent } from '../../ui/submit-status/submit-status';
   ],
   template: `
     <div class="px-6 pt-0 pb-6">
-      <h2 class="mb-4 text-2xl font-bold">Runtime Language Switch</h2>
+      <h2 class="mb-4 text-xl font-semibold text-balance">
+        Runtime Language Switch
+      </h2>
       <p class="mb-6 text-gray-600 dark:text-gray-400">
         Every registry entry below is a function that reads
         <code>langService.lang()</code>. Flip the language while a field is

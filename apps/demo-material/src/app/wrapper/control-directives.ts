@@ -99,7 +99,7 @@ function ngxMatBoundControlProviders(
  */
 @Directive({})
 export abstract class NgxMatBoundControl {
-  readonly elementRef = inject(ElementRef<HTMLElement>);
+  readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     const injector = inject(Injector);

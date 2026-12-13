@@ -50,9 +50,9 @@ describe('ServerIntegrationComponent — profile load failure', () => {
 
     rejectLoad(new Error('boom'));
 
-    await vi.waitFor(() =>
-      expect(alert).toHaveTextContent('Could not load profile'),
-    );
+    await vi.waitFor(() => {
+      expect(alert).toHaveTextContent('Could not load profile');
+    });
     expect(screen.getByRole('alert')).toBe(alert);
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
@@ -79,7 +79,9 @@ describe('ServerIntegrationComponent — profile load failure', () => {
     const name = await screen.findByRole('textbox', { name: 'Name' });
     expect(name).toHaveValue('Grace Hopper');
     // Retry was destroyed while focused; focus must land on the restored form.
-    await vi.waitFor(() => expect(name).toHaveFocus());
+    await vi.waitFor(() => {
+      expect(name).toHaveFocus();
+    });
     expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue(
       'grace@example.com',
     );

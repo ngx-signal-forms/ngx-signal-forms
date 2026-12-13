@@ -521,7 +521,7 @@ describe('NgxHeadlessErrorSummary', () => {
           schema((path) => {
             required(path.email, { message: 'Email is required' });
             required(path.secret, { message: 'Secret is required' });
-            hidden(path.secret, () => true);
+            hidden(path.secret, { when: () => true });
           }),
         );
       }
@@ -566,7 +566,7 @@ describe('NgxHeadlessErrorSummary', () => {
           schema((path) => {
             required(path.email, { message: 'Email is required' });
             required(path.token, { message: 'Token is required' });
-            disabled(path.token, () => true);
+            disabled(path.token, { when: () => true });
           }),
         );
       }

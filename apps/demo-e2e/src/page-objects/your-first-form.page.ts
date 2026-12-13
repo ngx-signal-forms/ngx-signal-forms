@@ -17,7 +17,7 @@ export class YourFirstFormPage extends ErrorStrategyFormPage {
     this.nameInput = this.getInputById('contact-name');
     this.emailInput = this.getInputById('contact-email');
     this.messageInput = this.getTextareaById('contact-message');
-    this.submitButton = this.getSubmitButton(/Send Message/i);
+    this.submitButton = this.getSubmitButton(/Send Message/iu);
   }
 
   async goto(): Promise<void> {

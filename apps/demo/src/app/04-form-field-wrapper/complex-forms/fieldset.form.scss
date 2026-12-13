@@ -48,7 +48,7 @@ fieldset + fieldset {
 }
 
 .playground-radio-option span {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 :host-context(.dark) {

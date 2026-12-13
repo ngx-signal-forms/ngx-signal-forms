@@ -13,31 +13,31 @@ export const toolkitBrowserSpecFiles = `${toolkitSpecRoots}/**/*.browser.{test,s
 
 export const toolkitEntryAliases = [
   {
-    find: /^@ngx-signal-forms\/toolkit\/assistive$/,
+    find: /^@ngx-signal-forms\/toolkit\/assistive$/u,
     replacement: resolve(import.meta.dirname, 'assistive/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit\/core$/,
+    find: /^@ngx-signal-forms\/toolkit\/core$/u,
     replacement: resolve(import.meta.dirname, 'core/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit\/form-field$/,
+    find: /^@ngx-signal-forms\/toolkit\/form-field$/u,
     replacement: resolve(import.meta.dirname, 'form-field/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit\/headless$/,
+    find: /^@ngx-signal-forms\/toolkit\/headless$/u,
     replacement: resolve(import.meta.dirname, 'headless/src/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit\/vest$/,
+    find: /^@ngx-signal-forms\/toolkit\/vest$/u,
     replacement: resolve(import.meta.dirname, 'vest/src/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit\/testing$/,
+    find: /^@ngx-signal-forms\/toolkit\/testing$/u,
     replacement: resolve(import.meta.dirname, 'testing/index.ts'),
   },
   {
-    find: /^@ngx-signal-forms\/toolkit$/,
+    find: /^@ngx-signal-forms\/toolkit$/u,
     replacement: resolve(import.meta.dirname, 'index.ts'),
   },
 ];

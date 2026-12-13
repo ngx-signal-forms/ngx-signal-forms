@@ -49,7 +49,7 @@ test.describe('Spartan account preferences form', () => {
 
     await expect(checkbox).toHaveAttribute(
       'aria-describedby',
-      /\bnewsletter-hint\b/,
+      /\bnewsletter-hint\b/u,
     );
   });
 
@@ -70,10 +70,10 @@ test.describe('Spartan account preferences form', () => {
       await expect(displayName).toHaveAttribute('aria-invalid', 'true');
 
       const error = page.locator('#display-name-error');
-      await expect(error).toContainText(/display name is required/i);
+      await expect(error).toContainText(/display name is required/iu);
       await expect(displayName).toHaveAttribute(
         'aria-describedby',
-        /\bdisplay-name-error\b/,
+        /\bdisplay-name-error\b/u,
       );
     });
   });
@@ -90,12 +90,12 @@ test.describe('Spartan account preferences form', () => {
 
       const warning = page.locator('#display-name-warning');
       await expect(warning).toContainText(
-        /short names are accepted but easy to confuse with handles/i,
+        /short names are accepted but easy to confuse with handles/iu,
       );
       await expect(displayName).toHaveAttribute('aria-invalid', 'false');
       await expect(displayName).toHaveAttribute(
         'aria-describedby',
-        /\bdisplay-name-warning\b/,
+        /\bdisplay-name-warning\b/u,
       );
     });
 
@@ -133,9 +133,9 @@ test.describe('Spartan account preferences form', () => {
 
     await test.step('The required error renders at #plan-error and is wired to the trigger', async () => {
       const error = page.locator('#plan-error');
-      await expect(error).toContainText(/choose a plan/i);
+      await expect(error).toContainText(/choose a plan/iu);
 
-      await expect(plan).toHaveAttribute('aria-describedby', /\bplan-error\b/);
+      await expect(plan).toHaveAttribute('aria-describedby', /\bplan-error\b/u);
       await expect(plan).toHaveAttribute('aria-invalid', 'true');
     });
 
@@ -164,7 +164,7 @@ test.describe('Spartan account preferences form', () => {
     await expect(checkbox).not.toBeChecked();
     await expect(checkbox).toHaveAttribute(
       'aria-describedby',
-      /\bnewsletter-hint\b/,
+      /\bnewsletter-hint\b/u,
     );
 
     await test.step('Space checks it', async () => {
@@ -172,7 +172,7 @@ test.describe('Spartan account preferences form', () => {
       await expect(checkbox).toBeChecked();
       await expect(checkbox).toHaveAttribute(
         'aria-describedby',
-        /\bnewsletter-hint\b/,
+        /\bnewsletter-hint\b/u,
       );
     });
 
@@ -181,7 +181,7 @@ test.describe('Spartan account preferences form', () => {
       await expect(checkbox).not.toBeChecked();
       await expect(checkbox).toHaveAttribute(
         'aria-describedby',
-        /\bnewsletter-hint\b/,
+        /\bnewsletter-hint\b/u,
       );
     });
   });

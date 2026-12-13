@@ -19,7 +19,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
-const RANGE_CHARS = /[<>^~\s|]/;
+const RANGE_CHARS = /[<>^~\s|]/u;
 // A prerelease tag follows its version directly ("22.3.0-rc.0"). The hyphen of
 // a hyphen range has a space on each side ("22.0.0 - 22.3.0").
 const PRERELEASE_TAG = /\d-/u;

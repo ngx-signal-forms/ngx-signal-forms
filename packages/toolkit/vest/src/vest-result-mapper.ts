@@ -10,8 +10,6 @@ import {
   type VestResultLike,
 } from './vest-run-coordinator';
 
-/* oxlint-disable @typescript-eslint/prefer-readonly-parameter-types -- mirrors the readonly-parameter suppression on the pipeline this module was extracted from (see `./vest-adapter.ts`); the underlying Angular Signal Forms / Vest types are not modeled as readonly. */
-
 // This module is the private "result mapping" seam named by ADR-0009
 // (`docs/decisions/0009-vest-run-coordination-is-its-own-seam.md`, closing
 // note: "Further splitting (field-name resolution, result mapping) stays
@@ -492,7 +490,6 @@ function reportInvalidVestFieldResolution(
     );
   }
 
-  // oxlint-disable-next-line no-console -- production diagnostic for an authoring mistake that isDevMode() would otherwise throw for; see ADR-0008 decision point 4.
   console.error(
     '[ngx-signal-forms] A Vest field name does not resolve against the ' +
       `validator's bound field tree. ${guidance}`,
@@ -643,5 +640,3 @@ export function shouldDeferVestWarnings<F extends string = string>(
     initialResult.isPending()
   );
 }
-
-/* oxlint-enable @typescript-eslint/prefer-readonly-parameter-types */

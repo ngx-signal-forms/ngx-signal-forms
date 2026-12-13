@@ -48,11 +48,11 @@ export class ServerIntegrationPage extends BaseFormPage {
     this.nameInput = this.page.getByRole('textbox', { name: 'Name' });
     this.emailInput = this.page.getByRole('textbox', { name: 'Email' });
     this.saveButton = this.page.getByRole('button', {
-      name: /^(Save profile|Saving…)$/,
+      name: /^(Save profile|Saving…)$/u,
     });
     this.resetButton = this.page.getByRole('button', { name: 'Reset' });
     this.reloadButton = this.page.getByRole('button', {
-      name: /^(Reload from server|Reloading…)$/,
+      name: /^(Reload from server|Reloading…)$/u,
     });
     this.loadingIndicator = this.page.locator(ROLE_STATUS_SELECTOR, {
       hasText: 'Loading profile from server',

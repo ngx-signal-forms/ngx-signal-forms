@@ -20,7 +20,7 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
   });
 
   test('should display the account step first', async () => {
-    await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/);
+    await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/u);
     await expect(wizard.fullNameInput).toBeVisible();
     await expect(wizard.outlineAppearanceButton).toHaveAttribute(
       'aria-pressed',
@@ -38,7 +38,7 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
     await wizard.nextButton.click();
 
     // Still on step 1 — navigation was blocked.
-    await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/);
+    await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/u);
     await expect(wizard.errorAlerts.first()).toBeVisible();
   });
 
@@ -46,7 +46,7 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
     await wizard.fillAccountStep('Ada Lovelace', 'ada@acme.example');
     await wizard.nextButton.click();
 
-    await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/);
+    await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/u);
     // Focus should land on the new step's heading.
     await expect(wizard.stepHeading).toBeFocused();
   });
@@ -55,14 +55,14 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
     await wizard.fillAccountStep('Ada Lovelace', 'ada@acme.example');
     await wizard.fullNameInput.press('Enter');
 
-    await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/);
+    await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/u);
     await expect(wizard.stepHeading).toBeFocused();
   });
 
   test('Enter on an invalid step is blocked like Next', async () => {
     await wizard.fullNameInput.press('Enter');
 
-    await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/);
+    await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/u);
     await expect(wizard.errorAlerts.first()).toBeVisible();
   });
 
@@ -70,7 +70,7 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
     await test.step("a blocked Next on Account never renders Shipping's fields at all", async () => {
       await wizard.nextButton.click();
 
-      await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/);
+      await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/u);
       await expect(wizard.errorAlerts.first()).toBeVisible();
       // Only the active step's template is instantiated (NgTemplateOutlet
       // in the shared wizard), so Shipping's own fields can't be showing
@@ -83,7 +83,7 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
       await wizard.fillAccountStep('Ada Lovelace', 'ada@acme.example');
       await wizard.nextButton.click();
 
-      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/);
+      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/u);
       // markAsTouched() on leaving Account only cascaded within Account's
       // own subtree — Shipping's required street/city/postalCode are
       // untouched, so on-touch error display keeps them silent even
@@ -96,7 +96,7 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
     await test.step('advance with a free-email address', async () => {
       await wizard.fillAccountStep('Ada Lovelace', 'ada@gmail.com');
       await wizard.nextButton.click();
-      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/);
+      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/u);
     });
 
     await test.step('checking express shipping surfaces the cross-step error', async () => {
@@ -105,21 +105,21 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
       await wizard.expressShippingCheckbox.blur();
 
       const error = wizard.page.locator('[role="alert"]', {
-        hasText: /work email address \(step 1\)/i,
+        hasText: /work email address \(step 1\)/iu,
       });
       await expect(error).toBeVisible();
     });
 
     await test.step('fixing the email on step 1 clears the error without touching step 2 again', async () => {
       await wizard.previousButton.click();
-      await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/);
+      await expect(wizard.stepHeading).toHaveText(/Step 1 of 3: Account/u);
 
       await wizard.emailInput.fill('ada@acme.example');
       await wizard.nextButton.click();
-      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/);
+      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/u);
 
       const error = wizard.page.locator('[role="alert"]', {
-        hasText: /work email address \(step 1\)/i,
+        hasText: /work email address \(step 1\)/iu,
       });
       await expect(error).toHaveCount(0);
       await expect(wizard.expressShippingCheckbox).toBeChecked();
@@ -135,14 +135,14 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
     await test.step('fill and advance through Shipping', async () => {
       await wizard.fillShippingStep('1 Compiler Way', 'Arlington', '22202');
       await wizard.nextButton.click();
-      await expect(wizard.stepHeading).toHaveText(/Step 3 of 3: Review/);
+      await expect(wizard.stepHeading).toHaveText(/Step 3 of 3: Review/u);
       // Review has no fields of its own, but reaching it already required
       // Account and Shipping to be valid — treated as completed so the
       // progress bar reaches 100% on step 3 of 3 rather than maxing out
       // at 2/3 (~67%).
       await expect(wizard.progressFill).toHaveAttribute(
         'style',
-        /transform:\s*scaleX\(1\)/,
+        /transform:\s*scaleX\(1\)/u,
       );
       await expect(wizard.progressFill).toHaveAttribute('aria-valuenow', '100');
     });
@@ -175,12 +175,12 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
       await wizard.nextButton.click();
       await wizard.fillShippingStep('1 Compiler Way', 'Arlington', '22202');
       await wizard.nextButton.click();
-      await expect(wizard.stepHeading).toHaveText(/Step 3 of 3: Review/);
+      await expect(wizard.stepHeading).toHaveText(/Step 3 of 3: Review/u);
     });
 
     await test.step('go back and invalidate Shipping without re-leaving it forward', async () => {
       await wizard.previousButton.click(); // Review -> Shipping
-      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/);
+      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/u);
       await wizard.postalCodeInput.fill('');
     });
 
@@ -190,7 +190,7 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
       // Still on Shipping: the invalid subtree can never be left forward,
       // so Review — and therefore the Confirm button, which only renders
       // on Review — is unreachable from this state.
-      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/);
+      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/u);
       await expect(wizard.errorAlerts.first()).toBeVisible();
       await expect(wizard.confirmOrderButton).toHaveCount(0);
     });
@@ -207,7 +207,7 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
       // guard, not a disabled button, is what makes Confirm unreachable.
       await wizard.stepNavButton('Review').click();
 
-      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/);
+      await expect(wizard.stepHeading).toHaveText(/Step 2 of 3: Shipping/u);
       await expect(wizard.errorAlerts.first()).toBeVisible();
       await expect(wizard.confirmOrderButton).toHaveCount(0);
     });

@@ -149,7 +149,7 @@ import { sanitizeFieldNameForId } from '@ngx-signal-forms/toolkit/core';
   },
 })
 export class NgxFormFieldHint {
-  readonly #elementRef = inject(ElementRef<HTMLElement>);
+  readonly #elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly #viewContainerRef = inject(ViewContainerRef);
   readonly #fieldContext = inject(NGX_SIGNAL_FORM_FIELD_CONTEXT, {
     optional: true,

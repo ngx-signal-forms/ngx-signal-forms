@@ -307,11 +307,15 @@ describe('VestSuiteAdapter — exported-interface guarantees', () => {
       // promises. The adapter must settle both handles in either case.
       const suite = create((data: { email: string; username: string }) => {
         vestTest('email', 'Email is required', async () => {
-          await new Promise<void>((resolve) => gates.push(resolve));
+          await new Promise<void>((resolve) => {
+            gates.push(resolve);
+          });
           enforce(data.email).isNotBlank();
         });
         vestTest('username', 'Username is required', async () => {
-          await new Promise<void>((resolve) => gates.push(resolve));
+          await new Promise<void>((resolve) => {
+            gates.push(resolve);
+          });
           enforce(data.username).isNotBlank();
         });
       });

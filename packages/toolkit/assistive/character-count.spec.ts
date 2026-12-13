@@ -138,7 +138,7 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('Basic rendering', () => {
     it('should render the component with character count text', async () => {
       await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test' },
+        inputs: { textModel: 'test' },
       });
 
       expect(screen.getByText('4/100')).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should display character count for longer text', async () => {
       await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'Hello World', maxLength: 50 },
+        inputs: { textModel: 'Hello World', maxLength: 50 },
       });
 
       expect(screen.getByText('11/50')).toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should handle empty field value', async () => {
       await render(TestWrapperComponent, {
-        componentInputs: { textModel: '' },
+        inputs: { textModel: '' },
       });
 
       expect(screen.getByText('0/100')).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should auto-detect maxLength from the field validation when input is omitted', async () => {
       const { container } = await render(AutoDetectMaxLengthWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(45) },
+        inputs: { textModel: 'a'.repeat(45) },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -180,7 +180,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('updates the displayed count and limit state when maxLength changes to a new positive value', async () => {
       const { container, rerender } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(50), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(50), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -188,7 +188,7 @@ describe('NgxFormFieldCharacterCount', () => {
       expect(host).toHaveAttribute('data-limit-state', 'ok');
 
       await rerender({
-        componentInputs: { textModel: 'a'.repeat(50), maxLength: 60 },
+        inputs: { textModel: 'a'.repeat(50), maxLength: 60 },
       });
       await TestBed.inject(ApplicationRef).whenStable();
 
@@ -198,13 +198,13 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('falls back to a plain count once maxLength is rebound to a non-positive value', async () => {
       const { container, rerender } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(4), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(4), maxLength: 100 },
       });
 
       expect(screen.getByText('4/100')).toBeInTheDocument();
 
       await rerender({
-        componentInputs: { textModel: 'a'.repeat(4), maxLength: 0 },
+        inputs: { textModel: 'a'.repeat(4), maxLength: 0 },
       });
       await TestBed.inject(ApplicationRef).whenStable();
 
@@ -217,7 +217,7 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('Position attribute', () => {
     it('should default to right position', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: '' },
+        inputs: { textModel: '' },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -226,7 +226,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should accept left position via input', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: '', position: 'left' as const },
+        inputs: { textModel: '', position: 'left' as const },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -235,7 +235,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should accept right position via input', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: '', position: 'right' as const },
+        inputs: { textModel: '', position: 'right' as const },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -246,7 +246,7 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('Limit state calculation', () => {
     it('should set "ok" state when below 80% threshold', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(79), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(79), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -256,7 +256,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "warning" state when at 80% threshold', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(80), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(80), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -266,7 +266,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "warning" state between 80% and 95%', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(90), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(90), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -276,7 +276,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "danger" state when at 95% threshold', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(95), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(95), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -286,7 +286,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "danger" state between 95% and 100%', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(99), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(99), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -296,7 +296,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "danger" state when exactly at limit', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(100), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(100), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -306,7 +306,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "exceeded" state when over 100%', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(101), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(101), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -316,7 +316,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "exceeded" state when significantly over limit', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(150), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(150), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -328,7 +328,7 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('CSS custom property contract', () => {
     it('publishes --ngx-form-field-char-count-percent-used as an inline custom property', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(42), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(42), maxLength: 100 },
       });
 
       const host = container.querySelector(
@@ -341,7 +341,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('updates the published percent-used as the field value changes', async () => {
       const { container, rerender } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(10), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(10), maxLength: 100 },
       });
 
       const host = container.querySelector(
@@ -352,7 +352,7 @@ describe('NgxFormFieldCharacterCount', () => {
       ).toBe('10');
 
       await rerender({
-        componentInputs: { textModel: 'a'.repeat(150), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(150), maxLength: 100 },
       });
       await TestBed.inject(ApplicationRef).whenStable();
 
@@ -363,7 +363,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('publishes 0 when no maxLength is resolved (no configured or auto-detected limit)', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(42), maxLength: 0 },
+        inputs: { textModel: 'a'.repeat(42), maxLength: 0 },
       });
 
       const host = container.querySelector(
@@ -379,7 +379,7 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('showLimitColors option', () => {
     it('should apply color states by default', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(90), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(90), maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -389,7 +389,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "disabled" state when showLimitColors is false', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: {
+        inputs: {
           textModel: 'a'.repeat(90),
           maxLength: 100,
           showLimitColors: false,
@@ -403,7 +403,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should set "disabled" state even when over limit if showLimitColors is false', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: {
+        inputs: {
           textModel: 'a'.repeat(110),
           maxLength: 100,
           showLimitColors: false,
@@ -419,7 +419,7 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('Edge cases', () => {
     it('should handle maxLength of 0', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 0 },
+        inputs: { textModel: 'test', maxLength: 0 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -431,7 +431,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should handle negative maxLength by treating as 0', async () => {
       await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: -5 },
+        inputs: { textModel: 'test', maxLength: -5 },
       });
 
       // Negative maxLength is clamped to 0, which means "no limit"
@@ -440,7 +440,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should handle very long text', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'a'.repeat(10000), maxLength: 100 },
+        inputs: { textModel: 'a'.repeat(10000), maxLength: 100 },
       });
 
       expect(screen.getByText('10000/100')).toBeInTheDocument();
@@ -450,7 +450,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should handle special characters in field value', async () => {
       await render(TestWrapperComponent, {
-        componentInputs: {
+        inputs: {
           textModel: 'Hello 🎉 World! 你好',
           maxLength: 100,
         },
@@ -464,7 +464,7 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('Accessibility', () => {
     it('should not render a live region when liveAnnounce is false', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 100 },
+        inputs: { textModel: 'test', maxLength: 100 },
       });
 
       const liveRegion = container.querySelector(
@@ -475,7 +475,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should render a polite live region when liveAnnounce is true', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: {
+        inputs: {
           textModel: 'a'.repeat(80),
           maxLength: 100,
           liveAnnounce: true,
@@ -496,7 +496,7 @@ describe('NgxFormFieldCharacterCount', () => {
       // `showLimitColors` is a visual flag. Turning colours off must not
       // silence the announcement a screen reader user relies on.
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: {
+        inputs: {
           textModel: 'a'.repeat(80),
           maxLength: 100,
           showLimitColors: false,
@@ -511,7 +511,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should update announcement text when limit state changes', async () => {
       const { container, rerender } = await render(TestWrapperComponent, {
-        componentInputs: {
+        inputs: {
           textModel: 'a'.repeat(79),
           maxLength: 100,
           liveAnnounce: true,
@@ -524,7 +524,7 @@ describe('NgxFormFieldCharacterCount', () => {
       expect(liveRegion()).toHaveTextContent('');
 
       await rerender({
-        componentInputs: {
+        inputs: {
           textModel: 'a'.repeat(95),
           maxLength: 100,
           liveAnnounce: true,
@@ -538,7 +538,7 @@ describe('NgxFormFieldCharacterCount', () => {
       );
 
       await rerender({
-        componentInputs: {
+        inputs: {
           textModel: 'a'.repeat(105),
           maxLength: 100,
           liveAnnounce: true,
@@ -602,7 +602,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('hides the visible "n/max" text from the accessibility tree once the limit description is linked', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 100 },
+        inputs: { textModel: 'test', maxLength: 100 },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -630,7 +630,7 @@ describe('NgxFormFieldCharacterCount', () => {
       // every third-party wrapper that hasn't done that registration step,
       // silencing the count exactly like the manual-ARIA case above.
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 100 },
+        inputs: { textModel: 'test', maxLength: 100 },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -652,7 +652,7 @@ describe('NgxFormFieldCharacterCount', () => {
       // would leave the count silent to screen readers, since no limit
       // description is ever registered to replace it (regression guard).
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 100 },
+        inputs: { textModel: 'test', maxLength: 100 },
       });
 
       const visibleText = container.querySelector(
@@ -669,7 +669,7 @@ describe('NgxFormFieldCharacterCount', () => {
       // text here — as `limitId() !== null` alone would say to do — leaves
       // the count silent to assistive technology.
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 100 },
+        inputs: { textModel: 'test', maxLength: 100 },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -698,7 +698,7 @@ describe('NgxFormFieldCharacterCount', () => {
       // No NGX_SIGNAL_FORM_FIELD_CONTEXT provider here, matching how the
       // component is used in the CSS-threshold and colour specs above.
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 100 },
+        inputs: { textModel: 'test', maxLength: 100 },
       });
 
       expect(
@@ -726,7 +726,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('renders the default limit text with the {max} placeholder substituted', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 200 },
+        inputs: { textModel: 'test', maxLength: 200 },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -744,7 +744,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('renders a config-provided characterCountLimitText instead of the English default', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 200 },
+        inputs: { textModel: 'test', maxLength: 200 },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -764,7 +764,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('updates the limit text when maxLength changes after first render', async () => {
       const { container, rerender } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 100 },
+        inputs: { textModel: 'test', maxLength: 100 },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -778,7 +778,7 @@ describe('NgxFormFieldCharacterCount', () => {
       expect(limitEl()).toHaveTextContent('Up to 100 characters');
 
       await rerender({
-        componentInputs: { textModel: 'test', maxLength: 280 },
+        inputs: { textModel: 'test', maxLength: 280 },
       });
       await TestBed.inject(ApplicationRef).whenStable();
 
@@ -789,7 +789,7 @@ describe('NgxFormFieldCharacterCount', () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       await render(TestWrapperComponent, {
-        componentInputs: { textModel: 'test', maxLength: 100 },
+        inputs: { textModel: 'test', maxLength: 100 },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -817,7 +817,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('renders the limit text with the stable `{fieldName}-char-count-limit` id', async () => {
       const { container } = await render(FieldNameWrapperComponent, {
-        componentInputs: { fieldName: 'bio' },
+        inputs: { fieldName: 'bio' },
       });
 
       const limitEl = container.querySelector('#bio-char-count-limit');
@@ -829,7 +829,7 @@ describe('NgxFormFieldCharacterCount', () => {
       // name, which is the wrapper's name. An input that overrode it would
       // drop the limit from aria-describedby.
       const { container } = await render(FieldNameWrapperComponent, {
-        componentInputs: { fieldName: 'other' },
+        inputs: { fieldName: 'other' },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -849,7 +849,7 @@ describe('NgxFormFieldCharacterCount', () => {
       // back to the input would leave the control with neither the limit
       // description nor a readable count.
       const { container } = await render(FieldNameWrapperComponent, {
-        componentInputs: { fieldName: 'bio' },
+        inputs: { fieldName: 'bio' },
         providers: [
           {
             provide: NGX_SIGNAL_FORM_FIELD_CONTEXT,
@@ -874,11 +874,11 @@ describe('NgxFormFieldCharacterCount', () => {
       // normalization must match what the count renders.
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const { container, rerender } = await render(FieldNameWrapperComponent, {
-        componentInputs: { fieldName: '  bio  ' },
+        inputs: { fieldName: '  bio  ' },
       });
       expect(container.querySelector('#bio-char-count-limit')).not.toBeNull();
 
-      await rerender({ componentInputs: { fieldName: 'shipping notes' } });
+      await rerender({ inputs: { fieldName: 'shipping notes' } });
       expect(
         container.querySelector('#shipping-notes-char-count-limit'),
       ).not.toBeNull();
@@ -887,7 +887,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('renders no limit element for a blank fieldName', async () => {
       const { container } = await render(FieldNameWrapperComponent, {
-        componentInputs: { fieldName: '  ' },
+        inputs: { fieldName: '  ' },
       });
 
       expect(
@@ -897,7 +897,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('keeps the visible "n/max" text exposed to AT, because nothing confirms the link', async () => {
       const { container } = await render(FieldNameWrapperComponent, {
-        componentInputs: { fieldName: 'bio' },
+        inputs: { fieldName: 'bio' },
       });
 
       const visibleText = container.querySelector(
@@ -910,7 +910,7 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('Component structure', () => {
     it('should have correct element tag', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: '' },
+        inputs: { textModel: '' },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
@@ -920,7 +920,7 @@ describe('NgxFormFieldCharacterCount', () => {
 
     it('should render inside host element', async () => {
       const { container } = await render(TestWrapperComponent, {
-        componentInputs: { textModel: '', maxLength: 100 },
+        inputs: { textModel: '', maxLength: 100 },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');

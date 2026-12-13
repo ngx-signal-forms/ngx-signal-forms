@@ -1,0 +1,61 @@
+name: Set up the workspace
+description: >-
+  Installs pnpm and Node, starts Socket Firewall, and installs the workspace
+  dependencies through it. Run actions/checkout first, because this action
+  is read from the checkout.
+
+inputs:
+  node-version:
+    description: Node version to use. Empty uses `.node-version`.
+    default: ''
+  check-latest:
+    description: Passed to actions/setup-node.
+    default: 'false'
+  npm:
+    description: >-
+      Set to 'true' to also install the npm CLI that `.npm-version` pins.
+    default: 'false'
+  filter:
+    description: >-
+      A `pnpm install --filter` selector, to install only part of the
+      workspace. Empty installs all of it.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Install pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      with:
+        run_install: false
+
+    - name: Set up Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version == '' && '.node-version' || '' }}
+        check-latest: ${{ inputs.check-latest }}
+        cache: 'pnpm'
+
+    - name: Set up Socket Firewall
+      uses: socketdev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
+      with:
+        mode: firewall
+
+    - name: Install the pinned npm CLI
+      if: ${{ inputs.npm == 'true' }}
+      shell: bash
+      run: |
+        sfw npm install --global --ignore-scripts "npm@$(cat .npm-version)"
+        npm --version
+
+    - name: Install dependencies
+      shell: bash
+      env:
+        FILTER: ${{ inputs.filter }}
+      run: |
+        if [ -n "$FILTER" ]; then
+          sfw pnpm install --frozen-lockfile --filter "$FILTER"
+        else
+          sfw pnpm install --frozen-lockfile
+        fi

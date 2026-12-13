@@ -13,6 +13,7 @@ import {
   expectVisibleFocusIndicator,
   WCAG_22_AA_TAGS,
 } from './a11y';
+import { finishRunningAnimations } from './a11y-internal';
 import type { WCAG_22_AA_TAG } from './a11y';
 
 /**
@@ -61,21 +62,18 @@ describe('expectNoA11yViolations', () => {
     await expect(expectNoA11yViolations(fixture)).resolves.toBeUndefined();
   });
 
-  it('throws for a fixture with a known violation (negative control)', async () => {
+  it('throws a report naming the violated rule for a known violation (negative control)', async () => {
     // An <img> with no `alt` attribute is a canonical, unambiguous axe
     // violation (image-alt, WCAG 1.1.1) — a stable negative control that
     // doesn't depend on any toolkit component.
     const fixture = mount(`<img src="data:," />`);
 
-    await expect(expectNoA11yViolations(fixture)).rejects.toThrow(
-      /accessibility violation/u,
+    const error = await expectNoA11yViolations(fixture).catch(
+      (caught: unknown) => caught,
     );
-  });
-
-  it('the thrown error report names the violated rule', async () => {
-    const fixture = mount(`<img src="data:," />`);
-
-    await expect(expectNoA11yViolations(fixture)).rejects.toThrow(/image-alt/u);
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toMatch(/accessibility violation/u);
+    expect((error as Error).message).toMatch(/image-alt/u);
   });
 
   it('a form control with no accessible name is caught (label, WCAG 4.1.2 / 1.3.1)', async () => {
@@ -318,6 +316,7 @@ describe('createA11yValidator', () => {
   it('positive control: a compliant fixture passes a scoped validator', async () => {
     const { container } = await render(LabeledFieldComponent);
     await TestBed.inject(ApplicationRef).whenStable();
+    await finishRunningAnimations();
 
     const checkLevelA = createA11yValidator({ tags: ['wcag2a'] });
     await expect(checkLevelA(container)).resolves.toBeUndefined();
@@ -326,6 +325,7 @@ describe('createA11yValidator', () => {
   it('negative control: a violation inside the scoped tags fails the scoped validator', async () => {
     const { container } = await render(UnlabeledFieldComponent);
     await TestBed.inject(ApplicationRef).whenStable();
+    await finishRunningAnimations();
 
     const checkLevelA = createA11yValidator({ tags: ['wcag2a'] });
 
@@ -335,6 +335,7 @@ describe('createA11yValidator', () => {
   it('negative control: a violation outside the scoped tags does not fail the scoped validator', async () => {
     const { container } = await render(LowContrastComponent);
     await TestBed.inject(ApplicationRef).whenStable();
+    await finishRunningAnimations();
 
     // Sanity check: the fixture genuinely has a violation under the full
     // WCAG 2.2 AA baseline (color-contrast, wcag2aa-only) — otherwise the
@@ -353,6 +354,7 @@ describe('createA11yValidator', () => {
   it('defaults to the full WCAG 2.2 AA baseline when no tags are given', async () => {
     const { container } = await render(LowContrastComponent);
     await TestBed.inject(ApplicationRef).whenStable();
+    await finishRunningAnimations();
 
     const checkDefault = createA11yValidator();
 
@@ -362,6 +364,7 @@ describe('createA11yValidator', () => {
   it('accepts merged RunOptions the same way expectNoA11yViolations does', async () => {
     const { container } = await render(UnlabeledFieldComponent);
     await TestBed.inject(ApplicationRef).whenStable();
+    await finishRunningAnimations();
 
     const checkLevelA = createA11yValidator({ tags: ['wcag2a'] });
 
@@ -376,10 +379,10 @@ describe('createA11yValidator', () => {
   it('constrains tags to WCAG_22_AA_TAG, not arbitrary strings', () => {
     expectTypeOf(createA11yValidator)
       .parameter(0)
-      .toMatchTypeOf<{ tags?: readonly WCAG_22_AA_TAG[] } | undefined>();
+      .toExtend<{ tags?: readonly WCAG_22_AA_TAG[] } | undefined>();
     // And the reverse: an arbitrary string is NOT assignable to `tags`, so
     // `createA11yValidator({ tags: ['not-a-real-tag'] })` is a compile error.
-    expectTypeOf<{ tags?: readonly string[] }>().not.toMatchTypeOf<
+    expectTypeOf<{ tags?: readonly string[] }>().not.toExtend<
       Parameters<typeof createA11yValidator>[0]
     >();
   });
@@ -465,6 +468,7 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
     inapplicable: [],
   });
 
+  /* oxlint-disable typescript/no-misused-promises -- see the next comment: the mock type is the callback overload of `axe.run`, which returns `void` */
   // `axe.run` is overloaded and `vi.spyOn` types the mock against the LAST
   // overload (the callback form, which returns `void`), so `mockResolvedValue`
   // rejects an `AxeResults`. A function that returns a promise is still
@@ -592,6 +596,7 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
       warnSpy.mockRestore();
     }
   });
+  /* oxlint-enable typescript/no-misused-promises */
 });
 
 /**

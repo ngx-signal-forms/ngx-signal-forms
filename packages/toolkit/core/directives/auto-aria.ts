@@ -99,7 +99,7 @@ const NATIVE_FORM_CONTROL_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
  * attribute, which callers treat the same as "no role".
  */
 function resolveEffectiveRole(rawRole: string | null): string | null {
-  return rawRole?.trim().split(/\s+/)[0]?.toLowerCase() || null;
+  return rawRole?.trim().split(/\s+/u)[0]?.toLowerCase() || null;
 }
 
 /**
@@ -150,7 +150,6 @@ const DESCENDANT_CONTROL_SELECTOR = [
  * ```
  */
 @Directive({
-  // eslint-disable-next-line @angular-eslint/directive-selector -- Targets Angular Signal Forms' [formField] directive
   selector: `
     input[type="checkbox"][ngxSignalFormControl][formField]:not([ngxSignalFormAutoAriaDisabled]),
     input[type="radio"][ngxSignalFormControl][formField]:not([ngxSignalFormAutoAriaDisabled]),
@@ -179,7 +178,7 @@ export class NgxSignalFormAutoAria {
     return fieldState ?? null;
   }
 
-  readonly #element: ElementRef<HTMLElement> = inject(ElementRef);
+  readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly #injector = inject(Injector);
   // `NGX_SIGNAL_FORMS_CONFIG` has a root `factory` (see `../tokens.ts`), so
   // `inject()` always resolves a value here — no `{ optional: true }` needed.

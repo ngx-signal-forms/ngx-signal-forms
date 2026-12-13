@@ -205,7 +205,7 @@ returns an object `{ ariaInvalid, ariaRequired, ariaDescribedBy, hintIds }`.
 
 ## Planned feedback-ID composition refactor
 
-The [feedback-ID composition specification](../specs/feedback-id-composition.md)
+The [feedback-ID composition specification in #760](https://github.com/ngx-signal-forms/ngx-signal-forms/issues/760)
 records the direction agreed on 2026-11-05. Implementation is pending; this
 addendum does not change the accepted decision above.
 

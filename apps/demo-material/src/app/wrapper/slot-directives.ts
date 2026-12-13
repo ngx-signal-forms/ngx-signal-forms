@@ -88,8 +88,8 @@ export class NgxMatErrorSlot<TValue = unknown> {
   /** @internal — type guard for template language services. */
   static ngTemplateContextGuard<TValue>(
     _dir: NgxMatErrorSlot<TValue>,
-    ctx: unknown,
-  ): ctx is NgxMatErrorSlotContext {
+    _ctx: unknown,
+  ): _ctx is NgxMatErrorSlotContext {
     return true;
   }
 
@@ -199,8 +199,8 @@ export class NgxMatHintSlot<TValue = unknown> {
   /** @internal — type guard for template language services. */
   static ngTemplateContextGuard<TValue>(
     _dir: NgxMatHintSlot<TValue>,
-    ctx: unknown,
-  ): ctx is NgxMatHintSlotContext {
+    _ctx: unknown,
+  ): _ctx is NgxMatHintSlotContext {
     return true;
   }
 

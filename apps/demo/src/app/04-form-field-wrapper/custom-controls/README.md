@@ -1,80 +1,58 @@
-# Custom Controls Integration
+# Custom controls
 
-## Intent
+Route: `/form-field-wrapper/custom-controls`
 
-Angular Signal Forms replaces the legacy `ControlValueAccessor` boilerplate with plain signals and `FormValueControl`. This demo shows two common paths:
+This example integrates custom controls with `ngx-form-field-wrapper` using Angular Signal Forms `FormValueControl` instead of `ControlValueAccessor`. It compares field-shaped controls (where the wrapper owns border, focus, and typography) against widget-shaped controls (which keep their own visuals inside `appearance="plain"`).
 
-- **Field-shaped** combobox and closed select. The trigger stays naked. The wrapper owns outline, focus, invalid chrome, type scale, and placeholder color (`input-like`).
-- **Widget-shaped** star rating, switch, slider, and a third-party datepicker adapter. Those keep their own chrome, usually with `appearance="plain"`.
+## What this example uses
 
-## Toolkit features showcased
+- Field-shaped controls (`input-like`):
+  - `AriaAutocompleteComponent` (`framework`) infers `input-like` from its inner `role="combobox"`.
+  - `AriaSelectComponent` (`frameworkSelect`) declares `ngxSignalFormControl="input-like"` on its host.
+  - `MockAutocompleteComponent` (`country`, forced to `appearance="outline"`) receives `[field]="reviewForm.country"`, binds `[formField]` on its own inner `role="combobox"` input, and imports `NgxSignalFormToolkit` in its own template. The consuming template projects `[prefix]` and `[suffix]` slots while the popup anchors to the wrapper border. See [padding ownership recipe](../../../../../../docs/CUSTOM_CONTROLS.md#padding-ownership-recipe-for-field-shaped-autocomplete-adapters).
+- Widget-shaped controls and manual ARIA:
+  - `RatingControlComponent` (`rating`, `serviceRating`, `wouldRecommend`, `accessibilityAudit`) renders inside `appearance="plain"` with `ngxSignalFormControl="slider"`. A component-scoped preset (`provideNgxSignalFormControlPresetsForComponent({ slider: { layout: 'custom', ariaMode: 'manual' } })`) lets the component own `aria-describedby` via `buildAriaDescribedBy()`, `createErrorVisibility()`, and `createSubmittedStatusTracker()`. `accessibilityAudit` also places errors on top with `errorPlacement="top"`.
+  - `LegacyDatepickerAdapterComponent` (`birthDate`) wraps a third-party-style datepicker (`LegacyDatepickerComponent`) as a `FormValueControl<Date | null>` with `ngxSignalFormControlAria="manual"` and Angular `transformedValue()` for parsing and formatting. See [adapting an existing third-party widget](../../../../../../docs/CUSTOM_CONTROLS.md#adapting-an-existing-third-party-widget).
+- Selection controls:
+  - `SwitchControlComponent` (`emailUpdates`) renders a native `input[type="checkbox"][role="switch"]` that infers switch semantics automatically (using the `switch` preset in [main.ts](../../../main.ts), which matches the toolkit default selection row).
+  - `shareReviewPublicly` is a native checkbox that opts into `ngxSignalFormControl="checkbox"`.
 
-- `FormValueControl` interface — lightweight contract exposing value/touched signals in place of CVA.
-- `NgxFormField` wrapper — automatic label/error/hint linkage for custom components.
-- Field-shaped `input-like` — Angular Aria combobox infers this from inner `role="combobox"`; closed select sets `ngxSignalFormControl="input-like"` on the host. Both inherit `--ngx-form-field-input-*` / outline aliases / `--ngx-form-field-placeholder-color`.
-- `MockAutocompleteComponent` (Country) — a minimal mocked autocomplete binding `[formField]` to its own inner `role="combobox"` input, next to the Angular Aria combobox example. Demonstrates the padding-ownership recipe: a `[prefix]` icon and a `[suffix]` clear button contributed by the consuming template, and a popup anchored to the field shell's border rather than the padded input area. See [docs/CUSTOM_CONTROLS.md](../../../../../../docs/CUSTOM_CONTROLS.md#padding-ownership-recipe-for-field-shaped-autocomplete-adapters).
-- Native `input[type=checkbox][role=switch]` — recognized as a switch automatically, with no `ngxSignalFormControl` attribute (inline row layout).
-- `ngxSignalFormControl="checkbox"` — opt-in checkbox semantics for a standard checkbox.
-- `ngxSignalFormControl="slider"` — custom slider with `layout: 'custom'` and `ariaMode: 'manual'` so the control owns its own `aria-describedby` chain.
-- Component-scoped control presets inherited via `provideNgxSignalFormControlPresetsForComponent()`.
-- `LegacyDatepickerAdapterComponent` — a `FormValueControl<Date | null>` adapter wrapped around a self-contained fake third-party datepicker widget (`LegacyDatepickerComponent`), demonstrating `ngxSignalFormControlAria="manual"` plus Angular's `transformedValue()` for the parse/format boundary. See [docs/CUSTOM_CONTROLS.md](../../../../../../docs/CUSTOM_CONTROLS.md#adapting-an-existing-third-party-widget).
+## Form model and rules
 
-## Form model
+`reviewForm` validates `CustomControlsModel` (`productName`, `framework`, `frameworkSelect`, `rating`, `serviceRating`, `wouldRecommend`, `emailUpdates`, `shareReviewPublicly`, `accessibilityAudit`, `feedback`, `birthDate`, `country`) with `customControlsSchema`:
 
-- Signal model: `signal<CustomControlsModel>({ productName, framework, frameworkSelect, rating, serviceRating, emailUpdates, shareReviewPublicly, accessibilityAudit, country })`.
-- Schema: `form(model, customControlsSchema)`.
+- `productName` is required.
+- `framework` and `frameworkSelect` are required and must be one of `angular`, `react`, `svelte`, `vue`, or `solid`.
+- `rating`, `serviceRating`, and `accessibilityAudit` are required with a minimum value of 1.
+- `emailUpdates` and `shareReviewPublicly` are required (`true`).
+- `country` is required.
+- `wouldRecommend` and `feedback` are optional.
+- `birthDate` is optional; invalid text triggers a `parse` error from `LegacyDatepickerAdapterComponent`.
 
-## Validation rules
-
-### Errors
-
-- Product name — required.
-- Framework — required; must be one of `angular`, `react`, `svelte`, `vue`, or `solid`.
-- Framework select — required; must be one of `angular`, `react`, `svelte`, `vue`, or `solid`.
-- Rating — required; min 1.
-- Service rating — required; min 1.
-- Email updates switch — required (must be toggled on).
-- Share-review checkbox — required.
-- Accessibility audit slider — required; min 1.
-- Country — required.
-
-### Warnings
-
-- None.
-
-## Strong suites
-
-- Puts a native Product Name input next to a combobox and a closed select so they share outline, font size, line height, placeholder color, and content height.
-- Exercises `switch`, `checkbox`, and `slider` semantics side by side with the field-shaped path.
-- Shows that custom controls need no CVA glue — just a signal contract and the `ngxSignalFormControl` hint.
-- Proves that a custom component can own its own ARIA wiring (`ariaMode: 'manual'`) while still rendering wrapper errors.
+This form has no warnings.
 
 ## Key files
 
-- [custom-controls.form.ts](custom-controls.form.ts) — consuming form and wrapper bindings.
-- [custom-controls.html](custom-controls.html) — template with the three control semantics paths.
-- [custom-controls.validations.ts](custom-controls.validations.ts) — schema rules.
-- [custom-controls.legacy-datepicker.spec.ts](custom-controls.legacy-datepicker.spec.ts) — unit coverage for the third-party widget adapter (value round-trip, `parse` errors, composite touched hook, programmatic reset).
-- [mock-autocomplete.ts](mock-autocomplete.ts) — the minimal mocked autocomplete for the padding-ownership recipe.
-- `apps/demo/src/app/shared/controls/rating-control` — reusable star rating implementation.
-- `apps/demo/src/app/shared/controls/legacy-datepicker-widget` — the fake, self-contained "legacy" third-party datepicker widget (its own value/change API; no Signal Forms awareness).
-- `apps/demo/src/app/shared/controls/legacy-datepicker-adapter` — the `FormValueControl<Date | null>` adapter that bridges the widget above; see its class-level doc comment for the full design writeup.
+- [custom-controls.form.ts](custom-controls.form.ts) registers the component-scoped `slider` preset and builds manual `aria-describedby` signals.
+- [custom-controls.html](custom-controls.html) wires all field-shaped, widget-shaped, and selection controls.
+- [custom-controls.model.ts](custom-controls.model.ts) defines `CustomControlsModel`.
+- [custom-controls.validations.ts](custom-controls.validations.ts) defines `customControlsSchema`.
+- [mock-autocomplete.ts](mock-autocomplete.ts) implements the mocked autocomplete for the padding ownership recipe.
+- [custom-controls.legacy-datepicker.spec.ts](custom-controls.legacy-datepicker.spec.ts) and [mock-autocomplete.spec.ts](mock-autocomplete.spec.ts) unit-test the datepicker adapter and mocked autocomplete.
+- Shared controls live in `apps/demo/src/app/shared/controls/` (`rating-control`, `switch-control`, `legacy-datepicker-widget`, `legacy-datepicker-adapter`).
 
-## How to test
+## How to verify
 
-1. Run the demo and navigate to `/form-field-wrapper/custom-controls`.
-2. Switch to Outline. Product Name, Preferred framework, and the closed select should share font size, line height, placeholder color, and content height.
-3. Click stars to set a rating; watch the debug panel update instantly.
-4. Tab into the rating control, use arrow keys, and blur — confirm "touched" state updates and errors render below.
-5. Blur the share-review checkbox without checking it and verify the wrapper error appears via explicit checkbox semantics.
-6. Blur the accessibility-audit slider empty and confirm it keeps its own `aria-describedby` chain while still rendering wrapper errors.
-7. Toggle the email-updates switch to observe the inline-row preset applied at the app level.
-8. Type `not-a-date` into Date of Birth and tab out — a `parse` error renders; replace it with a real date to clear it.
-9. Click the 📅 button, pick a day from the popup, then click Reset — confirm the text field clears, proving the value round-trips through the adapter in both directions.
-10. Type into Country to filter the list, use arrow keys and Enter to select an option, or Escape to close the popup without selecting. Click the ✕ suffix button to clear the value — "Choose a country" reappears until a country is picked again.
+1. Open `/form-field-wrapper/custom-controls`.
+2. Switch appearance to Outline and verify that Product Name, Preferred framework, and Preferred framework (select) share font size, line height, placeholder color, and content height.
+3. Tab into a star rating control, change the value with arrow keys, blur, and verify touched state and error rendering.
+4. Blur the Share this review publicly checkbox unchecked and verify the wrapper error appears.
+5. Blur the Accessibility Audit control empty and verify that it keeps its own `aria-describedby` chain while showing the top error.
+6. Type `not-a-date` in Date of Birth and blur to see the `parse` error, then pick a valid date from the calendar button and click Reset to verify both-way sync.
+7. Filter Country, pick an option with arrow keys and Enter, then click the clear button and verify that the required error returns.
 
 ## Related
 
-- [Custom controls guide](../../../../../../docs/CUSTOM_CONTROLS.md#field-shaped-vs-widget-shaped-custom-controls) — field-shaped vs widget-shaped, and public input tokens.
-- [Complex Forms](../complex-forms/README.md) — wrapper usage for nested/array-heavy forms.
-- [Global Configuration](../../05-advanced/global-configuration/README.md) — where the app-level presets are registered.
+- [Custom controls guide](../../../../../../docs/CUSTOM_CONTROLS.md#field-shaped-vs-widget-shaped-custom-controls)
+- [Complex forms](../complex-forms/README.md)
+- [Global configuration](../../05-advanced/global-configuration/README.md)

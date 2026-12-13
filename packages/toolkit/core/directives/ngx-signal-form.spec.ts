@@ -218,7 +218,7 @@ describe('NgxSignalForm', () => {
 
       // User sees form is not yet submitted
       expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-        /^unsubmitted$/,
+        /^unsubmitted$/u,
       );
     });
 
@@ -260,13 +260,13 @@ describe('NgxSignalForm', () => {
       await render(TestComponent);
 
       expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-        /^unsubmitted$/,
+        /^unsubmitted$/u,
       );
 
       vi.useFakeTimers();
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       // User submits the form
-      const submitButton = screen.getByRole('button', { name: /submit/i });
+      const submitButton = screen.getByRole('button', { name: /submit/iu });
       await user.click(submitButton);
       await vi.advanceTimersByTimeAsync(50);
       // Flush any fake-timer-scheduled change-detection work before handing
@@ -277,7 +277,7 @@ describe('NgxSignalForm', () => {
       // After completion, should show submitted
       await vi.waitFor(() => {
         expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-          /^submitted$/,
+          /^submitted$/u,
         );
       });
     });
@@ -328,19 +328,19 @@ describe('NgxSignalForm', () => {
       vi.useFakeTimers();
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       // Submit form
-      const submitButton = screen.getByRole('button', { name: /submit/i });
+      const submitButton = screen.getByRole('button', { name: /submit/iu });
       await user.click(submitButton);
       await vi.advanceTimersByTimeAsync(50);
 
       await vi.waitFor(() => {
         expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-          /^submitted$/,
+          /^submitted$/u,
         );
       });
 
       // Reset form. `user` keeps its `advanceTimers` config, so timers must
       // stay faked for every interaction it drives, not just the submit.
-      const resetButton = screen.getByRole('button', { name: /reset/i });
+      const resetButton = screen.getByRole('button', { name: /reset/iu });
       await user.click(resetButton);
       // Flush any fake-timer-scheduled change-detection work before handing
       // control back to real timers, so pending CD ticks are not dropped.
@@ -402,7 +402,7 @@ describe('NgxSignalForm', () => {
           advanceTimers: vi.advanceTimersByTime,
         });
         // Simulate valid form submission
-        const submitButton = screen.getByRole('button', { name: /submit/i });
+        const submitButton = screen.getByRole('button', { name: /submit/iu });
         await user.click(submitButton);
         await vi.advanceTimersByTimeAsync(50);
         // Flush any fake-timer-scheduled change-detection work before
@@ -471,14 +471,14 @@ describe('NgxSignalForm', () => {
         );
 
         // User clicks submit on invalid form
-        const submitButton = screen.getByRole('button', { name: /submit/i });
+        const submitButton = screen.getByRole('button', { name: /submit/iu });
         await user.click(submitButton);
 
         // submitAttempted flag should set status to 'submitted' even though
         // submitting() never became true (because form is invalid)
         await vi.waitFor(() => {
           expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-            /^submitted$/,
+            /^submitted$/u,
           );
         });
       });
@@ -527,13 +527,13 @@ describe('NgxSignalForm', () => {
         await render(TestComponent);
 
         const user = userEvent.setup();
-        const submitButton = screen.getByRole('button', { name: /submit/i });
+        const submitButton = screen.getByRole('button', { name: /submit/iu });
 
         // First invalid submit attempt
         await user.click(submitButton);
         await vi.waitFor(() => {
           expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-            /^submitted$/,
+            /^submitted$/u,
           );
         });
 
@@ -541,13 +541,13 @@ describe('NgxSignalForm', () => {
         await user.click(submitButton);
         await vi.waitFor(() => {
           expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-            /^submitted$/,
+            /^submitted$/u,
           );
         });
 
         // Status should remain 'submitted'
         expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-          /^submitted$/,
+          /^submitted$/u,
         );
       });
 
@@ -601,14 +601,14 @@ describe('NgxSignalForm', () => {
         await render(TestComponent);
 
         const user = userEvent.setup();
-        const submitButton = screen.getByRole('button', { name: /submit/i });
-        const resetButton = screen.getByRole('button', { name: /reset/i });
+        const submitButton = screen.getByRole('button', { name: /submit/iu });
+        const resetButton = screen.getByRole('button', { name: /reset/iu });
 
         // Submit invalid form
         await user.click(submitButton);
         await vi.waitFor(() => {
           expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-            /^submitted$/,
+            /^submitted$/u,
           );
         });
 
@@ -624,7 +624,7 @@ describe('NgxSignalForm', () => {
         await user.click(submitButton);
         await vi.waitFor(() => {
           expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-            /^submitted$/,
+            /^submitted$/u,
           );
         });
       });

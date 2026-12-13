@@ -68,6 +68,6 @@ describe('undeclared renderer inputs', () => {
 
     expect(() => {
       ref.setInput('extra', 'no');
-    }).toThrow(/Can't set value of the 'extra' input/);
+    }).toThrow(/Can't set value of the 'extra' input/u);
   });
 });

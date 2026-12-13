@@ -64,7 +64,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
             </button>
           </div>
 
-          <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="mb-4 grid grid-cols-1 gap-4 @md:grid-cols-2">
             <!-- Country -->
             <ngx-form-field-wrapper
               [formField]="tripForm.destinations[destIdx].country"
@@ -94,7 +94,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
             </ngx-form-field-wrapper>
           </div>
 
-          <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="mb-4 grid grid-cols-1 gap-4 @md:grid-cols-2">
             <!-- Arrival Date -->
             <ngx-form-field-wrapper
               [formField]="tripForm.destinations[destIdx].arrivalDate"
@@ -398,7 +398,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
       border-radius: 0.25rem;
       background: var(--color-bg-elevated);
       color: var(--color-text);
-      font-size: 0.75rem;
+      font-size: var(--text-xs);
     }
 
     .form-input-xs:focus-visible {

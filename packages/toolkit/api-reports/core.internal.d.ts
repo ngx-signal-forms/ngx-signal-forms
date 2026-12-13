@@ -2154,7 +2154,7 @@ export declare class NgxSignalFormControl {
    * `createAriaDescribedBySignal`). This is the canonical signal-native
    * alternative to imperative DOM probing from a render hook.
    */
-  readonly elementRef: ElementRef<any>;
+  readonly elementRef: ElementRef<HTMLElement>;
   readonly semanticsInput: import("@angular/core").InputSignal<NgxSignalFormControlDirectiveValue>;
   readonly layoutOverride: import("@angular/core").InputSignal<NgxSignalFormControlLayout | null>;
   readonly ariaModeOverride: import("@angular/core").InputSignal<NgxSignalFormControlAriaMode | null>;
@@ -3051,10 +3051,10 @@ export interface CreateWarningVisibilityOptions {
  *
  * ## When NOT to use
  *
- * Reach for `resolveWarningStrategyFromContext()` + `shouldShowWarnings()`
- * from `@ngx-signal-forms/toolkit/core` (toolkit-internal) when a surface needs
- * the resolved strategy as public API, or composes the presence check into a
- * larger pipeline of its own.
+ * A surface that needs the resolved strategy as public API reads it with
+ * `resolveWarningStrategyFromContext()` from `@ngx-signal-forms/toolkit/core`
+ * (toolkit-internal) and still gets visibility from this seam. Do not call
+ * `shouldShowWarnings()` from a surface: lint rejects it (ADR-0006).
  *
  * @param field Reactive or static field state. Nullish values short-circuit
  *   the result to `false`.
@@ -3413,14 +3413,15 @@ export declare const FORM_FIELD_ORIENTATION_VALUES: readonly ["vertical", "horiz
  * without the overhead of creating a computed signal. This is a lightweight helper
  * for non-reactive scenarios or one-time checks.
  *
- * ## When to use it?
- * Use `shouldShowErrors()` when you need to:
- * - Check error visibility in imperative code (event handlers, functions)
- * - Perform one-time validation checks without reactivity
- * - Implement custom logic that doesn't need automatic updates
- * - Reduce memory overhead when reactivity isn't needed
+ * ## Who may call it?
+ * Only {@link createErrorVisibility}, the seam that every toolkit surface
+ * uses for error timing (ADR-0006). A lint rule in `oxlint.config.mts` rejects
+ * any other import inside the toolkit. A second caller is a second copy of
+ * the timing logic, and the copies drift apart.
  *
- * **Use {@link createErrorVisibility} instead when you need reactive updates.**
+ * `packages/demo/debugger` is the one reader outside the toolkit. It reports
+ * the rule for fields that it walks itself, without a signal for each field.
+ * It is not a pattern for toolkit or consumer code.
  *
  * ## Strategy contract
  * This helper accepts a {@link ResolvedErrorDisplayStrategy} — the `'inherit'`
@@ -3444,24 +3445,7 @@ export declare const FORM_FIELD_ORIENTATION_VALUES: readonly ["vertical", "horiz
  * @param submittedStatus - Angular's submission status
  * @returns `true` if errors should be displayed
  *
- * @example Imperative validation check
- * ```typescript
- * function handleSave() {
- *   const field = form.email();
- *   const status: SubmittedStatus = form().submitting()
- *     ? 'submitting'
- *     : form().touched()
- *       ? 'submitted'
- *       : 'unsubmitted';
- *   const visible = shouldShowErrors(field.invalid(), field.touched(), 'on-touch', status);
- *
- *   if (visible) {
- *     displayErrors(field.errors());
- *   }
- * }
- * ```
- *
- * @see {@link createErrorVisibility} For the reactive visibility factory
+ * @see {@link createErrorVisibility} For the seam that surfaces use
  * @see {@link ResolvedErrorDisplayStrategy} For the resolved strategy union
  * @see {@link resolveStrategyFromContext} To resolve `'inherit'` before calling this
  *
@@ -3479,6 +3463,11 @@ export declare function shouldShowErrors(isInvalid: boolean, isTouched: boolean,
  * (`splitByKind()` / `isWarningError()`). Warnings are non-blocking in the
  * sense the toolkit defines — they never gate submission, and they are
  * timed by their own cascade (ADR-0007).
+ *
+ * Only {@link createWarningVisibility} may call it, for the same reason as
+ * {@link shouldShowErrors}.
+ *
+ * @internal
  */
 export declare function shouldShowWarnings(hasWarnings: boolean, isTouched: boolean, strategy: ResolvedWarningDisplayStrategy, submittedStatus: SubmittedStatus): boolean;
 /**
@@ -3541,7 +3530,9 @@ export declare function isFieldStateHidden(fieldState: Pick<FieldState<unknown>,
  * reason {@link isFieldStateHidden} does: the form-field wrapper specs still
  * hand-roll partial field mocks that carry no `required` signal.
  *
- * @internal Reachable only through the package-internal `/core` entry.
+ * Reachable only through the package-internal `/core` entry.
+ *
+ * @internal
  */
 export declare function isFieldStateRequired(fieldState: Pick<FieldState<unknown>, 'required'>): boolean;
 /**
@@ -3763,12 +3754,12 @@ export interface AriaDescribedByChainOptions {
  *
  * @example
  * ```typescript
+ * readonly #showErrors = createErrorVisibility(this.fieldState);
+ *
  * protected readonly describedBy = computed(() =>
  *   buildAriaDescribedBy('accessibilityAudit', {
  *     baseIds: ['accessibilityAudit-hint'],
- *     showErrors: shouldShowErrors(
- *       fieldState.invalid(), fieldState.touched(), strategy, submittedStatus,
- *     ),
+ *     showErrors: this.#showErrors(),
  *   }),
  * );
  * ```
@@ -3942,7 +3933,9 @@ type FormFieldBindingsState = Pick<FieldState<unknown>, 'formFieldBindings'>;
  * - every registered binding element inside this host lacks an `id` (the native
  *   match would diverge from the CSS-selector fallback — see above).
  *
- * @internal Used only within `@ngx-signal-forms/toolkit` package entries.
+ * Used only within `@ngx-signal-forms/toolkit` package entries.
+ *
+ * @internal
  */
 export declare function resolveBoundControlFromBindings(fieldState: FormFieldBindingsState | null | undefined, hostEl: HTMLElement): HTMLElement | null;
 /**
@@ -4031,11 +4024,12 @@ export declare function humanizeFieldPath(fieldName: string): string;
  * Resolver functions receive the stripped path, not the raw `{appId}.form0.*`
  * name.
  *
+ * Used only within `@ngx-signal-forms/toolkit` package entries.
+ *
  * @param rawName - Raw field name that may include Angular's
  *   `{appId}.form{n}.` prefix
  * @returns Field name with the Angular internal form prefix removed
- *
- * @internal Used only within `@ngx-signal-forms/toolkit` package entries.
+ * @internal
  */
 export declare function stripAngularFormPrefix(rawName: string): string;
 /**
@@ -4640,8 +4634,10 @@ type WalkFieldTreeEntry = {
  * methods, child typed as a non-callable value, etc.) rather than a runtime
  * condition the toolkit can recover from.
  *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @internal
  */
 export declare class InvalidFieldTreeError extends Error {
   constructor(message: string, options?: ErrorOptions);
@@ -4663,18 +4659,21 @@ export declare class InvalidFieldTreeError extends Error {
  * submission tracker entry points, third-party wrapper integration code) so
  * the cast to `FieldTree<unknown>` is provably safe rather than asserted.
  *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @internal
  */
 export declare function isFieldTreeLike(value: unknown): value is FieldTree<unknown>;
 /**
  * Depth-first field-tree walk with stable dotted paths for consumers that
  * need stable per-field identity (e.g. `@for` track keys in the debugger).
  *
- * @yields Each reachable `FieldState` plus its dotted path.
- *
- * @internal Reachable only through the package-internal `/core` entry;
+ * Reachable only through the package-internal `/core` entry;
  * absent from the published root barrel.
+ *
+ * @yields Each reachable `FieldState` plus its dotted path.
+ * @internal
  */
 export declare function walkFieldTreeEntries<TModel>(root: FieldTree<TModel>): Iterable<WalkFieldTreeEntry>;
 /**
