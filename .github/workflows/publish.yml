@@ -211,7 +211,7 @@ jobs:
         with:
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: '.node-version'
           cache: 'pnpm'
@@ -387,7 +387,7 @@ jobs:
     # It publishes with the npm bundled with Node (from `.node-version`); the
     # preflight step checks that version.
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ needs.build.outputs.node_version }}
           registry-url: 'https://registry.npmjs.org'
@@ -511,7 +511,7 @@ jobs:
         with:
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: '.node-version'
           cache: 'pnpm'
@@ -551,7 +551,7 @@ jobs:
     # This job must install nothing and run no repo script: it holds the OIDC
     # token. Do not add `pnpm install`, `npm ci`, a checkout or a build step.
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ needs.build.outputs.node_version }}
           registry-url: 'https://registry.npmjs.org'
