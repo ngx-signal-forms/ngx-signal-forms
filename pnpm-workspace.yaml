@@ -83,10 +83,18 @@ overrides:
   # Keep the optional OXC WASI bindings within the wasm-runtime peer range.
   '@oxc-parser/binding-wasm32-wasi>@emnapi/core': '2.0.0-beta.2'
   '@oxc-parser/binding-wasm32-wasi>@emnapi/runtime': '2.0.0-beta.2'
-  css-what@>=2.0.0 <8.1.0: ^8.1.0
-  minimatch@>=11.0.6 <=11.0.9: ^11.0.10
-  minimatch@>=7.4.0 <=11.0.7: ^11.0.8
-  zod@<4.6.6: ^4.6.6
+  # GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4 and GHSA-9j36-46c5-8qff, through
+  # @angular/build (beasties, 8.0.0) and @spartan-ng/cli (node-html-parser,
+  # 6.2.2). The fix exists only in 8.x, so the spartan path jumps two majors.
+  'css-what@>=2.0.0 <8.1.0': '^8.1.0'
+  # GHSA-3924-r96c-gp9w, through nx, eslint, typescript-eslint and ts-morph.
+  'minimatch@>=11.0.6 <=11.0.9': '^11.0.10'
+  # GHSA-c859-jr93-m5j4, GHSA-cf2h-pxjq-68xw and GHSA-hqmv-qgp3-jx75, through
+  # nx and verdaccio.
+  'minimatch@>=7.4.0 <=11.0.7': '^11.0.8'
+  # GHSA-mrhx-c7xc-m3w5, through @spartan-ng/cli (3.25.76). The fix exists only
+  # in 4.x.
+  'zod@<4.6.6': '^4.6.6'
 catalogs:
   # Keep both Analog packages on 3.0.0. With 3.0.1 the demo-e2e route sweep
   # fails in CI (Linux Chromium): every route logs failed dynamic imports of
