@@ -53,17 +53,18 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      # One App token reads the Dependabot alerts and queues the merge. An
-      # App token does not expire like the fine-grained PAT it replaces.
-      - name: Create the App token
-        id: app-token
+      # A read-only App token for the alert lookup, so fetch-metadata never
+      # holds a token that can write. App tokens do not expire like the
+      # fine-grained PAT this replaces.
+      - name: Create the alerts token
+        id: alerts-token
         if: ${{ vars.AUTO_MERGE_APP_CLIENT_ID != '' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.AUTO_MERGE_APP_CLIENT_ID }}
           private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
+          permission-contents: read
+          permission-pull-requests: read
           permission-vulnerability-alerts: read
 
       - name: Fetch Dependabot metadata
@@ -73,8 +74,8 @@ jobs:
         # without access. Without the App, skip it: `ghsa-id` stays empty, so
         # a security fix auto-merges only when it is a patch.
         with:
-          alert-lookup: ${{ steps.app-token.outputs.token != '' }}
-          github-token: ${{ steps.app-token.outputs.token || github.token }}
+          alert-lookup: ${{ steps.alerts-token.outputs.token != '' }}
+          github-token: ${{ steps.alerts-token.outputs.token || github.token }}
 
       - name: Check the auto-merge policy
         id: policy
@@ -115,6 +116,16 @@ jobs:
       # There is no approval step. The repository does not let GitHub Actions
       # approve pull requests. See the header for the GitHub App that lets the
       # merge go through without a person.
+      - name: Create the merge token
+        id: app-token
+        if: ${{ steps.policy.outputs.eligible == 'true' && vars.AUTO_MERGE_APP_CLIENT_ID != '' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AUTO_MERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Enable auto-merge
         if: ${{ steps.policy.outputs.eligible == 'true' }}
         run: gh pr merge --auto --squash "$PR_URL"
