@@ -15,6 +15,12 @@ Report it privately through GitHub:
 
 Only the maintainers can see the report. We confirm that we received it, work on a fix with you in the private advisory, and publish the advisory when the fix is released. We credit you in the advisory unless you ask us not to.
 
+## Automated scans of pull requests
+
+The Claude Security workflow scans the changes of each pull request and posts its findings as a public review on that pull request. We accept this: a finding is about code that the pull request adds or changes, and that code is not released yet. If a finding shows a flaw in released code, the maintainers handle it as a private advisory.
+
+CI does not scan the whole repository, because that report would be public. Maintainers run full scans locally with `/claude-security`.
+
 ## Scope
 
 In scope: the published `@ngx-signal-forms/toolkit` package and the workflows in this repository that build and publish it.
