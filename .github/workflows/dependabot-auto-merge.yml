@@ -29,9 +29,11 @@ name: Dependabot auto-merge
 #        - repository variable `AUTO_MERGE_APP_CLIENT_ID`
 #        - Dependabot secret `AUTO_MERGE_APP_PRIVATE_KEY`
 #      (Dependabot-triggered runs read Dependabot secrets, not Actions
-#      secrets.) The App needs "Contents" and "Pull requests" write access.
-#      The workflow then queues the merge as the App. When the variable is
-#      empty it falls back to `GITHUB_TOKEN` and a person approves.
+#      secrets.) The App needs "Contents" and "Pull requests" write access,
+#      and "Dependabot alerts" read access for the advisory lookup. The
+#      workflow then queues the merge as the App. When the variable is empty
+#      it falls back to `GITHUB_TOKEN`, skips the advisory lookup, and a
+#      person approves.
 
 on: pull_request
 
@@ -51,15 +53,28 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      # One App token reads the Dependabot alerts and queues the merge. An
+      # App token does not expire like the fine-grained PAT it replaces.
+      - name: Create the App token
+        id: app-token
+        if: ${{ vars.AUTO_MERGE_APP_CLIENT_ID != '' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AUTO_MERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-vulnerability-alerts: read
+
       - name: Fetch Dependabot metadata
         id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98
-        # `GITHUB_TOKEN` cannot read Dependabot alerts, so `ghsa-id` stays empty
-        # without this token. It is a fine-grained PAT with only "Dependabot
-        # alerts: read", stored as a Dependabot secret.
+        # `GITHUB_TOKEN` cannot read Dependabot alerts, and the lookup fails
+        # without access. Without the App, skip it: `ghsa-id` stays empty, so
+        # a security fix auto-merges only when it is a patch.
         with:
-          alert-lookup: true
-          github-token: ${{ secrets.DEPENDABOT_ALERTS_TOKEN }}
+          alert-lookup: ${{ steps.app-token.outputs.token != '' }}
+          github-token: ${{ steps.app-token.outputs.token || github.token }}
 
       - name: Check the auto-merge policy
         id: policy
@@ -100,16 +115,6 @@ jobs:
       # There is no approval step. The repository does not let GitHub Actions
       # approve pull requests. See the header for the GitHub App that lets the
       # merge go through without a person.
-      - name: Create the merge token
-        id: app-token
-        if: ${{ steps.policy.outputs.eligible == 'true' && vars.AUTO_MERGE_APP_CLIENT_ID != '' }}
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.AUTO_MERGE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-
       - name: Enable auto-merge
         if: ${{ steps.policy.outputs.eligible == 'true' }}
         run: gh pr merge --auto --squash "$PR_URL"
