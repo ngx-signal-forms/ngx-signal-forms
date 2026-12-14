@@ -168,7 +168,7 @@ catalogs:
     '@fontsource-variable/inter': '^5.3.1'
   tailwind:
     '@tailwindcss/postcss': '^4.3.5'
-    postcss: '^8.5.34'
+    postcss: '^8.5.35'
     tailwindcss: '^4.3.5'
   testing:
     fast-check: '^4.11.0'
@@ -206,7 +206,7 @@ catalogs:
     temporal-polyfill: '1.0.9'
     tslib: '^2.9.1'
   validation:
-    vest: '6.3.4'
+    vest: '6.3.5'
     zod: '^4.6.7'
   vitest:
     '@vitest/browser-playwright': '~5.1.2'
