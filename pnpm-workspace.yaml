@@ -77,12 +77,25 @@ overrides:
   'compression@<1.8.2': '^1.8.2'
   'probe-image-size@<7.4.0': '^7.4.0'
   'qs@<6.16.1': '^6.16.1'
-  # GHSA-g3hv-75wg-m249, through nx, eslint and ts-morph. The fix exists only in 11.x.
-  'minimatch@>=9.0.0 <11.0.1': '^11.0.1'
   'js-yaml@>=5.0.0 <5.4.1': '^5.4.1'
   # Keep the optional OXC WASI bindings within the wasm-runtime peer range.
   '@oxc-parser/binding-wasm32-wasi>@emnapi/core': '2.0.0-beta.2'
   '@oxc-parser/binding-wasm32-wasi>@emnapi/runtime': '2.0.0-beta.2'
+  # GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4 and GHSA-9j36-46c5-8qff, through
+  # @angular/build (beasties, 8.0.0) and @spartan-ng/cli (node-html-parser,
+  # 6.2.2). The fix exists only in 8.x, so the spartan path jumps two majors.
+  'css-what@>=2.0.0 <8.1.0': '^8.1.0'
+  # GHSA-3924-r96c-gp9w, through nx, eslint, typescript-eslint and ts-morph.
+  'minimatch@>=11.0.6 <=11.0.9': '^11.0.10'
+  # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, GHSA-cf2h-pxjq-68xw and
+  # GHSA-hqmv-qgp3-jx75, through nx, eslint, ts-morph and verdaccio. The target
+  # is ^11.0.10, not ^11.0.8, so that no path keeps 11.0.9 (GHSA-3924-r96c-gp9w).
+  'minimatch@>=7.4.0 <=11.0.7': '^11.0.10'
+  # GHSA-6jpm-p5cq-9q44, through vite (@angular/build, vitest).
+  'terser@>=5.0.0 <5.51.3': '^5.51.3'
+  # GHSA-mrhx-c7xc-m3w5, through @spartan-ng/cli (3.25.76). The fix exists only
+  # in 4.x.
+  'zod@<4.6.6': '^4.6.6'
 catalogs:
   # Keep both Analog packages on 3.0.0. With 3.0.1 the demo-e2e route sweep
   # fails in CI (Linux Chromium): every route logs failed dynamic imports of
