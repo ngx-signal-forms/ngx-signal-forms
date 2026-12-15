@@ -10,6 +10,7 @@ import {
   median,
   probeTotal,
   HARNESSES,
+  otherRuns,
   readCodexTranscript,
   readTranscript,
   readVibeTranscript,
@@ -221,39 +222,101 @@ void test('a codex error before a completed turn does not end the run', () => {
   assert.equal(died.endSubtype, 'error');
 });
 
-void test('a vibe transcript gives the tool calls, and the exit code says how it ended', () => {
-  const text = lines([
-    { role: 'user', content: 'Fix it.' },
-    {
-      role: 'assistant',
-      content: '',
-      tool_calls: [
-        {
-          function: {
-            name: 'read_file',
-            arguments: '{"path":"/tmp/out/runs/rabc/docs/agents/sandbox.md"}',
-          },
-        },
-        {
-          function: { name: 'bash', arguments: { command: 'cat GLOSSARY.md' } },
-        },
-      ],
+// The entries of a real `vibe -p --output streaming` run of Vibe 3.2.3, cut
+// to the fields that the reader takes.
+const vibeStream = lines([
+  {
+    type: 'message',
+    role: 'user',
+    content: [{ type: 'text', text: 'Fix it.' }],
+  },
+  { type: 'reasoning', text: 'Let me do that.' },
+  {
+    type: 'message',
+    role: 'assistant',
+    content: [{ type: 'text', text: 'I will read it.' }],
+  },
+  {
+    type: 'effect',
+    title: 'file_system.bash',
+    detail: {
+      toolName: 'file_system.bash',
+      kind: 'shell',
+      input: { command: 'cat GLOSSARY.md' },
     },
-    { role: 'tool', content: 'text' },
-    { role: 'assistant', content: 'Fixed.' },
-  ]);
+    state: { status: 'completed' },
+  },
+  {
+    type: 'effect',
+    title: 'file_system.read_file',
+    detail: {
+      toolName: 'file_system.read_file',
+      kind: 'file_read',
+      input: {
+        filePath: '/tmp/out/runs/rabc/docs/agents/sandbox.md',
+        offset: null,
+        limit: 2000,
+      },
+    },
+    state: { status: 'completed' },
+  },
+  {
+    type: 'message',
+    role: 'assistant',
+    content: [{ type: 'text', text: 'done' }],
+  },
+]);
 
-  const done = readVibeTranscript(text, 'rabc', 0);
-  const capped = readVibeTranscript(text, 'rabc', 3);
+void test('a vibe transcript gives the tool calls, and the export gives the rest', () => {
+  const transcript = readVibeTranscript(vibeStream, 'rabc', {
+    outcome: 'finished',
+    stop_reason: null,
+    usage: { input_tokens: 100, output_tokens: 7, cached_input_tokens: 90 },
+    cost_usd: 0.02,
+    steps: 3,
+  });
 
-  assert.deepEqual(done.opened, ['docs/agents/sandbox.md']);
-  assert.deepEqual(done.commands, ['cat GLOSSARY.md']);
-  assert.equal(done.turns, 2);
-  assert.equal(done.finished, true);
-  assert.equal(done.inputTokens, null);
-  assert.equal(done.leakedGlobalInstructions, false);
+  assert.deepEqual(transcript.opened, ['docs/agents/sandbox.md']);
+  assert.deepEqual(transcript.commands, ['cat GLOSSARY.md']);
+  assert.equal(transcript.finished, true);
+  assert.equal(transcript.turns, 3);
+  assert.equal(transcript.costUsd, 0.02);
+  assert.equal(transcript.inputTokens, 100);
+  assert.equal(transcript.uncachedInputTokens, 10);
+  assert.equal(transcript.cacheReadTokens, 90);
+  assert.equal(transcript.leakedGlobalInstructions, false);
+});
+
+void test('a vibe run with no export was killed, and a capped one is not finished', () => {
+  const killed = readVibeTranscript(vibeStream, 'rabc', null);
+  const capped = readVibeTranscript(vibeStream, 'rabc', {
+    outcome: 'price_limit',
+    stop_reason: null,
+  });
+
+  assert.equal(killed.finished, false);
+  assert.equal(killed.endSubtype, null);
+  assert.equal(killed.inputTokens, null);
   assert.equal(capped.finished, false);
-  assert.equal(capped.endSubtype, 'limit');
+  assert.equal(capped.endSubtype, 'price_limit');
+});
+
+void test('a folder takes the runs of one harness and one model', () => {
+  const runner = { harness: 'claude', model: 'm2', protocolModel: 'm1' };
+
+  assert.equal(
+    otherRuns([{ id: 'old' }], { ...runner, model: 'm1' }),
+    undefined,
+  );
+  assert.equal(otherRuns([{ id: 'old' }], runner)?.id, 'old');
+  assert.equal(
+    otherRuns([{ id: 'x', harness: 'codex', model: 'm2' }], runner)?.id,
+    'x',
+  );
+  assert.equal(
+    otherRuns([{ id: 'y', harness: 'claude', model: 'm2' }], runner),
+    undefined,
+  );
 });
 
 void test('each harness passes the prompt, the model and the effort to its CLI', () => {

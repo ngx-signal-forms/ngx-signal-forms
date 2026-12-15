@@ -266,68 +266,61 @@ export function readCodexTranscript(text) {
   };
 }
 
-/** The exit codes of `vibe -p` that are not 0, by what ended the run. */
-const VIBE_EXITS = {
-  1: 'config error',
-  2: 'infrastructure',
-  3: 'limit',
-  4: 'aborted',
-};
-
 /**
- * What one `vibe -p --output streaming` transcript shows: one message per
- * line. The tool names of Vibe are not read. A tool call with a `command`
- * counts as a command, and one with a `path` or `file_path` as a read.
- * The tokens and the cost are in `vibe-export/export.json` of the run and
- * are not read here.
+ * What one `vibe -p --output streaming` transcript shows: one history entry
+ * per line. A `message` holds text, and an `effect` holds one tool call. The
+ * tokens, the cost and the outcome come from the `export.json` that Vibe
+ * writes on every exit, so a run without it was killed.
  *
- * @param {string} text the transcript, one JSON message per line
+ * @param {string} text the transcript, one JSON entry per line
  * @param {string} runId the run folder name, which every absolute path holds
- * @param {number | null} exit the exit code of the CLI
+ * @param {object | null} exported the `export.json` of the run
  */
-export function readVibeTranscript(text, runId, exit) {
+export function readVibeTranscript(text, runId, exported) {
   const opened = new Set();
   const commands = [];
+  const mcpServers = new Set();
   let lastMessage = '';
-  let turns = 0;
   const inRun = (path) =>
     path.includes(`/${runId}/`)
       ? path.slice(path.indexOf(`/${runId}/`) + runId.length + 2)
       : path;
-  for (const message of jsonLines(text)) {
-    if (message.role !== 'assistant') continue;
-    turns++;
-    if (typeof message.content === 'string' && message.content)
-      lastMessage = message.content;
-    for (const call of message.tool_calls ?? []) {
-      let input = call.function?.arguments ?? {};
-      if (typeof input === 'string') {
-        try {
-          input = JSON.parse(input);
-        } catch {
-          continue;
-        }
-      }
-      if (typeof input.command === 'string') commands.push(input.command);
-      const path = input.path ?? input.file_path;
-      if (typeof path === 'string') opened.add(inRun(path));
-    }
+  for (const entry of jsonLines(text)) {
+    if (entry.type === 'message' && entry.role === 'assistant')
+      lastMessage = (entry.content ?? [])
+        .map((block) => block.text ?? '')
+        .join('');
+    if (entry.type !== 'effect') continue;
+    const { kind, input, toolName } = entry.detail ?? {};
+    if (kind === 'shell' && typeof input?.command === 'string')
+      commands.push(input.command);
+    if (kind === 'file_read' && typeof input?.filePath === 'string')
+      opened.add(inRun(input.filePath));
+    const server = /^mcp_([^.]+)\./u.exec(toolName ?? '')?.[1];
+    if (server) mcpServers.add(server);
   }
+  const usage = exported?.usage;
+  const cached = usage?.cached_input_tokens ?? 0;
   return {
     opened: [...opened],
     skills: [],
     commands,
-    finished: exit === 0,
-    endSubtype: exit === 0 ? 'success' : (VIBE_EXITS[exit] ?? null),
-    costUsd: null,
-    turns,
+    finished: exported?.outcome === 'finished',
+    endSubtype: exported
+      ? exported.outcome === 'finished'
+        ? 'success'
+        : (exported.stop_reason ?? exported.outcome)
+      : null,
+    costUsd: exported?.cost_usd ?? null,
+    turns: exported?.steps ?? null,
     durationMs: null,
-    inputTokens: null,
-    uncachedInputTokens: null,
-    cacheWriteTokens: null,
-    cacheReadTokens: null,
-    outputTokens: null,
-    mcpServers: [],
+    // `input_tokens` of Vibe holds the cached tokens.
+    inputTokens: usage?.input_tokens ?? null,
+    uncachedInputTokens: usage ? usage.input_tokens - cached : null,
+    cacheWriteTokens: usage ? 0 : null,
+    cacheReadTokens: usage ? cached : null,
+    outputTokens: usage?.output_tokens ?? null,
+    mcpServers: [...mcpServers],
     leakedGlobalInstructions: GLOBAL_INSTRUCTION_MARKS.test(lastMessage),
   };
 }
@@ -432,7 +425,14 @@ export const HARNESSES = {
       '--output-dir',
       join(results, 'vibe-export'),
     ],
-    read: (text, entry) => readVibeTranscript(text, entry.id, entry.exit),
+    read: (text, entry, results) => {
+      const exported = join(results, 'vibe-export', 'export.json');
+      return readVibeTranscript(
+        text,
+        entry.id,
+        existsSync(exported) ? readJson(exported) : null,
+      );
+    },
   },
 };
 
@@ -598,20 +598,28 @@ function runOne(protocol, task, condition, replicate, out) {
   });
 }
 
+/**
+ * The first run in a folder that another harness or model made. A run that
+ * names no harness and no model is a claude run on the model of the protocol.
+ */
+export function otherRuns(map, runner) {
+  return map.find(
+    (entry) =>
+      (entry.harness ?? 'claude') !== runner.harness ||
+      (entry.model ?? runner.protocolModel) !== runner.model,
+  );
+}
+
 async function run(protocol, out, only, jobs) {
   const mapFile = join(out, 'map.json');
   const map = existsSync(mapFile) ? readJson(mapFile) : [];
   // Runs of two harnesses or two models do not compare, so they do not share
   // a folder. A run without a harness is a claude run from before the flag.
   const { runner } = protocol;
-  const other = map.find(
-    (entry) =>
-      (entry.harness ?? 'claude') !== runner.harness ||
-      (entry.model ?? runner.model) !== runner.model,
-  );
+  const other = otherRuns(map, runner);
   if (other)
     throw new Error(
-      `${out} holds runs of ${other.harness ?? 'claude'} ${other.model ?? ''}: use another --out`,
+      `${out} holds runs of ${other.harness ?? 'claude'} ${other.model ?? runner.protocolModel}: use another --out`,
     );
   // A run that `map.json` already has is not repeated, so a stopped batch
   // can continue.
@@ -793,6 +801,7 @@ function report(protocol, out) {
     const transcript = HARNESSES[entry.harness ?? 'claude'].read(
       readFileSync(join(results, 'transcript.jsonl'), 'utf8'),
       entry,
+      results,
     );
     return {
       ...entry,
@@ -944,6 +953,7 @@ async function main() {
   protocol.runner = {
     ...protocol.runner,
     harness: values.harness,
+    protocolModel: protocol.runner.model,
     model: values.model ?? protocol.runner.model,
     effort: values.effort ?? protocol.runner.effort,
   };
