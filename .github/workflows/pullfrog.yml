@@ -30,6 +30,11 @@ jobs:
         uses: pullfrog/pullfrog@fc2bd4f6df921d1f77adb150f73cdba1caa85b30 # v0.1.168
         with:
           prompt: ${{ inputs.prompt }}
+        # Without this, the pinned commit only starts the newest pullfrog@^0.1.x from
+        # npm, with minimumReleaseAge off. With it, the run uses the npm release of the
+        # pinned version, so only a Dependabot bump changes the version.
+        env:
+          PULLFROG_EXACT_VERSION: '1'
         # Provider keys live in the Pullfrog dashboard (encrypted).
         # To BYOK via GHA secrets instead, add a single env var here, e.g.:
         #   env:
