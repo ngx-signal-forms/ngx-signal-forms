@@ -5,7 +5,10 @@ import {
   diffProbes,
   median,
   probeTotal,
+  HARNESSES,
+  readCodexTranscript,
   readTranscript,
+  readVibeTranscript,
 } from './ablation.mjs';
 
 void test('median takes the middle value, or the mean of the two middle values', () => {
@@ -139,6 +142,110 @@ void test('a transcript gives the opened files, the skills, the cost and a leak'
   assert.deepEqual(transcript.commands, ['cat GLOSSARY.md']);
   assert.equal(transcript.costUsd, 1.5);
   assert.equal(transcript.inputTokens, 100);
+  assert.equal(transcript.uncachedInputTokens, 10);
+  assert.equal(transcript.cacheWriteTokens, 0);
+  assert.equal(transcript.cacheReadTokens, 90);
+  assert.equal(transcript.endSubtype, 'success');
   assert.deepEqual(transcript.mcpServers, ['nx-mcp']);
   assert.equal(transcript.leakedGlobalInstructions, true);
+});
+
+const lines = (events) =>
+  events.map((event) => JSON.stringify(event)).join('\n');
+
+void test('a codex transcript gives the commands, the tokens and the last message', () => {
+  const transcript = readCodexTranscript(
+    lines([
+      { type: 'thread.started', thread_id: 't1' },
+      {
+        type: 'item.completed',
+        item: {
+          type: 'command_execution',
+          command: 'cat GLOSSARY.md',
+          exit_code: 0,
+        },
+      },
+      {
+        type: 'item.completed',
+        item: { type: 'agent_message', text: 'Looking.' },
+      },
+      {
+        type: 'item.completed',
+        item: { type: 'agent_message', text: 'Fixed.\n\n🟢 done' },
+      },
+      {
+        type: 'turn.completed',
+        usage: { input_tokens: 100, cached_input_tokens: 90, output_tokens: 7 },
+      },
+    ]),
+  );
+
+  assert.deepEqual(transcript.commands, ['cat GLOSSARY.md']);
+  assert.equal(transcript.finished, true);
+  assert.equal(transcript.inputTokens, 100);
+  assert.equal(transcript.uncachedInputTokens, 10);
+  assert.equal(transcript.cacheReadTokens, 90);
+  assert.equal(transcript.outputTokens, 7);
+  assert.equal(transcript.costUsd, null);
+  assert.equal(transcript.leakedGlobalInstructions, true);
+});
+
+void test('a codex run that failed or was killed is not finished', () => {
+  const failed = readCodexTranscript(
+    lines([{ type: 'turn.failed', error: { message: 'x' } }]),
+  );
+  const killed = readCodexTranscript(lines([{ type: 'turn.started' }]));
+
+  assert.equal(failed.finished, false);
+  assert.equal(failed.endSubtype, 'turn.failed');
+  assert.equal(killed.finished, false);
+  assert.equal(killed.endSubtype, null);
+});
+
+void test('a vibe transcript gives the tool calls, and the exit code says how it ended', () => {
+  const text = lines([
+    { role: 'user', content: 'Fix it.' },
+    {
+      role: 'assistant',
+      content: '',
+      tool_calls: [
+        {
+          function: {
+            name: 'read_file',
+            arguments: '{"path":"/tmp/out/runs/rabc/docs/agents/sandbox.md"}',
+          },
+        },
+        {
+          function: { name: 'bash', arguments: { command: 'cat GLOSSARY.md' } },
+        },
+      ],
+    },
+    { role: 'tool', content: 'text' },
+    { role: 'assistant', content: 'Fixed.' },
+  ]);
+
+  const done = readVibeTranscript(text, 'rabc', 0);
+  const capped = readVibeTranscript(text, 'rabc', 3);
+
+  assert.deepEqual(done.opened, ['docs/agents/sandbox.md']);
+  assert.deepEqual(done.commands, ['cat GLOSSARY.md']);
+  assert.equal(done.turns, 2);
+  assert.equal(done.finished, true);
+  assert.equal(done.inputTokens, null);
+  assert.equal(done.leakedGlobalInstructions, false);
+  assert.equal(capped.finished, false);
+  assert.equal(capped.endSubtype, 'limit');
+});
+
+void test('each harness passes the prompt, the model and the effort to its CLI', () => {
+  const runner = { model: 'm1', effort: 'high', maxBudgetUsd: 5 };
+  for (const [name, harness] of Object.entries(HARNESSES)) {
+    const args = harness.args('Fix it.', runner, '/tmp/results');
+    assert.ok(args.includes('Fix it.'), name);
+    assert.ok(args.includes('m1'), name);
+    assert.ok(
+      args.some((arg) => arg.includes('high')),
+      name,
+    );
+  }
 });
