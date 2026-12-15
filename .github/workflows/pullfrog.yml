@@ -35,7 +35,6 @@ jobs:
         # pinned version, so only a Dependabot bump changes the version.
         env:
           PULLFROG_EXACT_VERSION: '1'
-        # Provider keys live in the Pullfrog dashboard (encrypted).
-        # To BYOK via GHA secrets instead, add a single env var here, e.g.:
-        #   env:
-        #     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Provider keys live in the Pullfrog dashboard (encrypted).
+          # To BYOK via GHA secrets instead, add a single env var here, e.g.:
+          #   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
