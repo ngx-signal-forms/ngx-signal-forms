@@ -23,6 +23,10 @@
 // a `VIBE_HOME` of its own, so it needs `MISTRAL_API_KEY` or a key in the
 // keychain.
 //
+// The leak check reads the last message of a run for the marks of the user's
+// global instructions. For Codex and Vibe that is the only check: their
+// transcripts name no loaded instruction file and no MCP server at start.
+//
 // `run` starts the harness CLI, so it needs the network and the CLI login. The
 // judge is not started here. `packets` writes one blinded file per task, and
 // the judge writes `judge/<task>/scores.json`: { "<run id>": { "score": 0-10 } }.
@@ -216,7 +220,8 @@ export function readCodexTranscript(text) {
   const mcpServers = new Set();
   const usage = { input: 0, cached: 0, cacheWrite: 0, output: 0 };
   let completed = false;
-  let failure = null;
+  let failed = false;
+  let sawError = false;
   let lastMessage = '';
   for (const event of jsonLines(text)) {
     if (event.type === 'turn.completed') {
@@ -226,14 +231,21 @@ export function readCodexTranscript(text) {
       usage.cacheWrite += event.usage?.cache_write_input_tokens ?? 0;
       usage.output += event.usage?.output_tokens ?? 0;
     }
-    if (event.type === 'turn.failed' || event.type === 'error')
-      failure = event.type;
+    if (event.type === 'turn.failed') failed = true;
+    if (event.type === 'error') sawError = true;
     if (event.type !== 'item.completed') continue;
     const { item } = event;
     if (item?.type === 'command_execution') commands.push(item.command ?? '');
     if (item?.type === 'agent_message') lastMessage = item.text ?? '';
     if (item?.type === 'mcp_tool_call') mcpServers.add(item.server ?? 'mcp');
   }
+  // An `error` event before a completed turn can be a notice, such as a
+  // reconnect, so it ends the run only when no turn completed.
+  const failure = failed
+    ? 'turn.failed'
+    : sawError && !completed
+      ? 'error'
+      : null;
   return {
     opened: [],
     skills: [],
@@ -886,7 +898,10 @@ function report(protocol, out) {
       )
       .map((row) => row.id),
     unfinished: rows.filter((row) => !row.finished).map((row) => row.id),
-    totalCostUsd: rows.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
+    // Null when no run reports a cost, as with Codex and Vibe.
+    totalCostUsd: rows.some((row) => row.costUsd !== null)
+      ? rows.reduce((sum, row) => sum + (row.costUsd ?? 0), 0)
+      : null,
     documents,
     neverOpened,
     runs: rows.map(({ opened: _opened, commands: _commands, ...row }) => row),

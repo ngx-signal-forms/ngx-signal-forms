@@ -207,6 +207,20 @@ void test('a codex run that failed or was killed is not finished', () => {
   assert.equal(killed.endSubtype, null);
 });
 
+void test('a codex error before a completed turn does not end the run', () => {
+  const recovered = readCodexTranscript(
+    lines([
+      { type: 'error', message: 'reconnecting' },
+      { type: 'turn.completed', usage: { input_tokens: 1, output_tokens: 1 } },
+    ]),
+  );
+  const died = readCodexTranscript(lines([{ type: 'error', message: 'x' }]));
+
+  assert.equal(recovered.finished, true);
+  assert.equal(died.finished, false);
+  assert.equal(died.endSubtype, 'error');
+});
+
 void test('a vibe transcript gives the tool calls, and the exit code says how it ended', () => {
   const text = lines([
     { role: 'user', content: 'Fix it.' },
