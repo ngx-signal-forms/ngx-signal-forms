@@ -18,6 +18,11 @@
 // than claude needs `--model`. One `--out` folder holds the runs of one
 // harness and one model, so each harness gets a folder of its own.
 //
+// Claude Code and Codex run in their own sandbox. Vibe has none, so a Vibe
+// run gets the macOS sandbox around it and runs on macOS only. It also gets
+// a `VIBE_HOME` of its own, so it needs `MISTRAL_API_KEY` or a key in the
+// keychain.
+//
 // `run` starts the harness CLI, so it needs the network and the CLI login. The
 // judge is not started here. `packets` writes one blinded file per task, and
 // the judge writes `judge/<task>/scores.json`: { "<run id>": { "score": 0-10 } }.
@@ -30,6 +35,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -315,8 +321,23 @@ export function readVibeTranscript(text, runId, exit) {
 }
 
 /**
+ * The macOS sandbox profile that lets a process write only the given folders
+ * and the temp folders. `sandbox-exec -p` takes it.
+ *
+ * @param {string[]} writable real paths, with no symlink in them
+ */
+export function writeFence(writable) {
+  const paths = [...writable, '/private/tmp', '/private/var/folders', '/dev']
+    .map((path) => `(subpath ${JSON.stringify(path)})`)
+    .join(' ');
+  return `(version 1)(allow default)(deny file-write*)(allow file-write* ${paths})`;
+}
+
+/**
  * The CLI of each harness: the arguments of one run, and the reader of its
- * transcript. Codex has no budget flag, so only the timeout caps its run.
+ * transcript. `setup` prepares the run and gives its extra environment. A
+ * `fenced` harness has no sandbox of its own and runs inside `writeFence`.
+ * Codex has no budget flag, so only the timeout caps its run.
  */
 export const HARNESSES = {
   claude: {
@@ -372,6 +393,17 @@ export const HARNESSES = {
   },
   vibe: {
     bin: 'vibe',
+    fenced: true,
+    // A home of its own keeps the user's config, instructions and agents out
+    // of the run.
+    setup: (results) => {
+      const home = mkdirp(join(results, 'vibe-home'));
+      writeFileSync(
+        join(home, 'config.toml'),
+        'enable_mcp = false\nenable_connectors = false\nenable_update_checks = false\n',
+      );
+      return { VIBE_HOME: home };
+    },
     args: (prompt, runner, results) => [
       '-p',
       prompt,
@@ -516,9 +548,17 @@ function runOne(protocol, task, condition, replicate, out) {
   const results = mkdirp(join(out, 'results', id));
   const { runner } = protocol;
   const harness = HARNESSES[runner.harness];
-  const child = spawn(harness.bin, harness.args(task.prompt, runner, results), {
+  const env = { ...cleanEnv(), ...harness.setup?.(results) };
+  const command = [harness.bin, ...harness.args(task.prompt, runner, results)];
+  if (harness.fenced)
+    command.unshift(
+      'sandbox-exec',
+      '-p',
+      writeFence([dir, results].map((path) => realpathSync(path))),
+    );
+  const child = spawn(command[0], command.slice(1), {
     cwd: dir,
-    env: cleanEnv(),
+    env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.pipe(createWriteStream(join(results, 'transcript.jsonl')));
@@ -895,6 +935,10 @@ async function main() {
   const commands = { snapshot, grade, packets, report };
   const [name] = positionals;
   if (name === 'run') {
+    if (HARNESSES[values.harness].fenced && process.platform !== 'darwin')
+      throw new Error(
+        `--harness ${values.harness} runs on macOS only: sandbox-exec confines it`,
+      );
     await run(protocol, out, values.only, Number(values.jobs));
     return;
   }

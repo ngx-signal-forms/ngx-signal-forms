@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   applyPruneRule,
@@ -9,6 +13,7 @@ import {
   readCodexTranscript,
   readTranscript,
   readVibeTranscript,
+  writeFence,
 } from './ablation.mjs';
 
 void test('median takes the middle value, or the mean of the two middle values', () => {
@@ -247,5 +252,50 @@ void test('each harness passes the prompt, the model and the effort to its CLI',
       args.some((arg) => arg.includes('high')),
       name,
     );
+  }
+});
+
+// A sandbox cannot start inside another one, so the test needs a plain shell.
+const canFence =
+  process.platform === 'darwin' &&
+  spawnSync('sandbox-exec', [
+    '-p',
+    '(version 1)(allow default)',
+    '/usr/bin/true',
+  ]).status === 0;
+
+void test(
+  'a fenced process writes its own folder and no other',
+  { skip: !canFence },
+  () => {
+    const root = realpathSync(mkdtempSync(join(process.cwd(), '.fence-')));
+    const inside = mkdtempSync(join(root, 'in-'));
+    const touch = (file) =>
+      spawnSync('sandbox-exec', [
+        '-p',
+        writeFence([inside]),
+        '/usr/bin/touch',
+        file,
+      ]).status;
+    try {
+      assert.equal(touch(join(inside, 'a')), 0);
+      assert.notEqual(touch(join(root, 'b')), 0);
+      assert.equal(existsSync(join(root, 'b')), false);
+    } finally {
+      spawnSync('rm', ['-rf', root]);
+    }
+  },
+);
+
+void test('the vibe harness is fenced and gets a home of its own', () => {
+  const results = mkdtempSync(join(tmpdir(), 'vibe-'));
+  try {
+    const env = HARNESSES.vibe.setup(results);
+
+    assert.equal(HARNESSES.vibe.fenced, true);
+    assert.equal(env.VIBE_HOME, join(results, 'vibe-home'));
+    assert.equal(existsSync(join(env.VIBE_HOME, 'config.toml')), true);
+  } finally {
+    spawnSync('rm', ['-rf', results]);
   }
 });
