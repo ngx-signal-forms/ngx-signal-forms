@@ -51,6 +51,66 @@ const emulateReducedMotion: BrowserCommand<
   });
 };
 
+/**
+ * Active CDP sessions used by {@link emulatePointer}. Emulation overrides in
+ * Chromium are scoped to the CDP session lifetime and revert as soon as the
+ * session detaches, so keep the session open until `'fine'` or `'reset'`.
+ */
+const pointerCdpSessions = new WeakMap<
+  object,
+  Awaited<
+    ReturnType<
+      Parameters<BrowserCommand>[0]['page']['context']
+    >['newCDPSession'] extends (...args: never[]) => infer R
+      ? R
+      : never
+  >
+>();
+
+/**
+ * Emulates a coarse (touch) or fine pointer so specs can exercise
+ * `@media (pointer: coarse)` layout rules in real Chromium.
+ */
+const emulatePointer: BrowserCommand<['coarse' | 'fine' | 'reset']> = async (
+  context,
+  pointer,
+) => {
+  if (pointer === 'coarse') {
+    let cdp = pointerCdpSessions.get(context.page);
+    if (!cdp) {
+      cdp = await context.page.context().newCDPSession(context.page);
+      pointerCdpSessions.set(context.page, cdp);
+    }
+    const viewport = context.page.viewportSize() ?? {
+      width: 1280,
+      height: 720,
+    };
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: viewport.width,
+      height: viewport.height,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await cdp.send('Emulation.setTouchEmulationEnabled', {
+      enabled: true,
+      maxTouchPoints: 5,
+      configuration: 'mobile',
+    });
+    return;
+  }
+
+  const cdp = pointerCdpSessions.get(context.page);
+  if (cdp) {
+    pointerCdpSessions.delete(context.page);
+    try {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await cdp.send('Emulation.clearDeviceMetricsOverride');
+    } finally {
+      await cdp.detach();
+    }
+  }
+};
+
 export default defineConfig({
   ...toolkitSharedConfig,
   test: {
@@ -77,6 +137,7 @@ export default defineConfig({
         emulateColorScheme,
         emulateForcedColors,
         emulateReducedMotion,
+        emulatePointer,
       },
       instances: [
         {
