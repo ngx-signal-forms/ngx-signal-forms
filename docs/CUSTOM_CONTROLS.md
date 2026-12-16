@@ -552,6 +552,7 @@ combobox pattern Angular Aria uses). It uses path 1: the inner element carries
 ```typescript
 import {
   Component,
+  computed,
   ElementRef,
   input,
   model,
@@ -568,23 +569,29 @@ import type { FormValueControl } from '@angular/forms/signals';
       #trigger
       type="text"
       role="combobox"
-      aria-autocomplete="list"
+      autocomplete="off"
+      aria-autocomplete="none"
       [attr.aria-expanded]="open()"
-      [attr.aria-controls]="inputId() + '-listbox'"
+      [attr.aria-controls]="open() ? listboxId() : null"
+      [attr.aria-activedescendant]="activeOptionId()"
       [id]="inputId()"
       [value]="value()"
       [disabled]="disabled()"
-      (input)="value.set(trigger.value)"
-      (focus)="open.set(true)"
+      (input)="onInput(trigger.value)"
+      (focus)="openList()"
+      (keydown)="onKeydown($event)"
       (blur)="onBlur()"
     />
     @if (open()) {
-      <ul [id]="inputId() + '-listbox'" role="listbox">
-        @for (option of options(); track option.value) {
+      <ul [id]="listboxId()" role="listbox">
+        @for (option of options(); track option.value; let i = $index) {
           <li
+            [id]="optionId(i)"
             role="option"
+            [class.is-active]="i === activeIndex()"
             [attr.aria-selected]="option.value === value()"
-            (mousedown)="selectOption(option.value)"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectOption(option.value)"
           >
             {{ option.label }}
           </li>
@@ -604,22 +611,103 @@ export class CountryComboboxComponent implements FormValueControl<string> {
   readonly value = model('');
   readonly touch = output();
   protected readonly open = signal(false);
+  protected readonly activeIndex = signal(-1);
+
+  protected readonly listboxId = computed(() => `${this.inputId()}-listbox`);
+  protected readonly activeOptionId = computed(() => {
+    const index = this.activeIndex();
+    return this.open() && index >= 0 && index < this.options().length
+      ? this.optionId(index)
+      : null;
+  });
 
   focus(options?: FocusOptions): void {
     this.#trigger().nativeElement.focus(options);
   }
 
+  protected optionId(index: number): string {
+    return `${this.inputId()}-option-${index}`;
+  }
+
+  protected openList(): void {
+    this.open.set(true);
+    this.activeIndex.set(-1);
+  }
+
+  protected onInput(next: string): void {
+    this.value.set(next);
+    this.open.set(true);
+    this.activeIndex.set(-1);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const list = this.options();
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        this.open.set(true);
+        if (list.length > 0) {
+          this.activeIndex.set((this.activeIndex() + 1) % list.length);
+        }
+        return;
+      case 'ArrowUp':
+        event.preventDefault();
+        this.open.set(true);
+        if (list.length > 0) {
+          const current = this.activeIndex();
+          this.activeIndex.set(current <= 0 ? list.length - 1 : current - 1);
+        }
+        return;
+      case 'Home':
+        if (this.open() && list.length > 0) {
+          event.preventDefault();
+          this.activeIndex.set(0);
+        }
+        return;
+      case 'End':
+        if (this.open() && list.length > 0) {
+          event.preventDefault();
+          this.activeIndex.set(list.length - 1);
+        }
+        return;
+      case 'Enter': {
+        const active = list[this.activeIndex()];
+        if (this.open() && active) {
+          event.preventDefault();
+          this.selectOption(active.value);
+        }
+        return;
+      }
+      case 'Escape':
+        if (this.open()) {
+          event.preventDefault();
+          this.closeList();
+        }
+        return;
+    }
+  }
+
   protected selectOption(next: string): void {
     this.value.set(next);
-    this.open.set(false);
+    this.closeList();
   }
 
   protected onBlur(): void {
-    this.open.set(false);
+    this.closeList();
     this.touch.emit();
+  }
+
+  private closeList(): void {
+    this.open.set(false);
+    this.activeIndex.set(-1);
   }
 }
 ```
+
+For production comboboxes with filtering, typeahead, and overlay positioning,
+use Angular Aria's [combobox](https://angular.dev/guide/aria/combobox) and
+[listbox](https://angular.dev/guide/aria/listbox) primitives instead of
+hand-rolling popup behavior.
 
 The host has no `id`, so the field name comes from the inner combobox's `id`.
 Import `FormField`, `NgxSignalFormToolkit`, and `NgxFormField` in the
@@ -714,12 +802,12 @@ import {
 } from '@ngx-signal-forms/toolkit';
 
 protected readonly showBirthDateError = createErrorVisibility(
-  () => this.form.birthDate(),
+  this.form.birthDate,
 );
 
 protected readonly birthDateDescribedBy = computed(() =>
   buildAriaDescribedBy('birthDate', {
-    hasError: this.showBirthDateError() && this.form.birthDate().invalid(),
+    showErrors: this.showBirthDateError(),
   }),
 );
 ```
