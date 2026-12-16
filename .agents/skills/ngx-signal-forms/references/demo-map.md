@@ -41,11 +41,18 @@ These GitHub links point to the latest `main` branch; apply [sources.md](sources
 - [Submission patterns](https://github.com/ngx-signal-forms/ngx-signal-forms/tree/main/apps/demo/src/app/05-advanced/submission-patterns): lifecycle, invalid focus, and summaries.
 - [Zod](https://github.com/ngx-signal-forms/ngx-signal-forms/tree/main/apps/demo/src/app/05-advanced/zod-validation), [Vest](https://github.com/ngx-signal-forms/ngx-signal-forms/tree/main/apps/demo/src/app/05-advanced/vest-validation), and [Zod with Vest](https://github.com/ngx-signal-forms/ngx-signal-forms/tree/main/apps/demo/src/app/05-advanced/zod-vest-validation): distinct validation strategies.
 
+## Custom wrapper references
+
+- [Angular Material wrapper](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/apps/demo-material/README.md): manual ARIA mode (`NGX_SIGNAL_FORM_ARIA_MODE: 'manual'`) alongside `MatFormField` and warning-aware `ErrorStateMatcher`.
+- [PrimeNG wrapper](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/apps/demo-primeng/README.md): `createFieldPresentation()` + toolkit ARIA factories with thin `FormValueControl` shims.
+- [Spartan Components wrapper](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/apps/demo-spartan/README.md): `createAriaDescribedByBridge()` feeding Brain's `BrnFieldA11yService`.
+
 ## Deeper documentation
 
 Use [api.md](api.md) for entry-point READMEs and source barrels.
 Task-specific guides:
 
+- [Accessibility statement](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/ACCESSIBILITY.md)
 - [Angular versus toolkit](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/ANGULAR_VS_TOOLKIT.md)
 - [Validation strategy](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/VALIDATION_STRATEGY.md)
 - [Nested forms](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/COMPLEX_NESTED_FORMS.md)

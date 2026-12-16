@@ -24,10 +24,10 @@ protected readonly presentation = createFieldPresentation(
 
 ## Visibility and aggregation
 
-- `createErrorState({ field, fieldName, ... })`: needs an injection context or explicit `injector`. Returns raw error/warning arrays and timing signals; format copy with `resolveValidationErrorMessage()` or use resolved directive signals.
-- `createErrorMessageSignal()`: returns `{ kind, message, id, error }` entries with independent error and warning cascades. `includeWarnings` accepts `false` (default, errors only), `true` (both), or `'only'` (warnings only). Per-message IDs do not replace `{fieldName}-error` / `{fieldName}-warning` container IDs.
+- `createErrorState({ field, fieldName, ... })`: needs an injection context or explicit `injector`. Returns raw `ValidationError[]` arrays and timing signals. `resolveValidationErrorMessage()` is a pure fallback helper and skips `provideErrorMessages()` unless you pass a registry; prefer `createErrorMessageSignal()` or `NgxHeadlessErrorState.resolvedErrors()` when using `provideErrorMessages()`.
+- `createErrorMessageSignal()`: returns `{ kind, message, id, error }` entries resolved through `provideErrorMessages()` with independent error and warning cascades. `includeWarnings` accepts `false` (default, errors only), `true` (both), or `'only'` (warnings only). Per-message IDs do not replace `{fieldName}-error` / `{fieldName}-warning` container IDs.
 - `createErrorVisibility()` and `createWarningVisibility()`: resolve explicit strategy -> form context -> explicit `configDefault` -> `'on-touch'`. These low-level factories do not inject `NGX_SIGNAL_FORMS_CONFIG`; pass `configDefault` when needed, and pass `submittedStatus` explicitly for `'on-submit'` outside `ngxSignalForm`.
-- `createFieldsetAggregation()` and `createErrorSummaryEntries()`: pure factories (no DI). Pass a `fieldState` reader plus separate pre-resolved `showErrors` and `showWarnings` signals. For aggregate warnings, pass `hasWarnings: true` to `createWarningVisibility()` and avoid passing form-wide `errorVisibility` (an error on one field must not hide a sibling field's warning).
+- `createFieldsetAggregation()` and `createErrorSummaryEntries()`: pure factories (no DI). Pass a `fieldState` reader plus separate pre-resolved `showErrors` and `showWarnings` signals. Headless aggregation keeps orphan errors visible so validation messages are not silently lost. For aggregate warnings, pass `hasWarnings: true` to `createWarningVisibility()` and avoid passing form-wide `errorVisibility` (an error on one field must not hide a sibling field's warning).
 - Summary entries expose `key`, `kind`, `message`, `fieldName`, `focus()`, and `canFocus`. Track `@for` rows by `entry.key`, and render entries with `canFocus: false` as plain text.
 - Read direct errors with `readDirectErrors()`, subtree errors with `field().errorSummary()`, and flags with `field().invalid()` or `createFieldStateFlags()`.
 - `NgxHeadlessErrorState.errorsOverride` supplies already-filtered messages and sets both timing flags `true`; the caller owns timing and precedence.
@@ -131,14 +131,18 @@ import {
           }
         </div>
       </div>
-      <button type="submit" [disabled]="emailForm().submitting()">
-        Save email
+      <button
+        type="submit"
+        [attr.aria-disabled]="emailForm().submitting() ? 'true' : null"
+      >
+        {{ emailForm().submitting() ? 'Saving…' : 'Save email' }}
       </button>
     </form>
   `,
 })
 export class ManualEmailComponent {
   readonly #model = signal({ email: '' });
+  // Pure fallback helper (skips provideErrorMessages); use createErrorMessageSignal() to read DI messages.
   protected readonly message = resolveValidationErrorMessage;
   protected readonly savedEmail = signal<string | null>(null);
   protected readonly emailForm = form(
@@ -231,10 +235,12 @@ hostDirectives: [
 
 Channel contracts (identity precedence is per channel, not all-or-nothing):
 
-- **Name channel (`NgxFieldIdentityProvider`):** selectorless host directive that publishes only the name. Bound `fieldName: null` or an unbound input claims the channel without falling back to a control ID; always bind `fieldName` on custom wrappers.
-- **Field context (`NGX_SIGNAL_FORM_FIELD_CONTEXT`):** supplies `fieldName` (`Signal<string | null>`), optional `hintOrdinal(hint)` (zero-based unnamed-hint index; return `0`, never `-1`, for unknown hints), and optional `isControlDescribedByManaged()` (return `true` only when auto-ARIA writes `aria-describedby` AND the wrapper registers `NgxFormFieldCharacterCount.limitId()` in the hint registry; otherwise omit so visible count text stays exposed).
-- **Hint registry (`NGX_SIGNAL_FORM_HINT_REGISTRY`):** exposes reactive `{ id, fieldName }` descriptors from projected `NgxFormFieldHint` (`resolvedId()`, `resolvedFieldName()`) and `NgxFormFieldCharacterCount` (`limitId()`, skipping `null`). Identity `hintIds: null` falls back to the registry; `[]` is authoritative and suppresses fallback.
-- **Visibility registry (`NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY`):** supplied by `ngxSignalForm`. Register `fieldName`, `errorContainerVisible`, and `warningContainerVisible` (booleans gating active IDs and content). `NgxHeadlessErrorState` with a `fieldName` registers itself automatically; set its `renders` input (`'errors' | 'warnings' | 'both'`) if your template renders only one channel so `aria-describedby` omits missing IDs while `aria-invalid` still follows error state.
+| Channel / Token                             | Contract and pitfalls                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NgxFieldIdentityProvider` (name)           | Selectorless host directive publishing only `fieldName`. Bound `fieldName: null` or an unbound input claims the channel without falling back to a control ID; always bind `fieldName` on custom wrappers.                                                                                                                                           |
+| `NGX_SIGNAL_FORM_FIELD_CONTEXT`             | Supplies `fieldName`, optional `hintOrdinal(hint)` (zero-based; return `0`, never `-1`, for unknown hints), and optional `isControlDescribedByManaged()` (return `true` only when auto-ARIA writes `aria-describedby` AND the wrapper registers `NgxFormFieldCharacterCount.limitId()` in the hint registry).                                       |
+| `NGX_SIGNAL_FORM_HINT_REGISTRY`             | Exposes reactive `{ id, fieldName }` descriptors from projected `NgxFormFieldHint` (`resolvedId()`, `resolvedFieldName()`) and `NgxFormFieldCharacterCount` (`limitId()`, skipping `null`). Identity `hintIds: null` falls back to registry; `[]` suppresses fallback.                                                                              |
+| `NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY` | Supplied by `ngxSignalForm`. Registers `fieldName`, `errorContainerVisible`, and `warningContainerVisible`. `NgxHeadlessErrorState` with a `fieldName` registers itself; set `renders` (`'errors' \| 'warnings' \| 'both'`) when rendering only one channel so `aria-describedby` omits missing IDs while `aria-invalid` still follows error state. |
 
 Import projected hints and auto-ARIA in the consumer template that declares them.
 See [CUSTOM_WRAPPERS.md#which-seam-publishes-what](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/CUSTOM_WRAPPERS.md#which-seam-publishes-what).
