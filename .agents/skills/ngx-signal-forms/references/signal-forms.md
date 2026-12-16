@@ -55,7 +55,7 @@ Use `<form [formRoot]="tree">` with `FormRoot` in imports and `submission.action
 `FormRoot` sets `novalidate`, prevents native navigation, and invokes Angular submission.
 Keep one submit owner per `<form>`.
 
-When you omit `FormRoot` (for example, in a warning-aware submit flow), handle `(submit)`, call `event.preventDefault()`, and add `novalidate`.
+When you omit `FormRoot` (for example, to run imperative code before `submitWithWarnings()`), handle `(submit)`, call `event.preventDefault()`, and add `novalidate`.
 `submit(tree)` uses configured `form()` options, or accepts an explicit action and options.
 
 The submission action returns `Promise<TreeValidationResult>`.
@@ -70,7 +70,7 @@ Submission marks the tree touched.
 
 These options are gates, not wait-and-retry policies.
 When saving requires completed async checks, set `ignoreValidators: 'none'` and let the user retry once validation settles.
-Keep the submit button enabled on invalid forms so an attempt can reveal feedback; disable it during `submitting()`.
+Keep the submit button enabled on invalid forms so an attempt can reveal feedback. During `submitting()`, prefer `[attr.aria-disabled]="form().submitting() ? 'true' : null"` with busy label text over native `[disabled]` so keyboard focus does not drop to `<body>`; Angular's `submit()` already ignores re-entry while `submitting()` is `true`.
 Guard programmatic re-entry, handle rejected promises, and use `onInvalid` for focus management.
 See [core/guide.md](../core/guide.md) and [testing/guide.md](../testing/guide.md#submission-checks) for toolkit timing and warning-aware gates.
 

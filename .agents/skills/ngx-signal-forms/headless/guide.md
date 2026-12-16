@@ -25,7 +25,7 @@ Use [form-field/guide.md](../form-field/guide.md) for a complete styled shell or
 
 - `NgxHeadlessFieldset` (`[ngxHeadlessFieldset]`, `exportAs="fieldset"`): requires `field`. Aggregates direct group errors and warnings with independent timing. Set `includeNestedErrors` to include child fields, or pass `fields` explicitly (`fields=[]` aggregates nothing). Render `resolvedErrors()` and `resolvedWarnings()`, not raw `aggregatedErrors()[i].message`. Use `dedupeValidationErrors()` when aggregating your own list.
 - `NgxHeadlessCharacterCount`: requires `field` and `maxLength` (`DEFAULT_WARNING_THRESHOLD = 0.8`, `DEFAULT_DANGER_THRESHOLD = 0.95`). `createCharacterCount()` makes `maxLength` optional; pass `useValidatorMaxLength: true` to read the field's `maxLength()` validator.
-- `createErrorState()`: requires an injection context or explicit `injector` and returns raw errors. `NgxHeadlessErrorState.errorsOverride` bypasses timing so the caller owns filtering and blocking-error precedence.
+- `createErrorState()`: requires an injection context or explicit `injector` and returns raw errors; use `createErrorMessageSignal()` or `NgxHeadlessErrorState.resolvedErrors()` to resolve `provideErrorMessages()`. `NgxHeadlessErrorState.errorsOverride` bypasses timing so the caller owns filtering and blocking-error precedence.
 
 ## Done
 
