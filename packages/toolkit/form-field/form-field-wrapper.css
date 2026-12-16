@@ -434,11 +434,14 @@
   --_outline-bg: var(--_input-bg);
   --_outline-border: 1px solid var(--_input-border-color);
   --_outline-radius: var(--_input-radius);
+  --_outline-label-offset: calc(
+    var(--_label-outline-line-height) + var(--_label-outline-gap)
+  );
   --_outline-min-height: var(
     --ngx-form-field-min-height,
     calc(
-      var(--_label-outline-line-height) + var(--_label-outline-gap) +
-        var(--_input-outline-line-height) + (var(--_padding-vertical) * 2)
+      var(--_outline-label-offset) + var(--_input-outline-line-height) +
+        (var(--_padding-vertical) * 2)
     )
   );
   --_outline-focus-color: var(--_focus-color);
@@ -647,40 +650,70 @@
     inline-size: var(--_field-icon-size);
     block-size: var(--_field-icon-size);
   }
+}
 
-  /* Interactive elements (buttons, links) */
-  :where(button, a) {
-    cursor: pointer;
-    background: transparent;
-    border: none;
-    padding: var(--_field-space-2xs);
-    margin: 0;
-    color: var(--_color-text-muted);
-    font-size: 1rem;
-    line-height: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--_field-radius);
-    transition: var(--_transition-surface);
-    min-inline-size: 1.75rem;
-    min-block-size: 1.75rem;
+/* Interactive prefix/suffix elements: match both direct `<button suffix>` and
+   nested `<span suffix><button>…</button></span>`. Keeping this top-level
+   under `:host ::ng-deep` avoids Angular 22 scoping issues on nested rules. */
+:host
+  ::ng-deep
+  :where(
+    button[prefix],
+    a[prefix],
+    button[suffix],
+    a[suffix],
+    [prefix] button,
+    [prefix] a,
+    [suffix] button,
+    [suffix] a
+  ) {
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: var(--_field-space-2xs);
+  margin: 0;
+  color: var(--_color-text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--_field-radius);
+  transition: var(--_transition-surface);
+  min-inline-size: 1.75rem;
+  min-block-size: 1.75rem;
 
-    &:hover {
-      background-color: var(--_interactive-hover-surface);
-      color: var(--_color-text);
-    }
-
-    &:active {
-      background-color: var(--_interactive-active-surface);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--_focus-color);
-      outline-offset: 2px;
-      color: var(--_color-text);
-    }
+  &:hover {
+    background-color: var(--_interactive-hover-surface);
+    color: var(--_color-text);
   }
+
+  &:active {
+    background-color: var(--_interactive-active-surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--_focus-color);
+    outline-offset: 2px;
+    color: var(--_color-text);
+  }
+}
+
+/* Keep interactive prefix/suffix buttons (28px min target for WCAG 2.5.8) from
+   inflating single-line standard fields past sibling fields without a button:
+   let the slot absorb the container's vertical padding band (4px + 20px + 4px
+   = 28px). */
+:host(
+    .ngx-signal-form-field-wrapper--textual:not(
+      .ngx-signal-forms-outline,
+      .ngx-signal-forms-plain
+    )
+  )
+  :is(
+    .ngx-signal-form-field-wrapper__prefix,
+    .ngx-signal-form-field-wrapper__suffix
+  ):has(:where(button, a)) {
+  margin-block: calc(-1 * var(--_padding-vertical));
 }
 
 /* Input, textarea, select (inside main content wrapper) */
@@ -831,10 +864,7 @@
   align-items: center;
   gap: 0;
   /* Top padding = label line-height + gap (default 0) + base padding */
-  padding: calc(
-      var(--_label-outline-line-height) + var(--_label-outline-gap) +
-        var(--_padding-vertical)
-    )
+  padding: calc(var(--_outline-label-offset) + var(--_padding-vertical))
     var(--_padding-horizontal) var(--_padding-vertical);
   background-color: var(--_outline-bg);
   border: var(--_outline-border);
@@ -881,6 +911,14 @@
   .ngx-signal-form-field-wrapper__suffix {
     padding-inline-start: var(--_field-space-sm);
   }
+}
+
+/* Center interactive suffix buttons across the full outline box height instead
+   of sitting below the label caption band, so a suffix button does not push
+   the field taller or shift its input text below sibling outline fields. */
+:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
+  .ngx-signal-form-field-wrapper__suffix:has(:where(button, a)) {
+  margin-block-start: calc(-1 * var(--_outline-label-offset));
 }
 
 /* Main content wrapper for outlined (vertical layout for label + input) */
@@ -1085,6 +1123,7 @@
 :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
   :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
 ) {
+  --_outline-label-offset: 0rem;
   /* Mirror the labelled outline's public-API fallback chain so that a */
   /* consumer's explicit --ngx-form-field-min-height override is still */
   /* honored when no label is projected. */
@@ -1099,6 +1138,13 @@
 
   .ngx-signal-form-field-wrapper__content {
     padding-top: var(--_padding-vertical);
+  }
+
+  :is(
+    .ngx-signal-form-field-wrapper__prefix,
+    .ngx-signal-form-field-wrapper__suffix
+  ):has(:where(button, a)) {
+    margin-block: calc(-1 * var(--_padding-vertical));
   }
 }
 
@@ -1308,7 +1354,18 @@
     --_field-touch-target: var(--ngx-form-field-touch-target, 2.75rem);
   }
 
-  :host ::ng-deep :where([prefix], [suffix]) :where(button, a) {
+  :host
+    ::ng-deep
+    :where(
+      button[prefix],
+      a[prefix],
+      button[suffix],
+      a[suffix],
+      [prefix] button,
+      [prefix] a,
+      [suffix] button,
+      [suffix] a
+    ) {
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;
   }

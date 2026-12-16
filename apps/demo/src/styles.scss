@@ -346,16 +346,10 @@
   }
 
   /* Icon button in a field's suffix slot (remove row, clear value):
-     a 32px hit area instead of the bare 12x20px glyph (WCAG 2.5.8). */
+     inherits the toolkit's 28px fine / 44px coarse target size (WCAG 2.5.8). */
   .field-remove-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-inline-size: 2rem;
-    min-block-size: 2rem;
     border-radius: var(--radius-md);
     color: var(--color-text-muted);
-    cursor: pointer;
   }
 
   .field-remove-button:hover {
