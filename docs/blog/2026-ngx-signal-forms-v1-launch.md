@@ -175,7 +175,7 @@ const signupForm = form(model, (path) => {
 });
 ```
 
-Blocking errors take priority over warnings. Because Angular still blocks `submit()` on any validation error, the toolkit includes `hasOnlyWarnings()` and `submitWithWarnings()` for warning-aware submission (see [Warnings, timing, and messages](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/WARNINGS_SUPPORT.md)).
+Visible blocking errors take priority over warnings. When no blocking error is visible (for example, while a blocking error waits until submit), the wrapper can show warnings on their own timing. Because Angular still blocks `submit()` on any validation error, the toolkit includes `hasOnlyWarnings()` and `submitWithWarnings()` for warning-aware submission (see [Warnings, timing, and messages](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/WARNINGS_SUPPORT.md)).
 
 The toolkit targets WCAG 2.2 AA for the ARIA and live-region rules it automates, verified with axe-core in Chromium on every change. Conformance belongs to your finished app: you still own labels, color contrast, copy, and keyboard order. See the [accessibility statement](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/ACCESSIBILITY.md) for what CI tests and known limitations.
 
@@ -227,7 +227,7 @@ When more than one level sets a value, the most specific one wins:
 4. **App provider** (`provideNgxSignalFormsConfig()`)
 5. **Built-in default** (`on-touch`, `standard`)
 
-Overrides merge per key. Error messages (`provideErrorMessages`), field labels (`provideFieldLabels`), control presets (`provideNgxSignalFormControlPresets`), and custom renderers follow the same Angular DI hierarchy through their own providers.
+Configuration overrides and control presets (`provideNgxSignalFormControlPresets`) merge per key with parent values. Error messages (`provideErrorMessages`), field labels (`provideFieldLabels`), and custom renderers use their own providers in the same Angular DI hierarchy, where a local provider replaces the parent's values rather than merging them.
 
 ### 3. Pick your UI level or wrap your own design system
 
