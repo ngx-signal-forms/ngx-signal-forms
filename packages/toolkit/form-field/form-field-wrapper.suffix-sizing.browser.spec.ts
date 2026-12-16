@@ -1,14 +1,33 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ViewEncapsulation } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
-import { assert, describe, expect, it } from 'vitest';
+import { afterEach, assert, describe, expect, it } from 'vitest';
+import { commands } from 'vitest/browser';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    emulatePointer: (pointer: 'coarse' | 'fine' | null) => Promise<void>;
+  }
+}
 
 @Component({
   selector: 'ngx-test-suffix-sizing-host',
   imports: [FormField, NgxFormFieldWrapper],
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    /* Match Tailwind / modern CSS resets where outline's border-box height is 46px
+       (rather than content-box 70px) so sibling height inflation is exposed. */
+    .border-box-reset,
+    .border-box-reset * {
+      box-sizing: border-box;
+    }
+  `,
   template: `
-    <div style="display: grid; grid-template-columns: 1fr 150px; gap: 1rem">
+    <div
+      class="border-box-reset"
+      style="display: grid; grid-template-columns: 1fr 150px; gap: 1rem"
+    >
       <ngx-form-field-wrapper
         [formField]="skillForm.name"
         [appearance]="appearance()"
@@ -16,13 +35,18 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
         @if (showLabels()) {
           <label for="skill-name">Skill Name</label>
         }
+        @if (slot() === 'prefix') {
+          <button prefix type="button" aria-label="Search skill">🔍</button>
+        }
         <input
           id="skill-name"
           type="text"
           [formField]="skillForm.name"
           placeholder="e.g., Angular"
         />
-        <button suffix type="button" aria-label="Remove skill">✕</button>
+        @if (slot() === 'suffix') {
+          <button suffix type="button" aria-label="Remove skill">✕</button>
+        }
       </ngx-form-field-wrapper>
 
       <ngx-form-field-wrapper
@@ -40,6 +64,7 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
 class SuffixSizingHostComponent {
   readonly appearance = signal<'standard' | 'outline'>('outline');
   readonly showLabels = signal(true);
+  readonly slot = signal<'prefix' | 'suffix'>('suffix');
   readonly #model = signal({ name: '', level: 1 });
   readonly skillForm = form(this.#model);
 }
@@ -82,70 +107,119 @@ function getShells(container: Element): [HTMLElement, HTMLElement] {
   return [first, second];
 }
 
-describe('NgxFormFieldWrapper — sibling height alignment with interactive suffix buttons', () => {
-  it('matches outline height and input baseline with a sibling field without a suffix button', async () => {
-    const { container } = await render(SuffixSizingHostComponent);
+interface SiblingMeasurements {
+  readonly withButtonRect: DOMRect;
+  readonly plainRect: DOMRect;
+  readonly nameInputTop: number;
+  readonly levelInputTop: number;
+  readonly buttonRect: DOMRect;
+}
 
-    const [withSuffixShell, plainShell] = getShells(container);
-    const withSuffixRect = withSuffixShell.getBoundingClientRect();
-    const plainRect = plainShell.getBoundingClientRect();
+function measureSiblings(
+  container: Element,
+  slot: 'prefix' | 'suffix',
+): SiblingMeasurements {
+  const [withButtonShell, plainShell] = getShells(container);
+  const nameInput = queryElement(container, '#skill-name');
+  const levelInput = queryElement(container, '#skill-level');
+  const button = queryElement(container, `button[${slot}]`);
 
-    expect(withSuffixRect.height).toBeCloseTo(plainRect.height, 1);
+  return {
+    withButtonRect: withButtonShell.getBoundingClientRect(),
+    plainRect: plainShell.getBoundingClientRect(),
+    nameInputTop: nameInput.getBoundingClientRect().top,
+    levelInputTop: levelInput.getBoundingClientRect().top,
+    buttonRect: button.getBoundingClientRect(),
+  };
+}
 
-    const nameInput = queryElement(container, '#skill-name');
-    const levelInput = queryElement(container, '#skill-level');
-    expect(nameInput.getBoundingClientRect().top).toBeCloseTo(
-      levelInput.getBoundingClientRect().top,
-      1,
-    );
-
-    const button = queryElement(container, 'button[suffix]');
-    const buttonRect = button.getBoundingClientRect();
-    expect(buttonRect.width).toBeGreaterThanOrEqual(28);
-    expect(buttonRect.height).toBeGreaterThanOrEqual(28);
-    expect(buttonRect.top).toBeGreaterThanOrEqual(withSuffixRect.top);
-    expect(buttonRect.bottom).toBeLessThanOrEqual(withSuffixRect.bottom);
+describe('NgxFormFieldWrapper — sibling height alignment with interactive prefix/suffix buttons', () => {
+  afterEach(async () => {
+    await commands.emulatePointer(null);
   });
 
-  it('matches standard height and input baseline with a sibling field without a suffix button', async () => {
+  it('matches outline height and input baseline with a suffix button', async () => {
+    const { container } = await render(SuffixSizingHostComponent);
+
+    const m = measureSiblings(container, 'suffix');
+    expect(m.withButtonRect.height).toBeCloseTo(m.plainRect.height, 1);
+    expect(m.nameInputTop).toBeCloseTo(m.levelInputTop, 1);
+    expect(m.buttonRect.width).toBeGreaterThanOrEqual(28);
+    expect(m.buttonRect.height).toBeGreaterThanOrEqual(28);
+    expect(m.buttonRect.top).toBeGreaterThanOrEqual(m.withButtonRect.top);
+    expect(m.buttonRect.bottom).toBeLessThanOrEqual(m.withButtonRect.bottom);
+  });
+
+  it('matches outline height, input baseline, and label clearance with a prefix button', async () => {
+    const { container, fixture } = await render(SuffixSizingHostComponent);
+    fixture.componentInstance.slot.set('prefix');
+    fixture.detectChanges();
+
+    const m = measureSiblings(container, 'prefix');
+    const label = queryElement(container, 'label[for="skill-name"]');
+    expect(m.withButtonRect.height).toBeCloseTo(m.plainRect.height, 1);
+    expect(m.nameInputTop).toBeCloseTo(m.levelInputTop, 1);
+    expect(m.buttonRect.width).toBeGreaterThanOrEqual(28);
+    expect(m.buttonRect.height).toBeGreaterThanOrEqual(28);
+    expect(m.buttonRect.top).toBeGreaterThanOrEqual(m.withButtonRect.top);
+    expect(m.buttonRect.bottom).toBeLessThanOrEqual(m.withButtonRect.bottom);
+    expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      m.buttonRect.right,
+    );
+  });
+
+  it('matches standard height and input baseline with prefix and suffix buttons', async () => {
     const { container, fixture } = await render(SuffixSizingHostComponent);
     fixture.componentInstance.appearance.set('standard');
     fixture.detectChanges();
 
-    const [withSuffixShell, plainShell] = getShells(container);
-    const withSuffixRect = withSuffixShell.getBoundingClientRect();
-    const plainRect = plainShell.getBoundingClientRect();
-
-    expect(withSuffixRect.height).toBeCloseTo(plainRect.height, 1);
-
-    const nameInput = queryElement(container, '#skill-name');
-    const levelInput = queryElement(container, '#skill-level');
-    expect(nameInput.getBoundingClientRect().top).toBeCloseTo(
-      levelInput.getBoundingClientRect().top,
+    const suffix = measureSiblings(container, 'suffix');
+    expect(suffix.withButtonRect.height).toBeCloseTo(
+      suffix.plainRect.height,
       1,
     );
+    expect(suffix.nameInputTop).toBeCloseTo(suffix.levelInputTop, 1);
+    expect(suffix.buttonRect.width).toBeGreaterThanOrEqual(28);
+    expect(suffix.buttonRect.height).toBeGreaterThanOrEqual(28);
 
-    const button = queryElement(container, 'button[suffix]');
-    const buttonRect = button.getBoundingClientRect();
-    expect(buttonRect.width).toBeGreaterThanOrEqual(28);
-    expect(buttonRect.height).toBeGreaterThanOrEqual(28);
+    fixture.componentInstance.slot.set('prefix');
+    fixture.detectChanges();
+
+    const prefix = measureSiblings(container, 'prefix');
+    expect(prefix.withButtonRect.height).toBeCloseTo(
+      prefix.plainRect.height,
+      1,
+    );
+    expect(prefix.nameInputTop).toBeCloseTo(prefix.levelInputTop, 1);
+    expect(prefix.buttonRect.width).toBeGreaterThanOrEqual(28);
+    expect(prefix.buttonRect.height).toBeGreaterThanOrEqual(28);
   });
 
-  it('matches labelless outline height with a sibling field without a suffix button', async () => {
+  it('matches labelless outline height with prefix and suffix buttons', async () => {
     const { container, fixture } = await render(SuffixSizingHostComponent);
     fixture.componentInstance.showLabels.set(false);
     fixture.detectChanges();
 
-    const [withSuffixShell, plainShell] = getShells(container);
-    const withSuffixRect = withSuffixShell.getBoundingClientRect();
-    const plainRect = plainShell.getBoundingClientRect();
+    const suffix = measureSiblings(container, 'suffix');
+    expect(suffix.withButtonRect.height).toBeCloseTo(
+      suffix.plainRect.height,
+      1,
+    );
+    expect(suffix.nameInputTop).toBeCloseTo(suffix.levelInputTop, 1);
+    expect(suffix.buttonRect.width).toBeGreaterThanOrEqual(28);
+    expect(suffix.buttonRect.height).toBeGreaterThanOrEqual(28);
 
-    expect(withSuffixRect.height).toBeCloseTo(plainRect.height, 1);
+    fixture.componentInstance.slot.set('prefix');
+    fixture.detectChanges();
 
-    const button = queryElement(container, 'button[suffix]');
-    const buttonRect = button.getBoundingClientRect();
-    expect(buttonRect.width).toBeGreaterThanOrEqual(28);
-    expect(buttonRect.height).toBeGreaterThanOrEqual(28);
+    const prefix = measureSiblings(container, 'prefix');
+    expect(prefix.withButtonRect.height).toBeCloseTo(
+      prefix.plainRect.height,
+      1,
+    );
+    expect(prefix.nameInputTop).toBeCloseTo(prefix.levelInputTop, 1);
+    expect(prefix.buttonRect.width).toBeGreaterThanOrEqual(28);
+    expect(prefix.buttonRect.height).toBeGreaterThanOrEqual(28);
   });
 
   it('keeps non-interactive text suffix aligned with the input row in outline appearance', async () => {
@@ -157,5 +231,105 @@ describe('NgxFormFieldWrapper — sibling height alignment with interactive suff
       input.getBoundingClientRect().top,
       1,
     );
+  });
+
+  it('keeps sibling fields aligned under coarse pointer (44px touch targets)', async () => {
+    await commands.emulatePointer('coarse');
+    expect(window.matchMedia('(pointer: coarse)').matches).toBe(true);
+
+    const { container, fixture } = await render(SuffixSizingHostComponent);
+
+    // Labelled outline: suffix
+    const outlineSuffix = measureSiblings(container, 'suffix');
+    expect(outlineSuffix.withButtonRect.height).toBeCloseTo(
+      outlineSuffix.plainRect.height,
+      1,
+    );
+    expect(outlineSuffix.nameInputTop).toBeCloseTo(
+      outlineSuffix.levelInputTop,
+      1,
+    );
+    expect(outlineSuffix.buttonRect.width).toBeGreaterThanOrEqual(44);
+    expect(outlineSuffix.buttonRect.height).toBeGreaterThanOrEqual(44);
+    expect(outlineSuffix.buttonRect.top).toBeGreaterThanOrEqual(
+      outlineSuffix.withButtonRect.top,
+    );
+    expect(outlineSuffix.buttonRect.bottom).toBeLessThanOrEqual(
+      outlineSuffix.withButtonRect.bottom,
+    );
+
+    // Labelled outline: prefix (also clears label)
+    fixture.componentInstance.slot.set('prefix');
+    fixture.detectChanges();
+    const outlinePrefix = measureSiblings(container, 'prefix');
+    const label = queryElement(container, 'label[for="skill-name"]');
+    expect(outlinePrefix.withButtonRect.height).toBeCloseTo(
+      outlinePrefix.plainRect.height,
+      1,
+    );
+    expect(outlinePrefix.nameInputTop).toBeCloseTo(
+      outlinePrefix.levelInputTop,
+      1,
+    );
+    expect(outlinePrefix.buttonRect.width).toBeGreaterThanOrEqual(44);
+    expect(outlinePrefix.buttonRect.height).toBeGreaterThanOrEqual(44);
+    expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      outlinePrefix.buttonRect.right,
+    );
+
+    // Standard: prefix and suffix
+    fixture.componentInstance.appearance.set('standard');
+    fixture.detectChanges();
+    const standardPrefix = measureSiblings(container, 'prefix');
+    expect(standardPrefix.withButtonRect.height).toBeCloseTo(
+      standardPrefix.plainRect.height,
+      1,
+    );
+    expect(standardPrefix.nameInputTop).toBeCloseTo(
+      standardPrefix.levelInputTop,
+      1,
+    );
+    expect(standardPrefix.buttonRect.height).toBeGreaterThanOrEqual(44);
+
+    fixture.componentInstance.slot.set('suffix');
+    fixture.detectChanges();
+    const standardSuffix = measureSiblings(container, 'suffix');
+    expect(standardSuffix.withButtonRect.height).toBeCloseTo(
+      standardSuffix.plainRect.height,
+      1,
+    );
+    expect(standardSuffix.nameInputTop).toBeCloseTo(
+      standardSuffix.levelInputTop,
+      1,
+    );
+    expect(standardSuffix.buttonRect.height).toBeGreaterThanOrEqual(44);
+
+    // Labelless outline: suffix and prefix
+    fixture.componentInstance.appearance.set('outline');
+    fixture.componentInstance.showLabels.set(false);
+    fixture.detectChanges();
+    const labellessSuffix = measureSiblings(container, 'suffix');
+    expect(labellessSuffix.withButtonRect.height).toBeCloseTo(
+      labellessSuffix.plainRect.height,
+      1,
+    );
+    expect(labellessSuffix.nameInputTop).toBeCloseTo(
+      labellessSuffix.levelInputTop,
+      1,
+    );
+    expect(labellessSuffix.buttonRect.height).toBeGreaterThanOrEqual(44);
+
+    fixture.componentInstance.slot.set('prefix');
+    fixture.detectChanges();
+    const labellessPrefix = measureSiblings(container, 'prefix');
+    expect(labellessPrefix.withButtonRect.height).toBeCloseTo(
+      labellessPrefix.plainRect.height,
+      1,
+    );
+    expect(labellessPrefix.nameInputTop).toBeCloseTo(
+      labellessPrefix.levelInputTop,
+      1,
+    );
+    expect(labellessPrefix.buttonRect.height).toBeGreaterThanOrEqual(44);
   });
 });

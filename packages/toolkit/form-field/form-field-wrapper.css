@@ -446,6 +446,7 @@
   );
   --_outline-focus-color: var(--_focus-color);
   --_outline-focus-box-shadow: var(--_focus-box-shadow);
+  --_prefix-suffix-button-min-size: 1.75rem;
 
   /* Horizontal layout */
   --_horizontal-gap: var(--ngx-form-field-horizontal-gap, 0.75rem);
@@ -680,8 +681,8 @@
   justify-content: center;
   border-radius: var(--_field-radius);
   transition: var(--_transition-surface);
-  min-inline-size: 1.75rem;
-  min-block-size: 1.75rem;
+  min-inline-size: var(--_prefix-suffix-button-min-size);
+  min-block-size: var(--_prefix-suffix-button-min-size);
 
   &:hover {
     background-color: var(--_interactive-hover-surface);
@@ -913,12 +914,27 @@
   }
 }
 
-/* Center interactive suffix buttons across the full outline box height instead
-   of sitting below the label caption band, so a suffix button does not push
-   the field taller or shift its input text below sibling outline fields. */
+/* Center interactive prefix/suffix buttons across the full outline box height
+   instead of sitting below the label caption band, so buttons do not push the
+   field taller or shift its input text below sibling outline fields. */
 :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
-  .ngx-signal-form-field-wrapper__suffix:has(:where(button, a)) {
+  :is(
+    .ngx-signal-form-field-wrapper__prefix,
+    .ngx-signal-form-field-wrapper__suffix
+  ):has(:where(button, a)) {
   margin-block-start: calc(-1 * var(--_outline-label-offset));
+}
+
+/* Offset the inside outline label past an interactive prefix button so the
+   label stays aligned above the input and never overlaps the prefix button. */
+:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):has(
+    .ngx-signal-form-field-wrapper__prefix :where(button, a)
+  )
+  .ngx-signal-form-field-wrapper__label {
+  padding-inline-start: calc(
+    var(--_border-width, 1px) + var(--_padding-horizontal) +
+      var(--_prefix-suffix-button-min-size) + var(--_field-space-sm)
+  );
 }
 
 /* Main content wrapper for outlined (vertical layout for label + input) */
@@ -1352,22 +1368,47 @@
 @media (pointer: coarse) {
   :host {
     --_field-touch-target: var(--ngx-form-field-touch-target, 2.75rem);
+    --_prefix-suffix-button-min-size: var(--_field-touch-target);
   }
 
-  :host
-    ::ng-deep
-    :where(
-      button[prefix],
-      a[prefix],
-      button[suffix],
-      a[suffix],
-      [prefix] button,
-      [prefix] a,
-      [suffix] button,
-      [suffix] a
-    ) {
-    min-inline-size: 2.75rem;
-    min-block-size: 2.75rem;
+  /* Match the flex-row contribution of a 44px touch prefix/suffix button
+     (44px - 2 * padding-vertical = 36px) on `.ngx-signal-form-field-wrapper__main`
+     (which has zero padding/border), so standard and labelless outline siblings
+     stay aligned under both `content-box` and `border-box`. */
+  :host(
+      .ngx-signal-form-field-wrapper--textual:not(
+        .ngx-signal-forms-outline,
+        .ngx-signal-forms-plain
+      )
+    )
+    .ngx-signal-form-field-wrapper__main,
+  :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
+      :has(
+        .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])
+      )
+    )
+    .ngx-signal-form-field-wrapper__main {
+    min-block-size: calc(
+      var(--_field-touch-target) - (var(--_padding-vertical) * 2)
+    );
+  }
+
+  /* Absorb both the label band and vertical padding for 44px interactive
+     prefix/suffix buttons inside labelled outline fields so the shell keeps
+     the same height and input baseline as sibling outline fields. */
+  :host(
+      .ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual:has(
+          .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])
+        )
+    )
+    :is(
+      .ngx-signal-form-field-wrapper__prefix,
+      .ngx-signal-form-field-wrapper__suffix
+    ):has(:where(button, a)) {
+    margin-block-start: calc(
+      -1 * (var(--_outline-label-offset) + var(--_padding-vertical))
+    );
+    margin-block-end: calc(-1 * var(--_padding-vertical));
   }
 }
 
