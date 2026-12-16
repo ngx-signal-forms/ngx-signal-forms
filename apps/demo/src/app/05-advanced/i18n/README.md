@@ -16,7 +16,7 @@ This example switches error messages, field labels, and form controls at runtime
 
 ## What this example uses
 
-- `provideErrorMessages(() => ...)` in [i18n.form.ts](i18n.form.ts) where every entry (`required`, `email`, `minLength`) is a function that reads `langService.lang()`. Plain string entries freeze at injection time; function entries re-run only when they read a reactive signal. See [docs/WARNINGS_SUPPORT.md](../../../../../../docs/WARNINGS_SUPPORT.md#runtime-language-changes).
+- `provideErrorMessages(() => ...)` in [i18n.form.ts](i18n.form.ts) where every entry (`required`, `email`, `minLength`) is a function that reads `langService.lang()`. Plain string entries freeze at injection time; function entries re-run only when they read a reactive signal. See [docs/TIMING_AND_MESSAGES.md](../../../../../../docs/TIMING_AND_MESSAGES.md#runtime-language-changes).
 - Parameterized translation in `minLength`, forwarding `{ minLength }` into the translated sentence.
 - `provideFieldLabels(() => ...)` returning a resolver that reads `langService.lang()` so `<ngx-form-field-error-summary>` relabels fields live. Visible `<label>` elements use `fieldLabel()` directly.
 - `provideNgxSignalFormsConfigForComponent({ errorPrefixText: '' })` so the default English `"Error:"` visually hidden prefix does not mix into Dutch or Japanese error text.
@@ -59,6 +59,6 @@ The model is `I18nDemoModel` (`fullName`, `email`). Validators in [i18n.validati
 
 ## Related
 
-- [Warnings support on runtime language changes](../../../../../../docs/WARNINGS_SUPPORT.md#runtime-language-changes)
+- [Runtime language changes](../../../../../../docs/TIMING_AND_MESSAGES.md#runtime-language-changes)
 - [FAQ on translating error messages and field labels](../../../../../../docs/FAQ.md#how-do-i-translate-error-messages-and-field-labels-with-translocolocalize)
 - [Global configuration](../global-configuration/README.md)

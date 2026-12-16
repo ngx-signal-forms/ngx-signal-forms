@@ -1,28 +1,23 @@
 ---
 title: 'Versioned migration guides'
-sidebarTitle: 'Overview'
+sidebarTitle: 'Toolkit releases'
 ---
 
-A toolkit release with breaking changes must add `v<version>.md` in this directory before release. The guide covers the upgrade from the preceding release.
+Upgrade guides for `@ngx-signal-forms/toolkit` releases that include breaking
+or consumer-visible changes. Per-release changelogs live in
+[GitHub Releases](https://github.com/ngx-signal-forms/ngx-signal-forms/releases).
 
-| From                                    | To       | Guide                        |
-| --------------------------------------- | -------- | ---------------------------- |
-| `v1.0.0-beta.10` or a release candidate | `v1.0.0` | [Upgrade guide](./v1.0.0.md) |
+## Upgrading between toolkit versions
 
-> **Add the guide before you cut the release, not after.** A guide written
-> against a version number that is never published strands its content: readers
-> upgrading from the last _published_ version never reach it, because the hop it
-> documents does not exist. If work lands after a guide is drafted but before
-> that version ships, fold the new entries into the pending guide rather than
-> starting the next one.
+`1.0.0` is the initial stable release. Future breaking releases will list their
+versioned upgrade guides here.
 
-Each guide starts with an `Upgrade from v<previous-version>` section:
+## Migrating from another form library
 
-- List every removed or renamed public API, changed peer dependency, and
-  consumer-visible behavior change.
-- Show a before/after snippet when a code change is required.
-- State explicitly when no consumer migration is needed.
-- Separate additions and bug fixes from required migration work.
+- [From Reactive Forms](../MIGRATING_FROM_REACTIVE_FORMS.md)
+- [From `ngx-vest-forms`](../MIGRATING_FROM_NGX_VEST_FORMS.md)
 
-When a guide exists, the GitHub release notes link to it. Generated
-changelogs summarize changes, but do not replace migration instructions.
+## For maintainers
+
+Release-guide authoring rules live in
+[Contributing](../CONTRIBUTING.md#writing-migration-guides).

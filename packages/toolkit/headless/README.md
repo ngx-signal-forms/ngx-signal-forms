@@ -89,18 +89,45 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
         fieldName="email"
       >
         <label for="email">Email</label>
-        <input id="email" type="email" [formField]="contactForm.email" />
+        <input
+          id="email"
+          type="email"
+          autocomplete="email"
+          [formField]="contactForm.email"
+        />
 
-        <div [id]="errorState.errorId()" role="alert" class="my-error">
+        <div
+          [attr.id]="
+            errorState.shouldShowErrors() && errorState.hasErrors()
+              ? errorState.errorId()
+              : null
+          "
+          role="alert"
+          class="my-error"
+        >
           @if (errorState.shouldShowErrors()) {
-            @for (error of errorState.resolvedErrors(); track $index) {
+            @for (
+              error of errorState.resolvedErrors();
+              track `${error.kind}:${$index}`
+            ) {
               <p>{{ error.message }}</p>
             }
           }
         </div>
-        <div [id]="errorState.warningId()" role="status" class="my-warning">
+        <div
+          [attr.id]="
+            errorState.shouldShowWarnings() && errorState.hasWarnings()
+              ? errorState.warningId()
+              : null
+          "
+          role="status"
+          class="my-warning"
+        >
           @if (errorState.shouldShowWarnings()) {
-            @for (warning of errorState.resolvedWarnings(); track $index) {
+            @for (
+              warning of errorState.resolvedWarnings();
+              track `${warning.kind}:${$index}`
+            ) {
               <p>{{ warning.message }}</p>
             }
           }
@@ -181,7 +208,10 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
       "
     >
       @if (errorState.shouldShowErrors()) {
-        @for (error of errorState.resolvedErrors(); track $index) {
+        @for (
+          error of errorState.resolvedErrors();
+          track `${error.kind}:${$index}`
+        ) {
           <p class="error">{{ error.message }}</p>
         }
       }
@@ -195,7 +225,10 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
       "
     >
       @if (errorState.shouldShowWarnings()) {
-        @for (warning of errorState.resolvedWarnings(); track $index) {
+        @for (
+          warning of errorState.resolvedWarnings();
+          track `${warning.kind}:${$index}`
+        ) {
           <p class="warning">{{ warning.message }}</p>
         }
       }
@@ -242,7 +275,7 @@ The errors and warnings of one field, with timing applied.
 
 "Inherited" means the directive uses the form's `ngxSignalForm` setting, then
 the provided config. See
-[timing and configuration](../../../docs/WARNINGS_SUPPORT.md#timing-and-configuration).
+[timing and configuration](../../../docs/TIMING_AND_MESSAGES.md#timing-and-configuration).
 
 Signals: `shouldShowErrors()`, `shouldShowWarnings()`, `hasErrors()`,
 `hasWarnings()`, `errors()`, `warnings()`, `resolvedErrors()`,
@@ -321,7 +354,10 @@ Signals: `resolvedErrors()`, `resolvedWarnings()`, `aggregatedErrors()`,
       <!-- controls -->
       <div role="alert" class="my-errors">
         @if (fieldset.shouldShowErrors() && fieldset.hasErrors()) {
-          @for (error of fieldset.resolvedErrors(); track $index) {
+          @for (
+            error of fieldset.resolvedErrors();
+            track `${error.kind}:${$index}`
+          ) {
             <p>{{ error.message }}</p>
           }
         }
@@ -385,7 +421,7 @@ Resolved messages for one field, with timing applied and one id per message.
 same text.
 
 ```typescript
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import type { FieldTree } from '@angular/forms/signals';
 import { createErrorMessageSignal } from '@ngx-signal-forms/toolkit/headless';
 
@@ -393,11 +429,16 @@ import { createErrorMessageSignal } from '@ngx-signal-forms/toolkit/headless';
 export class EmailErrors {
   readonly field = input.required<FieldTree<string>>();
 
-  readonly resolvedErrors = createErrorMessageSignal(() => this.field()(), {
+  readonly #fieldState = computed(() => {
+    const fieldTree = this.field(); // unwrap the InputSignal
+    return fieldTree(); // read FieldState from the FieldTree
+  });
+
+  readonly resolvedErrors = createErrorMessageSignal(this.#fieldState, {
     fieldName: 'email',
   });
 
-  readonly resolvedWarnings = createErrorMessageSignal(() => this.field()(), {
+  readonly resolvedWarnings = createErrorMessageSignal(this.#fieldState, {
     includeWarnings: 'only',
     fieldName: 'email',
   });

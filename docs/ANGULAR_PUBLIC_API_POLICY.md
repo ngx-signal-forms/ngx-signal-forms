@@ -1,5 +1,6 @@
 ---
 title: 'Angular public API policy'
+sidebarTitle: 'Angular API policy'
 ---
 
 This document defines the ownership boundary between Angular Signal Forms and `@ngx-signal-forms/toolkit`. The toolkit enhances Angular's form engine without replacing or reimplementing it.
@@ -76,7 +77,12 @@ Toolkit components (wrappers, errors, hints, character counts) work without `ngx
 ```html
 <form [formRoot]="myForm">
   <label for="email">Email</label>
-  <input id="email" [formField]="myForm.email" />
+  <input
+    id="email"
+    type="email"
+    autocomplete="email"
+    [formField]="myForm.email"
+  />
   <ngx-form-field-error [formField]="myForm.email" fieldName="email" />
 </form>
 ```
@@ -102,4 +108,5 @@ Tracks the Angular 22 baseline and stability contract in [Compatibility](./COMPA
 - [Angular vs toolkit](./ANGULAR_VS_TOOLKIT.md): user-level overview of what the toolkit adds
 - [Package architecture](./PACKAGE_ARCHITECTURE.md): entry point structure and build pipeline
 - [Custom controls](./CUSTOM_CONTROLS.md): how custom controls interact with the toolkit
-- [Warnings support](./WARNINGS_SUPPORT.md): warning convention, error timing, and message resolution
+- [Error timing, messages, and field labels](./TIMING_AND_MESSAGES.md): display timing cascade, message resolution, and field labels
+- [Warnings](./WARNINGS_SUPPORT.md): non-blocking `warn:` convention and warning-aware submission

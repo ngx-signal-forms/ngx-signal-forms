@@ -62,13 +62,22 @@ somewhere uses `immediate`. To change timing for one field, set `strategy` on
 the wrapper:
 
 ```html
-<ngx-form-field-wrapper [formField]="userForm.email" strategy="on-submit">
-  <label for="email">Email</label>
-  <input id="email" [formField]="userForm.email" />
-</ngx-form-field-wrapper>
+<form [formRoot]="userForm" ngxSignalForm>
+  <ngx-form-field-wrapper [formField]="userForm.email" strategy="on-submit">
+    <label for="email">Email</label>
+    <input
+      id="email"
+      type="email"
+      autocomplete="email"
+      [formField]="userForm.email"
+    />
+  </ngx-form-field-wrapper>
+</form>
 ```
 
-See [timing and configuration](./WARNINGS_SUPPORT.md#timing-and-configuration)
+`on-submit` needs `ngxSignalForm` on `<form [formRoot]>` so fields know when a
+submit attempt has happened. See
+[timing and configuration](./TIMING_AND_MESSAGES.md#timing-and-configuration)
 for the full precedence rules, and the
 [error-display-modes demo](../apps/demo/src/app/02-toolkit-core/error-display-modes/README.md).
 
@@ -76,12 +85,17 @@ for the full precedence rules, and the
 
 - **`<select>`:** bind `[formField]` and put it in a wrapper, the same as a
   text `<input>`. Auto-ARIA works on it without extra attributes.
-- **Radio or checkbox group:** bind every input in the group to the same
-  field, inside one wrapper. Give radios a shared `name` and distinct `value`s.
-  Use `<span ngxFormFieldLabel>` instead of `<label>`, because the wrapper
-  labels the group container. The wrapper detects the group and puts
-  `role`, `aria-labelledby`, `aria-describedby`, and `aria-required` on the
-  container.
+- **Radio group:** bind every `<input type="radio">` in the group to the same
+  field, inside one wrapper, with a distinct static `value` on each radio. Do
+  not add a `name` attribute: Angular's `[formField]` sets `name`
+  automatically. Use `<span ngxFormFieldLabel>` instead of `<label>`, because
+  the wrapper labels the group container. The wrapper puts `role="radiogroup"`,
+  `aria-labelledby`, `aria-describedby`, and `aria-required` on the container.
+- **Checkbox group:** in Angular Signal Forms, each `<input type="checkbox">`
+  binds to a `boolean` field, so model each option as its own boolean field
+  (for example `form.extras.wifi` and `form.extras.gym`) rather than binding
+  every checkbox to one field. Put the checkboxes in one wrapper with
+  `<span ngxFormFieldLabel>`, or wrap them in `<ngx-form-fieldset>`.
 - **One boolean checkbox:** add `ngxSignalFormControl="checkbox"` so auto-ARIA
   writes to it. A native `input[type=checkbox][role=switch]` needs no extra
   attribute.
@@ -133,22 +147,29 @@ shows fetch, prefill, edit, submit, and reset with `resource()`.
 
 ### How do I disable the submit button while the form is invalid or a submit is in flight?
 
-Use Angular's own signals. `submitting()` is `true` while a `submit()` action
-runs:
+Avoid disabling the submit button on `invalid()`. Keeping it enabled lets
+keyboard and screen reader users submit to reveal `on-submit` errors and jump
+focus to the first invalid field (see [accessibility](../ACCESSIBILITY.md)).
+
+While a submission is running, prefer `aria-disabled` with busy text over
+native `[disabled]`, so focus stays on the button instead of dropping to
+`<body>`. Angular's `submit()` already ignores re-entry while `submitting()` is
+`true`:
 
 ```html
 <button
   type="submit"
-  [disabled]="userForm().invalid() || userForm().submitting()"
+  [attr.aria-disabled]="userForm().submitting() ? 'true' : null"
 >
-  Save
+  {{ userForm().submitting() ? 'Saving…' : 'Save' }}
 </button>
 ```
 
-If the form has warnings, `invalid()` is also `true` for warning-only forms.
-Use `canSubmitWithWarnings(form)` instead. It returns `false` while the form
-submits or while blocking errors remain. Pending async validators do not make
-it `false`. See [form submission behavior](./WARNINGS_SUPPORT.md#form-submission-behavior)
+If your design still requires a disabled state on a warning-aware form, use
+`canSubmitWithWarnings(form)` rather than `!form().invalid()` (Angular treats
+warnings as invalid). `canSubmitWithWarnings()` returns `false` while the form
+is submitting or while blocking errors remain. Pending async validators do not
+make it `false`. See [form submission behavior](./WARNINGS_SUPPORT.md#form-submission-behavior)
 and the [submission-patterns demo](../apps/demo/src/app/05-advanced/submission-patterns/README.md).
 
 ### What does `createOnInvalidHandler()` do on a failed submit, and can I customize it?
@@ -186,7 +207,7 @@ Yes. The most specific setting wins:
 
 Only error timing, warning timing, and submitted status go through the form
 directive. Visual settings such as `appearance` skip it. See
-[timing and configuration](./WARNINGS_SUPPORT.md#timing-and-configuration)
+[timing and configuration](./TIMING_AND_MESSAGES.md#timing-and-configuration)
 and the [global-configuration demo](../apps/demo/src/app/05-advanced/global-configuration/README.md).
 
 ---
@@ -271,10 +292,10 @@ is a runnable example.
 ### How do I build a dynamic form array (e.g. invoice line items you can add/remove)?
 
 Keep the array in your model signal. To add or remove a row, call
-`model.update(...)`. Loop over the rows with `@for`, and put each row in its own
-`<ngx-form-fieldset [field]="form.lineItems[i]">`. Write per-row rules with
-Angular's `applyEach(path.lineItems, (row) => ...)`. A root
-`<ngx-form-field-error-summary [formTree]="form">` still lists every row's
+`model.update(...)`. Loop over the rows with `@for (item of form.lineItems; track item)`,
+and put each row in its own `<ngx-form-fieldset [field]="item">`. Write
+per-row rules with Angular's `applyEach(path.lineItems, (row) => ...)`. A root
+`<ngx-form-field-error-summary [formTree]="form" />` still lists every row's
 errors.
 
 See [arrays of field groups](./COMPLEX_NESTED_FORMS.md#arrays-of-field-groups)
@@ -353,7 +374,9 @@ form(model, (path) => {
       `/api/username-available?u=${encodeURIComponent(value())}`,
     debounce: 300,
     onSuccess: (result: { available: boolean }) =>
-      result.available ? null : { kind: 'taken', message: 'Username is taken' },
+      result.available
+        ? undefined
+        : { kind: 'taken', message: 'Username is taken' },
     onError: () => ({
       kind: 'check-failed',
       message: 'We could not check this username',
@@ -364,8 +387,10 @@ form(model, (path) => {
 
 The field's `pending()` signal is `true` while the check runs. Show a spinner
 in the wrapper's `suffix` slot with `@if (form.username().pending())`. Angular
-`submit()` does not wait for pending validators by default. If a pending check
-must block the save, check `pending()` in the submit path too. See the
+`submit()` ignores pending validators by default (`ignoreValidators: 'pending'`).
+To block submission until async validation finishes, set
+`submission: { ignoreValidators: 'none' }` on `form()` and validate on the
+server too. See the
 [async-validation demo](../apps/demo/src/app/05-advanced/async-validation/README.md).
 
 ### How do I map API field errors like `{ email: 'already taken' }` onto fields after submit?
@@ -432,7 +457,7 @@ ngx-translate), make each entry a function that reads a language signal. A
 plain string entry is read once and does not change. `$localize` works only
 at build time, one build per locale, so it cannot switch language at runtime.
 
-See [message resolution](./WARNINGS_SUPPORT.md#errors-and-message-resolution)
+See [message resolution](./TIMING_AND_MESSAGES.md#errors-and-message-resolution)
 and the [i18n demo](../apps/demo/src/app/05-advanced/i18n/README.md), which
 switches language at runtime.
 

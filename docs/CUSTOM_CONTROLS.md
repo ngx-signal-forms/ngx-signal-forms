@@ -56,12 +56,12 @@ import type { FormValueControl } from '@angular/forms/signals';
   selector: '[appCustomInput]',
   host: {
     '[value]': 'value()',
-    '(input)': 'value.set($event.target.value)',
+    '(input)': 'onInput()',
     '(blur)': 'touch.emit()',
   },
 })
 export class CustomInputDirective implements FormValueControl<string> {
-  readonly #el = inject(ElementRef<HTMLInputElement>);
+  readonly #el = inject<ElementRef<HTMLInputElement>>(ElementRef);
 
   // Required. Angular keeps it in sync with the bound field in both directions.
   readonly value = model('');
@@ -76,6 +76,10 @@ export class CustomInputDirective implements FormValueControl<string> {
   // focusFirstInvalid() and error summaries call this.
   focus(options?: FocusOptions): void {
     this.#el.nativeElement.focus(options);
+  }
+
+  protected onInput(): void {
+    this.value.set(this.#el.nativeElement.value);
   }
 }
 ```
@@ -409,10 +413,9 @@ the widget. Give inner text `font: inherit` and `line-height: inherit` so the
 tokens apply.
 
 A closed select that shows placeholder text (not a native `::placeholder`)
-colors it with
-`var(--_placeholder-color, var(--ngx-form-field-placeholder-color, …))`.
-`--_placeholder-color` is the value the wrapper resolved. The public token is
-the fallback outside the wrapper.
+colors it with the public placeholder token:
+`var(--ngx-form-field-placeholder-color, var(--ngx-form-field-color-text-secondary, currentColor))`.
+Do not depend on private `--_*` CSS variables.
 
 Do not style `slider` or `composite` controls as text fields.
 
@@ -427,39 +430,16 @@ puts a native input, an Angular Aria combobox, and a closed select in one
 form. In the outline appearance, they share type scale, placeholder color,
 and height.
 
-### Padding ownership recipe for field-shaped autocomplete adapters
+### Padding and popup layout for field-shaped adapters
 
-A field-shaped autocomplete usually needs no extra CSS. The wrapper removes
-the trigger's border and padding and applies the input tokens. Use this
-recipe when the adapter also renders a prefix icon, a clear button, or a
-popup.
-
-1. **Field shell.** The wrapper draws the bordered box. Size it with
-   `--ngx-form-field-padding-horizontal` and
-   `--ngx-form-field-padding-vertical`. The adapter never draws its own border
-   or background around the trigger.
-2. **Text and placeholder.** The input tokens above apply to the trigger.
-   Use `font: inherit` and `line-height: inherit` on it.
-3. **Prefix and suffix.** Project them into the `[prefix]` and `[suffix]`
-   slots. `--ngx-form-field-prefix-gap` and `--ngx-form-field-suffix-gap` set
-   the gap between items in a slot. `--ngx-form-field-prefix-color` and
-   `--ngx-form-field-suffix-color` set their color. The gap between a slot and
-   the border is fixed.
-4. **Popup.** The popup belongs to the adapter. The shell
-   (`.ngx-signal-form-field-wrapper__content`) is `position: relative`, so a
-   popup in the default slot can position itself against it. To align the
-   popup with the visible 1px border, use `inset-inline-start: -1px`. This
-   also works with `dir="rtl"`.
-5. **A trigger whose padding you cannot remove.** Set
-   `--ngx-form-field-padding-horizontal: 0` on that one wrapper (with a
-   class, not globally) and give the adapter the same padding itself.
+A field-shaped autocomplete usually needs no extra CSS: the wrapper strips the
+trigger's border and padding and applies the input tokens. When an adapter adds
+prefixes, suffixes, or a popup, follow the five ownership rules in
+[Field-shaped autocomplete and combobox adapters](../packages/toolkit/form-field/THEMING.md#field-shaped-autocomplete-and-combobox-adapters).
+The `custom-controls` demo's mocked autocomplete implements that recipe.
 
 A widget-shaped control with its own full chrome uses `appearance="plain"`
-instead. None of the steps above apply to it.
-
-The `custom-controls` demo's mocked autocomplete applies this recipe. See
-"Padding ownership recipe" in
-[THEMING.md](../packages/toolkit/form-field/THEMING.md) for the geometry.
+instead.
 
 ## Field identity: `id` and `fieldName`
 
@@ -521,9 +501,19 @@ To render the messages yourself, use the headless error state:
   <label for="password">Password</label>
   <app-password-input id="password" [formField]="form.password" />
 
-  <div role="status">
+  <div
+    [attr.id]="
+      errorState.shouldShowWarnings() && errorState.hasWarnings()
+        ? errorState.warningId()
+        : null
+    "
+    role="status"
+  >
     @if (errorState.shouldShowWarnings() && errorState.hasWarnings()) {
-      @for (warning of errorState.resolvedWarnings(); track $index) {
+      @for (
+        warning of errorState.resolvedWarnings();
+        track `${warning.kind}:${$index}`
+      ) {
         <span>{{ warning.message }}</span>
       }
     }
@@ -551,69 +541,184 @@ message element that decides visibility without them must do the same through
 to a message that is not rendered. See
 [Custom wrappers: visibility registry](./CUSTOM_WRAPPERS.md#visibility-registry-tell-auto-aria-when-messages-show).
 
-## Example: complete custom select
+## Example: complete custom combobox
 
-This control wraps a native `<select>`. It uses path 1: the inner element has
-`role="combobox"` and an `id`, so the toolkit writes the ARIA attributes on
-the `<select>` that the user operates.
+This control wraps a text `<input>` with `role="combobox"` (the same inner
+combobox pattern Angular Aria uses). It uses path 1: the inner element carries
+`role="combobox"` and an `id`, so the toolkit infers `input-like` and writes
+`aria-invalid`, `aria-required`, and `aria-describedby` directly onto the
+`<input>` the user operates.
 
 ```typescript
 import {
   Component,
+  computed,
   ElementRef,
   input,
   model,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import type { FormValueControl } from '@angular/forms/signals';
 
 @Component({
-  selector: 'app-custom-select',
+  selector: 'app-country-combobox',
   template: `
-    <select
-      #select
+    <input
+      #trigger
+      type="text"
       role="combobox"
-      [id]="selectId()"
+      autocomplete="off"
+      aria-autocomplete="none"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() ? listboxId() : null"
+      [attr.aria-activedescendant]="activeOptionId()"
+      [id]="inputId()"
       [value]="value()"
       [disabled]="disabled()"
-      (change)="value.set(select.value)"
-      (blur)="touch.emit()"
-    >
-      <option value="">-- Select --</option>
-      @for (option of options(); track option.value) {
-        <option [value]="option.value">{{ option.label }}</option>
-      }
-    </select>
+      (input)="onInput(trigger.value)"
+      (focus)="openList()"
+      (keydown)="onKeydown($event)"
+      (blur)="onBlur()"
+    />
+    @if (open()) {
+      <ul [id]="listboxId()" role="listbox">
+        @for (option of options(); track option.value; let i = $index) {
+          <li
+            [id]="optionId(i)"
+            role="option"
+            [class.is-active]="i === activeIndex()"
+            [attr.aria-selected]="option.value === value()"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectOption(option.value)"
+          >
+            {{ option.label }}
+          </li>
+        }
+      </ul>
+    }
   `,
 })
-export class CustomSelectComponent implements FormValueControl<string> {
-  readonly #select =
-    viewChild.required<ElementRef<HTMLSelectElement>>('select');
+export class CountryComboboxComponent implements FormValueControl<string> {
+  readonly #trigger =
+    viewChild.required<ElementRef<HTMLInputElement>>('trigger');
 
-  readonly selectId = input.required<string>();
-  readonly options = input<{ value: string; label: string }[]>([]);
+  readonly inputId = input.required<string>();
+  readonly options = input<readonly { value: string; label: string }[]>([]);
   readonly disabled = input(false);
 
   readonly value = model('');
   readonly touch = output();
+  protected readonly open = signal(false);
+  protected readonly activeIndex = signal(-1);
+
+  protected readonly listboxId = computed(() => `${this.inputId()}-listbox`);
+  protected readonly activeOptionId = computed(() => {
+    const index = this.activeIndex();
+    return this.open() && index >= 0 && index < this.options().length
+      ? this.optionId(index)
+      : null;
+  });
 
   focus(options?: FocusOptions): void {
-    this.#select().nativeElement.focus(options);
+    this.#trigger().nativeElement.focus(options);
+  }
+
+  protected optionId(index: number): string {
+    return `${this.inputId()}-option-${index}`;
+  }
+
+  protected openList(): void {
+    this.open.set(true);
+    this.activeIndex.set(-1);
+  }
+
+  protected onInput(next: string): void {
+    this.value.set(next);
+    this.open.set(true);
+    this.activeIndex.set(-1);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const list = this.options();
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        this.open.set(true);
+        if (list.length > 0) {
+          this.activeIndex.set((this.activeIndex() + 1) % list.length);
+        }
+        return;
+      case 'ArrowUp':
+        event.preventDefault();
+        this.open.set(true);
+        if (list.length > 0) {
+          const current = this.activeIndex();
+          this.activeIndex.set(current <= 0 ? list.length - 1 : current - 1);
+        }
+        return;
+      case 'Home':
+        if (this.open() && list.length > 0) {
+          event.preventDefault();
+          this.activeIndex.set(0);
+        }
+        return;
+      case 'End':
+        if (this.open() && list.length > 0) {
+          event.preventDefault();
+          this.activeIndex.set(list.length - 1);
+        }
+        return;
+      case 'Enter': {
+        const active = list[this.activeIndex()];
+        if (this.open() && active) {
+          event.preventDefault();
+          this.selectOption(active.value);
+        }
+        return;
+      }
+      case 'Escape':
+        if (this.open()) {
+          event.preventDefault();
+          this.closeList();
+        }
+        return;
+    }
+  }
+
+  protected selectOption(next: string): void {
+    this.value.set(next);
+    this.closeList();
+  }
+
+  protected onBlur(): void {
+    this.closeList();
+    this.touch.emit();
+  }
+
+  private closeList(): void {
+    this.open.set(false);
+    this.activeIndex.set(-1);
   }
 }
 ```
 
-The host has no `id`, so the field name comes from the inner `<select>`'s
-`id`. Import `FormField`, `NgxSignalFormToolkit`, and `NgxFormField` in the
+For production comboboxes with filtering, typeahead, and overlay positioning,
+use Angular Aria's [combobox](https://angular.dev/guide/aria/combobox) and
+[listbox](https://angular.dev/guide/aria/listbox) primitives instead of
+hand-rolling popup behavior.
+
+The host has no `id`, so the field name comes from the inner combobox's `id`.
+Import `FormField`, `NgxSignalFormToolkit`, and `NgxFormField` in the
 component that declares this template:
 
 ```html
 <form [formRoot]="myForm">
   <ngx-form-field-wrapper [formField]="myForm.country">
     <label for="country">Country</label>
-    <app-custom-select
-      selectId="country"
+    <app-country-combobox
+      inputId="country"
       [options]="countries"
       [formField]="myForm.country"
     />
@@ -689,6 +794,24 @@ and use `appearance="plain"`. The wrapper still renders the label, hint, and
 messages. Pass `aria-describedby`, `aria-invalid`, and `aria-required` to the
 widget's real input through its own inputs:
 
+```typescript
+import { computed } from '@angular/core';
+import {
+  buildAriaDescribedBy,
+  createErrorVisibility,
+} from '@ngx-signal-forms/toolkit';
+
+protected readonly showBirthDateError = createErrorVisibility(
+  this.form.birthDate,
+);
+
+protected readonly birthDateDescribedBy = computed(() =>
+  buildAriaDescribedBy('birthDate', {
+    showErrors: this.showBirthDateError(),
+  }),
+);
+```
+
 ```html
 <ngx-form-field-wrapper
   appearance="plain"
@@ -697,8 +820,8 @@ widget's real input through its own inputs:
 >
   <label id="birthDate-label" for="birthDate">Date of birth</label>
   <ngx-legacy-datepicker-adapter
-    [controlId]="'birthDate'"
-    [labelledBy]="'birthDate-label'"
+    controlId="birthDate"
+    labelledBy="birthDate-label"
     ngxSignalFormControlAria="manual"
     [describedBy]="birthDateDescribedBy()"
     [formField]="form.birthDate"
@@ -757,7 +880,8 @@ and show the error. Returning both updates the model and reports the error.
 ## Related
 
 - [Custom wrappers](./CUSTOM_WRAPPERS.md)
-- [Warnings, timing, and messages](./WARNINGS_SUPPORT.md)
+- [Error timing, messages, and field labels](./TIMING_AND_MESSAGES.md)
+- [Warnings](./WARNINGS_SUPPORT.md)
 - [Form field wrapper reference](../packages/toolkit/form-field/README.md)
 - [Angular Signal Forms API](https://angular.dev/api/forms/signals)
 

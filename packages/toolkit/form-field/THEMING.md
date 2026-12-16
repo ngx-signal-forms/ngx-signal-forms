@@ -101,7 +101,7 @@ The toolkit ships native CSS without Sass. The effective browser floor is **Chro
 | Native CSS nesting (complete, including nested type selectors)   | 120    | 120  | 17.2   | 117     |
 | `light-dark()` (color defaults)                                  | 123    | 123  | 17.5   | 120     |
 
-Older browsers ignore `light-dark()`, so default colors resolve as unset. `@container style(...)` only powers the opt-in `--ngx-form-field-assistive-empty-behavior: collapse` mode; browsers without it keep the default reserved height. Media queries for `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active` apply only where supported.
+Older browsers ignore `light-dark()`, so default colors resolve as unset. On Firefox 121–127 (before `@property` landed in 128), opacity custom properties remain untyped CSS variables and still resolve cleanly when valid `<percentage>` values are provided. `@container style(...)` only powers the opt-in `--ngx-form-field-assistive-empty-behavior: collapse` mode; browsers without it keep the default reserved height. Media queries for `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active` apply only where supported.
 
 ## Shared feedback tokens
 

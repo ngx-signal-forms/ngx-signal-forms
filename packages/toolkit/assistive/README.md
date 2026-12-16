@@ -108,7 +108,12 @@ import {
 
       <div class="my-field">
         <label for="email">Email</label>
-        <input id="email" type="email" [formField]="profileForm.email" />
+        <input
+          id="email"
+          type="email"
+          autocomplete="email"
+          [formField]="profileForm.email"
+        />
         <ngx-form-field-error
           [formField]="profileForm.email"
           fieldName="email"
@@ -205,7 +210,7 @@ in.
 
 "Inherited" means the component uses the form's `ngxSignalForm` setting, then
 the provided config. See
-[timing and configuration](../../../docs/WARNINGS_SUPPORT.md#timing-and-configuration).
+[timing and configuration](../../../docs/TIMING_AND_MESSAGES.md#timing-and-configuration).
 
 Behavior:
 

@@ -121,9 +121,10 @@ export class MyFormField<TValue = unknown> {
   );
 
   // 5. Error and warning timing, the same as the built-in wrapper.
-  readonly #fieldState = computed<FieldState<TValue> | null>(() =>
-    this.field()(),
-  );
+  readonly #fieldState = computed<FieldState<TValue> | null>(() => {
+    const fieldTree = this.field(); // unwrap the InputSignal
+    return fieldTree(); // read FieldState from the FieldTree
+  });
   protected readonly presentation = createFieldPresentation(this.#fieldState, {
     strategy: this.strategy,
     warningStrategy: this.warningStrategy,
@@ -159,6 +160,8 @@ Use it like this. The component that declares this template imports
     <label for="email">Email</label>
     <input
       id="email"
+      type="email"
+      autocomplete="email"
       ngxSignalFormControl="input-like"
       [formField]="profileForm.email"
     />
@@ -301,8 +304,8 @@ the name adds only `NgxFieldIdentityProvider`.
 ### When the field name is not the control id
 
 Some controls cannot use the field name as their `id`. A third-party widget
-may generate its own inner `id`. A `role="group"` cluster has a name that
-belongs to the group, not to one control. Then auto-ARIA builds
+may generate its own inner `id`. A `role="group"` selection group has a name
+that belongs to the group, not to one control. Then auto-ARIA builds
 `<controlId>-error`, while your renderer shows `<fieldName>-error`, and
 `aria-describedby` points to nothing.
 
@@ -637,7 +640,6 @@ import {
   Directive,
   ElementRef,
   inject,
-  Injector,
   signal,
 } from '@angular/core';
 import { FORM_FIELD, type FieldState } from '@angular/forms/signals';
@@ -670,7 +672,6 @@ interface DomSnapshot {
 })
 export class MyDesignSystemAriaDirective {
   readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly #injector = inject(Injector);
   readonly #formField = inject(FORM_FIELD);
   readonly #hintRegistry = inject<HintIdsRegistryLike | null>(
     NGX_SIGNAL_FORM_HINT_REGISTRY,
@@ -724,26 +725,23 @@ export class MyDesignSystemAriaDirective {
   });
 
   constructor() {
-    afterEveryRender(
-      {
-        // Read the DOM before any write in the same frame.
-        earlyRead: () => this.#readDom(),
-        write: (snapshot) => {
-          const current = this.#dom();
-          if (
-            snapshot.fieldName !== current.fieldName ||
-            snapshot.describedBy !== current.describedBy ||
-            snapshot.isControlVisible !== current.isControlVisible
-          ) {
-            this.#dom.set(snapshot);
-          }
-          this.#write('aria-invalid', this.#ariaInvalid());
-          this.#write('aria-required', this.#ariaRequired());
-          this.#write('aria-describedby', this.#ariaDescribedBy());
-        },
+    afterEveryRender({
+      // Read the DOM before any write in the same frame.
+      earlyRead: () => this.#readDom(),
+      write: (snapshot) => {
+        const current = this.#dom();
+        if (
+          snapshot.fieldName !== current.fieldName ||
+          snapshot.describedBy !== current.describedBy ||
+          snapshot.isControlVisible !== current.isControlVisible
+        ) {
+          this.#dom.set(snapshot);
+        }
+        this.#write('aria-invalid', this.#ariaInvalid());
+        this.#write('aria-required', this.#ariaRequired());
+        this.#write('aria-describedby', this.#ariaDescribedBy());
       },
-      { injector: this.#injector },
-    );
+    });
   }
 
   #readDom(): DomSnapshot {

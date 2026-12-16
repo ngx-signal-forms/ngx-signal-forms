@@ -76,14 +76,16 @@ Explain each topic in one file. Elsewhere, write one sentence and a link.
 | Short "how do I..." answers with demo links              | [`FAQ.md`](./FAQ.md)                                                                                                                               |
 | Choosing Angular validators, Standard Schema, or Vest    | [`VALIDATION_STRATEGY.md`](./VALIDATION_STRATEGY.md)                                                                                               |
 | Config keys and defaults                                 | [`packages/toolkit/README.md`](../packages/toolkit/README.md#configuration)                                                                        |
-| Error and warning timing, warning submission, messages   | [`WARNINGS_SUPPORT.md`](./WARNINGS_SUPPORT.md)                                                                                                     |
+| Error and warning timing, messages, i18n, field labels   | [`TIMING_AND_MESSAGES.md`](./TIMING_AND_MESSAGES.md)                                                                                               |
+| Non-blocking warnings and warning-aware submission       | [`WARNINGS_SUPPORT.md`](./WARNINGS_SUPPORT.md)                                                                                                     |
 | Custom controls                                          | [`CUSTOM_CONTROLS.md`](./CUSTOM_CONTROLS.md)                                                                                                       |
 | Custom wrappers                                          | [`CUSTOM_WRAPPERS.md`](./CUSTOM_WRAPPERS.md)                                                                                                       |
 | Fieldsets, arrays, error summaries                       | [`COMPLEX_NESTED_FORMS.md`](./COMPLEX_NESTED_FORMS.md)                                                                                             |
 | Inputs of each entry point                               | The README in each entry point folder under [`packages/toolkit/`](../packages/toolkit/)                                                            |
 | CSS tokens                                               | [`THEMING.md`](../packages/toolkit/form-field/THEMING.md)                                                                                          |
 | Bootstrap, Tailwind, Material CSS                        | [`CSS_FRAMEWORK_INTEGRATION.md`](./CSS_FRAMEWORK_INTEGRATION.md)                                                                                   |
-| Component tests                                          | [`TESTING.md`](./TESTING.md)                                                                                                                       |
+| Component tests (consumer)                               | [`TESTING.md`](./TESTING.md)                                                                                                                       |
+| Repository tests (jsdom, browser, timezones, e2e)        | [`CONTRIBUTING_TESTING.md`](./CONTRIBUTING_TESTING.md)                                                                                             |
 | Accessibility statement and barrier reporting            | [`ACCESSIBILITY.md`](../ACCESSIBILITY.md)                                                                                                          |
 | Migrating from Reactive Forms or `ngx-vest-forms`        | [`MIGRATING_FROM_REACTIVE_FORMS.md`](./MIGRATING_FROM_REACTIVE_FORMS.md), [`MIGRATING_FROM_NGX_VEST_FORMS.md`](./MIGRATING_FROM_NGX_VEST_FORMS.md) |
 | Changes between toolkit versions                         | [`migrations/`](./migrations/README.md)                                                                                                            |
@@ -111,6 +113,21 @@ npx @upstash/docs7 dev dist/docs7
 
 To add a page, add it to `docs.json` and give the file `title` and
 `sidebarTitle` frontmatter in place of the `#` heading.
+
+## Writing migration guides
+
+A toolkit release with breaking changes must add `docs/migrations/v<version>.md`
+before release, covering the upgrade from the preceding published release. Do
+not draft a guide against a version that is never published: fold new breaking
+entries into the pending guide until that version ships.
+
+Each guide starts with an `Upgrade from v<previous-version>` section:
+
+- List every removed or renamed public API, changed peer dependency, and
+  consumer-visible behavior change.
+- Show a before/after snippet when a code change is required.
+- State explicitly when no consumer migration is needed.
+- Separate additions and bug fixes from required migration work.
 
 ## Architecture decisions
 
@@ -190,8 +207,7 @@ same pull request:
    changes in prose. If `main` gained an entry after you branched, renumber
    yours when you merge `main`. Update the skill's
    [`migrations/guide.md`](../.agents/skills/ngx-signal-forms/migrations/guide.md)
-   too, and the removed-API table in
-   [`pitfalls.md`](../.agents/skills/ngx-signal-forms/references/pitfalls.md)
+   too, and [`pitfalls.md`](../.agents/skills/ngx-signal-forms/references/pitfalls.md)
    when users may still reach for the old name.
 5. The check reads Markdown only. Search code comments yourself:
    `git grep -n '<name>' -- packages apps`.

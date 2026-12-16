@@ -94,14 +94,18 @@ export class NewsletterComponent {
 <!-- newsletter.html -->
 <form [formRoot]="newsletterForm">
   <label for="email">Email</label>
-  <input id="email" type="email" [formField]="newsletterForm.email" />
-  @if (showEmailError()) {
-  <div id="email-error" role="alert">
-    @for (error of newsletterForm.email().errors(); track error.kind) {
+  <input
+    id="email"
+    type="email"
+    autocomplete="email"
+    [formField]="newsletterForm.email"
+  />
+  <div [attr.id]="showEmailError() ? 'email-error' : null" role="alert">
+    @if (showEmailError()) { @for ( error of newsletterForm.email().errors();
+    track `${error.kind}:${$index}` ) {
     <p>{{ error.message }}</p>
-    }
+    } }
   </div>
-  }
   <button type="submit">Subscribe</button>
 </form>
 ```
@@ -138,7 +142,7 @@ The form does not accept `'inherit'`. Only field-level inputs accept it.
 
 The `submittedStatus` signal is `'unsubmitted'`, `'submitting'`, or
 `'submitted'`. It becomes `'submitted'` after any submit attempt, valid or not,
-and returns to `'unsubmitted'` after `form.reset()`.
+and returns to `'unsubmitted'` after `form().reset()`.
 
 The directive provides `NGX_SIGNAL_FORM_CONTEXT`, so child components read the
 timing and status without inputs. Angular's `FormRoot` still adds
@@ -280,7 +284,7 @@ key from the provider above it. An explicit empty value counts:
 `requiredMarker: ''` removes the marker, while leaving the key out inherits it.
 
 The full timing rules are in
-[Warnings, timing, and messages](../../docs/WARNINGS_SUPPORT.md#timing-and-configuration).
+[Error timing, messages, and field labels](../../docs/TIMING_AND_MESSAGES.md#timing-and-configuration).
 
 ### Field marking
 
@@ -345,8 +349,8 @@ provideFieldLabels({
 ```
 
 Both providers also accept a factory, for translation libraries. See
-[message resolution](../../docs/WARNINGS_SUPPORT.md#message-resolution) and
-[runtime language changes](../../docs/WARNINGS_SUPPORT.md#runtime-language-changes).
+[message resolution](../../docs/TIMING_AND_MESSAGES.md#message-resolution) and
+[runtime language changes](../../docs/TIMING_AND_MESSAGES.md#runtime-language-changes).
 
 For your own error UI, one function gives you the same text:
 
@@ -442,14 +446,20 @@ same error and warning state that `NgxFormFieldWrapper` uses. Your wrapper
 then shows messages at the same moments as the built-in one.
 
 ```typescript
-protected readonly presentation = createFieldPresentation(
-  computed(() => this.formField()()),
-  {
-    strategy: this.strategy,
-    warningStrategy: this.warningStrategy,
-    identity: inject(NgxFieldIdentity, { optional: true }),
-  },
-);
+// Name the custom wrapper's FieldTree input `field` (or alias it) rather than
+// `formField` so Angular's `[formField]` directive does not bind to the wrapper.
+readonly field = input.required<FieldTree<unknown>>();
+
+readonly #fieldState = computed(() => {
+  const fieldTree = this.field(); // unwrap the InputSignal
+  return fieldTree();             // read FieldState from the FieldTree
+});
+
+protected readonly presentation = createFieldPresentation(this.#fieldState, {
+  strategy: this.strategy,
+  warningStrategy: this.warningStrategy,
+  identity: inject(NgxFieldIdentity, { optional: true }),
+});
 ```
 
 It returns read-only signals:
@@ -535,7 +545,8 @@ violations with axe-core. See the [testing README](./testing/README.md).
 - [Headless directives](./headless/README.md)
 - [Vest adapter](./vest/README.md)
 - [Theming](./form-field/THEMING.md)
-- [Warnings, timing, and messages](../../docs/WARNINGS_SUPPORT.md)
+- [Error timing, messages, and field labels](../../docs/TIMING_AND_MESSAGES.md)
+- [Warnings](../../docs/WARNINGS_SUPPORT.md)
 - [Custom controls](../../docs/CUSTOM_CONTROLS.md)
 - [Custom wrappers](../../docs/CUSTOM_WRAPPERS.md)
 

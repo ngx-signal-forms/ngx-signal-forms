@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 import ProjectChangelogRenderer, {
@@ -204,9 +207,8 @@ const breakingFeat = {
   affectedProjects: '*',
 };
 
-// Use the stable guide to exercise a real release link.
 const versionWithoutGuide = '9.9.9';
-const versionWithGuide = '1.0.0';
+const versionWithGuide = '9.9.8';
 
 void test('a release with a breaking change fails without a migration guide', async () => {
   const renderer = createRenderer([breakingFeat], {
@@ -226,11 +228,25 @@ void test('a release without breaking changes renders without a migration guide'
   assert.doesNotMatch(notes, /Migration notes/u);
 });
 
-void test('a release links its migration guide when one exists', async () => {
+void test('a release links its migration guide when one exists', async (t) => {
+  const originalCwd = process.cwd();
+  const tempRoot = await mkdtemp(join(tmpdir(), 'ngx-changelog-renderer-'));
+  t.after(async () => {
+    process.chdir(originalCwd);
+    await rm(tempRoot, { recursive: true, force: true });
+  });
+
+  await mkdir(join(tempRoot, 'docs/migrations'), { recursive: true });
+  await writeFile(
+    join(tempRoot, `docs/migrations/v${versionWithGuide}.md`),
+    '# Migration guide\n',
+  );
+  process.chdir(tempRoot);
+
   const renderer = createRenderer([fix], {
     project: 'toolkit',
     version: versionWithGuide,
   });
   const notes = await renderer.render();
-  assert.match(notes, /docs\/migrations\/v1\.0\.0\.md/u);
+  assert.match(notes, /docs\/migrations\/v9\.9\.8\.md/u);
 });

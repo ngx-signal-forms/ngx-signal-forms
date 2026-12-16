@@ -32,7 +32,8 @@ Angular does not render error messages or set ARIA attributes. It gives you `inv
 />
 @if (contactForm.email().touched() && contactForm.email().invalid()) {
 <div id="email-error" role="alert">
-  @for (error of contactForm.email().errors(); track error.kind) {
+  @for (error of contactForm.email().errors(); track `${error.kind}:${$index}`)
+  {
   <p>{{ error.message }}</p>
   }
 </div>
@@ -170,7 +171,7 @@ const signupForm = form(model, (path) => {
     const length = value().length;
     return length >= 8 && length < 12
       ? warningError('short-password', 'Use 12 or more characters')
-      : null;
+      : undefined;
   });
 });
 ```
@@ -281,11 +282,9 @@ npx ctx7 skills install /ngx-signal-forms/ngx-signal-forms ngx-signal-forms --un
 
 The skill is self-contained and needs no Nx, Context7, or repo checkout. It routes agents to the right entry point, keeps one ARIA owner per control, and covers warnings, `on-touch` timing, custom controls, theming, accessibility checks, and migrations.
 
-## Demos, upgrading, and links
+## Demos and links
 
 The main demo app includes 27 runnable Angular 22 examples covering basic forms, wizards, routed steps, autosave, NgRx SignalStore binding, i18n, custom controls, and Zod + Vest validation, backed by Playwright e2e suites.
-
-Upgrading from `1.0.0-beta.10` or a release candidate? Follow the [v1.0.0 migration guide](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/migrations/v1.0.0.md).
 
 Requires Angular 22 and modern evergreen browsers. See [compatibility](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/COMPATIBILITY.md) for exact Angular, Node, and optional peer ranges.
 
