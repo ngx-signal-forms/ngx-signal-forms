@@ -36,7 +36,7 @@ write this for every field:
 />
 @if (form.email().touched() && form.email().invalid()) {
 <div id="email-error" role="alert">
-  @for (error of form.email().errors(); track error.kind) {
+  @for (error of form.email().errors(); track `${error.kind}:${$index}`) {
   <p>{{ error.message }}</p>
   }
 </div>
@@ -112,8 +112,11 @@ import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
           [formField]="contactForm.email"
         />
       </ngx-form-field-wrapper>
-      <button type="submit" [disabled]="contactForm().submitting()">
-        Send
+      <button
+        type="submit"
+        [attr.aria-disabled]="contactForm().submitting() ? 'true' : null"
+      >
+        {{ contactForm().submitting() ? 'Sending…' : 'Send' }}
       </button>
     </form>
     <p role="status">{{ savedEmail() ? 'Saved: ' + savedEmail() : '' }}</p>
@@ -234,7 +237,7 @@ screen readers announce an error once, not on every keystroke.
 
 Warnings have their own `warningStrategy` with the same three values. The
 default is `on-touch`, so a form can hold errors until submit and still show
-warnings early. See [timing and messages](./docs/WARNINGS_SUPPORT.md#timing-and-configuration)
+warnings early. See [timing and messages](./docs/TIMING_AND_MESSAGES.md)
 for the full precedence rules.
 
 ## Warnings that do not block submit
@@ -254,7 +257,7 @@ import {
 validate(path.password, ({ value }) =>
   value().length < 12
     ? warningError('short-password', 'Use 12 or more characters')
-    : null,
+    : undefined,
 );
 ```
 
@@ -310,8 +313,10 @@ Build forms:
   messages, hints, and error summary with CSS custom properties.
 - [Grouped fields, arrays, and error summaries](./docs/COMPLEX_NESTED_FORMS.md):
   fieldsets, nested arrays, wizards, and a summary that links to each field.
-- [Warnings, timing, and messages](./docs/WARNINGS_SUPPORT.md): add
-  non-blocking rules, set when feedback shows, and translate messages.
+- [Error timing, messages, and field labels](./docs/TIMING_AND_MESSAGES.md):
+  set when feedback shows, customize messages, translate text, and label fields.
+- [Warnings](./docs/WARNINGS_SUPPORT.md): add non-blocking advice and submit
+  forms that have only warnings.
 - [Validation choices](./docs/VALIDATION_STRATEGY.md): pick Angular
   validators, a Standard Schema library such as Zod, or Vest.
 - [CSS framework integration](./docs/CSS_FRAMEWORK_INTEGRATION.md): style
@@ -334,14 +339,13 @@ Extend the toolkit:
 
 Migrate:
 
-- [Versioned migration notes](./docs/migrations/README.md): upgrade steps
-  for each release. Check these against your installed version before you
-  use a new feature.
 - [From Reactive Forms](./docs/MIGRATING_FROM_REACTIVE_FORMS.md): the
   toolkit parts of a move off `ReactiveFormsModule`. Angular's own guide
   covers the rest.
 - [From ngx-vest-forms](./docs/MIGRATING_FROM_NGX_VEST_FORMS.md): move to
   `/vest`. Upgrade to Vest 6 first.
+- [Versioned migration notes](./docs/migrations/README.md): upgrade steps for
+  future breaking toolkit releases.
 
 ## AI agent skill
 

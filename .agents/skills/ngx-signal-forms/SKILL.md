@@ -30,7 +30,7 @@ Load only the branches that apply to the task:
 | Custom wrapper, headless markup, renderer overrides, or manual ARIA           | `@ngx-signal-forms/toolkit/headless`   | [Headless](headless/guide.md), [Headless composition](references/headless-composition.md)                                                                                |
 | Choose Angular validators, Standard Schema, or Vest                           | `@ngx-signal-forms/toolkit/vest`       | [Validation choice](references/signal-forms.md#validation-choice), [Vest](vest/guide.md)                                                                                 |
 | Accessibility assertions, focus, visibility, or live-region checks            | `@ngx-signal-forms/toolkit/testing`    | [Testing](testing/guide.md)                                                                                                                                              |
-| Upgrade from beta or an earlier release candidate                             | Multiple                               | [Migrations](migrations/guide.md), [Pitfalls](references/pitfalls.md#removed-and-non-public-apis)                                                                        |
+| Upgrade between toolkit versions                                              | Multiple                               | [Migrations](migrations/guide.md)                                                                                                                                        |
 
 Additional lookups: [API source index](references/api.md), [common pitfalls](references/pitfalls.md), and [online example map](references/demo-map.md).
 

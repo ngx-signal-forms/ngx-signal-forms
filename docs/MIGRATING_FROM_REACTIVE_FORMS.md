@@ -31,13 +31,18 @@ import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { NgxFormFieldWrapper } from '@ngx-signal-forms/toolkit/form-field';
 
 @Component({
-  selector: 'ngx-name-form',
+  selector: 'app-name-form',
   imports: [FormField, NgxSignalFormToolkit, NgxFormFieldWrapper],
   template: `
     <form [formRoot]="nameForm" ngxSignalForm>
-      <ngx-form-field-wrapper [formField]="nameForm.last" fieldName="last-name">
+      <ngx-form-field-wrapper [formField]="nameForm.last">
         <label for="last-name">Last name</label>
-        <input id="last-name" type="text" [formField]="nameForm.last" />
+        <input
+          id="last-name"
+          type="text"
+          autocomplete="family-name"
+          [formField]="nameForm.last"
+        />
       </ngx-form-field-wrapper>
     </form>
   `,
@@ -78,7 +83,7 @@ import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { NgxFormFieldWrapper } from '@ngx-signal-forms/toolkit/form-field';
 
 @Component({
-  selector: 'ngx-profile-form',
+  selector: 'app-profile-form',
   imports: [
     FormField,
     ReactiveFormsModule,
@@ -87,15 +92,18 @@ import { NgxFormFieldWrapper } from '@ngx-signal-forms/toolkit/form-field';
   ],
   template: `
     <form [formGroup]="group">
-      <ngx-form-field-wrapper
-        [formField]="nameControl.fieldTree"
-        fieldName="name"
-      >
+      <ngx-form-field-wrapper [formField]="nameControl.fieldTree">
         <label for="name">Name</label>
-        <input id="name" type="text" [formField]="nameControl.fieldTree" />
+        <input
+          id="name"
+          type="text"
+          autocomplete="name"
+          [formField]="nameControl.fieldTree"
+        />
       </ngx-form-field-wrapper>
 
       <!-- Reactive field migrating later -->
+      <label for="age">Age</label>
       <input id="age" type="number" formControlName="age" />
     </form>
   `,
@@ -144,12 +152,13 @@ Because the two providers use separate tokens and write to different elements, t
 
 ## `CompatValidationError` and `provideErrorMessages`
 
-`provideErrorMessages()` resolves messages by `error.kind`. A `CompatValidationError` carries the Reactive validator's key as its `kind` string, so custom Reactive error keys resolve through the same registry and three-tier priority (explicit `message`, then registry, then toolkit fallback):
+`provideErrorMessages()` resolves messages by `error.kind`. A `CompatValidationError` carries the Reactive validator's key as its `kind` string and its error payload on `context`, so custom Reactive error keys resolve through the same registry and three-tier priority (explicit `message`, then registry, then toolkit fallback):
 
 ```ts
 provideErrorMessages({
   required: 'This field is required',
-  legacyPostalCode: (params) => `Postal code "${params.value}" is invalid`,
+  legacyPostalCode: (error) =>
+    `Postal code "${error.context?.value ?? ''}" is invalid`,
 });
 ```
 

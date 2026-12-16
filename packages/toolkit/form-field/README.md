@@ -160,7 +160,7 @@ Only `formField` is required. Set the other inputs to change one field.
 `provideNgxSignalFormsConfig()`, and the built-in value when the app sets
 nothing. The error strategies also read the form's `ngxSignalForm` setting.
 See [configuration](../README.md#configuration) and
-[timing precedence](../../../docs/WARNINGS_SUPPORT.md#timing-and-configuration).
+[timing precedence](../../../docs/TIMING_AND_MESSAGES.md#timing-and-configuration).
 
 | Input             | Type                                                            | Default                             | Description                                                              |
 | ----------------- | --------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
@@ -344,7 +344,7 @@ const signupForm = form(model, (path) => {
     if (password && confirm && password !== confirm) {
       return { kind: 'mismatch', message: 'Passwords must match' };
     }
-    return null;
+    return undefined;
   });
 });
 ```

@@ -50,6 +50,7 @@ import { NgxFormFieldError } from '@ngx-signal-forms/toolkit/assistive';
     <input
       id="email"
       type="email"
+      autocomplete="email"
       class="form-control"
       [formField]="userForm.email"
     />
@@ -65,6 +66,7 @@ Bootstrap floating labels follow the same pattern:
   <input
     id="email"
     type="email"
+    autocomplete="email"
     class="form-control"
     placeholder="name@example.com"
     [formField]="userForm.email"
@@ -111,7 +113,8 @@ Use Tailwind's `aria-invalid:` variant on inputs so borders follow toolkit timin
     <input
       id="email"
       type="email"
-      class="mt-1 block w-full rounded-md border border-gray-500 shadow-sm focus:outline-2 focus:outline-indigo-600 aria-invalid:border-red-700 aria-invalid:text-red-700"
+      autocomplete="email"
+      class="mt-1 block w-full rounded-md border border-gray-500 shadow-sm focus-visible:outline-2 focus-visible:outline-indigo-600 aria-invalid:border-red-700 aria-invalid:text-red-700"
       [formField]="userForm.email"
     />
     <ngx-form-field-error

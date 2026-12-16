@@ -35,7 +35,7 @@ inherited marker.
 
 See [configuration](../packages/toolkit/README.md#configuration) for every key
 and default, and
-[timing and configuration](./WARNINGS_SUPPORT.md#timing-and-configuration) for
+[timing and configuration](./TIMING_AND_MESSAGES.md#timing-and-configuration) for
 which setting wins.
 
 ---

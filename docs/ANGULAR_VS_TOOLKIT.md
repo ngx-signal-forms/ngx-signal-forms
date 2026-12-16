@@ -68,18 +68,18 @@ The [root README](../README.md#when-errors-show) says when you need
 
 ## Feature matrix
 
-| Concern                                  | Angular Signal Forms                                      | Toolkit                                                                                  |
-| ---------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Form model, validation, submit lifecycle | Yes                                                       | Uses Angular's. See [validation choices](./VALIDATION_STRATEGY.md)                       |
-| `[formRoot]`                             | Yes: sets `novalidate`, prevents default, runs `submit()` | `ngxSignalForm` adds form-wide timing and submitted status                               |
-| Error timing                             | No, you write it                                          | `on-touch`, `on-submit`, or `immediate`                                                  |
-| Submitted status                         | Only `submitting()`                                       | `unsubmitted`, `submitting`, `submitted`                                                 |
-| Warnings                                 | No, you need your own convention                          | `warningError()`. See [warnings](./WARNINGS_SUPPORT.md)                                  |
-| Warning timing                           | No                                                        | Separate `warningStrategy`. See [timing](./WARNINGS_SUPPORT.md#timing-and-configuration) |
-| ARIA links between control and messages  | No                                                        | Yes, automatic                                                                           |
-| Focus on the first invalid field         | No                                                        | `createOnInvalidHandler()`                                                               |
-| Reusable field UI                        | No                                                        | `/form-field` and `/assistive` components                                                |
-| CSS status classes                       | Yes, `provideSignalFormsConfig({ classes })`              | None. Use Angular's API next to the toolkit                                              |
+| Concern                                  | Angular Signal Forms                                      | Toolkit                                                                                     |
+| ---------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Form model, validation, submit lifecycle | Yes                                                       | Uses Angular's. See [validation choices](./VALIDATION_STRATEGY.md)                          |
+| `[formRoot]`                             | Yes: sets `novalidate`, prevents default, runs `submit()` | `ngxSignalForm` adds form-wide timing and submitted status                                  |
+| Error timing                             | No, you write it                                          | `on-touch`, `on-submit`, or `immediate`                                                     |
+| Submitted status                         | Only `submitting()`                                       | `unsubmitted`, `submitting`, `submitted`                                                    |
+| Warnings                                 | No, you need your own convention                          | `warningError()`. See [warnings](./WARNINGS_SUPPORT.md)                                     |
+| Warning timing                           | No                                                        | Separate `warningStrategy`. See [timing](./TIMING_AND_MESSAGES.md#timing-and-configuration) |
+| ARIA links between control and messages  | No                                                        | Yes, automatic                                                                              |
+| Focus on the first invalid field         | No                                                        | `createOnInvalidHandler()`                                                                  |
+| Reusable field UI                        | No                                                        | `/form-field` and `/assistive` components                                                   |
+| CSS status classes                       | Yes, `provideSignalFormsConfig({ classes })`              | None. Use Angular's API next to the toolkit                                                 |
 
 ## For maintainers
 

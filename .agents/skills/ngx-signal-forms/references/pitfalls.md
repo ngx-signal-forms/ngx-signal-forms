@@ -1,6 +1,6 @@
-# Common pitfalls and replacements
+# Common pitfalls
 
-Quick lookup for toolkit mistakes, removed APIs, and renames.
+Quick lookup for common toolkit mistakes.
 Full contracts live in each owning surface guide.
 For Angular-only rules, see [signal-forms.md](signal-forms.md).
 
@@ -30,48 +30,3 @@ For Angular-only rules, see [signal-forms.md](signal-forms.md).
 | Dark mode ignores `.dark` class on toolkit components                  | Toolkit colors follow CSS `color-scheme` + `light-dark()`. Set `:root.dark { color-scheme: dark; }`.                                      | [form-field/guide.md](../form-field/guide.md#wrapper-usage)          |
 | Vest throws `"Vest field name ... does not resolve"` in dev mode       | Fix the typo after the valid prefix (for example `address.cityy` -> `address.city`). Virtual top-level names are allowed.                 | [vest/guide.md](../vest/guide.md#field-name-resolution)              |
 | Vest leaks state across SSR requests or hangs on `await runResult`     | Create suite + `createVestAdapter()` per SSR request; await `run.settled()` for manual runs.                                              | [vest/guide.md](../vest/guide.md#suite-lifecycle-and-async-caveats)  |
-
-## Removed and non-public APIs
-
-Authoritative upgrade steps live in the [crossed migration guides](../migrations/guide.md).
-Quick replacement map for removed or internalized exports:
-
-| Removed or non-public                                                                                                                                                     | Use instead                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `'manual'` strategy                                                                                                                                                       | `createErrorVisibility()` + manual signal                                                                   |
-| `autoAria` config key                                                                                                                                                     | `ngxSignalFormAutoAriaDisabled`, `ngxSignalFormControlAria="manual"`, or control presets                    |
-| `computeShowErrors()`, `createShowErrorsSignal()`, `createShowErrorsComputed()`, `showErrors()`, `shouldShowErrors()`, `shouldShowWarnings()`                             | `createErrorVisibility()` or `createWarningVisibility()`                                                    |
-| `combineShowErrors()`                                                                                                                                                     | `computed(() => a() \|\| b())`                                                                              |
-| `resolveErrorDisplayStrategy()`, `resolveWarningStrategy()`, `resolveStrategyFromContext()`, `resolveWarningStrategyFromContext()`, `resolveSubmittedStatusFromContext()` | `createErrorVisibility()` or `createWarningVisibility()`                                                    |
-| `getDefaultValidationMessage()`                                                                                                                                           | `resolveValidationErrorMessage()`                                                                           |
-| `canSubmit()`                                                                                                                                                             | `canSubmitWithWarnings()`                                                                                   |
-| `isSubmitting()`                                                                                                                                                          | Angular `form().submitting()` for in-flight state; `submittedStatus()` from `ngxSignalForm` for history     |
-| `fieldNameResolver`, `strictFieldResolution` config                                                                                                                       | Control `id` or explicit wrapper `fieldName` (strict by default)                                            |
-| `injectFormConfig()`                                                                                                                                                      | `inject(NGX_SIGNAL_FORMS_CONFIG)` or `injectFormContext()`                                                  |
-| `injectFieldControl()`                                                                                                                                                    | Removed (no replacement)                                                                                    |
-| `isFormFieldAppearance()`, `isFormFieldOrientation()`                                                                                                                     | Compare against literals or type with `FormFieldAppearance` / `FormFieldOrientation`                        |
-| `NgxSignalFormControlSemanticsDirective`                                                                                                                                  | `NgxSignalFormControl` (directive class); `NgxSignalFormControlSemantics` stays the interface               |
-| `readNgxSignalFormControlSemantics()`, `inferNgxSignalFormControlKind()`                                                                                                  | `resolveNgxSignalFormControlSemantics()`                                                                    |
-| `NgxControlPresetRegistry`                                                                                                                                                | `inject(NGX_SIGNAL_FORM_CONTROL_PRESETS)` + `mergeNgxSignalFormControlPresets()`                            |
-| `NgxFieldIdentity.isControlVisible`, `setControlVisible`, `ControlVisibilitySignal`                                                                                       | `createControlVisibilitySignal()` or `isElementCssVisible()` in `earlyRead`                                 |
-| `SignalLike`, `ReactiveOrStatic`                                                                                                                                          | `NgxSignalLike`, `NgxReactiveOrStatic`                                                                      |
-| `NgxFormFieldNotification`                                                                                                                                                | `NgxFormFieldError` with `presentation="panel"` and `[errors]`                                              |
-| `NgxHeadlessNotification`, `NotificationStateSignals`, `ResolvedNotificationMessage`                                                                                      | `NgxHeadlessErrorState` with `[errorsOverride]`                                                             |
-| `NgxFormFieldErrorListStyle`                                                                                                                                              | `NgxFormFieldListStyle` from `/assistive`                                                                   |
-| `NgxCharacterCountValue`                                                                                                                                                  | `CharacterCountValue` from `/headless`                                                                      |
-| `CharacterCountResult`, `CharacterCountStateSignals`                                                                                                                      | `CharacterCountState` from `/headless`                                                                      |
-| `ErrorSummaryEntryData`                                                                                                                                                   | `ErrorSummaryEntry` from `/headless`                                                                        |
-| `summarizeFieldOptionality()`                                                                                                                                             | `createFieldOptionalitySummary()` from `/headless`                                                          |
-| `readFieldFlag()`                                                                                                                                                         | `field().invalid()` and sibling signals, or `createFieldStateFlags()`                                       |
-| `readErrors()`                                                                                                                                                            | `field().errorSummary()` for subtrees, or `createErrorState()` / `readDirectErrors()` for one field         |
-| `toErrorSummaryEntry()`, `resolveFieldNameFromError()`, `focusBoundControlFromError()`                                                                                    | `createErrorSummaryEntries()` (entries provide `fieldName`, `focus()`, and `canFocus`)                      |
-| `findAlertContaining()` from `/testing`                                                                                                                                   | Query `[role="alert"]` by text in the spec ([testing/guide.md](../testing/guide.md#testing-message-timing)) |
-| `toHintDescriptors()`, `createErrorRendererInputs()`, `resolveUnionInput()`                                                                                               | Inline the `computed()` or union unwrap ([headless-composition.md](headless-composition.md))                |
-| `--ngx-signal-form-notification-*` CSS tokens                                                                                                                             | `--ngx-signal-form-error-panel-*` and `--ngx-signal-form-warning-panel-*`                                   |
-
-## Renamed appearances
-
-| Old                    | New                     | Note                                                                                 |
-| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------ |
-| `appearance="stacked"` | `appearance="standard"` | Control layout `'stacked'` (`NgxSignalFormControlLayout`) is separate and unchanged. |
-| `appearance="bare"`    | `appearance="plain"`    | Minimal wrapper chrome that keeps projected control styles intact.                   |
