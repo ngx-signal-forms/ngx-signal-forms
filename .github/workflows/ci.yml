@@ -198,6 +198,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # Self-Healing CI: when a task fails on a pull request, Nx Cloud proposes
+      # a fix as a PR comment. The Nx Cloud workspace settings decide which
+      # tasks it may fix. Runs without a token, such as forks and Dependabot,
+      # skip this step. It never fails the job.
+      - name: Self-Healing CI
+        if: ${{ always() && github.event_name == 'pull_request' && env.NX_CLOUD_ACCESS_TOKEN != '' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: pnpm exec nx fix-ci --outputStyle=static
+
   demo-e2e-sharded:
     name: Demo E2E (sharded)
     runs-on: ubuntu-latest
