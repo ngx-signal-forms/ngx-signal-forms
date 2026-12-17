@@ -43,9 +43,10 @@
                 [attr.data-testid]="'summary-entry-' + entry.kind"
                 (click)="entry.focus()"
               >
+                @if (entry.fieldName) {
                 <span class="headless-summary__field-name"
                   >{{ entry.fieldName }}</span
-                >: {{ entry.message }}
+                >: } {{ entry.message }}
               </button>
             </li>
             }

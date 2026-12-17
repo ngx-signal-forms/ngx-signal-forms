@@ -240,10 +240,14 @@ export interface ErrorSummarySignals {
  *         <li>
  *           @if (entry.canFocus) {
  *             <button type="button" (click)="entry.focus()">
- *               {{ entry.fieldName }}: {{ entry.message }}
+ *               @if (entry.fieldName) { {{ entry.fieldName }}: }
+ *               {{ entry.message }}
  *             </button>
  *           } @else {
- *             <span>{{ entry.fieldName }}: {{ entry.message }}</span>
+ *             <span>
+ *               @if (entry.fieldName) { {{ entry.fieldName }}: }
+ *               {{ entry.message }}
+ *             </span>
  *           }
  *         </li>
  *       }

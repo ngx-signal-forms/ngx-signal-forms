@@ -1,6 +1,15 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # Settings not set here come from the CodeRabbit UI or its defaults.
+#
+# CodeRabbit is the only automatic PR reviewer. Pullfrog handles new issues and
+# `@pullfrog` requests.
 reviews:
   # Approve the PR when all CodeRabbit comments are resolved, the latest
   # commit is reviewed, and no pre-merge checks fail.
-  request_changes_workflow: true
+  auto_approvals:
+    enabled: true
+  auto_review:
+    # The `main` ruleset requires resolved threads, so one comment on a
+    # Dependabot PR would stop dependabot-merge.yml.
+    ignore_usernames:
+      - 'dependabot[bot]'

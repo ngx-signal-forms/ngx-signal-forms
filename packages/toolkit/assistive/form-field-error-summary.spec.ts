@@ -307,6 +307,41 @@ describe('NgxFormFieldErrorSummary', () => {
     warnSpy.mockRestore();
   });
 
+  it('shows a form-level error without a label or separator', async () => {
+    @Component({
+      selector: 'ngx-test-error-summary-form-level',
+      imports: [FormField, NgxFormFieldErrorSummary],
+      template: `
+        <input id="password" [formField]="passwordForm.password" />
+        <ngx-form-field-error-summary
+          [formTree]="passwordForm"
+          strategy="immediate"
+        />
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ password: 'a', confirm: 'b' });
+      readonly passwordForm = form(
+        this.#model,
+        schema((path) => {
+          validate(path, ({ value }) =>
+            value().password === value().confirm
+              ? null
+              : { kind: 'mismatch', message: 'Passwords do not match' },
+          );
+        }),
+      );
+    }
+
+    const { container } = await render(TestComponent);
+
+    const item = container.querySelector('.ngx-form-field-error-summary__item');
+    expect(item?.textContent?.trim()).toBe('Passwords do not match');
+    expect(
+      item?.querySelector('.ngx-form-field-error-summary__field-name'),
+    ).toBeNull();
+  });
+
   it('renders nothing when the form is valid', async () => {
     @Component({
       selector: 'ngx-test-error-summary-empty',
