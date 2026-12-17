@@ -200,9 +200,9 @@ import { BusyButtonDirective } from '../../shared/busy-button.directive';
       <div
         class="mt-8 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900"
       >
-        <h4 class="mb-2 font-semibold text-gray-900 dark:text-gray-100">
+        <h3 class="mb-2 font-semibold text-gray-900 dark:text-gray-100">
           Current Configuration
-        </h4>
+        </h3>
         <dl class="space-y-2 text-sm">
           <div class="flex gap-2">
             <dt class="font-medium text-gray-700 dark:text-gray-300">
