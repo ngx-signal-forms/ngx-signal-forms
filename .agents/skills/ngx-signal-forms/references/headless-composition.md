@@ -159,12 +159,13 @@ export class ManualEmailComponent {
       },
     },
   );
-  readonly #control = viewChild<ElementRef<HTMLInputElement>>('control');
+  // Angular does not compile a query, input or output on a `#private` field.
+  private readonly control = viewChild<ElementRef<HTMLInputElement>>('control');
   readonly #fieldState = computed<FieldState<unknown>>(() =>
     this.emailForm.email(),
   );
   readonly #controlVisible = createControlVisibilitySignal(
-    () => this.#control()?.nativeElement ?? null,
+    () => this.control()?.nativeElement ?? null,
     inject(Injector),
   );
   protected readonly errorState = createErrorState({

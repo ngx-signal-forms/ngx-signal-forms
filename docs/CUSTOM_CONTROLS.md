@@ -107,10 +107,13 @@ Angular's `focusBoundControl()` calls your control's `focus()` method. The
 toolkit relies on it:
 
 - `focusFirstInvalid()` and `createOnInvalidHandler()` move focus to the first
-  invalid field. If your control has no `focus()`, focus does not move there,
-  and the toolkit tries the next invalid field.
-- Error summary entries call `focus()`. Without it, selecting an entry does
-  nothing.
+  invalid field.
+- Error summary entries call `focus()`.
+
+Without a `focus()` method, Angular focuses the host element. That works for a
+host such as `<input>`. A host that cannot take focus leaves focus where it is:
+the toolkit then tries the next invalid field, and an error summary entry does
+nothing.
 
 Forward `focus(options)` to the element the user actually types in or
 operates.

@@ -110,7 +110,15 @@ Other root config and integration hooks:
 
 ## Warning helpers
 
-Warnings use the `warn:` kind prefix (`warningError('short-password', 'Use 12 or more characters')`) and render with polite `role="status"` while blocking errors render with assertive `role="alert"`.
+Warnings use the `warn:` kind prefix and render with polite `role="status"` while blocking errors render with assertive `role="alert"`. Return `warningError()` from an Angular validator. Use Vest only when the rules already live in a suite:
+
+```typescript
+validate(path.password, ({ value }) =>
+  value().length < 12
+    ? warningError('short-password', 'Use 12 or more characters')
+    : undefined,
+);
+```
 
 Angular treats `warn:` errors as invalid and blocks ordinary submission. Pick one submit path:
 
