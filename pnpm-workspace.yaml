@@ -96,6 +96,7 @@ overrides:
   # GHSA-mrhx-c7xc-m3w5, through @spartan-ng/cli (3.25.76). The fix exists only
   # in 4.x.
   'zod@<4.6.6': '^4.6.6'
+  semver@>=7.0.0 <7.8.6: ^7.8.6
 catalogs:
   # Keep both Analog packages on 3.0.0. With 3.0.1 the demo-e2e route sweep
   # fails in CI (Linux Chromium): every route logs failed dynamic imports of
