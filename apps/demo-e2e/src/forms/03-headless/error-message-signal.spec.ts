@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { testNoAxeViolationsAfterInvalidSubmit } from '../../fixtures/axe-after-submit';
 
 /**
  * Headless createErrorMessageSignal - E2E Tests
@@ -164,4 +165,6 @@ test.describe('Headless - createErrorMessageSignal', () => {
       });
     });
   });
+
+  testNoAxeViolationsAfterInvalidSubmit('Submit');
 });

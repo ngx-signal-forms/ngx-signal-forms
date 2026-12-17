@@ -8,7 +8,7 @@ This example compares two remote validation timings side by side using Angular S
 
 - `validateHttp(path, { request, debounce, onSuccess, onError })` on `username` with a 350 ms typing debounce and automatic request cancellation on value change.
 - `debounce(path.usernameOnBlur, 'blur')` paired with `validateHttp()` on `usernameOnBlur` so the model updates and validates when focus leaves the control.
-- `pending()` to render a `<span suffix>` loading indicator and mark the submit button busy through `BusyButtonDirective`.
+- `pending()` to render a `<span suffix>` loading indicator and show “Validating…” on the submit button.
 - `reloadValidation()` on the "Recheck both" button to re-run async checks on demand.
 - `getError()` to read the latest `usernameTaken` and `usernameTakenOnBlur` error messages directly.
 - `warningError()` inside `onError` paired with `ignoreValidators: 'all'`, `hasOnlyWarnings()`, and `createOnInvalidHandler()` in declarative `submission`. See [docs/WARNINGS_SUPPORT.md](../../../../../../docs/WARNINGS_SUPPORT.md#form-submission-behavior).
@@ -18,7 +18,7 @@ This example compares two remote validation timings side by side using Angular S
 The model is `Registration` with `username` and `usernameOnBlur`, bound by `form(model, registrationSchema, { submission })`. The MSW handler in [apps/demo/src/mocks/handlers.ts](../../../mocks/handlers.ts) serves `GET fake-api/check-user/:username` with a 450 ms delay and rejects `admin` regardless of case.
 
 - **Errors.** Both fields are required and need at least 3 characters. An unavailable response emits `usernameTaken` on `username` or `usernameTakenOnBlur` on `usernameOnBlur`.
-- **Warnings.** Request failures emit `warn:availabilityUnknown`. Submission continues when only warnings remain and no async check is pending.
+- **Warnings.** Request failures emit `warn:availabilityUnknown`. A submit waits for pending async checks, then continues when only warnings remain.
 
 ## Key files
 
@@ -32,7 +32,7 @@ The model is `Registration` with `username` and `usernameOnBlur`, bound by `form
 2. Type `admin` in Username (blur debounce). Confirm no request starts until focus leaves the input.
 3. Change either field to another value of at least 3 characters and confirm the error clears.
 4. Click "Recheck both" and confirm both fields run validation again.
-5. Submit while a check is pending and confirm the action returns without completing.
+5. Submit while a check is pending and confirm the form submits when the check finishes.
 6. Block `fake-api/check-user/*` in DevTools, trigger a check, and confirm the warning allows submission when no blocking error exists.
 7. Submit with a required or taken username and confirm focus moves to the first invalid field.
 
