@@ -44,6 +44,7 @@ Form-level blocking error summary (GOV.UK pattern).
 - Pass the field tree (`[formTree]="myForm"`), not `myForm()`.
 - Renders blocking errors only; use `NgxHeadlessErrorSummary` for warning entries.
 - Each focusable entry renders as a button calling `focusBoundControl()`; errors without a focusable control render as plain text.
+- An error on the form itself renders its message without a field label. Map `''` in `provideFieldLabels()` to label it.
 - Renders `summaryLabel` (default `'Please fix the following errors:'`) as a native `h2`-`h6` via `headingLevel` (default `2`), using `role="alert"` without redundant `aria-live` or `aria-atomic`.
 - Inside `form[formRoot][ngxSignalForm]`, the summary announces alone after a submit (`errorSummaryAnnouncesAlone`, default `true`, ADR-0012): submit-revealed field errors render outside their `role="alert"` region while keeping their `${fieldName}-error` id, and later edits announce through the field as usual. Locate submit-revealed field errors in tests by `${fieldName}-error` id or text, not `[role="alert"]`.
 - `autoFocus` (default `true`, uses `booleanAttribute`) moves focus to the summary after a failed submit under `'on-submit'`. Set `[autoFocus]="false"` (or `autoFocus="false"`) when moving focus elsewhere (for example with `createOnInvalidHandler()`). It does not auto-focus under `'on-touch'` or `'immediate'`.

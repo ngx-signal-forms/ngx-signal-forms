@@ -586,7 +586,7 @@ import type { FormValueControl } from '@angular/forms/signals';
       (blur)="onBlur()"
     />
     @if (open()) {
-      <ul [id]="listboxId()" role="listbox">
+      <ul [id]="listboxId()" role="listbox" aria-label="Countries">
         @for (option of options(); track option.value; let i = $index) {
           <li
             [id]="optionId(i)"
@@ -877,6 +877,9 @@ and show the error. Returning both updates the model and reports the error.
       input tokens.
 - [ ] Widget-shaped: use `appearance="plain"` and do not style it as a text
       field.
+- [ ] Give a popup listbox an accessible name, such as `aria-label`.
+- [ ] When the control stores a chosen option, clear that value as soon as the
+      typed text no longer matches the option's label.
 - [ ] Test that `focusFirstInvalid()` reaches the control.
 - [ ] Test model-to-widget and widget-to-model updates, invalid input, and
       reset.

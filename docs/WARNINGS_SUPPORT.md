@@ -206,8 +206,27 @@ blocking errors remain, and stays `true` for warning-only forms.
 Neither pattern waits for async validators. A pending validator does not block
 `hasOnlyWarnings()`, `canSubmitWithWarnings()`, or `submitWithWarnings()`, and
 the one-microtask wait in `submitWithWarnings()` does not wait for async
-results. If a check must finish before you save, enforce that in your action.
-Always validate the submitted data on the server too.
+results. If a check must finish before you save, wait for it in your action.
+Do not return early while `pending()` is `true`: the user then submits and
+nothing happens.
+
+```typescript
+import { inject, Injector } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { filter, firstValueFrom } from 'rxjs';
+
+readonly #injector = inject(Injector);
+
+// at the start of submission.action, before the hasOnlyWarnings() guard
+await firstValueFrom(
+  toObservable(form().pending, { injector: this.#injector }).pipe(
+    filter((pending) => !pending),
+  ),
+);
+```
+
+The [async-validation demo](../apps/demo/src/app/05-advanced/async-validation/README.md)
+uses this pattern. Always validate the submitted data on the server too.
 
 ## Timing and configuration
 
