@@ -35,7 +35,22 @@
     "check-agent-evals": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node --test tools/agent-evals/ablation.spec.mjs"
+        "command": "node --test tools/agent-evals/*.spec.mjs"
+      }
+    },
+    "docs-check": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/agent-evals/docs-check.mjs"
+      }
+    },
+    "skill-check": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [{ "projects": ["toolkit"], "target": "build" }],
+      "options": {
+        "command": "node tools/agent-evals/skill-check.mjs"
       }
     },
     "check-domain-invariants-lint": {
