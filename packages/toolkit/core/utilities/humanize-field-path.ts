@@ -29,7 +29,11 @@ const ANGULAR_FORM_ROOT_NAME = /^[^.]+\.form\d+$/u;
  * @group Utility Functions
  */
 export function humanizeFieldPath(fieldName: string): string {
-  const strippedFieldName = stripAngularFormPrefix(fieldName);
+  // Strip only a dotted prefix. A resolver often receives a path that is
+  // already stripped, so `address.form0` must not read as a form root.
+  const strippedFieldName = fieldName
+    .trim()
+    .replace(ANGULAR_FORM_NAME_PREFIX, '');
 
   const segments = strippedFieldName
     .split('.')
