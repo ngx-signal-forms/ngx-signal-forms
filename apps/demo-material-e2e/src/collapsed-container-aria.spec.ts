@@ -66,4 +66,19 @@ test.describe('demo-material — aria state inside a collapsed container', () =>
       await expect(topic).toHaveAttribute('aria-invalid', 'true');
     });
   });
+
+  test('submit opens the section that hides the only invalid control', async ({
+    page,
+  }) => {
+    await page.locator('#contact-name').fill('Aleksandra');
+    await page.locator('#contact-email').fill('aleksandra@example.com');
+    await page.locator('#contact-agree-input').check();
+    const details = page.getByTestId('topic-details');
+    await details.locator('> summary').click();
+
+    await page.getByRole('button', { name: /send message/iu }).click();
+
+    await expect(details).toHaveJSProperty('open', true);
+    await expect(page.locator('#contact-topic')).toBeFocused();
+  });
 });

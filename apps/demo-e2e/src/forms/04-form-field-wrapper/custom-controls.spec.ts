@@ -777,6 +777,31 @@ test.describe('Custom Signal Forms Controls', () => {
       );
     });
 
+    test('should clear the picked value when the text no longer matches it', async () => {
+      await page.frameworkInput.fill('Ang');
+      await page.page.getByRole('option', { name: 'Angular' }).click();
+      await page.frameworkInput.fill('zzz');
+      await expect(page.frameworkInput).toHaveValue('zzz');
+
+      await page.frameworkInput.blur();
+
+      await expect(page.frameworkInput).toHaveValue('');
+      await expect(page.frameworkInput).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    test('should name the open listbox of each popup', async () => {
+      await page.frameworkInput.click();
+      await expect(
+        page.page.getByRole('listbox', { name: 'Frameworks' }),
+      ).toBeVisible();
+      await page.frameworkInput.blur();
+
+      await page.frameworkSelectTrigger.click();
+      await expect(
+        page.page.getByRole('listbox', { name: 'Frameworks' }),
+      ).toBeVisible();
+    });
+
     test('should pick a select option and close the popup', async () => {
       await expect(page.frameworkSelectTrigger).toHaveAccessibleName(
         'Preferred framework (select) Select a framework',

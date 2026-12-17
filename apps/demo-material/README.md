@@ -142,6 +142,8 @@ Signal Forms' `InteropNgControl` reports `invalid` as `true` for warnings as wel
 
 `provideNgxMatForms()` and `provideNgxMatFormsForComponent()` replace `ErrorStateMatcher` with `NgxMatWarningAwareErrorStateMatcher`. It checks `control.errors` with `isBlockingError()` so a warning-only field always reports `errorState: false`.
 
+Every `ngxMat*Control` directive also provides its own matcher instance. It uses `createErrorVisibility()`, so the red outline and `aria-invalid` appear together with the `<mat-error>` text for each error strategy. A `strategy` set on a single `*ngxMatErrorSlot` does not reach the matcher. Set the strategy on the form instead.
+
 ### Default `<mat-form-field>` options
 
 `src/main.ts` sets `MAT_FORM_FIELD_DEFAULT_OPTIONS` (`appearance: 'outline'`, `floatLabel: 'always'`, `subscriptSizing: 'dynamic'`) once for the demo. This is a visual preference, not a toolkit requirement.

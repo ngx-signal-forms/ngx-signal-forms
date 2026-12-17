@@ -1,6 +1,12 @@
 import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormField, form, required, schema } from '@angular/forms/signals';
+import {
+  FormField,
+  form,
+  required,
+  schema,
+  validate,
+} from '@angular/forms/signals';
 import type { SubmittedStatus } from '@ngx-signal-forms/toolkit';
 import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
@@ -141,6 +147,63 @@ describe('NgxFormFieldErrorSummary — WCAG 2.2 AA conformance', () => {
     );
     expect(summaryAlert?.textContent).toContain('Name is required');
     expect(summaryAlert?.textContent).toContain('Email is required');
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('a form-level error without a label has no violations', async () => {
+    @Component({
+      selector: 'ngx-test-a11y-summary-form-level',
+      imports: [
+        FormField,
+        NgxSignalFormToolkit,
+        NgxFormField,
+        NgxFormFieldErrorSummary,
+      ],
+      template: `
+        <form [formRoot]="testForm" ngxSignalForm errorStrategy="on-submit">
+          <ngx-form-field-error-summary
+            [formTree]="testForm"
+            [submittedStatus]="'submitted'"
+            summaryLabel="Please fix the following errors:"
+          />
+          <ngx-form-field-wrapper
+            [formField]="testForm.password"
+            fieldName="password"
+          >
+            <label for="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              [formField]="testForm.password"
+            />
+          </ngx-form-field-wrapper>
+        </form>
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ password: 'secret-1', confirm: 'secret-2' });
+      readonly testForm = form(
+        this.#model,
+        schema((path) => {
+          validate(path, ({ value }) =>
+            value().password === value().confirm
+              ? null
+              : { kind: 'mismatch', message: 'Passwords do not match' },
+          );
+        }),
+      );
+    }
+
+    const { container } = await render(TestComponent);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const summaryAlert = findAlertContaining(
+      container,
+      'Please fix the following errors',
+    );
+    expect(summaryAlert?.textContent).toContain('Passwords do not match');
+    expect(summaryAlert?.textContent).not.toContain('Form0');
 
     await expectNoA11yViolations(container);
   });

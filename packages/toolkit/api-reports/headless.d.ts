@@ -725,7 +725,11 @@ interface ErrorSummaryEntryData {
   readonly key: string;
   readonly kind: string;
   readonly message: string;
-  /** Display label for the field. Not unique: use {@link key} for identity. */
+  /**
+   * Display label for the field. Not unique: use {@link key} for identity.
+   * Empty for an error on the form root, unless a label is configured for the
+   * empty path. Leave out the label and its separator when it is empty.
+   */
   readonly fieldName: string;
   readonly focus: () => void;
   /**
@@ -909,10 +913,14 @@ interface ErrorSummarySignals {
  *         <li>
  *           @if (entry.canFocus) {
  *             <button type="button" (click)="entry.focus()">
- *               {{ entry.fieldName }}: {{ entry.message }}
+ *               @if (entry.fieldName) { {{ entry.fieldName }}: }
+ *               {{ entry.message }}
  *             </button>
  *           } @else {
- *             <span>{{ entry.fieldName }}: {{ entry.message }}</span>
+ *             <span>
+ *               @if (entry.fieldName) { {{ entry.fieldName }}: }
+ *               {{ entry.message }}
+ *             </span>
  *           }
  *         </li>
  *       }
