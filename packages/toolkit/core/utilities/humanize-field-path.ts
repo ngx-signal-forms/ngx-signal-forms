@@ -29,9 +29,7 @@ const ANGULAR_FORM_ROOT_NAME = /^[^.]+\.form\d+$/u;
  * @group Utility Functions
  */
 export function humanizeFieldPath(fieldName: string): string {
-  const strippedFieldName = fieldName
-    .trim()
-    .replace(ANGULAR_FORM_NAME_PREFIX, '');
+  const strippedFieldName = stripAngularFormPrefix(fieldName);
 
   const segments = strippedFieldName
     .split('.')

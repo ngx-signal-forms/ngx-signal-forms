@@ -74,6 +74,10 @@ describe('humanizeFieldPath', () => {
     expect(humanizeFieldPath('last-name')).toBe('Last name');
   });
 
+  it('keeps the raw name of the form root, which has no path to humanize', () => {
+    expect(humanizeFieldPath('ng.form0')).toBe('ng.form0');
+  });
+
   it('falls back to the raw field name when every segment is empty after stripping', () => {
     expect(humanizeFieldPath('ng.form0.')).toBe('ng.form0.');
   });
