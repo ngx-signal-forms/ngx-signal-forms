@@ -30,6 +30,11 @@ describe('stripAngularFormPrefix', () => {
     );
   });
 
+  it('returns an empty path for the form root', () => {
+    expect(stripAngularFormPrefix('ng.form0')).toBe('');
+    expect(stripAngularFormPrefix('my-custom-app.form12')).toBe('');
+  });
+
   it('trims surrounding whitespace before stripping', () => {
     expect(stripAngularFormPrefix('  ng.form0.email  ')).toBe('email');
   });
