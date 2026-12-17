@@ -27,6 +27,12 @@ jobs:
   main:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The `nx-cloud-write` environment holds the read-write Nx Cloud token and
+    # accepts only runs on `main`. Other runs use no environment and get the
+    # read-only token from the repository secrets.
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'nx-cloud-write' || '' }}
+      deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
