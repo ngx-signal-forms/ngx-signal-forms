@@ -366,5 +366,8 @@ function readNameFromField(accessor: FieldStateAccessor): string | null {
   // (`${APP_ID}.form${n}.path`, e.g. `a.form0.email`) and varies per form
   // instance. Strip it so the fallback ID matches the bare-path IDs the
   // in-tree wrapper and other consumers derive from the same field name.
-  return stripAngularFormPrefix(name());
+  // The form root has no path, so it keeps its raw name: an empty name would
+  // produce an ID that two forms on one page share.
+  const rawName = name();
+  return stripAngularFormPrefix(rawName) || rawName;
 }

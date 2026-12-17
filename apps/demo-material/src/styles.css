@@ -294,7 +294,7 @@ body {
 
 .demo-form__feedback {
   margin: 0.35rem 0 0 3rem;
-  color: var(--app-muted);
+  color: var(--mat-sys-error);
   font-size: 0.93rem;
   line-height: 1.45;
 }
