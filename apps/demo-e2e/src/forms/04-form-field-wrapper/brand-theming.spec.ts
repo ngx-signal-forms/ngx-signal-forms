@@ -179,6 +179,11 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
 });
 
 test.describe('Form Field Wrapper - Brand Theming - accessibility', () => {
+  // Feedback fades in. Without this, axe can read a half-transparent color.
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
   test('brand theme, light mode: no WCAG 2.2 AA violations', async ({
     page,
   }) => {
