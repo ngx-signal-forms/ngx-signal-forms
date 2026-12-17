@@ -44,7 +44,7 @@ blockExoticSubdeps: true
 # Fail the install when a dependency with build scripts is missing from
 # `allowBuilds`, instead of skipping its scripts silently.
 strictDepBuilds: true
-# Skip versions younger than two days (in minutes). Keep this equal to the
+# Skip versions younger than two days (in minutes). Never raise this above the
 # Dependabot `cooldown.default-days` in .github/dependabot.yml.
 minimumReleaseAge: 2880
 # Packages that may skip the age window. Keep this list short.

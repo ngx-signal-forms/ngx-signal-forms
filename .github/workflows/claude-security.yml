@@ -25,10 +25,12 @@ concurrency:
 jobs:
   claude-security:
     # Skips the runs that Dependabot starts on branches of this repository, as the
-    # plugin's sample does. A person's edit of a Dependabot PR starts a scan.
-    # Skipped runs pass.
+    # plugin's sample does, and the runs that dependabot-merge.yml starts when it
+    # updates a Dependabot branch. A person's edit of a Dependabot PR starts a
+    # scan. Skipped runs pass.
     if: >-
-      github.actor != 'dependabot[bot]'
+      (github.actor != 'dependabot[bot]'
+      && github.actor != 'ngx-signal-forms-auto-merge[bot]')
       || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04 # Only GitHub-hosted Linux runners work.
     timeout-minutes: 240

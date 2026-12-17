@@ -14,19 +14,16 @@
 # transitive security patching.
 #
 # Grouping and auto-merge:
-# `.github/workflows/dependabot-auto-merge.yml` reads the highest update type in
-# a PR, so one minor bump in a group makes the whole PR manual. The npm groups
-# below therefore split by UPDATE TYPE, not by dependency type. Dependabot
-# reports every `catalog:` entry as `direct:production`, so a "dev-dependencies"
-# group never matched anything.
-#   - `patch-updates`: every patch bump in one PR. Auto-merges.
-#   - `tooling`: minor bumps of dev tooling, by name. Auto-merges. CI is the
-#     gate: a tool that changes lint or format output fails `ci-success`.
-#   - `angular`, `nx`: minor bumps of the lockstep families. Manual.
-#   - Every other minor gets its own PR, so one breaking library does not
-#     block the rest. Manual.
-# The workflow matches the `tooling` group by its branch name
-# (`dependabot/npm_and_yarn/tooling-<hash>`). Rename both together.
+# `.github/workflows/dependabot-auto-merge.yml` queues every PR whose highest
+# update is a patch or a minor, and `dependabot-merge.yml` merges it when its
+# checks pass. Majors are manual. One failing package blocks its whole group,
+# so the groups stay small:
+#   - `analogjs`, `spartan`, `angular`, `nx`: families that must move together.
+#   - `patch-updates`: every other patch bump.
+#   - `tooling`: minor bumps of dev tooling, by name.
+#   - Every other minor gets its own PR.
+# Do not split on dependency type: Dependabot reports every `catalog:` entry
+# as `direct:production`.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -37,11 +34,12 @@ updates:
     open-pull-requests-limit: 15
     # Skip versions younger than pnpm's minimumReleaseAge supply-chain window,
     # otherwise Dependabot commits lockfiles that pnpm rejects at install time
-    # (ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION, see PR #132). Keep
-    # `default-days: 2` equal to `minimumReleaseAge: 2880` (minutes) in
-    # pnpm-workspace.yaml.
+    # (ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION, see PR #132). Never go below
+    # `minimumReleaseAge` in pnpm-workspace.yaml. A week, because nobody reads
+    # these updates before they merge: a hijacked release is likely found by
+    # then. Security updates ignore the cooldown.
     cooldown:
-      default-days: 2
+      default-days: 7
     labels:
       - dependencies
     commit-message:
@@ -73,8 +71,21 @@ updates:
       - dependency-name: '@nx/*'
         update-types: ['version-update:semver-major']
     # Each dependency joins the FIRST matching group, so the order matters:
-    # patches first, then the lockstep families, then dev tooling.
+    # `analogjs` and `spartan` come before `patch-updates`, so that a broken
+    # patch of theirs (analogjs 3.0.1) does not block every other patch.
     groups:
+      analogjs:
+        patterns:
+          - '@analogjs/*'
+        update-types:
+          - minor
+          - patch
+      spartan:
+        patterns:
+          - '@spartan-ng/*'
+        update-types:
+          - minor
+          - patch
       patch-updates:
         patterns:
           - '*'
@@ -133,8 +144,8 @@ updates:
       - github-actions
     commit-message:
       prefix: ci(deps)
-    # First-party actions are their own group so the auto-merge workflow can
-    # merge them. Any third-party action keeps its group, and its bump, manual.
+    # Two groups, so a major or a broken third-party action does not hold back
+    # the first-party ones.
     groups:
       github-actions-first-party:
         patterns:
