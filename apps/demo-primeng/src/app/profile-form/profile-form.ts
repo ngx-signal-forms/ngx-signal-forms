@@ -297,7 +297,8 @@ export class ProfileFormComponent {
    * section first and move focus after it has rendered.
    */
   #revealFirstInvalid(): void {
-    if (this.roleField().invalid()) {
+    // Both fields sit in the collapsible section.
+    if (this.roleField().invalid() || this.newsletterField().invalid()) {
       this.preferencesExpanded.set(true);
     }
     afterNextRender(
