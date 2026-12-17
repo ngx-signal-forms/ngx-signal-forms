@@ -8,6 +8,9 @@ reviews:
   # commit is reviewed, and no pre-merge checks fail.
   auto_approvals:
     enabled: true
+  # The summary goes into the PR description. That edit starts the Claude
+  # Security scan, which fails for a run that a bot starts.
+  high_level_summary: false
   auto_review:
     # The `main` ruleset requires resolved threads, so one comment on a
     # Dependabot PR would stop dependabot-merge.yml.
