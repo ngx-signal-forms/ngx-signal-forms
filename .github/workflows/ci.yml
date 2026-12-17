@@ -73,9 +73,10 @@ jobs:
       - name: Nx Report
         run: pnpm exec nx report
 
+      # Runs through Nx Cloud, so Self-Healing CI can fix a formatting failure
+      # on a pull request (the `workspace:format-check` task).
       - name: Check formatting
         env:
-          NX_NO_CLOUD: 'true'
           NX_DAEMON: 'false'
         run: pnpm run format:check
 
