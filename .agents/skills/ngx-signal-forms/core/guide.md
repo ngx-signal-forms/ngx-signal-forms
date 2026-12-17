@@ -92,6 +92,7 @@ export const appConfig = {
 
 Message resolution priority: validator `error.message` -> `provideErrorMessages()` registry -> built-in default.
 Provider factories run once per injector: for runtime language switching, pass function entries in `provideErrorMessages()` and a resolver function in `provideFieldLabels()` that read a language signal each time they run.
+An error on the form itself (a root `validate()`, such as a password match) has the empty path `''`. Summaries show it without a label. Map `''` in `provideFieldLabels()` to add one.
 
 Other root config and integration hooks:
 
@@ -103,7 +104,7 @@ Other root config and integration hooks:
 
 ## Submission and interactivity helpers
 
-- `focusFirstInvalid(form)`: focuses the first invalid interactive field, skipping `hidden()`, `disabled()`, unbound, and orphan errors. Returns `true` only when focus moved or was already inside the target.
+- `focusFirstInvalid(form)`: focuses the first invalid interactive field, skipping `hidden()`, `disabled()`, unbound, and orphan errors. Returns `true` only when focus moved or was already inside the target. It cannot focus a control in a closed `<details>`, an inactive tab, or another wizard step: open that container first, then call it in `afterNextRender()`.
 - `createOnInvalidHandler(options?)`: builds an `onInvalid` callback for `form()` submission options.
 - `hasSubmitted(form)`: `Signal<boolean>` tracking completed submission attempts.
 - `isFieldStateInteractive(state)` and `isFieldStateHidden(state)`: shared interactivity checks. `readonly()` counts as interactive; `NgxFormFieldWrapper` mirrors `hidden()` onto `[attr.hidden]`.
@@ -124,7 +125,7 @@ Angular treats `warn:` errors as invalid and blocks ordinary submission. Pick on
 
 - **Declarative `[formRoot]` (preferred):** keep `[formRoot]` and `ngxSignalForm`, set `submission: { ignoreValidators: 'all', action }`, and guard the start of `action` with `if (!hasOnlyWarnings(tree().errorSummary())) { onInvalid(tree); return; }`. Angular keeps submit ownership, `submitting()`, `'on-submit'` timing, and error summaries working with no extra wiring.
   - Never use `ignoreValidators: 'all'` without the `hasOnlyWarnings(tree().errorSummary())` guard. Check `errorSummary()`, not root `errors()`, so descendant blocking errors still stop submit (`hasOnlyWarnings([])` is `true`).
-  - Because `ignoreValidators: 'all'` does not wait for pending async validators and `hasOnlyWarnings()` reads only settled errors, validate async checks on the server too.
+  - `ignoreValidators: 'all'` does not wait for pending async validators, and `hasOnlyWarnings()` reads only settled errors. To finish a submit made during a check, wait at the start of `action` until `tree().pending()` is `false` (for example `await firstValueFrom(toObservable(tree().pending, { injector }).pipe(filter((pending) => !pending)))`), then run the guard. Do not return early on `pending()`: that drops the submit with no feedback. Validate on the server too.
   - Never call `submitWithWarnings()` inside `submission.action` (it returns `false` while `submitting()` is `true`).
 - **Imperative `submitWithWarnings()` (when omitting `[formRoot]`):** use `submitWithWarnings(form, callback)` (returns `Promise<boolean>`) and `canSubmitWithWarnings(form)` (returns `Signal<boolean>`) from a single native `(submit)` handler with `event.preventDefault()` and `novalidate`.
   - Checks `errorSummary()` for blocking errors, then delegates to Angular `submit()` with `ignoreValidators: 'all'` (pending async checks do not block it).

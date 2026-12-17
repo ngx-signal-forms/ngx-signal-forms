@@ -348,6 +348,9 @@ provideFieldLabels({
 });
 ```
 
+An error on the form itself, such as a password match, shows without a label.
+Map `''` to add one.
+
 Both providers also accept a factory, for translation libraries. See
 [message resolution](../../docs/TIMING_AND_MESSAGES.md#message-resolution) and
 [runtime language changes](../../docs/TIMING_AND_MESSAGES.md#runtime-language-changes).
