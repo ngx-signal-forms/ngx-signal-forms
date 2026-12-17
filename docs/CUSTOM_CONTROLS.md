@@ -604,7 +604,8 @@ import type { FormValueControl } from '@angular/forms/signals';
   `,
 })
 export class CountryComboboxComponent implements FormValueControl<string> {
-  readonly #trigger =
+  // Angular does not compile a query, input or output on a `#private` field.
+  private readonly trigger =
     viewChild.required<ElementRef<HTMLInputElement>>('trigger');
 
   readonly inputId = input.required<string>();
@@ -625,7 +626,7 @@ export class CountryComboboxComponent implements FormValueControl<string> {
   });
 
   focus(options?: FocusOptions): void {
-    this.#trigger().nativeElement.focus(options);
+    this.trigger().nativeElement.focus(options);
   }
 
   protected optionId(index: number): string {
