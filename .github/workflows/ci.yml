@@ -45,36 +45,20 @@ jobs:
 
       - uses: ./.github/actions/playwright
 
+      # The only job that uses Nx Cloud: each connected workflow run costs 500 of
+      # the 50,000 free credits a month. Without credits Nx prints a warning and
+      # runs every task here. Forks and Dependabot get no token.
       - name: Configure Nx Cloud access
-        id: nx_cloud
         env:
-          NX_CLOUD_ACCESS_TOKEN_RW: ${{ secrets['NX_CLOUD_ACCESS_TOKEN_RW'] }}
-          NX_CLOUD_ACCESS_TOKEN_RO: ${{ secrets['NX_CLOUD_ACCESS_TOKEN_RO'] }}
+          TOKEN: ${{ github.ref == 'refs/heads/main' && secrets['NX_CLOUD_ACCESS_TOKEN_RW'] || secrets['NX_CLOUD_ACCESS_TOKEN_RO'] }}
+          SKIP_CLOUD: ${{ inputs.skip_cloud }}
         run: |
-          if [ "${{ inputs.skip_cloud }}" = "true" ]; then
-            echo "NX_NO_CLOUD=true" >> "$GITHUB_ENV"
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "Nx Cloud disabled via workflow input."
-            exit 0
-          fi
-
-          TOKEN=""
-
-          if [ "${{ github.ref }}" = "refs/heads/main" ] && [ -n "$NX_CLOUD_ACCESS_TOKEN_RW" ]; then
-            TOKEN="$NX_CLOUD_ACCESS_TOKEN_RW"
-          elif [ -n "$NX_CLOUD_ACCESS_TOKEN_RO" ]; then
-            TOKEN="$NX_CLOUD_ACCESS_TOKEN_RO"
-          fi
-
-          if [ -n "$TOKEN" ]; then
+          if [ "$SKIP_CLOUD" != "true" ] && [ -n "$TOKEN" ]; then
             echo "NX_CLOUD_ACCESS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
-            echo "NX_NO_CLOUD=false" >> "$GITHUB_ENV"
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
             echo "Nx Cloud enabled."
           else
             echo "NX_NO_CLOUD=true" >> "$GITHUB_ENV"
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "No Nx Cloud token configured. Running without Nx Cloud."
+            echo "Running without Nx Cloud."
           fi
 
       # Set BASE/HEAD for affected commands.
@@ -201,12 +185,6 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
-
-      # https://nx.dev/ci/features/self-healing-ci
-      # continue-on-error: fix-ci requires Nx Cloud, may fail if quota exceeded
-      - run: pnpm exec nx fix-ci --outputStyle=static
-        if: ${{ always() && !inputs.skip_cloud && steps.nx_cloud.outputs.enabled == 'true' && env.NX_NO_CLOUD != 'true' }}
-        continue-on-error: true
 
   demo-e2e-sharded:
     name: Demo E2E (sharded)
