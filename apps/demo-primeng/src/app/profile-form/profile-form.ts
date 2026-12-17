@@ -1,4 +1,11 @@
-import { Component, computed, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { type FieldTree, form, FormField } from '@angular/forms/signals';
 import {
   createOnInvalidHandler,
@@ -201,6 +208,13 @@ import { profileFormSchema } from './profile-form.schema';
         </button>
       </div>
 
+      <!-- Always mounted: a live region announces content inserted into it. -->
+      <div role="status">
+        @if (lastSubmission()) {
+          <p class="summary-panel__title">Profile saved.</p>
+        }
+      </div>
+
       @if (lastSubmission()) {
         <section class="summary-panel">
           <p class="summary-panel__title">Submitted snapshot</p>
@@ -214,6 +228,7 @@ import { profileFormSchema } from './profile-form.schema';
 })
 export class ProfileFormComponent {
   readonly #onInvalid = createOnInvalidHandler();
+  readonly #injector = inject(Injector);
 
   protected readonly roleOptions: RoleOption[] = Array.from(ROLE_OPTIONS);
 
@@ -239,7 +254,7 @@ export class ProfileFormComponent {
         }
 
         if (!hasOnlyWarnings(formState.errorSummary())) {
-          this.#onInvalid(this.profileForm);
+          this.#revealFirstInvalid();
           return Promise.resolve(undefined);
         }
 
@@ -275,6 +290,22 @@ export class ProfileFormComponent {
 
   protected onPreferencesToggle(event: Event): void {
     this.preferencesExpanded.set((event.target as HTMLDetailsElement).open);
+  }
+
+  /**
+   * A control inside a closed `<details>` cannot take focus, so open the
+   * section first and move focus after it has rendered.
+   */
+  #revealFirstInvalid(): void {
+    if (this.roleField().invalid()) {
+      this.preferencesExpanded.set(true);
+    }
+    afterNextRender(
+      () => {
+        this.#onInvalid(this.profileForm);
+      },
+      { injector: this.#injector },
+    );
   }
 
   protected reset(): void {
