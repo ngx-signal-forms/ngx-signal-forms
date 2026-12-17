@@ -20,6 +20,8 @@ jobs:
     permissions:
       id-token: write
       contents: read
+    outputs:
+      outcome: ${{ steps.agent.outcome }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -27,6 +29,9 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Run agent
+        id: agent
+        # The `result` job decides whether a failed run is a real failure.
+        continue-on-error: true
         uses: pullfrog/pullfrog@b11d5d102880961dfd3efc685383784cf8d14b09 # v0.1.173
         with:
           prompt: ${{ inputs.prompt }}
@@ -38,3 +43,29 @@ jobs:
           # Provider keys live in the Pullfrog dashboard (encrypted).
           # To BYOK via GHA secrets instead, add a single env var here, e.g.:
           #   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  # A spent model quota is not a fault in this repository, so it must not turn
+  # the run red. Every other agent failure still does. The action has no output
+  # for the reason, so this reads the line that Pullfrog logs for a usage limit.
+  result:
+    needs: pullfrog
+    if: ${{ needs.pullfrog.outputs.outcome == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Fail unless a usage limit stopped the agent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          job=$(gh api "$run/jobs" --jq '.jobs[] | select(.name == "pullfrog") | .id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/agent.log"
+          if grep -F 'the run hit a usage limit' "$RUNNER_TEMP/agent.log"; then
+            echo "::warning::A model usage limit stopped Pullfrog. Start it again after the reset."
+            exit 0
+          fi
+          echo "::error::Pullfrog failed. See the log of the pullfrog job."
+          exit 1
