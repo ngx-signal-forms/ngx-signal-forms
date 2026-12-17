@@ -1,4 +1,10 @@
-import { Component, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import {
   form,
   FormField,
@@ -161,7 +167,7 @@ const accountSchema = schema<AccountPreferences>((path) => {
             <hlm-select-trigger buttonId="plan-trigger" class="w-full">
               <hlm-select-value placeholder="Select a plan" />
             </hlm-select-trigger>
-            <hlm-select-content *hlmSelectPortal>
+            <hlm-select-content *hlmSelectPortal ariaLabel="Plan">
               @for (plan of plans; track plan.value) {
                 <hlm-select-item [value]="plan.value">{{
                   plan.label
@@ -213,6 +219,13 @@ const accountSchema = schema<AccountPreferences>((path) => {
       </button>
     </form>
 
+    <!-- Always mounted: a live region announces content inserted into it. -->
+    <p role="status" class="mt-4 text-sm">
+      @if (lastSubmission()) {
+        Preferences saved.
+      }
+    </p>
+
     @if (lastSubmission(); as snapshot) {
       <pre class="shell__result" data-testid="last-submission">{{
         snapshot
@@ -222,6 +235,7 @@ const accountSchema = schema<AccountPreferences>((path) => {
 })
 export class AccountPreferencesForm {
   readonly #onInvalid = createOnInvalidHandler();
+  readonly #injector = inject(Injector);
 
   protected readonly form = form(
     signal<AccountPreferences>({
@@ -235,7 +249,7 @@ export class AccountPreferencesForm {
         ignoreValidators: 'all',
         action: async () => {
           if (!hasOnlyWarnings(this.form().errorSummary())) {
-            this.#onInvalid(this.form);
+            this.#revealFirstInvalid();
             return;
           }
 
@@ -259,6 +273,22 @@ export class AccountPreferencesForm {
    * comment on the `<details>` for why.
    */
   protected readonly planExpanded = signal(true);
+
+  /**
+   * A control inside a closed `<details>` cannot take focus, so open the
+   * section first and move focus after it has rendered.
+   */
+  #revealFirstInvalid(): void {
+    if (this.form.plan().invalid()) {
+      this.planExpanded.set(true);
+    }
+    afterNextRender(
+      () => {
+        this.#onInvalid(this.form);
+      },
+      { injector: this.#injector },
+    );
+  }
 
   protected onPlanToggle(event: Event): void {
     this.planExpanded.set((event.target as HTMLDetailsElement).open);

@@ -67,4 +67,17 @@ test.describe('demo-spartan — aria state inside a collapsed container', () => 
       await expect(trigger).toHaveAttribute('aria-invalid', 'true');
     });
   });
+
+  test('submit opens the section that hides the only invalid control', async ({
+    page,
+  }) => {
+    await page.locator('#display-name').fill('Aleksandra');
+    const details = page.getByTestId('plan-details');
+    await details.locator('> summary').click();
+
+    await page.getByTestId('submit-button').click();
+
+    await expect(details).toHaveJSProperty('open', true);
+    await expect(page.locator('#plan-trigger')).toBeFocused();
+  });
 });
