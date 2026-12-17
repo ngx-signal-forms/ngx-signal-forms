@@ -188,6 +188,10 @@ onInvalid: createOnInvalidHandler({
 });
 ```
 
+A control in a closed `<details>`, an inactive tab, or another wizard step
+cannot take focus. Open that container first, then call the handler in
+`afterNextRender()`.
+
 For other behavior, write your own `onInvalid` and call
 `focusFirstInvalid(form)` where you need it. See
 [submission and invalid-focus handling](../packages/toolkit/README.md).
@@ -390,7 +394,9 @@ in the wrapper's `suffix` slot with `@if (form.username().pending())`. Angular
 `submit()` ignores pending validators by default (`ignoreValidators: 'pending'`).
 To block submission until async validation finishes, set
 `submission: { ignoreValidators: 'none' }` on `form()` and validate on the
-server too. See the
+server too. A warning-tolerant form uses `ignoreValidators: 'all'`, which does
+not wait. There, wait for `pending()` at the start of the action, as shown in
+[pending async validators](./WARNINGS_SUPPORT.md#pending-async-validators). See the
 [async-validation demo](../apps/demo/src/app/05-advanced/async-validation/README.md).
 
 ### How do I map API field errors like `{ email: 'already taken' }` onto fields after submit?
@@ -475,7 +481,8 @@ only, not once per field. Each entry moves focus to its field.
 </form>
 ```
 
-Use `provideFieldLabels()` to show readable field names. See
+Use `provideFieldLabels()` to show readable field names. An error on the form
+itself shows without a label; map `''` to add one. See
 [error summaries](./COMPLEX_NESTED_FORMS.md#error-summaries-across-the-whole-form).
 
 ### How do I unit-test a form component (set value, touch, assert rendered error + `aria-invalid`) in Vitest/TestBed?

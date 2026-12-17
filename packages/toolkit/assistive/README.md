@@ -277,6 +277,8 @@ Behavior:
   nothing to focus.
 - Change field names in the entries with `provideFieldLabels()` from
   `@ngx-signal-forms/toolkit`.
+- An error on the form itself shows its message without a field name. Map
+  `''` in `provideFieldLabels()` to label it.
 
 #### One announcement per submit
 

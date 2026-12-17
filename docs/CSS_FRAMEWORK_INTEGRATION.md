@@ -143,7 +143,7 @@ Variant comparison:
 
 Angular Material uses `mat-form-field` and `ErrorStateMatcher`. For Signal Forms controls, Material calls `ErrorStateMatcher.isSignalErrorState(field)` rather than the Reactive Forms `isErrorState` hook.
 
-Keep Material's error-state predicate and rendered message visibility aligned, and let Material remain the owner of `aria-describedby` by marking controls with `ngxSignalFormControlAria="manual"`. See the [Material reference wrapper](../apps/demo-material/README.md) (including `ngxMatErrorSlot` and `ngxMatHintSlot`) and [custom wrappers](./CUSTOM_WRAPPERS.md).
+Keep Material's error-state predicate and rendered message visibility aligned. Base `isSignalErrorState()` on `createErrorVisibility()` for the bound field, not on `touched()`: the toolkit hides an `on-touch` error while the user edits, and Material's red outline and `aria-invalid` must hide with it. Provide the matcher on each control so it can read that control's field. Then let Material remain the owner of `aria-describedby` by marking controls with `ngxSignalFormControlAria="manual"`. See the [Material reference wrapper](../apps/demo-material/README.md) (including `ngxMatErrorSlot` and `ngxMatHintSlot`) and [custom wrappers](./CUSTOM_WRAPPERS.md).
 
 ## ARIA ownership and switches
 
