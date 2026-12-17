@@ -1,4 +1,11 @@
-import { Component, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -62,6 +69,7 @@ export class ContactFormComponent {
   protected readonly model = signal<ContactFormModel>(INITIAL_CONTACT_MODEL);
 
   readonly #onInvalid = createOnInvalidHandler();
+  readonly #injector = inject(Injector);
 
   /**
    * Toolkit-aware Signal Forms instance with the validation schema applied.
@@ -79,7 +87,7 @@ export class ContactFormComponent {
       ignoreValidators: 'all',
       action: async () => {
         if (!hasOnlyWarnings(this.contactForm().errorSummary())) {
-          this.#onInvalid(this.contactForm);
+          this.#revealFirstInvalid();
           return;
         }
         // Stand-in for a real API call; the demo is intentionally lean.
@@ -110,6 +118,22 @@ export class ContactFormComponent {
    * else associates its rendered `*ngxMatFeedback` block with the control.
    */
   protected readonly agreeFeedback = viewChild(NgxMatFeedback);
+
+  /**
+   * A control inside a closed `<details>` cannot take focus, so open the
+   * section first and move focus after it has rendered.
+   */
+  #revealFirstInvalid(): void {
+    if (this.contactForm.topic().invalid()) {
+      this.topicExpanded.set(true);
+    }
+    afterNextRender(
+      () => {
+        this.#onInvalid(this.contactForm);
+      },
+      { injector: this.#injector },
+    );
+  }
 
   protected resetForm(): void {
     this.model.set({ ...INITIAL_CONTACT_MODEL });

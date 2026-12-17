@@ -8,6 +8,8 @@ import { createCascadingResolver } from '../utilities/cascading-resolver';
  * into a human-readable display label (e.g. `'Postcode'`).
  *
  * The raw path has the Angular internal prefix (`ng.form0.`) already stripped.
+ * An error on the form root has an empty path (`''`). Return `''` to show the
+ * message without a label.
  */
 export type FieldLabelResolver = (rawFieldPath: string) => string;
 
@@ -15,7 +17,9 @@ export type FieldLabelResolver = (rawFieldPath: string) => string;
  * A static map from field paths to display labels.
  *
  * Keys are dot-separated paths **without** the Angular internal prefix.
- * For nested fields, use the full path (e.g. `'address.postalCode'`).
+ * For nested fields, use the full path (e.g. `'address.postalCode'`). The
+ * empty key (`''`) labels errors on the form root, which have no label by
+ * default.
  */
 export type FieldLabelMap = Record<string, string>;
 

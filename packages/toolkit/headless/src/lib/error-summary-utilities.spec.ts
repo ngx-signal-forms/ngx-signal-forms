@@ -285,6 +285,29 @@ describe('toErrorSummaryEntry field name', () => {
     expect(fieldNameOf(error)).toBe('Address / Postal code');
   });
 
+  it('should leave the label empty for an error on the form root', () => {
+    const error = {
+      kind: 'passwordMismatch',
+      message: 'Passwords do not match',
+      fieldTree: () => ({ name: () => 'ng.form0' }),
+    } as ValidationError;
+
+    expect(fieldNameOf(error)).toBe('');
+    expect(
+      fieldNameOf(error, (path) => (path === '' ? 'This form' : path)),
+    ).toBe('This form');
+  });
+
+  it('should humanize a nested field named like a form', () => {
+    const error = {
+      kind: 'required',
+      message: 'required',
+      fieldTree: () => ({ name: () => 'ng.form0.address.form0' }),
+    } as ValidationError;
+
+    expect(fieldNameOf(error)).toBe('Address / Form0');
+  });
+
   it('should humanize fallback kinds when no field tree is available', () => {
     expect(fieldNameOf({ kind: 'passwordMismatch' })).toBe('Password mismatch');
   });

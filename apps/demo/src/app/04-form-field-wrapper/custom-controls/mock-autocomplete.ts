@@ -156,6 +156,7 @@ const DEFAULT_OPTIONS: readonly MockAutocompleteOption[] = [
       <ul
         [id]="listboxId()"
         role="listbox"
+        aria-label="Countries"
         class="ngx-mock-autocomplete__popup"
       >
         @for (option of filteredOptions(); track option.value; let i = $index) {

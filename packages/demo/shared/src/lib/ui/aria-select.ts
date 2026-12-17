@@ -203,6 +203,7 @@ const DEFAULT_OPTIONS: readonly AriaSelectOption[] = [
         <ul
           #listbox="ngListbox"
           ngListbox
+          [attr.aria-label]="popupLabel()"
           class="select__list"
           focusMode="activedescendant"
           selectionMode="explicit"
@@ -240,6 +241,8 @@ export class AriaSelectComponent implements FormValueControl<string> {
   readonly disabled = input(false);
   readonly errors = input<readonly ValidationError[]>([]);
   readonly placeholder = input('Select a framework');
+  /** Accessible name of the open listbox. */
+  readonly popupLabel = input('Frameworks');
   readonly options = input(DEFAULT_OPTIONS);
   readonly touch = output();
 

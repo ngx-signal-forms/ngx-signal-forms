@@ -80,23 +80,27 @@ describe('Async Validation submission', () => {
     http.verify();
   });
 
-  it('blocks an attempted submit while availability is pending', async () => {
+  it('completes a submit made while availability is pending', async () => {
     const { form, submit, status, http, tick, enterUsernames } = await setup();
     await enterUsernames();
 
-    expect(submit).toHaveAttribute('aria-disabled', 'true');
+    expect(submit).toHaveTextContent('Validating…');
+    expect(submit).not.toHaveAttribute('aria-disabled', 'true');
     fireEvent.submit(form);
     await tick();
+    expect(submit).toHaveAttribute('aria-disabled', 'true');
+    expect(status).toBeEmptyDOMElement();
     http
       .expectOne('fake-api/check-user/alice')
       .flush({ username: 'alice', available: true });
     http
       .expectOne('fake-api/check-user/bob')
       .flush({ username: 'bob', available: true });
+    await tick();
     await tick(1000);
 
     expect(submit).not.toHaveAttribute('aria-disabled', 'true');
-    expect(status).toBeEmptyDOMElement();
+    expect(status).toHaveTextContent('Registration submitted.');
     http.verify();
   });
 });

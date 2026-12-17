@@ -73,4 +73,17 @@ test.describe('demo-primeng — aria state inside a collapsed container', () => 
       await expect(checkbox).toHaveAttribute('aria-invalid', 'false');
     });
   });
+
+  test('submit opens the section that hides the only invalid control', async ({
+    page,
+  }) => {
+    await page.locator('#profile-email').fill('aleksandra@example.com');
+    const details = page.getByTestId('preferences-details');
+    await details.locator('> summary').click();
+
+    await page.getByTestId('submit-button').click();
+
+    await expect(details).toHaveJSProperty('open', true);
+    await expect(page.locator('#profile-role')).toBeFocused();
+  });
 });

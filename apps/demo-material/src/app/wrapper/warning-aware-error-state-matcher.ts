@@ -1,12 +1,19 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import type {
   AbstractControl,
   FormGroupDirective,
   NgForm,
 } from '@angular/forms';
-import type { Field, ValidationError } from '@angular/forms/signals';
+import {
+  FORM_FIELD,
+  type Field,
+  type ValidationError,
+} from '@angular/forms/signals';
 import { ErrorStateMatcher } from '@angular/material/core';
-import { isBlockingError } from '@ngx-signal-forms/toolkit';
+import {
+  createErrorVisibility,
+  isBlockingError,
+} from '@ngx-signal-forms/toolkit';
 
 /**
  * Warning-aware replacement for Material's default `ErrorStateMatcher`.
@@ -27,11 +34,24 @@ import { isBlockingError } from '@ngx-signal-forms/toolkit';
  * Both paths use {@link isBlockingError} so `warn:*` results never produce
  * Material's invalid styling or `aria-invalid="true"`.
  *
- * Registered app-wide by `provideNgxMatForms()` / at component scope by
- * `provideNgxMatFormsForComponent()` — see `index.ts`.
+ * **Timing:** every `ngxMat*Control` directive provides its own instance, which
+ * asks `createErrorVisibility()` when to show the error. Material's red outline
+ * and `aria-invalid` then appear together with the `<mat-error>` text, for each
+ * error strategy and while the user edits the control. A `strategy` set on one
+ * `*ngxMatErrorSlot` does not reach the matcher. Set it on the form instead.
+ *
+ * Also registered app-wide by `provideNgxMatForms()` / at component scope by
+ * `provideNgxMatFormsForComponent()` — see `index.ts`. That instance has no
+ * bound field, so it falls back to `touched`.
  */
 @Injectable()
 export class NgxMatWarningAwareErrorStateMatcher implements ErrorStateMatcher {
+  readonly #formField = inject(FORM_FIELD, { optional: true });
+
+  readonly #errorVisible = this.#formField
+    ? createErrorVisibility(() => this.#formField?.state())
+    : null;
+
   isSignalErrorState(field: Field<unknown> | null): boolean {
     if (!field) {
       return false;
@@ -39,7 +59,7 @@ export class NgxMatWarningAwareErrorStateMatcher implements ErrorStateMatcher {
 
     const state = field();
     return (
-      state.touched() &&
+      (this.#errorVisible?.() ?? state.touched()) &&
       state
         .errors()
         .some((error: Readonly<ValidationError>) => isBlockingError(error))

@@ -1443,13 +1443,17 @@ export declare function provideErrorMessages(configOrFactory: ErrorMessageRegist
  * into a human-readable display label (e.g. `'Postcode'`).
  *
  * The raw path has the Angular internal prefix (`ng.form0.`) already stripped.
+ * An error on the form root has an empty path (`''`). Return `''` to show the
+ * message without a label.
  */
 export type FieldLabelResolver = (rawFieldPath: string) => string;
 /**
  * A static map from field paths to display labels.
  *
  * Keys are dot-separated paths **without** the Angular internal prefix.
- * For nested fields, use the full path (e.g. `'address.postalCode'`).
+ * For nested fields, use the full path (e.g. `'address.postalCode'`). The
+ * empty key (`''`) labels errors on the form root, which have no label by
+ * default.
  */
 export type FieldLabelMap = Record<string, string>;
 /**
@@ -4028,7 +4032,8 @@ export declare function humanizeFieldPath(fieldName: string): string;
  *
  * @param rawName - Raw field name that may include Angular's
  *   `{appId}.form{n}.` prefix
- * @returns Field name with the Angular internal form prefix removed
+ * @returns Field name with the Angular internal form prefix removed. Empty for
+ *   the form root, which has no path of its own.
  * @internal
  */
 export declare function stripAngularFormPrefix(rawName: string): string;

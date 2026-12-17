@@ -168,6 +168,17 @@ provideFieldLabels({
 });
 ```
 
+An error on the form itself, such as “Passwords do not match”, has no field
+path. The summary shows its message without a label. To add one, map the empty
+path:
+
+```typescript
+provideFieldLabels({ '': 'This form' });
+```
+
+In a custom summary template, leave out the separator when `entry.fieldName` is
+empty.
+
 For paths that change, such as array indexes, pass a factory that returns a
 resolver function. See
 [field labels for deep paths](./COMPLEX_NESTED_FORMS.md#field-labels-for-deep-paths).
