@@ -91,7 +91,7 @@ test.describe('Advanced Scenarios - Async Validation', () => {
       ).toBeVisible();
       await expect(
         page.getByRole('button', { name: /Validating/iu }),
-      ).toBeDisabled();
+      ).toBeEnabled();
 
       await expect(checkingIndicator).toBeHidden({ timeout: 5000 });
       await expect(
@@ -224,5 +224,23 @@ test.describe('Advanced Scenarios - Async Validation', () => {
       await expect(page.locator(ROLE_ALERT_SELECTOR)).toHaveCount(0);
       await expect(page.getByText('Typing-debounce errors: []')).toBeVisible();
     });
+  });
+
+  test('should finish a submit made while a check is pending', async ({
+    page,
+  }) => {
+    await page.route('**/fake-api/check-user/**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ username: 'free', available: true }),
+      });
+    });
+
+    await typingUsernameInput(page).fill('free_typing');
+    await blurUsernameInput(page).fill('free_blur');
+    await page.locator('form button[type="submit"]').click();
+
+    await expect(page.getByText('Registration submitted.')).toBeVisible();
   });
 });

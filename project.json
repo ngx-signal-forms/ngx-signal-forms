@@ -8,6 +8,13 @@
         "command": "node --test tools/scripts/check-skill-package.spec.mjs && node tools/scripts/check-skill-package.mjs"
       }
     },
+    "check-examples": {
+      "executor": "nx:run-commands",
+      "dependsOn": [{ "projects": ["toolkit"], "target": "build" }],
+      "options": {
+        "command": "node --test tools/scripts/check-examples.spec.mjs && node tools/scripts/check-examples.mjs"
+      }
+    },
     "check-changelog-renderer": {
       "executor": "nx:run-commands",
       "options": {
@@ -35,7 +42,22 @@
     "check-agent-evals": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node --test tools/agent-evals/ablation.spec.mjs"
+        "command": "node --test tools/agent-evals/*.spec.mjs"
+      }
+    },
+    "docs-check": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/agent-evals/docs-check.mjs"
+      }
+    },
+    "skill-check": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [{ "projects": ["toolkit"], "target": "build" }],
+      "options": {
+        "command": "node tools/agent-evals/skill-check.mjs"
       }
     },
     "check-domain-invariants-lint": {
@@ -56,6 +78,7 @@
       "dependsOn": [
         { "projects": ["workspace"], "target": "format-check" },
         { "projects": ["workspace"], "target": "check-skill-package" },
+        { "projects": ["workspace"], "target": "check-examples" },
         { "projects": ["workspace"], "target": "check-changelog-renderer" },
         { "projects": ["workspace"], "target": "check-no-bare-mention" },
         { "projects": ["workspace"], "target": "check-removed-symbols" },

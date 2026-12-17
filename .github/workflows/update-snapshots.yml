@@ -46,6 +46,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      NX_NO_CLOUD: 'true'
     # The push job reads the artifact name from here, so re-running only a
     # failed push job still finds the patch from this job's attempt.
     outputs:
@@ -66,25 +68,6 @@ jobs:
       - uses: ./.github/actions/setup
 
       - uses: ./.github/actions/playwright
-
-      - name: Configure Nx Cloud access
-        env:
-          NX_CLOUD_ACCESS_TOKEN_RW: ${{ secrets['NX_CLOUD_ACCESS_TOKEN_RW'] }}
-          NX_CLOUD_ACCESS_TOKEN_RO: ${{ secrets['NX_CLOUD_ACCESS_TOKEN_RO'] }}
-        run: |
-          TOKEN="$NX_CLOUD_ACCESS_TOKEN_RO"
-          if [ -z "$TOKEN" ]; then
-            TOKEN="$NX_CLOUD_ACCESS_TOKEN_RW"
-          fi
-
-          if [ -n "$TOKEN" ]; then
-            echo "NX_CLOUD_ACCESS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
-            echo "NX_NO_CLOUD=false" >> "$GITHUB_ENV"
-            echo "Nx Cloud enabled for snapshot workflow."
-          else
-            echo "NX_NO_CLOUD=true" >> "$GITHUB_ENV"
-            echo "No Nx Cloud token configured. Running snapshot workflow without Nx Cloud."
-          fi
 
       - name: Update Playwright snapshots
         if: ${{ inputs.scope == 'all' || inputs.scope == 'playwright' }}

@@ -28,7 +28,7 @@ protected readonly presentation = createFieldPresentation(
 - `createErrorMessageSignal()`: returns `{ kind, message, id, error }` entries resolved through `provideErrorMessages()` with independent error and warning cascades. `includeWarnings` accepts `false` (default, errors only), `true` (both), or `'only'` (warnings only). Per-message IDs do not replace `{fieldName}-error` / `{fieldName}-warning` container IDs.
 - `createErrorVisibility()` and `createWarningVisibility()`: resolve explicit strategy -> form context -> explicit `configDefault` -> `'on-touch'`. These low-level factories do not inject `NGX_SIGNAL_FORMS_CONFIG`; pass `configDefault` when needed, and pass `submittedStatus` explicitly for `'on-submit'` outside `ngxSignalForm`.
 - `createFieldsetAggregation()` and `createErrorSummaryEntries()`: pure factories (no DI). Pass a `fieldState` reader plus separate pre-resolved `showErrors` and `showWarnings` signals. Headless aggregation keeps orphan errors visible so validation messages are not silently lost. For aggregate warnings, pass `hasWarnings: true` to `createWarningVisibility()` and avoid passing form-wide `errorVisibility` (an error on one field must not hide a sibling field's warning).
-- Summary entries expose `key`, `kind`, `message`, `fieldName`, `focus()`, and `canFocus`. Track `@for` rows by `entry.key`, and render entries with `canFocus: false` as plain text.
+- Summary entries expose `key`, `kind`, `message`, `fieldName`, `focus()`, and `canFocus`. Track `@for` rows by `entry.key`, and render entries with `canFocus: false` as plain text. `fieldName` is empty for an error on the form itself; leave out the label and its separator then.
 - Read direct errors with `readDirectErrors()`, subtree errors with `field().errorSummary()`, and flags with `field().invalid()` or `createFieldStateFlags()`.
 - `NgxHeadlessErrorState.errorsOverride` supplies already-filtered messages and sets both timing flags `true`; the caller owns timing and precedence.
 - `createFieldOptionalitySummary()` reports `hasRequired()` and `hasOptional()` leaves for custom marking legends.
@@ -43,16 +43,16 @@ Keep live-region hosts mounted before their first message and gate errors and wa
     @if (summary.shouldShow()) { @for (entry of summary.entries(); track
     entry.key) { @if (entry.canFocus) {
     <button type="button" (click)="entry.focus()">
-      {{ entry.fieldName }}: {{ entry.message }}
+      @if (entry.fieldName) { {{ entry.fieldName }}: } {{ entry.message }}
     </button>
     } @else {
-    <p>{{ entry.fieldName }}: {{ entry.message }}</p>
+    <p>@if (entry.fieldName) { {{ entry.fieldName }}: } {{ entry.message }}</p>
     } } }
   </div>
   <div role="status">
     @if (summary.shouldShowWarnings()) { @for (entry of
     summary.warningEntries(); track entry.key) {
-    <p>{{ entry.fieldName }}: {{ entry.message }}</p>
+    <p>@if (entry.fieldName) { {{ entry.fieldName }}: } {{ entry.message }}</p>
     } }
   </div>
 </section>
@@ -159,12 +159,13 @@ export class ManualEmailComponent {
       },
     },
   );
-  readonly #control = viewChild<ElementRef<HTMLInputElement>>('control');
+  // Angular does not compile a query, input or output on a `#private` field.
+  private readonly control = viewChild<ElementRef<HTMLInputElement>>('control');
   readonly #fieldState = computed<FieldState<unknown>>(() =>
     this.emailForm.email(),
   );
   readonly #controlVisible = createControlVisibilitySignal(
-    () => this.#control()?.nativeElement ?? null,
+    () => this.control()?.nativeElement ?? null,
     inject(Injector),
   );
   protected readonly errorState = createErrorState({

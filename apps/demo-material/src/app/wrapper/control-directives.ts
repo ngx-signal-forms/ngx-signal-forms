@@ -9,11 +9,13 @@ import {
   type Provider,
   type Signal,
 } from '@angular/core';
+import { ErrorStateMatcher } from '@angular/material/core';
 import {
   isElementCssVisible,
   NGX_SIGNAL_FORM_ARIA_MODE,
   type NgxSignalFormControlAriaMode,
 } from '@ngx-signal-forms/toolkit';
+import { NgxMatWarningAwareErrorStateMatcher } from './warning-aware-error-state-matcher';
 
 /**
  * Frozen signal that yields `'manual'` for every read. Re-used by every
@@ -40,6 +42,12 @@ function ngxMatBoundControlProviders(
   return [
     { provide: NGX_SIGNAL_FORM_ARIA_MODE, useValue: MANUAL_ARIA_MODE },
     { provide: NgxMatBoundControl, useExisting: forwardRef(self) },
+    // One matcher per control, so it can read the control's own field and the
+    // strategy of the surrounding form.
+    {
+      provide: ErrorStateMatcher,
+      useClass: NgxMatWarningAwareErrorStateMatcher,
+    },
   ];
 }
 
@@ -104,6 +112,7 @@ export abstract class NgxMatBoundControl {
   constructor() {
     const injector = inject(Injector);
     let lastKnownAriaInvalid: string | null = null;
+    let wasHidden = false;
 
     afterEveryRender(
       {
@@ -116,6 +125,7 @@ export abstract class NgxMatBoundControl {
           const current = el.getAttribute('aria-invalid');
 
           if (!visible) {
+            wasHidden = true;
             if (current !== null) {
               lastKnownAriaInvalid = current;
             }
@@ -123,12 +133,15 @@ export abstract class NgxMatBoundControl {
             return;
           }
 
-          if (current === null && lastKnownAriaInvalid !== null) {
+          // Restore only on the way back from hidden. While the control stays
+          // visible, a missing attribute is Material's own decision: it removes
+          // `aria-invalid` from an empty required input.
+          if (wasHidden && current === null && lastKnownAriaInvalid !== null) {
             el.setAttribute('aria-invalid', lastKnownAriaInvalid);
-            return;
+          } else {
+            lastKnownAriaInvalid = current;
           }
-
-          lastKnownAriaInvalid = current;
+          wasHidden = false;
         },
       },
       { injector },

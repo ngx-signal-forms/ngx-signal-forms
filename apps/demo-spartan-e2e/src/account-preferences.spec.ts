@@ -1,3 +1,5 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { WCAG_22_AA_TAGS } from '@ngx-signal-forms/toolkit/testing';
 import { expect, test } from '@playwright/test';
 
 test.describe('Spartan account preferences form', () => {
@@ -227,5 +229,23 @@ test.describe('Spartan account preferences form', () => {
       await expect(plan).toHaveText('Enterprise');
       await expect(page.getByRole('option')).toHaveCount(0);
     });
+  });
+
+  test('has no WCAG 2.2 AA axe violations while the plan list is open', async ({
+    page,
+  }) => {
+    await page.locator('#plan-trigger').click();
+    const listbox = page.getByRole('listbox', { name: 'Plan' });
+    await expect(listbox).toBeVisible();
+    await expect(page.locator('#plan-trigger')).toHaveAttribute(
+      'aria-controls',
+      (await listbox.getAttribute('id')) ?? '',
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    const results = await new AxeBuilder({ page: page })
+      .withTags([...WCAG_22_AA_TAGS])
+      .analyze();
+    expect(results.violations).toEqual([]);
   });
 });

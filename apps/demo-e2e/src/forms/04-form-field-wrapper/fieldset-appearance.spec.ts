@@ -360,6 +360,12 @@ test.describe('Form Field Wrapper - Fieldset Appearance', () => {
       'plain',
     );
 
+    // The background color has a transition, so wait for its end value.
+    await expect(page.shippingAddressFieldset).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    );
+
     const plainStyles = await Promise.all([
       page.shippingAddressFieldset.evaluate((fieldset) => {
         const style = getComputedStyle(fieldset);
