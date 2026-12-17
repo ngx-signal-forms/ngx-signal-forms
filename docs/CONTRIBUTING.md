@@ -235,6 +235,20 @@ that imports it, never in the root `package.json`.
 If one fails, move the dependency into the demo app that needs it. Do not
 relax the check.
 
+## Check the docs and the skill with Claude
+
+Two checks call the Claude API. They cost money, so CI does not run them. Run
+them before a release. Sign in with `ant auth login`, or set
+`ANTHROPIC_API_KEY`.
+
+- `pnpm nx run workspace:docs-check` looks for examples in the docs and the
+  skill that do not match the public API. Check each finding by hand.
+- `pnpm nx run workspace:skill-check` lets Claude write forms with only the
+  `ngx-signal-forms` skill, and compiles them against the built toolkit.
+
+To check one page or one task, run the script in `tools/agent-evals/` with
+`--only <text>`.
+
 ## Commit messages and PR titles
 
 Follow the [commit standards](../CODING_STANDARDS.md#commits) for subject
