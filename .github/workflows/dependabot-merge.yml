@@ -1,0 +1,161 @@
+name: Dependabot merge
+
+# Merges the Dependabot pull requests that dependabot-auto-merge.yml queued.
+#
+# GitHub's auto-merge never uses a ruleset bypass, so a PR that the App queued
+# waits for a review forever. Only a direct call to the merge API uses the
+# bypass (https://github.com/orgs/community/discussions/208718). This job
+# makes that call as the App. The `main` ruleset has no bypass, so GitHub
+# still refuses a PR without a green `ci-success` or behind `main`.
+#
+# A PR merges when:
+#   - Dependabot opened it, and the App turned on auto-merge for it
+#   - every commit comes from Dependabot, or is the App's own update from
+#     `main`. A commit by anyone else needs a normal review.
+#   - no check on the head commit failed or still runs. This includes checks
+#     that the ruleset does not require, such as Compat matrix and Socket.
+#
+# Each merge puts the other PRs behind `main`. The job then updates one of
+# them. That starts CI, and the end of CI starts this job again.
+#
+# Setup:
+#   - repository variable `AUTO_MERGE_APP_CLIENT_ID`
+#   - environment `dependabot-merge`, limited to the `main` branch, with the
+#     secret `AUTO_MERGE_APP_PRIVATE_KEY`. Do not make it a repository secret:
+#     the key skips review, and a workflow on any branch could then read it.
+#     This run does not read the Dependabot secret with the same name.
+#   - the App on the bypass list of the `main: review` ruleset only
+#   - App permissions: "Contents" and "Pull requests" write, and "Workflows"
+#     write for PRs that change a workflow file
+#
+# To stop one PR, turn off its auto-merge. To stop all, disable this workflow.
+
+on:
+  # Checks out nothing and runs no pull request code.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI, Compat matrix]
+    types: [completed]
+  schedule:
+    # Picks up a PR whose last check ended after CI and Compat matrix.
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      ${{
+        github.repository == 'ngx-signal-forms/ngx-signal-forms' &&
+        github.ref == 'refs/heads/main' &&
+        vars.AUTO_MERGE_APP_CLIENT_ID != ''
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: dependabot-merge
+      deployment: false
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      # No `permission-*` inputs: asking for "Workflows" fails the step when
+      # the App does not have it, and npm updates do not need it.
+      - name: Create the merge token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0 # zizmor: ignore[github-app]
+        with:
+          client-id: ${{ vars.AUTO_MERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
+
+      - name: Merge the ready pull requests
+        env:
+          # Reads use `GITHUB_TOKEN`. Only the two writes use the App token.
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_LOGIN: ${{ steps.app-token.outputs.app-slug }}[bot]
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+
+          # npm updates first: an action bump can fail on the App permission.
+          queue=$(gh api --paginate "$api/pulls?state=open&base=main&per_page=100" |
+            jq -rs --arg repo "$GITHUB_REPOSITORY" --arg app "$APP_LOGIN" '
+              add
+              | map(select(
+                  .user.login == "dependabot[bot]"
+                  and .head.repo.full_name == $repo
+                  and .auto_merge.enabled_by.login == $app))
+              | sort_by([(.head.ref | startswith("dependabot/github_actions/")), .number])
+              | .[] | "\(.number) \(.head.sha)"')
+
+          waiting=false
+          behind_prs=()
+          while read -r number sha; do
+            [[ -n "$number" ]] || continue
+
+            # GitHub signs a bot's commit only when the bot made it, so
+            # `verified` rules out a faked author.
+            foreign=$(gh api --paginate "$api/pulls/$number/commits?per_page=100" |
+              jq -rs --arg app "$APP_LOGIN" '
+                add
+                | map(select((
+                    .commit.verification.verified
+                    and (.author.login == "dependabot[bot]"
+                      or (.author.login == $app and (.parents | length) == 2))
+                  ) | not))
+                | length')
+            if [[ "$foreign" != 0 ]]; then
+              echo "::notice::#$number has commits that Dependabot did not make. A person must review it."
+              continue
+            fi
+
+            checks=$(gh api --paginate "$api/commits/$sha/check-runs?filter=latest&per_page=100" |
+              jq -rs '
+                [.[].check_runs[]] as $runs
+                | ($runs
+                    | map(select(.name == "ci-success" and .app.slug == "github-actions"))
+                    | sort_by(.started_at) | last) as $ci
+                | if any($runs[]; .conclusion | IN("failure", "timed_out", "action_required", "startup_failure")) then "failed"
+                  elif $ci == null or any($runs[]; .status != "completed") then "pending"
+                  elif $ci.conclusion == "success" then "green"
+                  else "failed" end')
+            behind=$(gh api "$api/compare/main...$sha" --jq .behind_by)
+            echo "#$number: checks $checks, $behind commits behind main"
+
+            if [[ "$checks" == failed ]]; then
+              echo "::notice::#$number has a failed check. A person must look at it."
+            elif [[ "$checks" == green && "$behind" == 0 ]]; then
+              # `sha` makes GitHub refuse the merge when the head moved.
+              if GH_TOKEN="$APP_TOKEN" gh api -X PUT "$api/pulls/$number/merge" \
+                -f sha="$sha" -f merge_method=squash --silent; then
+                echo "::notice::Merged #$number."
+              else
+                echo "::warning::GitHub refused to merge #$number."
+              fi
+            elif [[ "$checks" == green ]]; then
+              behind_prs+=("$number $sha")
+            elif [[ "$behind" == 0 ]]; then
+              waiting=true
+            fi
+          done <<< "$queue"
+
+          # Update one PR at a time. The next merge puts the others behind again.
+          if [[ "$waiting" == true ]]; then
+            echo "Another queued PR is up to date and its checks still run. Waiting for it."
+            exit 0
+          fi
+          for pr in "${behind_prs[@]}"; do
+            read -r number sha <<< "$pr"
+            if GH_TOKEN="$APP_TOKEN" gh api -X PUT "$api/pulls/$number/update-branch" \
+              -f expected_head_sha="$sha" --silent; then
+              echo "::notice::Updated #$number from main."
+              break
+            fi
+            echo "::warning::GitHub refused to update #$number."
+          done
