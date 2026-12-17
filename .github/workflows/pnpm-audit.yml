@@ -20,7 +20,9 @@ name: pnpm audit fix
 # `PR title` check would not run on it. The job is skipped until these are
 # set:
 #   - repository variable `DEPS_UPDATE_APP_CLIENT_ID`
-#   - Actions secret `DEPS_UPDATE_APP_PRIVATE_KEY`
+#   - environment `deps-update`, limited to the `main` branch, with the
+#     secret `DEPS_UPDATE_APP_PRIVATE_KEY`. Do not make it a repository secret:
+#     a workflow on any branch could then read it.
 # The App needs "Contents" and "Pull requests" write access. Do not put it on
 # the bypass list of a ruleset: this job installs newly resolved packages
 # while the token is in reach.
@@ -57,6 +59,9 @@ jobs:
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: deps-update
+      deployment: false
     permissions:
       contents: read
     env:
