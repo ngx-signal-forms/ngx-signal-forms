@@ -19,7 +19,8 @@ Never post a security finding in a public issue, pull request, commit message, o
 ## Pull requests and bots
 
 - Two rulesets protect `main`. `main` requires a pull request, the `ci-success` and `PR title` checks and resolved review threads, and nobody can bypass it. `main: review` requires an approval and a code-owner review; the maintainer and the Dependabot auto-merge app can bypass it through a pull request.
+- `dependabot-merge.yml` merges patch and minor Dependabot PRs as that app when their checks pass. A commit by anyone else on the branch stops this, and the PR then needs the maintainer.
 - The maintainer cannot approve their own pull request, so it merges through that bypass, and only on the maintainer's word: `gh pr merge <number> --merge --admin`. `gh stack merge` has no bypass.
 - The maintainer often enables auto-merge. Fetch remote head before pushing. Disable auto-merge (`gh pr merge <number> --disable-auto`) before waiting on bot reviews.
-- Copilot reviews a PR once on open and does not re-review on push (`gh pr edit --add-reviewer` does not trigger it). Ask the maintainer to request a re-review when needed.
+- CodeRabbit reviews each PR, except Dependabot's. Pullfrog checks and labels new issues, and works on a PR only when a collaborator mentions `@pullfrog`. Copilot reviews only when the maintainer asks.
 - CodeRabbit rate-limits reviews per hour; avoid rapid back-to-back pushes.
