@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://cloud.nx.app/nx-cloud/static/schemas/workflow.schema.json
+#
+# Trial of Nx Cloud CI, started 2026-12-17. GitHub Actions (.github/workflows/ci.yml)
+# stays the required CI. This pipeline runs the same affected lint, typecheck,
+# test and build tasks on Nx Cloud, only for pushes to `main`, so the two can be
+# compared on time and credits. Browser and e2e tasks stay on GitHub Actions,
+# because the image has no Playwright browsers.
+#
+# To end the trial, delete this file.
+name: Nx Cloud CI trial
+
+on:
+  main-pushes:
+    event: PUSH
+    branches: [main]
+
+jobs:
+  main:
+    resource-class: 'docker_linux_amd64/medium'
+    image: 'ubuntu24.04-node24.22-v3'
+    init-steps:
+      - name: Checkout
+        uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/checkout/main.yaml'
+      - name: Restore Node Modules Cache
+        uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/cache/main.yaml'
+        inputs:
+          key: 'pnpm-lock.yaml'
+          paths: 'node_modules'
+          base-branch: 'main'
+      # The image ships Node 24; the workspace needs the version in .node-version.
+      - name: Install Node
+        uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/install-node/main.yaml'
+        inputs:
+          node_version: '26.13.1'
+      - name: Install Node Modules
+        uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/install-node-modules/main.yaml'
+    # Two extra machines, so the trial also measures distribution.
+    workers: 2
+    steps:
+      - run: pnpm exec nx affected -t lint typecheck test build --exclude=demo-e2e --outputStyle=static
