@@ -120,6 +120,12 @@ jobs:
       - name: Check skill package
         run: pnpm exec nx run workspace:check-skill-package --outputStyle=static
 
+      # Same reasoning as the checks above. A docs or skill example can stop
+      # compiling, and readers and agents copy these examples. The toolkit
+      # build it needs can come from the cache.
+      - name: Compile the docs and skill examples
+        run: pnpm exec nx run workspace:check-examples --outputStyle=static
+
       # Same reasoning as the checks above. Agent config files are not read by
       # any build/lint/test target, so MCP server lists can drift apart or a
       # CLAUDE.md can appear without `nx affected` noticing. Run on every PR.

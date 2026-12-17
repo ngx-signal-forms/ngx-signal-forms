@@ -1,69 +1,23 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { documentationStarter } from '../../packages/toolkit/scripts/documentation-starter.mjs';
+import { compileComponents } from './compile-components.mjs';
 
-const root = fileURLToPath(new URL('../../', import.meta.url));
-const require = createRequire(import.meta.url);
-const readme = await readFile(join(root, 'README.md'), 'utf8');
-const source = documentationStarter(readme);
-await mkdir(join(root, 'tmp'), { recursive: true });
-const scratch = await mkdtemp(join(root, 'tmp/documentation-starter-'));
+const readme = await readFile(
+  fileURLToPath(new URL('../../README.md', import.meta.url)),
+  'utf8',
+);
 
-try {
-  await mkdir(join(scratch, 'node_modules/@ngx-signal-forms'), {
-    recursive: true,
-  });
-  await symlink(
-    join(root, 'dist/packages/toolkit'),
-    join(scratch, 'node_modules/@ngx-signal-forms/toolkit'),
-    'dir',
-  );
-  await writeFile(join(scratch, 'package.json'), '{"type":"module"}\n');
-  await writeFile(join(scratch, 'contact.ts'), source);
-  await writeFile(
-    join(scratch, 'tsconfig.json'),
-    JSON.stringify({
-      compilerOptions: {
-        target: 'ES2022',
-        module: 'ES2022',
-        moduleResolution: 'bundler',
-        strict: true,
-        skipLibCheck: true,
-        experimentalDecorators: true,
-        outDir: './out',
-        types: [],
-      },
-      angularCompilerOptions: {
-        strictTemplates: true,
-        compilationMode: 'full',
-      },
-      files: ['./contact.ts'],
-    }),
-  );
-  const compilerRoot = dirname(
-    require.resolve('@angular/compiler-cli/package.json'),
-  );
-  execFileSync(
-    process.execPath,
-    [
-      join(compilerRoot, 'bundles/src/bin/ngc.js'),
-      '-p',
-      join(scratch, 'tsconfig.json'),
-    ],
-    { stdio: 'inherit' },
-  );
+const { ok, output } = await compileComponents(
+  { 'contact.ts': documentationStarter(readme) },
+  submitInDom,
+);
+assert.ok(ok, `the README starter does not compile:\n${output}`);
 
+/** Submits the compiled form with an invalid and a valid value. */
+async function submitInDom(outDir) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -87,7 +41,7 @@ try {
     await import('@angular/platform-browser/testing');
   TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
   const { ContactComponent } = await import(
-    pathToFileURL(join(scratch, 'out/contact.js')).href
+    pathToFileURL(join(outDir, 'contact.js')).href
   );
   const fixture = TestBed.createComponent(ContactComponent);
   try {
@@ -121,6 +75,4 @@ try {
     TestBed.resetTestingModule();
     dom.window.close();
   }
-} finally {
-  await rm(scratch, { recursive: true, force: true });
 }

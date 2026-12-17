@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { ROLE_ALERT_SELECTOR } from '../../fixtures/aria-selectors';
+import { testNoAxeViolationsAfterInvalidSubmit } from '../../fixtures/axe-after-submit';
 
 /**
  * Headless Fieldset + Utilities - E2E Tests
@@ -467,4 +468,6 @@ test.describe('Headless - Fieldset + Utilities', () => {
       });
     });
   });
+
+  testNoAxeViolationsAfterInvalidSubmit('Submit');
 });

@@ -186,10 +186,11 @@ const DEFAULT_OPTIONS: readonly AriaAutocompleteOption[] = [
         [attr.aria-autocomplete]="'list'"
         [placeholder]="placeholder()"
         [disabled]="disabled()"
-        [(value)]="query"
+        [value]="query()"
+        (valueChange)="onQueryChange($event)"
         [(expanded)]="popupExpanded"
         (focus)="popupExpanded.set(true)"
-        (blur)="popupExpanded.set(false); touch.emit()"
+        (blur)="onBlur()"
       />
       <span class="select__chevron" aria-hidden="true"></span>
     </div>
@@ -210,6 +211,7 @@ const DEFAULT_OPTIONS: readonly AriaAutocompleteOption[] = [
               #listbox="ngListbox"
               ngComboboxWidget
               ngListbox
+              [attr.aria-label]="popupLabel()"
               class="select__list"
               focusMode="activedescendant"
               selectionMode="explicit"
@@ -247,12 +249,17 @@ export class AriaAutocompleteComponent implements FormValueControl<string> {
   readonly errors = input<readonly ValidationError[]>([]);
   readonly inputId = input.required<string>();
   readonly placeholder = input('Search and select a framework');
+  /** Accessible name of the open listbox. */
+  readonly popupLabel = input('Frameworks');
   readonly options = input(DEFAULT_OPTIONS);
   readonly touch = output();
 
   protected readonly query = signal('');
   protected readonly popupExpanded = signal(false);
   protected readonly selectedOption = signal<string[]>([]);
+
+  /** True from the first keystroke until blur. */
+  #typing = false;
 
   protected readonly filteredOptions = computed(() => {
     const query = this.query().trim().toLowerCase();
@@ -266,7 +273,10 @@ export class AriaAutocompleteComponent implements FormValueControl<string> {
     effect(() => {
       const value = this.value();
       const option = this.options().find((item) => item.value === value);
-      this.query.set(option?.label ?? '');
+      // Clearing the value because the text changed must not erase that text.
+      if (option || !this.#typing) {
+        this.query.set(option?.label ?? '');
+      }
       this.selectedOption.set(value ? [value] : []);
     });
   }
@@ -280,11 +290,36 @@ export class AriaAutocompleteComponent implements FormValueControl<string> {
     this.#host.nativeElement.focus();
   }
 
+  /**
+   * Text that no longer matches the selected option clears the value, so the
+   * form never holds a choice that the field does not show.
+   */
+  protected onQueryChange(query: string): void {
+    this.#typing = true;
+    this.query.set(query);
+    if (this.value() && query !== this.#selectedLabel()) {
+      this.value.set('');
+    }
+  }
+
+  protected onBlur(): void {
+    this.#typing = false;
+    this.popupExpanded.set(false);
+    this.query.set(this.#selectedLabel());
+    this.touch.emit();
+  }
+
+  #selectedLabel(): string {
+    const value = this.value();
+    return this.options().find((item) => item.value === value)?.label ?? '';
+  }
+
   protected commitSelection(): void {
     const selected = this.selectedOption()[0];
     const option = this.options().find((item) => item.value === selected);
     if (!option) return;
 
+    this.#typing = false;
     this.value.set(option.value);
     this.query.set(option.label);
     this.popupExpanded.set(false);

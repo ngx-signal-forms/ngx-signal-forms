@@ -30,6 +30,11 @@ describe('stripAngularFormPrefix', () => {
     );
   });
 
+  it('returns an empty path for the form root', () => {
+    expect(stripAngularFormPrefix('ng.form0')).toBe('');
+    expect(stripAngularFormPrefix('my-custom-app.form12')).toBe('');
+  });
+
   it('trims surrounding whitespace before stripping', () => {
     expect(stripAngularFormPrefix('  ng.form0.email  ')).toBe('email');
   });
@@ -67,6 +72,10 @@ describe('humanizeFieldPath', () => {
   it('normalizes underscores and hyphens to spaces', () => {
     expect(humanizeFieldPath('first_name')).toBe('First name');
     expect(humanizeFieldPath('last-name')).toBe('Last name');
+  });
+
+  it('humanizes a stripped path whose last segment looks like a form name', () => {
+    expect(humanizeFieldPath('address.form0')).toBe('Address / Form0');
   });
 
   it('falls back to the raw field name when every segment is empty after stripping', () => {

@@ -108,7 +108,7 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
           @if (errorState.shouldShowErrors()) {
             @for (
               error of errorState.resolvedErrors();
-              track `${error.kind}:${$index}`
+              track error.kind + ':' + $index
             ) {
               <p>{{ error.message }}</p>
             }
@@ -126,7 +126,7 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
           @if (errorState.shouldShowWarnings()) {
             @for (
               warning of errorState.resolvedWarnings();
-              track `${warning.kind}:${$index}`
+              track warning.kind + ':' + $index
             ) {
               <p>{{ warning.message }}</p>
             }
@@ -210,7 +210,7 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
       @if (errorState.shouldShowErrors()) {
         @for (
           error of errorState.resolvedErrors();
-          track `${error.kind}:${$index}`
+          track error.kind + ':' + $index
         ) {
           <p class="error">{{ error.message }}</p>
         }
@@ -227,7 +227,7 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
       @if (errorState.shouldShowWarnings()) {
         @for (
           warning of errorState.resolvedWarnings();
-          track `${warning.kind}:${$index}`
+          track warning.kind + ':' + $index
         ) {
           <p class="warning">{{ warning.message }}</p>
         }
@@ -356,7 +356,7 @@ Signals: `resolvedErrors()`, `resolvedWarnings()`, `aggregatedErrors()`,
         @if (fieldset.shouldShowErrors() && fieldset.hasErrors()) {
           @for (
             error of fieldset.resolvedErrors();
-            track `${error.kind}:${$index}`
+            track error.kind + ':' + $index
           ) {
             <p>{{ error.message }}</p>
           }

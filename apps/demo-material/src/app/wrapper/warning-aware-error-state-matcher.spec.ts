@@ -13,7 +13,7 @@ import {
 } from '@angular/forms/signals';
 import { TestBed } from '@angular/core/testing';
 import { warningError } from '@ngx-signal-forms/toolkit';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { NgxMatWarningAwareErrorStateMatcher } from './warning-aware-error-state-matcher';
 
 /**
@@ -62,7 +62,13 @@ function createSignalField({
 }
 
 describe('NgxMatWarningAwareErrorStateMatcher', () => {
-  const matcher = new NgxMatWarningAwareErrorStateMatcher();
+  let matcher: NgxMatWarningAwareErrorStateMatcher;
+
+  beforeEach(() => {
+    matcher = TestBed.runInInjectionContext(
+      () => new NgxMatWarningAwareErrorStateMatcher(),
+    );
+  });
 
   describe('Signal Forms', () => {
     it('returns false for a null field', () => {

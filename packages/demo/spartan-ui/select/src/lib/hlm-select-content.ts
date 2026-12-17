@@ -1,20 +1,24 @@
 import { BooleanInput } from '@angular/cdk/coercion';
 import { booleanAttribute, Component, computed, input } from '@angular/core';
-import { BrnSelectContent } from '@spartan-ng/brain/select';
+import { BrnSelectContent, BrnSelectList } from '@spartan-ng/brain/select';
 import { classes, hlm } from '@spartan-ng/helm/utils';
 import { HlmSelectScrollDown } from './hlm-select-scroll-down';
 import { HlmSelectScrollUp } from './hlm-select-scroll-up';
 
 @Component({
   selector: 'hlm-select-content',
-  imports: [HlmSelectScrollUp, HlmSelectScrollDown],
+  imports: [BrnSelectList, HlmSelectScrollUp, HlmSelectScrollDown],
   hostDirectives: [BrnSelectContent],
   template: `
     @if (showScroll()) {
       <hlm-select-scroll-up />
     }
 
-    <div role="listbox" [class]="_computedListboxClasses()">
+    <div
+      brnSelectList
+      [attr.aria-label]="ariaLabel()"
+      [class]="_computedListboxClasses()"
+    >
       <ng-content />
     </div>
 
@@ -31,6 +35,9 @@ export class HlmSelectContent {
   public readonly showScroll = input<boolean, BooleanInput>(false, {
     transform: booleanAttribute,
   });
+
+  /** Accessible name of the listbox. */
+  public readonly ariaLabel = input<string | null>(null);
 
   constructor() {
     classes(

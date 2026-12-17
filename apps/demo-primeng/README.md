@@ -82,6 +82,10 @@ PrimeNG themes expose their own CSS custom properties, independent of the toolki
 
 `src/styles.css` includes one contrast override for WCAG 2.2 AA. In light mode, it darkens Aura's primary button tokens from emerald-500 (`#10b981`, about 2.5:1 with white text) to emerald-700 and emerald-800 so the white label clears 4.5:1. All other Aura tokens stay unmodified. Invalid border styling uses `prime-form-field[data-invalid='true']` in `src/styles.css` instead of `::ng-deep`.
 
+### "Invalid PrimeUI License" badge
+
+The page shows an "Invalid PrimeUI License" badge because this repository configures no PrimeUI license. The badge comes from PrimeNG, not from the toolkit. It does not affect the form.
+
 ### Out of scope
 
 This demo omits floating-label variants, custom theme builders, a manual dark-mode toggle (Aura follows the system color scheme), extra PrimeNG host controls (`p-multiselect`, `p-autocomplete`, `p-calendar`), and a submission backend.

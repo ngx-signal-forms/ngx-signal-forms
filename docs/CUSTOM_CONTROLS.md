@@ -107,10 +107,13 @@ Angular's `focusBoundControl()` calls your control's `focus()` method. The
 toolkit relies on it:
 
 - `focusFirstInvalid()` and `createOnInvalidHandler()` move focus to the first
-  invalid field. If your control has no `focus()`, focus does not move there,
-  and the toolkit tries the next invalid field.
-- Error summary entries call `focus()`. Without it, selecting an entry does
-  nothing.
+  invalid field.
+- Error summary entries call `focus()`.
+
+Without a `focus()` method, Angular focuses the host element. That works for a
+host such as `<input>`. A host that cannot take focus leaves focus where it is:
+the toolkit then tries the next invalid field, and an error summary entry does
+nothing.
 
 Forward `focus(options)` to the element the user actually types in or
 operates.
@@ -601,7 +604,8 @@ import type { FormValueControl } from '@angular/forms/signals';
   `,
 })
 export class CountryComboboxComponent implements FormValueControl<string> {
-  readonly #trigger =
+  // Angular does not compile a query, input or output on a `#private` field.
+  private readonly trigger =
     viewChild.required<ElementRef<HTMLInputElement>>('trigger');
 
   readonly inputId = input.required<string>();
@@ -622,7 +626,7 @@ export class CountryComboboxComponent implements FormValueControl<string> {
   });
 
   focus(options?: FocusOptions): void {
-    this.#trigger().nativeElement.focus(options);
+    this.trigger().nativeElement.focus(options);
   }
 
   protected optionId(index: number): string {

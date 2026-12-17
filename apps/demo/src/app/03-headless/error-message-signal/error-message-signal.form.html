@@ -62,18 +62,24 @@
         </code>
       </p>
 
-      <ul class="error-list" role="list" aria-label="Blocking errors">
-        @for (entry of blockingErrors(); track entry.kind) {
-        <li
-          [id]="entry.id"
-          class="error-item error-item--blocking"
-          role="alert"
-          [attr.data-testid]="'blocking-error-' + entry.kind"
-        >
-          {{ entry.message }}
-        </li>
+      <!-- The alert wraps the list: role="alert" on an <li> removes its
+           list-item role. It stays mounted, because a live region announces
+           content inserted into it. -->
+      <div role="alert">
+        @if (blockingErrors().length > 0) {
+        <ul class="error-list" role="list" aria-label="Blocking errors">
+          @for (entry of blockingErrors(); track entry.kind) {
+          <li
+            [id]="entry.id"
+            class="error-item error-item--blocking"
+            [attr.data-testid]="'blocking-error-' + entry.kind"
+          >
+            {{ entry.message }}
+          </li>
+          }
+        </ul>
         }
-      </ul>
+      </div>
 
       @if (blockingErrors().length === 0) {
       <p class="text-xs text-gray-600 dark:text-gray-400">

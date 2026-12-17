@@ -258,6 +258,7 @@ main.shell {
  * sufficient.
  */
 prime-form-field[data-invalid='true'] .p-inputtext,
+prime-form-field[data-invalid='true'] .p-inputtext:enabled:focus,
 prime-form-field[data-invalid='true'] .p-select {
   border-color: var(--prime-form-field-invalid-border-color);
 }
