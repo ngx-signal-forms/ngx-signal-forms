@@ -1,5 +1,13 @@
 import { JsonPipe } from '@angular/common';
-import { Component, computed, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  Injector,
+  input,
+  signal,
+} from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import {
   debounce,
   form,
@@ -19,6 +27,7 @@ import {
   warningError,
 } from '@ngx-signal-forms/toolkit';
 import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
+import { filter, firstValueFrom } from 'rxjs';
 import { SubmitStatusComponent } from '../../ui/submit-status/submit-status';
 import { BusyButtonDirective } from '../../shared/busy-button.directive';
 
@@ -218,12 +227,12 @@ const registrationSchema = schema<Registration>((path) => {
           <button
             type="submit"
             class="btn-primary"
-            [ngxBusy]="regForm().submitting() || regForm().pending()"
+            [ngxBusy]="regForm().submitting()"
           >
-            @if (regForm().submitting()) {
-              Registering…
-            } @else if (regForm().pending()) {
+            @if (regForm().pending()) {
               Validating…
+            } @else if (regForm().submitting()) {
+              Registering…
             } @else {
               Register
             }
@@ -303,13 +312,20 @@ export class AsyncValidationComponent {
 
   readonly #model = signal({ username: '', usernameOnBlur: '' });
   readonly #onInvalid = createOnInvalidHandler();
+  readonly #injector = inject(Injector);
   protected readonly successMessage = signal('');
   readonly regForm = form(this.#model, registrationSchema, {
     submission: {
       ignoreValidators: 'all',
       action: async (regForm) => {
         this.successMessage.set('');
-        if (regForm().pending()) return;
+        // Finish the running checks first. Returning here would drop the
+        // submit without telling the user.
+        await firstValueFrom(
+          toObservable(regForm().pending, { injector: this.#injector }).pipe(
+            filter((pending) => !pending),
+          ),
+        );
         if (!hasOnlyWarnings(regForm().errorSummary())) {
           this.#onInvalid(regForm);
           return;
