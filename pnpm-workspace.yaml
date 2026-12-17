@@ -172,7 +172,7 @@ catalogs:
     tailwindcss: '^4.3.5'
   testing:
     fast-check: '^4.11.0'
-    jsdom: '~31.0.1'
+    jsdom: '~31.1.0'
     msw: '~3.0.10'
   testing-library:
     '@testing-library/angular': '^19.6.0'
@@ -183,7 +183,7 @@ catalogs:
     '@arethetypeswrong/cli': '^0.18.5'
     '@commitlint/cli': '^21.3.0'
     '@commitlint/config-conventional': '^21.3.0'
-    '@oxc-project/runtime': '^0.161.0'
+    '@oxc-project/runtime': '^0.162.0'
     # Keep the CLI and file plugin on the same release.
     '@size-limit/file': '14.3.0'
     '@typescript/native': 'npm:typescript@~7.0.2'
@@ -191,12 +191,12 @@ catalogs:
     eslint: '^10.16.0'
     jiti: '2.7.0'
     lint-staged: '^17.7.0'
-    oxfmt: '^0.81.0'
+    oxfmt: '^0.82.0'
     oxlint: '^1.97.0'
     publint: '^0.3.25'
     simple-git-hooks: '^2.14.0'
     size-limit: '14.3.0'
-    tsrs: '7.1.0-beta.tsrs9'
+    tsrs: '7.1.0-rc.3'
     typescript: 'npm:@typescript/typescript6@~6.0.2'
     # 7.x requires Node.js 24 or newer; used only by the local-registry target.
     verdaccio: '^7.1.3'
