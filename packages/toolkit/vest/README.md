@@ -104,7 +104,12 @@ const signupSuite = create((data: SignupModel) => {
   template: `
     <form [formRoot]="signupForm" ngxSignalForm>
       <label for="email">Email</label>
-      <input id="email" [formField]="signupForm.email" />
+      <input
+        id="email"
+        type="email"
+        autocomplete="email"
+        [formField]="signupForm.email"
+      />
       <ngx-form-field-error [formField]="signupForm.email" fieldName="email" />
       <button type="submit">Create account</button>
     </form>
@@ -473,7 +478,8 @@ does. Or use `submitWithWarnings()` from the root entry point. See
 ## Related documentation
 
 - [Validation choices](../../../docs/VALIDATION_STRATEGY.md): Angular validators, Standard Schema, or Vest
-- [Warnings, timing, and messages](../../../docs/WARNINGS_SUPPORT.md)
+- [Error timing, messages, and field labels](../../../docs/TIMING_AND_MESSAGES.md)
+- [Warnings](../../../docs/WARNINGS_SUPPORT.md)
 - [Migrating from ngx-vest-forms](../../../docs/MIGRATING_FROM_NGX_VEST_FORMS.md)
 - [Vest 6 upgrade guide](https://vestjs.dev/docs/upgrade_guide)
 - Demos: [vest-validation](../../../apps/demo/src/app/05-advanced/vest-validation/README.md), [zod-vest-validation](../../../apps/demo/src/app/05-advanced/zod-vest-validation/README.md)

@@ -1,5 +1,6 @@
 ---
 title: 'Complex and nested forms'
+sidebarTitle: 'Complex forms'
 ---
 
 How the toolkit's fieldset, error summary, and strategy inheritance scale from
@@ -45,12 +46,22 @@ When each field wraps itself, the fieldset only needs to show cross-field errors
 
   <ngx-form-field-wrapper [formField]="form.passwords.password">
     <label for="pw">Password</label>
-    <input id="pw" type="password" [formField]="form.passwords.password" />
+    <input
+      id="pw"
+      type="password"
+      autocomplete="new-password"
+      [formField]="form.passwords.password"
+    />
   </ngx-form-field-wrapper>
 
   <ngx-form-field-wrapper [formField]="form.passwords.confirm">
     <label for="pw2">Confirm password</label>
-    <input id="pw2" type="password" [formField]="form.passwords.confirm" />
+    <input
+      id="pw2"
+      type="password"
+      autocomplete="new-password"
+      [formField]="form.passwords.confirm"
+    />
   </ngx-form-field-wrapper>
 
   <!-- The fieldset shows only the "Passwords must match" cross-field error -->
@@ -77,7 +88,7 @@ form(model, (path) => {
     if (password && confirm && password !== confirm) {
       return { kind: 'mismatch', message: 'Passwords must match' };
     }
-    return null;
+    return undefined;
   });
 });
 ```
@@ -179,7 +190,7 @@ inherits the same strategy through DI:
 
 To override one element, pass `strategy` to that wrapper, fieldset, or
 summary. A fieldset's `strategy` changes only its own group message, not the
-wrappers inside it. See [timing and configuration](./WARNINGS_SUPPORT.md#timing-and-configuration)
+wrappers inside it. See [timing and configuration](./TIMING_AND_MESSAGES.md#timing-and-configuration)
 for the full order of settings.
 
 ---
@@ -205,9 +216,8 @@ provideFieldLabels(() => (fieldPath) => {
 });
 ```
 
-See [field label resolution](./WARNINGS_SUPPORT.md#field-label-resolution)
-for the default label format, the map form, translated labels, and a known
-limitation with duplicate labels.
+See [field label resolution](./TIMING_AND_MESSAGES.md#field-label-resolution)
+for the default label format, the map form, and translated labels.
 
 ---
 
@@ -217,36 +227,33 @@ For repeated groups (`invoices[]`, `lineItems[]`), wrap each iteration in its
 own fieldset so errors aggregate per row:
 
 ```html
-@for (item of form.lineItems; track $index; let i = $index) {
-<ngx-form-fieldset [field]="form.lineItems[i]">
+@for (item of form.lineItems; track item; let i = $index) {
+<ngx-form-fieldset [field]="item">
   <legend>Line {{ i + 1 }}</legend>
-  <ngx-form-field-wrapper [formField]="form.lineItems[i].description">
+  <ngx-form-field-wrapper [formField]="item.description">
     <label [for]="'line-' + i + '-desc'">Description</label>
-    <input
-      [id]="'line-' + i + '-desc'"
-      [formField]="form.lineItems[i].description"
-    />
+    <input [id]="'line-' + i + '-desc'" [formField]="item.description" />
   </ngx-form-field-wrapper>
-  <ngx-form-field-wrapper [formField]="form.lineItems[i].quantity">
+  <ngx-form-field-wrapper [formField]="item.quantity">
     <label [for]="'line-' + i + '-qty'">Quantity</label>
     <input
       [id]="'line-' + i + '-qty'"
       type="number"
-      [formField]="form.lineItems[i].quantity"
+      [formField]="item.quantity"
     />
   </ngx-form-field-wrapper>
 </ngx-form-fieldset>
 }
 ```
 
-> `track $index` plus indexed access (`form.lineItems[i]`) keeps each row's
-> fieldset bound to the correct array element as rows are added or removed.
+> Track dynamic array rows by field identity (`track item`, or a stable row ID
+> from your model) instead of `$index`, and bind each row through `item` so
+> adding or removing earlier rows preserves DOM state and focus.
 > The [`complex-forms`](../apps/demo/src/app/04-form-field-wrapper/complex-forms)
-> demo shows a related but different pattern for its `skills` and `contacts`
-> arrays: one fieldset wraps the whole `@for` loop for array-level
-> aggregation, with a `ngx-form-field-wrapper` per item inside. Reach for a
-> per-row fieldset (as above) when each row needs its own aggregated error
-> feedback instead.
+> demo shows a related pattern for its `skills` and `contacts` arrays: one
+> fieldset wraps the whole `@for` loop for array-level aggregation, with a
+> `ngx-form-field-wrapper` per item inside. Reach for a per-row fieldset (as
+> above) when each row needs its own aggregated error feedback instead.
 
 A root `ngx-form-field-error-summary` still picks up every row's errors and
 links to the exact field.
@@ -280,5 +287,5 @@ and individual wrappers can override `appearance` on the element itself.
 
 - [Form-field wrapper](../packages/toolkit/form-field/README.md): the single-field component these patterns compose
 - [Headless primitives](../packages/toolkit/headless/README.md): custom markup for fieldset aggregation and error summaries
-- [Warnings, timing, and messages](./WARNINGS_SUPPORT.md): how `errors()` and `errorSummary()` differ, and how messages resolve
+- [Error timing, messages, and field labels](./TIMING_AND_MESSAGES.md): how `errors()` and `errorSummary()` differ, and how messages resolve
 - [Validation strategies](./VALIDATION_STRATEGY.md): layering Angular validators, Zod, and Vest in a complex form

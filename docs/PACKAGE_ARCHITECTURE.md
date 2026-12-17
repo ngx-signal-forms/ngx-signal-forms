@@ -76,7 +76,7 @@ packages/toolkit/
 │   └── README.md
 ├── form-field/
 │   ├── utilities/                      # form-field-scoped helpers (resolve-union-input.ts)
-│   ├── form-field-cluster-aria.ts      # ARIA wiring for radio/checkbox clusters
+│   ├── form-field-cluster-aria.ts      # ARIA wiring for radio/checkbox selection groups
 │   ├── form-field-dom-snapshot.ts      # reads the wrapper's rendered DOM once per render
 │   ├── form-field-dom-sync.ts          # applies the snapshot to the wrapper's own signals
 │   ├── form-field-wrapper.ts
@@ -180,6 +180,5 @@ The form debugger is not part of the published package. It lives in
 
 ## Publishing notes
 
-- The package follows semantic versioning from `1.0.0`. Releases before
-  that are release candidates (`1.0.0-rc.*`), and an RC can still break.
+- The package follows semantic versioning.
 - `core/` stays internal even though it exists in source.

@@ -17,7 +17,7 @@ Renders blocking errors (`role="alert"`) and non-blocking warnings (`role="statu
 
 - **Inline mode (`presentation="inline"`, default):** bind `[formField]` and provide `fieldName` matching the control's `id` when used outside `ngx-form-field-wrapper`. Inside a wrapper, `fieldName` is inherited. Add `ngxSignalForm` to `<form>` when setting field-level `strategy` or `warningStrategy` without a wrapper so auto-ARIA stays in sync.
 - **Panel mode (`presentation="panel"`):** renders a bordered notification card for grouped fieldset or custom summaries. Pass `[errors]` (reactive or static `readonly ValidationError[]`), optional `title`, optional `fieldName` for deterministic IDs, and `listStyle="bullets"`. Tone routing is content-driven (there is no `tone` input): any blocking error uses `role="alert"`, a warning-only list uses `role="status"`, and an empty list hides both.
-- **Screen-reader prefix:** each message includes a visually hidden `'Error:'` or `'Warning:'` prefix so screen readers distinguish channels. Sighted users do not see this prefix, so it does not satisfy WCAG 1.4.1 for them. Default inline icons are `none` (`--ngx-signal-form-error-icon`, `--ngx-signal-form-warning-icon`); add a visible icon or text when color alone would otherwise identify the channel. Configure via `errorPrefixText` / `warningPrefixText` in `provideNgxSignalFormsConfig()`, or pass `''` to disable. Applies even when `title` is set; not applied by `NgxFormFieldErrorSummary` or headless primitives. See `"Errors and warnings without color"` in the [assistive README](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/packages/toolkit/assistive/README.md#errors-and-warnings-without-colour) for icon CSS hooks.
+- **Screen-reader prefix and icons:** each message prepends a visually hidden `'Error:'` or `'Warning:'` prefix (configure via `errorPrefixText` / `warningPrefixText` in `provideNgxSignalFormsConfig()`, or `''` to disable; applies even when `title` is set, not in `NgxFormFieldErrorSummary` or headless primitives). Because sighted users do not see that prefix and default inline icons are `none` (`--ngx-signal-form-error-icon`, `--ngx-signal-form-warning-icon`), add a visible icon or text when color alone would identify the channel. See [assistive README](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/packages/toolkit/assistive/README.md#errors-and-warnings-without-colour).
 
 ### `NgxFormFieldHint`
 
@@ -32,7 +32,7 @@ Live character counter with progressive color states (`ok` -> `warning` -> `dang
 - Bind `[formField]` to a `CharacterCountValue` field (`string | readonly string[] | null | undefined`). Unsupported value types render `0` and log a dev-mode warning.
 - Omit `maxLength` to auto-detect from a `maxLength()` validator on the field.
 - Outside a wrapper, set `fieldName` (one id token; inner whitespace becomes `-`) and add `${fieldName}-char-count-limit` to the control's `aria-describedby` so screen readers announce the limit on focus. Inside a wrapper, the wrapper links the limit automatically and ignores `fieldName`.
-- `showLimitColors` (default `true`) and `liveAnnounce` (default `false`) are independent: `liveAnnounce` still announces threshold transitions at 80% / 95% / 100% even when `showLimitColors` is `false`. Localize announcements with `[announcementFormatter]` (`NgxCharacterCountAnnouncementFormatter`).
+- `showLimitColors` (default `true`) and `liveAnnounce` (default `false`) both use `booleanAttribute` (so bare attributes and `"false"` work) and are independent: `liveAnnounce` still announces threshold transitions at 80% / 95% / 100% even when `showLimitColors` is `false`. Localize announcements with `[announcementFormatter]` (`NgxCharacterCountAnnouncementFormatter`).
 - Customize the visually hidden limit copy via `characterCountLimitText` in `provideNgxSignalFormsConfig()` (default `'Up to {max} characters'`).
 - Override visual color thresholds in CSS only via `--ngx-form-field-char-count-warning-threshold` and `--ngx-form-field-char-count-danger-threshold` (plain numbers, percent of `maxLength`, defaults `80` and `95`).
 
@@ -46,7 +46,7 @@ Form-level blocking error summary (GOV.UK pattern).
 - Each focusable entry renders as a button calling `focusBoundControl()`; errors without a focusable control render as plain text.
 - Renders `summaryLabel` (default `'Please fix the following errors:'`) as a native `h2`-`h6` via `headingLevel` (default `2`), using `role="alert"` without redundant `aria-live` or `aria-atomic`.
 - Inside `form[formRoot][ngxSignalForm]`, the summary announces alone after a submit (`errorSummaryAnnouncesAlone`, default `true`, ADR-0012): submit-revealed field errors render outside their `role="alert"` region while keeping their `${fieldName}-error` id, and later edits announce through the field as usual. Locate submit-revealed field errors in tests by `${fieldName}-error` id or text, not `[role="alert"]`.
-- `autoFocus` (default `true`) moves focus to the summary after a failed submit under `'on-submit'`. Set `[autoFocus]="false"` when moving focus elsewhere (for example with `createOnInvalidHandler()`). It does not auto-focus under `'on-touch'` or `'immediate'`.
+- `autoFocus` (default `true`, uses `booleanAttribute`) moves focus to the summary after a failed submit under `'on-submit'`. Set `[autoFocus]="false"` (or `autoFocus="false"`) when moving focus elsewhere (for example with `createOnInvalidHandler()`). It does not auto-focus under `'on-touch'` or `'immediate'`.
 
 ### `NgxFormMarkingLegend`
 
@@ -109,8 +109,11 @@ import {
       />
       <ngx-form-field-error [formField]="profileForm.bio" fieldName="bio" />
 
-      <button type="submit" [disabled]="profileForm().submitting()">
-        Save
+      <button
+        type="submit"
+        [attr.aria-disabled]="profileForm().submitting() ? 'true' : null"
+      >
+        {{ profileForm().submitting() ? 'Saving…' : 'Save' }}
       </button>
     </form>
   `,

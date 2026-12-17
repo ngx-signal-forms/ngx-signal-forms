@@ -13,20 +13,23 @@
           "README",
           "docs/ANGULAR_VS_TOOLKIT",
           "docs/COMPATIBILITY",
-          "docs/BEST_PRACTICES",
-          "docs/FAQ"
+          "ACCESSIBILITY"
         ]
       },
       {
         "group": "Guides",
         "pages": [
-          "docs/VALIDATION_STRATEGY",
+          "docs/TIMING_AND_MESSAGES",
           "docs/WARNINGS_SUPPORT",
+          "docs/VALIDATION_STRATEGY",
           "docs/COMPLEX_NESTED_FORMS",
+          "packages/toolkit/form-field/THEMING",
           "docs/CSS_FRAMEWORK_INTEGRATION",
           "docs/TESTING",
           "docs/CUSTOM_CONTROLS",
-          "docs/CUSTOM_WRAPPERS"
+          "docs/CUSTOM_WRAPPERS",
+          "docs/BEST_PRACTICES",
+          "docs/FAQ"
         ]
       },
       {
@@ -34,7 +37,6 @@
         "pages": [
           "packages/toolkit/README",
           "packages/toolkit/form-field/README",
-          "packages/toolkit/form-field/THEMING",
           "packages/toolkit/assistive/README",
           "packages/toolkit/headless/README",
           "packages/toolkit/vest/README",
@@ -46,21 +48,14 @@
         "pages": [
           "docs/MIGRATING_FROM_REACTIVE_FORMS",
           "docs/MIGRATING_FROM_NGX_VEST_FORMS",
-          {
-            "group": "Toolkit releases",
-            "pages": [
-              "docs/migrations/README",
-              "docs/migrations/v1.0.0",
-              "docs/MIGRATING_BETA_TO_V1",
-              "docs/MIGRATING_CSS_VARS"
-            ]
-          }
+          "docs/migrations/README"
         ]
       },
       {
         "group": "Contributing",
         "pages": [
           "docs/CONTRIBUTING",
+          "docs/CONTRIBUTING_TESTING",
           "docs/PACKAGE_ARCHITECTURE",
           "docs/ANGULAR_PUBLIC_API_POLICY",
           "docs/COVERAGE"

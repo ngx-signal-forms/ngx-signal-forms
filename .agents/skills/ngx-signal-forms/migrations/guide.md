@@ -18,9 +18,7 @@ Verify npm registry publication separately before updating dependency versions; 
 
 Start with the [migration index](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/migrations/README.md).
 
-- To v1.0.0 from beta.10 or a release candidate, follow the [v1.0.0 migration entry point](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/migrations/v1.0.0.md). It links to the cumulative guide and the direct path from rc.16.
-- To a release candidate, read the guides at the corresponding release tags. Apply each published hop from the installed version through the target.
-- For later releases, read every versioned guide between the installed version and the target.
+- Read every versioned guide between the installed version and the target.
 - Check current public CSS tokens and `color-scheme` dark-mode rules in [THEMING.md](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/packages/toolkit/form-field/THEMING.md).
 
 **Done:** every crossed release guide is loaded and its required changes are listed.
@@ -28,7 +26,7 @@ Start with the [migration index](https://github.com/ngx-signal-forms/ngx-signal-
 ### 3. Apply changes by owning surface
 
 Read [core](../core/guide.md), [form-field](../form-field/guide.md), [assistive](../assistive/guide.md), [headless](../headless/guide.md), or [vest](../vest/guide.md) only for entry points touched by the crossed guides.
-Use [pitfalls.md#removed-and-non-public-apis](../references/pitfalls.md#removed-and-non-public-apis) as a quick lookup for renamed or removed symbols.
+Check [pitfalls.md](../references/pitfalls.md) for common toolkit mistakes.
 Update peer ranges (`@angular/*`, `vest`, `axe-core`), imports, types, templates, styles, and tests.
 
 **Done:** every migration item is applied or confirmed inapplicable to the consumer.

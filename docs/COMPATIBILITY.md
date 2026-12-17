@@ -55,7 +55,7 @@ The Vest adapter is optional and only required when importing
 | Vest version     | Status      | Notes                                                                                                                                                                                                                                                              |
 | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `<6.3.0`         | Unsupported | `vest` imports named exports from `vest-utils`/`vestjs-runtime` that later releases inside `vest`'s own declared dependency range removed (for example `vest-utils@2.0.17` drops the `tinyState` export `vest` `6.1.x`/`6.2.x` import); the package fails to load. |
-| `>=6.3.0 <7.0.0` | Supported   | Compatible with Standard Schema. See the [v1 migration guide](migrations/v1.0.0.md).                                                                                                                                                                               |
+| `>=6.3.0 <7.0.0` | Supported   | Compatible with Standard Schema.                                                                                                                                                                                                                                   |
 | `>=7.0.0`        | Unsupported | Not yet validated; capped out of range.                                                                                                                                                                                                                            |
 
 ## Axe-core compatibility
@@ -66,7 +66,7 @@ The axe-core integration is optional and only required when importing
 | axe-core version | Status      | Notes                                                                                                                                                                                                      |
 | ---------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<4.13.0`        | Unsupported | Flags the toolkit's own a11y spec fixtures (for example `aria-prohibited-attr` for `aria-labelledby` on a role-less host); `4.13.0` is the first version that passes the toolkit's browser suite outright. |
-| `>=4.13.0 <5`    | Supported   | See the [v1 migration guide](migrations/v1.0.0.md) for the peer range change.                                                                                                                              |
+| `>=4.13.0 <5`    | Supported   | Includes the `wcag22aa` rule set used by `/testing`.                                                                                                                                                       |
 | `>=5.0.0`        | Unsupported | Not yet validated; capped out of range.                                                                                                                                                                    |
 
 ## Runtime and tooling baseline
@@ -82,26 +82,27 @@ migration guide, because the releases below the floor have known
 vulnerabilities. Consumers should use an active LTS Node version compatible
 with Angular 22 and their package manager/tooling stack.
 
-| Use case                            | Version used in automation                                   |
-| ----------------------------------- | ------------------------------------------------------------ |
-| Repository Node                     | [`.node-version`](../.node-version), currently `26.13.1` LTS |
-| npm CLI for development and main CI | [`.npm-version`](../.npm-version), currently `12.2.3`        |
-| npm CLI for Publish                 | Node's bundled npm, currently `11.20.0`                      |
+| Use case                        | Version used in automation                                   |
+| ------------------------------- | ------------------------------------------------------------ |
+| Repository Node                 | [`.node-version`](../.node-version), currently `26.13.1` LTS |
+| Workspace package manager       | `packageManager` in `package.json` (`pnpm`)                  |
+| npm CLI for CI packaging checks | [`.npm-version`](../.npm-version), currently `12.2.3`        |
+| npm CLI for Publish             | Node's bundled npm, currently `11.20.0`                      |
 
 ## Browser support
 
 The toolkit targets the **last 2 major versions of the four main evergreen browsers**, matching Angular's own browser support policy. This is codified in [`.browserslistrc`](../.browserslistrc) at the repo root and consumed by ng-packagr (autoprefixer) during library builds.
 
-| Browser | Support policy  | Runtime minimum for full visual fidelity     |
-| ------- | --------------- | -------------------------------------------- |
-| Chrome  | Last 2 versions | 123+ (`light-dark()` landed in Chrome 123)   |
-| Edge    | Last 2 versions | 123+ (same Chromium engine as Chrome)        |
-| Firefox | Last 2 versions | 121+ (`:has()` landed in Firefox 121)        |
-| Safari  | Last 2 versions | 17.5+ (`light-dark()` landed in Safari 17.5) |
+| Browser | Support policy  | Runtime minimum for full visual fidelity                   |
+| ------- | --------------- | ---------------------------------------------------------- |
+| Chrome  | Last 2 versions | 123+ (`light-dark()` landed in Chrome 123)                 |
+| Edge    | Last 2 versions | 123+ (same Chromium engine as Chrome)                      |
+| Firefox | Last 2 versions | 121+ (`:has()` in 121; `@property` opacity tokens in 128+) |
+| Safari  | Last 2 versions | 17.5+ (`light-dark()` landed in Safari 17.5)               |
 
 The **runtime minimum** is the oldest version where all CSS features used by the toolkit resolve correctly. Older evergreen builds may render a flattened approximation: default colors resolve as if unset without `light-dark()`, and nested selectors, hover/invalid overrides, and the outline appearance degrade. See the [theming guide](../packages/toolkit/form-field/THEMING.md#browser-support) for the per-feature breakdown.
 
-The demo and end-to-end suite validate behavior through Playwright's Chromium project. Run `npx browserslist` in the repo root to see the current resolved browser list.
+Toolkit browser specs validate behavior in Playwright's Chromium project, and demo end-to-end and accessibility scans run on Chromium and Firefox in CI (see [Accessibility](../ACCESSIBILITY.md#supported-environments)). Run `npx browserslist` in the repo root to see the current resolved browser list.
 
 ## For maintainers
 

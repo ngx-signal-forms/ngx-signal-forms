@@ -1,19 +1,19 @@
 ---
-title: 'Warnings, timing, and messages'
+title: 'Warnings'
+sidebarTitle: 'Warnings'
 ---
 
-This guide covers three things. Warnings are validation results that give
-advice but do not block submit. Timing decides when errors and warnings become
-visible. Messages and field labels decide what text the user sees, including
-translated text. Read it when you add a non-blocking rule, change when feedback
-shows, or localize messages.
+Warnings are non-blocking validation results that give advice without blocking
+submission. Read this guide when you add an advisory rule (such as "weak
+password" or "use a company email") or configure warning-aware submission.
+
+For error and warning display timing, message resolution, i18n, and field
+labels, see [Error timing, messages, and field labels](./TIMING_AND_MESSAGES.md).
 
 - [The `warn:` convention](#the-warn-convention)
 - [Form submission behavior](#form-submission-behavior)
 - [Timing and configuration](#timing-and-configuration)
 - [Rendering and ARIA](#rendering-and-aria)
-- [Errors and message resolution](#errors-and-message-resolution)
-- [Field label resolution](#field-label-resolution)
 
 ## The `warn:` convention
 
@@ -34,7 +34,7 @@ import { warningError } from '@ngx-signal-forms/toolkit';
 validate(path.password, ({ value }) =>
   value().length < 12
     ? warningError('short-password', 'Use 12 or more characters')
-    : null,
+    : undefined,
 );
 ```
 
@@ -108,17 +108,21 @@ export class SignupComponent {
       [formField]="signupForm.password"
     />
   </ngx-form-field-wrapper>
-  <button type="submit" [disabled]="signupForm().submitting()">
-    Create account
+  <button
+    type="submit"
+    [attr.aria-disabled]="signupForm().submitting() ? 'true' : null"
+  >
+    {{ signupForm().submitting() ? 'Creating account…' : 'Create account' }}
   </button>
 </form>
 ```
 
 Prefer this pattern. Angular owns the submit event, `submitting()` works, and
 `ngxSignalForm` records every submit attempt, so `on-submit` timing and the
-error summary work with no extra code. The
+error summary work with no extra code. Using `aria-disabled` with busy label
+text keeps focus on the button while Angular's `submit()` ignores re-entry. The
 [warning-support demo](../apps/demo/src/app/02-toolkit-core/warning-support/README.md)
-uses it.
+uses this pattern.
 
 Never use `ignoreValidators: 'all'` without the `hasOnlyWarnings()` check. It
 would also skip real errors. Check `errorSummary()`, not `errors()`:
@@ -191,8 +195,11 @@ This form has no `ngxSignalForm`, so nothing records a refused submit. For
 `submitWithWarnings()` returns `false`. Do not read every `false` as a
 validation failure. A dropped double-click also returns `false`.
 
-To disable the button, use `canSubmitWithWarnings(form)`. It is `false` while
-the form is submitting or while blocking errors remain.
+Prefer keeping the submit button enabled so keyboard users can trigger
+validation feedback (see [Accessibility](../ACCESSIBILITY.md)). If your design
+explicitly disables the submit button while blocking errors remain, use
+`canSubmitWithWarnings(form)`: it returns `false` while submitting or while
+blocking errors remain, and stays `true` for warning-only forms.
 
 ### Pending async validators
 
@@ -204,93 +211,14 @@ Always validate the submitted data on the server too.
 
 ## Timing and configuration
 
-A strategy decides when feedback shows:
+Warnings use their own `warningStrategy` cascade (`warningStrategy` input →
+form `warningStrategy` → `defaultWarningStrategy` → `'on-touch'`), independent
+of the error strategy. While a field shows a blocking error, its warning stays
+hidden.
 
-| Value       | Feedback shows                                                                     |
-| ----------- | ---------------------------------------------------------------------------------- |
-| `immediate` | As soon as validation reports it                                                   |
-| `on-touch`  | After the user leaves the field, or after submit. Hides again while the user types |
-| `on-submit` | After the first submit attempt                                                     |
-
-With `on-touch`, typing into an already-touched field hides its errors (and
-`on-touch` warnings) until focus moves or the form submits. Screen readers then
-announce errors once after editing stops instead of on every keystroke. Errors
-and warnings each have their own strategy. They resolve separately, so a form
-can hold errors until submit and still show warnings early.
-
-For each field, the toolkit uses the first value it finds in this order:
-
-| Step | Where you set it                                                       | Errors                 | Warnings                 |
-| ---- | ---------------------------------------------------------------------- | ---------------------- | ------------------------ |
-| 1    | Input on the wrapper, fieldset, error, or headless summary             | `strategy`             | `warningStrategy`        |
-| 2    | `ngxSignalForm` on the `<form>`                                        | `errorStrategy`        | `warningStrategy`        |
-| 3    | `provideNgxSignalFormsConfigForComponent()` in a component's providers | `defaultErrorStrategy` | `defaultWarningStrategy` |
-| 4    | `provideNgxSignalFormsConfig()` in the app providers                   | `defaultErrorStrategy` | `defaultWarningStrategy` |
-| 5    | Built-in default                                                       | `on-touch`             | `on-touch`               |
-
-```typescript
-// Step 4: app.config.ts
-provideNgxSignalFormsConfig({
-  defaultErrorStrategy: 'on-submit',
-  defaultWarningStrategy: 'on-touch',
-});
-```
-
-```html
-<!-- Step 2: one form -->
-<form [formRoot]="form" ngxSignalForm errorStrategy="on-submit">
-  <!-- Step 1: one field -->
-  <ngx-form-field-wrapper [formField]="form.email" strategy="immediate">
-    <label for="email">Email</label>
-    <input id="email" [formField]="form.email" />
-  </ngx-form-field-wrapper>
-</form>
-```
-
-Details:
-
-- A field input set to `'inherit'` acts as if you left it out. The
-  `ngxSignalForm` inputs and the config keys take only real values
-  (`immediate`, `on-touch`, `on-submit`), not `'inherit'`.
-- A component provider changes only the keys you pass. Other keys come from
-  the provider above it.
-- When the form has `ngxSignalForm`, step 2 always gives a value. If you do
-  not set `errorStrategy`, it uses the configuration that the `<form>` element
-  sees. A component provider below the form does not change timing for fields
-  in that form.
-- Visual settings, such as `appearance`, `orientation`, and required or
-  optional markers, skip step 2. `ngxSignalForm` has no visual inputs, so the
-  wrapper goes from its own input to the component provider, the app
-  provider, and the built-in default.
-- If you bind `errorsOverride` on `NgxHeadlessErrorState`, you own the timing.
-  Both visibility signals are then `true`.
-
-Add `ngxSignalForm` next to `[formRoot]` to share the submit status with every
-field. A standalone factory that uses `on-submit` outside such a form must get
-the submit status through its options.
-
-The full list of configuration keys is in the
-[toolkit configuration reference](../packages/toolkit/README.md#configuration).
-
-Native `:user-invalid` uses the browser's own timing. It is not the same as
-`on-touch`, and it cannot see schema errors, server errors, or warnings.
-
-<a id="when-warnings-appear--warningstrategy"></a>
-
-### When warnings appear (`warningStrategy`)
-
-`warningStrategy` uses the same values and the same order as the error
-strategy, with a separate built-in default of `on-touch`.
-
-When a field has a visible blocking error, the field's feedback slot shows the
-error and hides the warning. Other components handle both kinds like this:
-
-- The styled fieldset shows errors when both errors and warnings are visible.
-- The styled error summary shows blocking errors only.
-- The headless directives keep separate visibility signals for errors and
-  warnings, so you decide what to render.
-
-See the [summary comparison](./COMPLEX_NESTED_FORMS.md#error-summaries-across-the-whole-form).
+See [Error timing, messages, and field labels](./TIMING_AND_MESSAGES.md#timing-and-configuration)
+for the full timing cascade, message resolution (`provideErrorMessages()`),
+runtime i18n, and field labels (`provideFieldLabels()`).
 
 ## Rendering and ARIA
 
@@ -300,7 +228,7 @@ control a label and a stable `id`, and pass that `id` as `fieldName`:
 
 ```html
 <label for="email">Email</label>
-<input id="email" type="email" [formField]="form.email" />
+<input id="email" type="email" autocomplete="email" [formField]="form.email" />
 <ngx-form-field-error [formField]="form.email" fieldName="email" />
 ```
 
@@ -308,82 +236,9 @@ If you render feedback yourself or build a wrapper, see
 [custom wrappers](./CUSTOM_WRAPPERS.md) for the element IDs, live regions, and
 ARIA rules. Always test the finished form with a screen reader.
 
-## Errors and message resolution
+## Related
 
-`errors()` returns the field's own errors. `errorSummary()` also includes the
-errors of every descendant field.
-
-To separate warnings from blocking errors, use `splitByKind(errors)`, which
-returns `{ blocking, warnings }`. For one error, use `isBlockingError()` or
-`isWarningError()`. All three come from `@ngx-signal-forms/toolkit`.
-
-### Message resolution
-
-The toolkit picks the displayed text in this order:
-
-1. The validator's `message`.
-2. An entry in the error-message registry.
-3. A built-in message for a known kind, or the kind turned into words for an
-   unknown kind.
-
-Step 3 can show an internal kind name to the user. Give every rule that users
-see a `message` or a registry entry.
-
-```typescript
-import { provideErrorMessages } from '@ngx-signal-forms/toolkit';
-
-provideErrorMessages({
-  required: 'This field is required',
-  email: 'Enter a valid email address',
-  minLength: ({ minLength }) => `Use at least ${minLength} characters`,
-});
-```
-
-In custom markup, render the resolved message, not `error.message`, which can
-be empty.
-
-### Runtime language changes
-
-A provider factory runs once per injector. A string entry keeps the text it had
-at that time. To change language at runtime, use function entries that read a
-language signal each time they run. A call to a translation method that does
-not read a signal does not update when the language changes. The
-[i18n demo](../apps/demo/src/app/05-advanced/i18n/README.md) shows the pattern.
-
-## Field label resolution
-
-The error summary shows a label for each field. By default,
-`humanizeFieldPath()` from `@ngx-signal-forms/toolkit/headless` builds it from
-the field path. For example, `address.postalCode` becomes
-`Address / Postal code`.
-
-To set labels, pass a map to `provideFieldLabels()`:
-
-```typescript
-import { provideFieldLabels } from '@ngx-signal-forms/toolkit';
-
-provideFieldLabels({
-  contactEmail: 'Email address',
-  'address.postalCode': 'Postal code',
-});
-```
-
-For paths that change, such as array indexes, pass a factory that returns a
-resolver function. See
-[field labels for deep paths](./COMPLEX_NESTED_FORMS.md#field-labels-for-deep-paths).
-To translate labels at runtime, the resolver must read a language signal, the
-same as message functions. The
-[i18n demo](../apps/demo/src/app/05-advanced/i18n/README.md) translates both
-messages and labels.
-
-A label is display text only. It does not identify the field.
-
-**Known limitation:** the styled error summary tracks each entry by label,
-error kind, and message. Two different fields with the same label, kind, and
-message get the same tracking key. Give each field a distinct label.
-
-## Related guides
-
+- [Error timing, messages, and field labels](./TIMING_AND_MESSAGES.md)
 - [Grouped fields, arrays, and error summaries](./COMPLEX_NESTED_FORMS.md)
 - [Headless API](../packages/toolkit/headless/README.md)
 - [Custom wrappers](./CUSTOM_WRAPPERS.md)

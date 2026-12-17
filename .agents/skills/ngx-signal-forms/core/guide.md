@@ -21,7 +21,7 @@ Add `ngxSignalForm` when you need `'on-submit'`, `submittedStatus`, form-level s
 
 Choose the strategy that fits the user flow:
 
-- `'on-touch'` (default): shows messages after user interaction. In v1.0.0, typing in a touched control hides its blocking error, `aria-invalid`, and any `'on-touch'` warning until focus leaves or a DOM `submit` event fires. Other warnings also wait while the field has a blocking error. A programmatic `submit()` without a DOM event leaves editing active. Custom controls that emit no `input` event keep updating live.
+- `'on-touch'` (default): shows messages after user interaction. Typing in a touched control hides its blocking error, `aria-invalid`, and any `'on-touch'` warning until focus leaves or a DOM `submit` event fires. Other warnings also wait while the field has a blocking error. A programmatic `submit()` without a DOM event leaves editing active. Custom controls that emit no `input` event keep updating live.
 - `'immediate'`: shows messages from first render.
 - `'on-submit'`: shows messages after a submit attempt. Inside `form[formRoot][ngxSignalForm]`, toolkit components inherit `submittedStatus`. Standalone callers of `createErrorVisibility()` outside `ngxSignalForm` must pass `submittedStatus` explicitly so errors can appear.
 
@@ -91,6 +91,7 @@ export const appConfig = {
 ```
 
 Message resolution priority: validator `error.message` -> `provideErrorMessages()` registry -> built-in default.
+Provider factories run once per injector: for runtime language switching, pass function entries in `provideErrorMessages()` and a resolver function in `provideFieldLabels()` that read a language signal each time they run.
 
 Other root config and integration hooks:
 
@@ -105,28 +106,34 @@ Other root config and integration hooks:
 - `focusFirstInvalid(form)`: focuses the first invalid interactive field, skipping `hidden()`, `disabled()`, unbound, and orphan errors. Returns `true` only when focus moved or was already inside the target.
 - `createOnInvalidHandler(options?)`: builds an `onInvalid` callback for `form()` submission options.
 - `hasSubmitted(form)`: `Signal<boolean>` tracking completed submission attempts.
-- `isFieldStateInteractive(state)` and `isFieldStateHidden(state)`: shared interactivity checks. `readonly()` counts as interactive; `NgxFormFieldWrapper` mirrors `hidden()` onto `[attr.hidden]`. Headless aggregation keeps orphan errors visible so validation messages are not silently lost.
+- `isFieldStateInteractive(state)` and `isFieldStateHidden(state)`: shared interactivity checks. `readonly()` counts as interactive; `NgxFormFieldWrapper` mirrors `hidden()` onto `[attr.hidden]`.
 
 ## Warning helpers
 
-Warnings use the `warn:` kind prefix (`warningError('weak-password', 'Use 12+ characters')`) and render with polite `role="status"` while blocking errors render with assertive `role="alert"`.
+Warnings use the `warn:` kind prefix (`warningError('short-password', 'Use 12 or more characters')`) and render with polite `role="status"` while blocking errors render with assertive `role="alert"`.
 
-Angular treats `warn:` errors as invalid and blocks ordinary submission.
-Use `canSubmitWithWarnings(form)` (returns `Signal<boolean>`) and `submitWithWarnings(form, callback)` (returns `Promise<boolean>`) when users may proceed with warnings:
+Angular treats `warn:` errors as invalid and blocks ordinary submission. Pick one submit path:
 
-- `submitWithWarnings()` verifies that `errorSummary()` contains no blocking errors, then delegates to Angular `submit()` with `ignoreValidators: 'all'`. Pending async validators do not block it, and its microtask yield does not wait for pending checks.
-- Return value: `true` after `callback` settles; `false` when blocking errors refuse the attempt or an overlapping call is dropped. A rejected callback rejects the returned promise.
-- Keep one submit owner per form: call `submitWithWarnings()` from a native `(submit)` handler with `event.preventDefault()` and `novalidate`, never inside an active `submission.action`.
-- For manual `'on-submit'` feedback, create `createSubmittedStatusTracker(form, submitAttempted)` in an injection context and update `submitAttempted` on refused invalid attempts (ignoring overlapping `false` calls).
+- **Declarative `[formRoot]` (preferred):** keep `[formRoot]` and `ngxSignalForm`, set `submission: { ignoreValidators: 'all', action }`, and guard the start of `action` with `if (!hasOnlyWarnings(tree().errorSummary())) { onInvalid(tree); return; }`. Angular keeps submit ownership, `submitting()`, `'on-submit'` timing, and error summaries working with no extra wiring.
+  - Never use `ignoreValidators: 'all'` without the `hasOnlyWarnings(tree().errorSummary())` guard. Check `errorSummary()`, not root `errors()`, so descendant blocking errors still stop submit (`hasOnlyWarnings([])` is `true`).
+  - Because `ignoreValidators: 'all'` does not wait for pending async validators and `hasOnlyWarnings()` reads only settled errors, validate async checks on the server too.
+  - Never call `submitWithWarnings()` inside `submission.action` (it returns `false` while `submitting()` is `true`).
+- **Imperative `submitWithWarnings()` (when omitting `[formRoot]`):** use `submitWithWarnings(form, callback)` (returns `Promise<boolean>`) and `canSubmitWithWarnings(form)` (returns `Signal<boolean>`) from a single native `(submit)` handler with `event.preventDefault()` and `novalidate`.
+  - Checks `errorSummary()` for blocking errors, then delegates to Angular `submit()` with `ignoreValidators: 'all'` (pending async checks do not block it).
+  - Returns `true` after `callback` settles, `false` when blocking errors refuse or an overlapping call is dropped; rejects if `callback` rejects.
+  - For manual `'on-submit'` feedback, create `createSubmittedStatusTracker(form, submitAttempted)` in an injection context and update `submitAttempted` on refused invalid attempts (ignoring overlapping `false` calls).
 
-See [vest/guide.md](../vest/guide.md#warnings-and-submission) for complete event wiring and [WARNINGS_SUPPORT.md](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/WARNINGS_SUPPORT.md#form-submission-behavior) for deeper detail.
+See [vest/guide.md](../vest/guide.md#warnings-and-submission) for a complete component example and [WARNINGS_SUPPORT.md](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/WARNINGS_SUPPORT.md#form-submission-behavior) for deeper detail.
 
 ## Core pattern
 
 ```typescript
 import { Component, signal } from '@angular/core';
 import { email, form, FormField, required } from '@angular/forms/signals';
-import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
+import {
+  createOnInvalidHandler,
+  NgxSignalFormToolkit,
+} from '@ngx-signal-forms/toolkit';
 import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
 
 @Component({
@@ -138,7 +145,12 @@ import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
         <label for="email">Email</label>
         <input id="email" type="email" [formField]="userForm.email" />
       </ngx-form-field-wrapper>
-      <button type="submit" [disabled]="userForm().submitting()">Submit</button>
+      <button
+        type="submit"
+        [attr.aria-disabled]="userForm().submitting() ? 'true' : null"
+      >
+        {{ userForm().submitting() ? 'Submitting…' : 'Submit' }}
+      </button>
     </form>
   `,
 })
@@ -156,6 +168,7 @@ export class ExampleComponent {
         action: async (tree) => {
           this.savedEmail.set(tree().value().email);
         },
+        onInvalid: createOnInvalidHandler(),
       },
     },
   );

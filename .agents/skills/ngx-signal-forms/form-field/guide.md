@@ -17,7 +17,9 @@ Switch to [assistive/guide.md](../assistive/guide.md) when you own field layout,
 - `appearance="plain"` removes wrapper chrome while preserving labels, messages, and ARIA. It leaves projected control styles intact; if your app resets native controls, keep a visible border and keyboard focus indicator.
 - `errorPlacement` defaults to `'bottom'` on both `ngx-form-field-wrapper` and `ngx-form-fieldset`. Set `errorPlacement="top"` on a fieldset to place the group summary directly below `<legend>`.
 - Field marking uses `showMarkerWhen` (`'required' | 'optional' | 'none'`), `requiredMarker`, and `optionalMarker` globally or per wrapper. Markers render in all appearances without changing `aria-required`. Place `<ngx-form-marking-legend>` (from `/assistive`) once per form to explain the marker.
-- **Opt-in valid border.** In v1.0.0, `ngx-form-field-wrapper` adds `ngx-signal-form-field-wrapper--valid` to a touched, valid field with no warnings. Set `--ngx-form-field-valid-border-color` to display a success border on textual fields. The border is inactive during hover or focus. Pair color with text or an icon when users need a success cue.
+- **Prefix and suffix slots (`standard` and `outline`):** project elements with `prefix` or `suffix` attributes inside the wrapper. Add `aria-hidden="true"` to decorative content; give suffix buttons `type="button"` and an accessible name.
+- **Container-owned spacing and empty assistive row:** wrappers default to `--ngx-form-field-margin: 0` so the parent layout controls spacing via `gap` (override `--ngx-form-field-margin` only in legacy non-flex/grid layouts). The assistive row reserves height by default to prevent layout shift; set `--ngx-form-field-assistive-empty-behavior: collapse` to collapse empty rows.
+- **Opt-in valid border:** `ngx-form-field-wrapper` adds `ngx-signal-form-field-wrapper--valid` to a touched, valid field with no warnings. Set `--ngx-form-field-valid-border-color` to display a success border on textual fields. The border stays off during hover or focus. Pair color with text or an icon when users need a success cue.
 - **Dark mode:** toolkit colors use CSS `light-dark()` and respond to `color-scheme` (`:root { color-scheme: light dark; }`, or `:root.dark { color-scheme: dark; }` for class toggles), not `.dark` selectors directly. See [THEMING.md](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/packages/toolkit/form-field/THEMING.md#dark-mode).
 
 ## Grouped controls and fieldsets
@@ -61,6 +63,7 @@ import {
   FormRoot,
   required,
 } from '@angular/forms/signals';
+import { createOnInvalidHandler } from '@ngx-signal-forms/toolkit';
 import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
 
 @Component({
@@ -79,8 +82,11 @@ import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
         <ngx-form-field-hint>As it appears on your ID</ngx-form-field-hint>
       </ngx-form-field-wrapper>
 
-      <button type="submit" [disabled]="profileForm().submitting()">
-        Save
+      <button
+        type="submit"
+        [attr.aria-disabled]="profileForm().submitting() ? 'true' : null"
+      >
+        {{ profileForm().submitting() ? 'Saving…' : 'Save' }}
       </button>
     </form>
   `,
@@ -103,6 +109,7 @@ export class ProfileFormComponent {
         action: async (tree) => {
           this.savedProfile.set(tree().value());
         },
+        onInvalid: createOnInvalidHandler(),
       },
     },
   );

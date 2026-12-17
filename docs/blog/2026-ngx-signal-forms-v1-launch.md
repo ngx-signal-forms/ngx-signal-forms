@@ -13,7 +13,7 @@ Signal Forms is now stable in Angular 22. Today `@ngx-signal-forms/toolkit` v1.0
 
 ## Why build a toolkit on top of Signal Forms?
 
-Angular Signal Forms gives you a clean reactive form primitive. A `signal()` holds your model, `form()` manages field state and validation, and `[formRoot]` handles submission.
+In Angular Signal Forms, a `signal()` holds your model, `form()` manages state and validation, and `[formRoot]` handles submission.
 
 Angular does not render error messages or set ARIA attributes. It gives you `invalid()`, `touched()`, and `errors()`, and leaves the UI wiring to you. Without a toolkit, one accessible field looks like this:
 
@@ -32,7 +32,8 @@ Angular does not render error messages or set ARIA attributes. It gives you `inv
 />
 @if (contactForm.email().touched() && contactForm.email().invalid()) {
 <div id="email-error" role="alert">
-  @for (error of contactForm.email().errors(); track error.kind) {
+  @for (error of contactForm.email().errors(); track `${error.kind}:${$index}`)
+  {
   <p>{{ error.message }}</p>
   }
 </div>
@@ -48,13 +49,15 @@ Repeating that markup across dozens of fields is tedious and easy to break durin
 </ngx-form-field-wrapper>
 ```
 
-Angular still owns form state, validation, and submission. You keep using `form()`, `[formRoot]`, and `[formField]`. The toolkit adds the presentation and accessibility layer on top. See [Angular vs toolkit](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/ANGULAR_VS_TOOLKIT.md) for the full split.
+`[formField]` appears twice: on `<input>` it is Angular's binding, and on the wrapper it tells the wrapper which field state to show. Give each control a matching `<label for>` and `id` so the wrapper can wire stable ARIA links.
 
-You do not need this toolkit for a single small form without accessibility requirements. Because it is additive, you can adopt it later without changing your `form()` code. When Angular Signal Forms adds a feature natively, the toolkit steps back in favor of Angular's API.
+Angular still owns state, validation, and submission. The toolkit adds only the UI and ARIA layer (see [Angular vs toolkit](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/ANGULAR_VS_TOOLKIT.md)).
 
-## Ready out of the box, without boilerplate
+You do not need this toolkit for one small form without accessibility requirements. Because it is additive, you can adopt it later without touching your `form()` code. When Angular Signal Forms adds a feature natively, the toolkit steps back in favor of Angular's API.
 
-Install the package. The styled components ship their own CSS, so you do not import a separate stylesheet.
+## Quick start
+
+Install the package. Styled components ship their own CSS, so there is no stylesheet to import.
 
 ```bash
 npm install @ngx-signal-forms/toolkit
@@ -112,8 +115,11 @@ import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
         <ngx-form-field-character-count [formField]="contactForm.message" />
       </ngx-form-field-wrapper>
 
-      <button type="submit" [disabled]="contactForm().submitting()">
-        Send
+      <button
+        type="submit"
+        [attr.aria-disabled]="contactForm().submitting() ? 'true' : null"
+      >
+        {{ contactForm().submitting() ? 'Sending…' : 'Send' }}
       </button>
     </form>
   `,
@@ -141,95 +147,88 @@ export class ContactComponent {
 }
 ```
 
-Out of the box, that setup gives you:
+`NgxSignalFormToolkit` bundles Angular's `FormRoot`, `ngxSignalForm`, auto-ARIA, and `NgxSignalFormControl`, so you do not import `FormRoot` separately.
+
+That gives you:
 
 - **Automatic ARIA wiring.** `aria-invalid`, `aria-required`, and `aria-describedby` stay in sync with visible errors, warnings, hints, and character counts. The character count reads its `500` limit from `maxLength()`.
-- **Consistent message timing.** Pick `on-touch`, `on-submit`, or `immediate`. Under the default `on-touch`, a touched field hides its message while the user edits it and checks again on blur or submit. Screen readers hear an error once instead of on every keystroke. Add the `ngxSignalForm` directive only when you need `on-submit`, form-level timing, or an error summary.
+- **Consistent message timing.** Pick `on-touch`, `on-submit`, or `immediate`. Under the default `on-touch`, a touched field hides its message while you type and checks again on blur or submit, so screen readers hear an error once instead of on every keystroke. Add `ngxSignalForm` only when you need `on-submit`, form-level timing, or an error summary.
 - **Focus on invalid submit.** `createOnInvalidHandler()` moves focus to the first invalid interactive field when submission fails.
-- **Grouped fields and summaries.** `ngx-form-fieldset` groups related fields with group-level feedback, and `ngx-form-field-error-summary` lists all form errors with links to each control.
-- **Non-blocking warnings.** Return `warningError()` from a validator to show advice with `role="status"` instead of a blocking `role="alert"`. Warnings use their own `warningStrategy`, so you can hold errors until submit while showing warnings on blur.
+- **Grouped fields and summaries.** `ngx-form-fieldset` groups related fields with group-level feedback. `ngx-form-field-error-summary` lists all form errors with links to each control.
 
-Angular treats every validation error as blocking during `submit()`. To let warning-only forms submit, set `ignoreValidators: 'all'` and guard the action with `hasOnlyWarnings()`:
+### Non-blocking warnings
+
+Angular Signal Forms has no warning severity. Every `ValidationError` has only `kind` and `message`, and every error blocks submission. With `@ngx-signal-forms/toolkit`, return `warningError()` from `validate()` to show polite amber advice (`role="status"`), timed independently by `warningStrategy`:
 
 ```typescript
-import { Component, signal } from '@angular/core';
-import { form, minLength, validate } from '@angular/forms/signals';
-import {
-  createOnInvalidHandler,
-  hasOnlyWarnings,
-  warningError,
-} from '@ngx-signal-forms/toolkit';
+import { form, minLength, required, validate } from '@angular/forms/signals';
+import { warningError } from '@ngx-signal-forms/toolkit';
 
-@Component({
-  selector: 'app-signup',
-  template: `...`,
-})
-export class SignupComponent {
-  readonly #model = signal({ password: '' });
-  readonly #onInvalid = createOnInvalidHandler();
-
-  readonly signupForm = form(
-    this.#model,
-    (path) => {
-      minLength(path.password, 8, { message: 'Use at least 8 characters' });
-      validate(path.password, ({ value }) =>
-        value().length < 12
-          ? warningError('short-password', 'Use 12 or more characters')
-          : null,
-      );
-    },
-    {
-      submission: {
-        ignoreValidators: 'all',
-        action: async (tree) => {
-          if (!hasOnlyWarnings(tree().errorSummary())) {
-            this.#onInvalid(tree);
-            return;
-          }
-          // Save tree().value() here.
-        },
-      },
-    },
-  );
-}
+const signupForm = form(model, (path) => {
+  required(path.password, { message: 'Password is required' });
+  minLength(path.password, 8, { message: 'Use at least 8 characters' });
+  validate(path.password, ({ value }) => {
+    const length = value().length;
+    return length >= 8 && length < 12
+      ? warningError('short-password', 'Use 12 or more characters')
+      : undefined;
+  });
+});
 ```
 
-Always keep the `hasOnlyWarnings()` guard when you use `ignoreValidators: 'all'`. Pending async validators do not block this path, so validate on the server too.
+Visible blocking errors take priority over warnings. When no blocking error is visible (for example, while a blocking error waits until submit), the wrapper can show warnings on their own timing. Because Angular still blocks `submit()` on any validation error, the toolkit includes `hasOnlyWarnings()` and `submitWithWarnings()` for warning-aware submission (see [Warnings, timing, and messages](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/WARNINGS_SUPPORT.md)).
 
-The toolkit targets WCAG 2.2 AA for the ARIA and live-region rules it automates, and verifies them with axe-core in Chromium browser tests on every change. Full WCAG conformance still belongs to your finished app. You still own labels, color contrast, copy, and keyboard order.
+The toolkit targets WCAG 2.2 AA for the ARIA and live-region rules it automates, verified with axe-core in Chromium on every change. Conformance belongs to your finished app: you still own labels, color contrast, copy, and keyboard order. See the [accessibility statement](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/ACCESSIBILITY.md) for what CI tests and known limitations.
 
 ## Customize as far as you need
 
-Zero-boilerplate defaults only stay useful when you can adapt them to your own design system. Customization works in four layers.
+Defaults are only useful when you can replace them. Customization works in four layers.
 
 ### 1. Theme with CSS custom properties and `light-dark()`
 
-`ngx-form-field-wrapper` includes three appearances: `standard`, `outline`, and `plain`. It supports vertical and horizontal layouts. Visual tokens are standard CSS custom properties, so no `::ng-deep` is needed. Every default color uses CSS `light-dark()`. One `color-scheme` declaration switches the whole toolkit between light and dark mode:
+`ngx-form-field-wrapper` ships with three appearances (`standard`, `outline`, `plain`) and vertical or horizontal layouts. Tokens are standard CSS custom properties, so no `::ng-deep` is needed. Every default color uses CSS `light-dark()`. One `color-scheme` declaration switches the toolkit between light and dark mode:
 
 ```css
 :root {
   color-scheme: light dark;
-  --ngx-form-field-color-primary: #2563eb;
-  --ngx-form-field-color-error: #dc2626;
-  --ngx-form-field-color-warning: #b45309;
+  --ngx-form-field-color-primary: light-dark(#2563eb, #60a5fa);
+  --ngx-form-field-color-error: light-dark(#dc2626, #fca5a5);
+  --ngx-form-field-color-warning: light-dark(#b45309, #fcd34d);
 }
 ```
 
-The wrapper also sets `data-*` host attributes for control kind, layout, orientation, and ARIA mode. Use them to style specific control types without coupling to internal markup.
+Use `light-dark()` when overriding color tokens so both modes keep contrast. A plain color replaces both sides. The wrapper also sets `data-*` host attributes for control kind, layout, orientation, and ARIA mode, so you can style specific controls without coupling to internal markup.
 
 ### 2. Configure once at the right scope
 
-Presentation settings resolve through one cascade where the most specific level wins. That covers error and warning timing, appearance, orientation, required or optional markers, error messages, field labels, control presets, and custom renderers:
+Set app-wide defaults once in `app.config.ts`, then override only the key that differs on a component, form, or field:
 
-```text
-field input
-  -> form directive (ngxSignalForm)
-  -> component provider (provideNgxSignalFormsConfigForComponent)
-  -> app provider (provideNgxSignalFormsConfig)
-  -> built-in default
+```typescript
+// app.config.ts
+provideNgxSignalFormsConfig({
+  defaultErrorStrategy: 'on-submit',
+  defaultFormFieldAppearance: 'outline',
+});
 ```
 
-Overrides merge per key. Set defaults once in `app.config.ts`, then override only the key that differs in a feature or field.
+```html
+<!-- Override one key on a form or field; everything else inherits -->
+<form [formRoot]="contactForm" ngxSignalForm errorStrategy="on-touch">
+  <ngx-form-field-wrapper [formField]="contactForm.email" strategy="immediate">
+    ...
+  </ngx-form-field-wrapper>
+</form>
+```
+
+When more than one level sets a value, the most specific one wins:
+
+1. **Field input** (for example `strategy` or `appearance` on `ngx-form-field-wrapper`)
+2. **Form directive** (`ngxSignalForm`, for error and warning timing)
+3. **Component provider** (`provideNgxSignalFormsConfigForComponent()`)
+4. **App provider** (`provideNgxSignalFormsConfig()`)
+5. **Built-in default** (`on-touch`, `standard`)
+
+Configuration overrides and control presets (`provideNgxSignalFormControlPresets`) merge per key with parent values. Error messages (`provideErrorMessages`), field labels (`provideFieldLabels`), and custom renderers use their own providers in the same Angular DI hierarchy, where a local provider replaces the parent's values rather than merging them.
 
 ### 3. Pick your UI level or wrap your own design system
 
@@ -244,9 +243,9 @@ The package splits into six entry points so you import only what you use:
 | `@ngx-signal-forms/toolkit/vest`       | Optional Vest 6 validator adapter                                                                    |
 | `@ngx-signal-forms/toolkit/testing`    | Optional WCAG 2.2 AA axe-core test helpers (`expectNoA11yViolations`, `expectVisibleFocusIndicator`) |
 
-If you already use a component library or an internal design system, build a thin wrapper on top of `createFieldPresentation()`, `/assistive`, or `/headless`. When a widget writes its own ARIA, set `ngxSignalFormControlAria="manual"` so only one owner writes each `aria-*` attribute.
+Already using a component library or an internal design system? Build a thin wrapper on `createFieldPresentation()`, `/assistive`, or `/headless`. When a widget writes its own ARIA, set `ngxSignalFormControlAria="manual"` so only one owner writes each `aria-*` attribute.
 
-The repository includes three runnable reference wrappers with their own demo apps and Playwright suites for Angular Material, Spartan, and PrimeNG. These are reference examples you can copy and adapt, not published packages.
+The repo includes runnable example wrappers with demo apps and Playwright suites for Angular Material, Spartan, and PrimeNG. Copy and adapt them; they are not published packages.
 
 ### 4. Layer any validator you like
 
@@ -254,20 +253,24 @@ You are not locked into one validation library. Combine Angular validators, Angu
 
 ```typescript
 import { form, required, validateStandardSchema } from '@angular/forms/signals';
+import { requiredFromStandardSchema } from '@ngx-signal-forms/toolkit';
 import { validateVest } from '@ngx-signal-forms/toolkit/vest';
 
 form(model, (path) => {
   required(path.email, { message: 'Email is required' });
   validateStandardSchema(path, SignupSchema);
+  requiredFromStandardSchema(path.accountType, SignupSchema);
   validateVest(path, businessSuite, { includeWarnings: true });
 });
 ```
+
+Keep each rule in one validator. Angular's `validateStandardSchema()` does not mark fields as required, so `requiredFromStandardSchema()` restores `aria-required` and required markers for schema-owned fields.
 
 If your app runs on [`ngx-vest-forms`](https://www.npmjs.com/package/ngx-vest-forms) with template-driven forms and works well today, there is no rush to rewrite it. When you move forms to Signal Forms, `@ngx-signal-forms/toolkit/vest` maps your Vest 6 errors and `warn()` tests directly into Signal Forms and toolkit warnings. See the migration guides for [`ngx-vest-forms`](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/MIGRATING_FROM_NGX_VEST_FORMS.md) and [Reactive Forms](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/MIGRATING_FROM_REACTIVE_FORMS.md).
 
 ## Official AI agent skill
 
-If you use a coding agent such as Claude Code, Codex, GitHub Copilot, or Gemini CLI, you can install the official `ngx-signal-forms` skill into your project:
+If you use a coding agent such as Claude Code, Codex, GitHub Copilot, or Gemini CLI, install the `ngx-signal-forms` skill into your project:
 
 ```bash
 # skills.sh
@@ -277,21 +280,16 @@ npx skills add ngx-signal-forms/ngx-signal-forms --skill ngx-signal-forms
 npx ctx7 skills install /ngx-signal-forms/ngx-signal-forms ngx-signal-forms --universal
 ```
 
-The skill is self-contained. It bundles guides for every entry point (`/form-field`, `/assistive`, `/headless`, `/vest`, and `/testing`) along with Angular Signal Forms essentials, validation choices, custom controls, theming, accessibility checks, and common pitfalls. Your agent does not need Nx, Context7, or a checkout of this repository.
+The skill is self-contained and needs no Nx, Context7, or repo checkout. It routes agents to the right entry point, keeps one ARIA owner per control, and covers warnings, `on-touch` timing, custom controls, theming, accessibility checks, and migrations.
 
-When you ask your agent to build or update a form, the skill routes it to the right entry point, enforces one ARIA owner per attribute, wires warning-aware submission and `on-touch` timing accurately, and points to matching demo examples.
+## Demos and links
 
-## Examples, tests, and links
+The main demo app includes 27 runnable Angular 22 examples covering basic forms, wizards, routed steps, autosave, NgRx SignalStore binding, i18n, custom controls, and Zod + Vest validation, backed by Playwright e2e suites.
 
-The repository includes 27 runnable Angular 22 demo examples covering basic forms, wizards, routed steps, autosave, NgRx SignalStore binding, i18n, custom controls, and Zod + Vest validation. They are backed by 49 Playwright e2e spec files across the four demo apps and Vitest browser accessibility tests.
-
-Requirements: Angular 22 and modern evergreen browsers. `vest` and `axe-core` are optional peer dependencies. See [compatibility](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/COMPATIBILITY.md) for exact version ranges.
+Requires Angular 22 and modern evergreen browsers. See [compatibility](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/COMPATIBILITY.md) for exact Angular, Node, and optional peer ranges.
 
 - [Documentation](https://ngx-signal-forms-ngx-signal-forms.docs7.io/)
 - [Live demo](https://ngx-signal-forms.github.io/ngx-signal-forms/)
 - [npm (`@ngx-signal-forms/toolkit`)](https://www.npmjs.com/package/@ngx-signal-forms/toolkit)
 - [GitHub repository](https://github.com/ngx-signal-forms/ngx-signal-forms)
 - [FAQ](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/FAQ.md)
-- [`ngx-vest-forms` on npm](https://www.npmjs.com/package/ngx-vest-forms)
-
-Source code, demos, and the issue tracker are on [GitHub](https://github.com/ngx-signal-forms/ngx-signal-forms).

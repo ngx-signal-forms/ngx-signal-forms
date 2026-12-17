@@ -13,7 +13,21 @@
 //
 // Every command takes `--round <n>` (default 1).
 //
-// `run` starts `claude -p`, so it needs the network and the CLI login. The
+// `run` takes `--harness claude|codex|vibe` (default claude), and `--model`
+// and `--effort`, which replace the values of the protocol. Another harness
+// than claude needs `--model`. One `--out` folder holds the runs of one
+// harness and one model, so each harness gets a folder of its own.
+//
+// Claude Code and Codex run in their own sandbox. Vibe has none, so a Vibe
+// run gets the macOS sandbox around it and runs on macOS only. It also gets
+// a `VIBE_HOME` of its own, so it needs `MISTRAL_API_KEY` or a key in the
+// keychain.
+//
+// The leak check reads the last message of a run for the marks of the user's
+// global instructions. For Codex and Vibe that is the only check: their
+// transcripts name no loaded instruction file and no MCP server at start.
+//
+// `run` starts the harness CLI, so it needs the network and the CLI login. The
 // judge is not started here. `packets` writes one blinded file per task, and
 // the judge writes `judge/<task>/scores.json`: { "<run id>": { "score": 0-10 } }.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -25,6 +39,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -164,6 +179,7 @@ export function readTranscript(text, runId) {
     skills: [...skills].filter(Boolean),
     commands,
     finished: result?.subtype === 'success',
+    endSubtype: result?.subtype ?? null,
     costUsd: result?.total_cost_usd ?? null,
     turns: result?.num_turns ?? null,
     durationMs: result?.duration_ms ?? null,
@@ -171,6 +187,9 @@ export function readTranscript(text, runId) {
       (usage.input_tokens ?? 0) +
       (usage.cache_creation_input_tokens ?? 0) +
       (usage.cache_read_input_tokens ?? 0),
+    uncachedInputTokens: usage.input_tokens ?? 0,
+    cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
+    cacheReadTokens: usage.cache_read_input_tokens ?? 0,
     outputTokens: usage.output_tokens ?? 0,
     mcpServers: (init?.mcp_servers ?? []).map((server) => server.name),
     leakedGlobalInstructions: GLOBAL_INSTRUCTION_MARKS.test(
@@ -178,6 +197,244 @@ export function readTranscript(text, runId) {
     ),
   };
 }
+
+const jsonLines = (text) =>
+  text.split('\n').flatMap((line) => {
+    if (!line.startsWith('{')) return [];
+    try {
+      return [JSON.parse(line)];
+    } catch {
+      return [];
+    }
+  });
+
+/**
+ * What one `codex exec --json` transcript shows. Codex reads files with shell
+ * commands, so `opened` stays empty and the report finds a document in
+ * `commands`. Codex reports no cost and no turn count.
+ *
+ * @param {string} text the transcript, one JSON event per line
+ */
+export function readCodexTranscript(text) {
+  const commands = [];
+  const mcpServers = new Set();
+  const usage = { input: 0, cached: 0, cacheWrite: 0, output: 0 };
+  let completed = false;
+  let failed = false;
+  let sawError = false;
+  let lastMessage = '';
+  for (const event of jsonLines(text)) {
+    if (event.type === 'turn.completed') {
+      completed = true;
+      usage.input += event.usage?.input_tokens ?? 0;
+      usage.cached += event.usage?.cached_input_tokens ?? 0;
+      usage.cacheWrite += event.usage?.cache_write_input_tokens ?? 0;
+      usage.output += event.usage?.output_tokens ?? 0;
+    }
+    if (event.type === 'turn.failed') failed = true;
+    if (event.type === 'error') sawError = true;
+    if (event.type !== 'item.completed') continue;
+    const { item } = event;
+    if (item?.type === 'command_execution') commands.push(item.command ?? '');
+    if (item?.type === 'agent_message') lastMessage = item.text ?? '';
+    if (item?.type === 'mcp_tool_call') mcpServers.add(item.server ?? 'mcp');
+  }
+  // An `error` event before a completed turn can be a notice, such as a
+  // reconnect, so it ends the run only when no turn completed.
+  const failure = failed
+    ? 'turn.failed'
+    : sawError && !completed
+      ? 'error'
+      : null;
+  return {
+    opened: [],
+    skills: [],
+    commands,
+    finished: completed && failure === null,
+    endSubtype: failure ?? (completed ? 'success' : null),
+    costUsd: null,
+    turns: null,
+    durationMs: null,
+    // `input_tokens` of Codex holds the cached tokens.
+    inputTokens: usage.input,
+    uncachedInputTokens: usage.input - usage.cached,
+    cacheWriteTokens: usage.cacheWrite,
+    cacheReadTokens: usage.cached,
+    outputTokens: usage.output,
+    mcpServers: [...mcpServers],
+    leakedGlobalInstructions: GLOBAL_INSTRUCTION_MARKS.test(lastMessage),
+  };
+}
+
+/**
+ * What one `vibe -p --output streaming` transcript shows: one history entry
+ * per line. A `message` holds text, and an `effect` holds one tool call. The
+ * tokens, the cost and the outcome come from the `export.json` that Vibe
+ * writes on every exit, so a run without it was killed.
+ *
+ * @param {string} text the transcript, one JSON entry per line
+ * @param {string} runId the run folder name, which every absolute path holds
+ * @param {object | null} exported the `export.json` of the run
+ */
+export function readVibeTranscript(text, runId, exported) {
+  const opened = new Set();
+  const commands = [];
+  const mcpServers = new Set();
+  let lastMessage = '';
+  const inRun = (path) =>
+    path.includes(`/${runId}/`)
+      ? path.slice(path.indexOf(`/${runId}/`) + runId.length + 2)
+      : path;
+  for (const entry of jsonLines(text)) {
+    if (entry.type === 'message' && entry.role === 'assistant')
+      lastMessage = (entry.content ?? [])
+        .map((block) => block.text ?? '')
+        .join('');
+    if (entry.type !== 'effect') continue;
+    const { kind, input, toolName } = entry.detail ?? {};
+    if (kind === 'shell' && typeof input?.command === 'string')
+      commands.push(input.command);
+    if (kind === 'file_read' && typeof input?.filePath === 'string')
+      opened.add(inRun(input.filePath));
+    const server = /^mcp_([^.]+)\./u.exec(toolName ?? '')?.[1];
+    if (server) mcpServers.add(server);
+  }
+  const usage = exported?.usage;
+  const cached = usage?.cached_input_tokens ?? 0;
+  return {
+    opened: [...opened],
+    skills: [],
+    commands,
+    finished: exported?.outcome === 'finished',
+    endSubtype: exported
+      ? exported.outcome === 'finished'
+        ? 'success'
+        : (exported.stop_reason ?? exported.outcome)
+      : null,
+    costUsd: exported?.cost_usd ?? null,
+    turns: exported?.steps ?? null,
+    durationMs: null,
+    // `input_tokens` of Vibe holds the cached tokens.
+    inputTokens: usage?.input_tokens ?? null,
+    uncachedInputTokens: usage ? usage.input_tokens - cached : null,
+    cacheWriteTokens: usage ? 0 : null,
+    cacheReadTokens: usage ? cached : null,
+    outputTokens: usage?.output_tokens ?? null,
+    mcpServers: [...mcpServers],
+    leakedGlobalInstructions: GLOBAL_INSTRUCTION_MARKS.test(lastMessage),
+  };
+}
+
+/**
+ * The macOS sandbox profile that lets a process write only the given folders
+ * and the temp folders. `sandbox-exec -p` takes it.
+ *
+ * @param {string[]} writable real paths, with no symlink in them
+ */
+export function writeFence(writable) {
+  const paths = [...writable, '/private/tmp', '/private/var/folders', '/dev']
+    .map((path) => `(subpath ${JSON.stringify(path)})`)
+    .join(' ');
+  return `(version 1)(allow default)(deny file-write*)(allow file-write* ${paths})`;
+}
+
+/**
+ * The CLI of each harness: the arguments of one run, and the reader of its
+ * transcript. `setup` prepares the run and gives its extra environment. A
+ * `fenced` harness has no sandbox of its own and runs inside `writeFence`.
+ * Codex has no budget flag, so only the timeout caps its run.
+ */
+export const HARNESSES = {
+  claude: {
+    bin: 'claude',
+    args: (prompt, runner) => [
+      '-p',
+      prompt,
+      '--model',
+      runner.model,
+      '--effort',
+      runner.effort,
+      '--output-format',
+      'stream-json',
+      '--verbose',
+      '--setting-sources',
+      'project',
+      '--strict-mcp-config',
+      '--mcp-config',
+      '{"mcpServers":{}}',
+      '--permission-mode',
+      'acceptEdits',
+      '--settings',
+      JSON.stringify({
+        sandbox: {
+          enabled: true,
+          autoAllowBashIfSandboxed: true,
+          allowUnsandboxedCommands: false,
+        },
+      }),
+      '--max-budget-usd',
+      String(runner.maxBudgetUsd),
+      '--no-session-persistence',
+    ],
+    read: (text, entry) => readTranscript(text, entry.id),
+  },
+  codex: {
+    bin: 'codex',
+    args: (prompt, runner) => [
+      'exec',
+      '--json',
+      '--model',
+      runner.model,
+      '-c',
+      `model_reasoning_effort="${runner.effort}"`,
+      '--sandbox',
+      'workspace-write',
+      '--ignore-user-config',
+      '--ephemeral',
+      '--skip-git-repo-check',
+      prompt,
+    ],
+    read: (text) => readCodexTranscript(text),
+  },
+  vibe: {
+    bin: 'vibe',
+    fenced: true,
+    // A home of its own keeps the user's config, instructions and agents out
+    // of the run.
+    setup: (results) => {
+      const home = mkdirp(join(results, 'vibe-home'));
+      writeFileSync(
+        join(home, 'config.toml'),
+        'enable_mcp = false\nenable_connectors = false\nenable_update_checks = false\n',
+      );
+      return { VIBE_HOME: home };
+    },
+    args: (prompt, runner, results) => [
+      '-p',
+      prompt,
+      '--output',
+      'streaming',
+      '--model',
+      runner.model,
+      '--thinking',
+      runner.effort,
+      '--max-price',
+      String(runner.maxBudgetUsd),
+      '--auto-approve',
+      '--trust',
+      '--output-dir',
+      join(results, 'vibe-export'),
+    ],
+    read: (text, entry, results) => {
+      const exported = join(results, 'vibe-export', 'export.json');
+      return readVibeTranscript(
+        text,
+        entry.id,
+        existsSync(exported) ? readJson(exported) : null,
+      );
+    },
+  },
+};
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const writeJson = (file, value) => {
@@ -302,39 +559,20 @@ function runOne(protocol, task, condition, replicate, out) {
   });
   const results = mkdirp(join(out, 'results', id));
   const { runner } = protocol;
-  const child = spawn(
-    'claude',
-    [
+  const harness = HARNESSES[runner.harness];
+  const env = { ...cleanEnv(), ...harness.setup?.(results) };
+  const command = [harness.bin, ...harness.args(task.prompt, runner, results)];
+  if (harness.fenced)
+    command.unshift(
+      'sandbox-exec',
       '-p',
-      task.prompt,
-      '--model',
-      runner.model,
-      '--effort',
-      runner.effort,
-      '--output-format',
-      'stream-json',
-      '--verbose',
-      '--setting-sources',
-      'project',
-      '--strict-mcp-config',
-      '--mcp-config',
-      '{"mcpServers":{}}',
-      '--permission-mode',
-      'acceptEdits',
-      '--settings',
-      JSON.stringify({
-        sandbox: {
-          enabled: true,
-          autoAllowBashIfSandboxed: true,
-          allowUnsandboxedCommands: false,
-        },
-      }),
-      '--max-budget-usd',
-      String(runner.maxBudgetUsd),
-      '--no-session-persistence',
-    ],
-    { cwd: dir, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] },
-  );
+      writeFence([dir, results].map((path) => realpathSync(path))),
+    );
+  const child = spawn(command[0], command.slice(1), {
+    cwd: dir,
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   child.stdout.pipe(createWriteStream(join(results, 'transcript.jsonl')));
   child.stderr.pipe(createWriteStream(join(results, 'stderr.log')));
   return new Promise((done) => {
@@ -345,14 +583,44 @@ function runOne(protocol, task, condition, replicate, out) {
     }, runner.timeoutMinutes * 60_000);
     child.on('close', (exit) => {
       clearTimeout(timer);
-      done({ id, task: task.id, condition, replicate, exit, timedOut });
+      done({
+        id,
+        task: task.id,
+        condition,
+        replicate,
+        exit,
+        timedOut,
+        harness: runner.harness,
+        model: runner.model,
+        effort: runner.effort,
+      });
     });
   });
+}
+
+/**
+ * The first run in a folder that another harness or model made. A run that
+ * names no harness and no model is a claude run on the model of the protocol.
+ */
+export function otherRuns(map, runner) {
+  return map.find(
+    (entry) =>
+      (entry.harness ?? 'claude') !== runner.harness ||
+      (entry.model ?? runner.protocolModel) !== runner.model,
+  );
 }
 
 async function run(protocol, out, only, jobs) {
   const mapFile = join(out, 'map.json');
   const map = existsSync(mapFile) ? readJson(mapFile) : [];
+  // Runs of two harnesses or two models do not compare, so they do not share
+  // a folder. A run without a harness is a claude run from before the flag.
+  const { runner } = protocol;
+  const other = otherRuns(map, runner);
+  if (other)
+    throw new Error(
+      `${out} holds runs of ${other.harness ?? 'claude'} ${other.model ?? runner.protocolModel}: use another --out`,
+    );
   // A run that `map.json` already has is not repeated, so a stopped batch
   // can continue.
   const done = new Set(
@@ -530,9 +798,10 @@ function report(protocol, out) {
     const judge = existsSync(scores)
       ? (readJson(scores)[entry.id]?.score ?? null)
       : null;
-    const transcript = readTranscript(
+    const transcript = HARNESSES[entry.harness ?? 'claude'].read(
       readFileSync(join(results, 'transcript.jsonl'), 'utf8'),
-      entry.id,
+      entry,
+      results,
     );
     return {
       ...entry,
@@ -540,6 +809,12 @@ function report(protocol, out) {
       judge,
       total: probes.total + (judge ?? 0),
       ...transcript,
+      // A capped run is its own class, not a low score.
+      endedBy: entry.timedOut
+        ? 'timed out'
+        : transcript.finished
+          ? 'finished'
+          : (transcript.endSubtype ?? 'no result'),
     };
   });
 
@@ -561,12 +836,32 @@ function report(protocol, out) {
               median(of(condition, task.id).map((row) => row.total)),
             ]),
           ),
-          meanInputTokens: Math.round(mean(runs.map((row) => row.inputTokens))),
-          meanOutputTokens: Math.round(
-            mean(runs.map((row) => row.outputTokens)),
+          // A harness that reports no tokens gives null, which is not a zero.
+          meanInputTokens: Math.round(
+            mean(runs.map((row) => row.inputTokens).filter((n) => n !== null)),
           ),
-          meanCostUsd: mean(runs.map((row) => row.costUsd ?? 0)),
-          meanTurns: mean(runs.map((row) => row.turns ?? 0)),
+          meanOutputTokens: Math.round(
+            mean(runs.map((row) => row.outputTokens).filter((n) => n !== null)),
+          ),
+          // A killed run has no result event, so it has no cost and no turns.
+          // Codex and Vibe runs have no cost either.
+          meanCostUsd: mean(
+            runs
+              .filter((row) => row.costUsd !== null)
+              .map((row) => row.costUsd),
+          ),
+          meanTurns: mean(
+            runs.filter((row) => row.turns !== null).map((row) => row.turns),
+          ),
+          runsWithoutResult: runs.filter((row) => row.endSubtype === null)
+            .length,
+          endedBy: runs.reduce(
+            (counts, row) => ({
+              ...counts,
+              [row.endedBy]: (counts[row.endedBy] ?? 0) + 1,
+            }),
+            {},
+          ),
         },
       ];
     }),
@@ -612,7 +907,10 @@ function report(protocol, out) {
       )
       .map((row) => row.id),
     unfinished: rows.filter((row) => !row.finished).map((row) => row.id),
-    totalCostUsd: rows.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
+    // Null when no run reports a cost, as with Codex and Vibe.
+    totalCostUsd: rows.some((row) => row.costUsd !== null)
+      ? rows.reduce((sum, row) => sum + (row.costUsd ?? 0), 0)
+      : null,
     documents,
     neverOpened,
     runs: rows.map(({ opened: _opened, commands: _commands, ...row }) => row),
@@ -635,6 +933,9 @@ async function main() {
       only: { type: 'string' },
       jobs: { type: 'string', default: '3' },
       round: { type: 'string', default: '1' },
+      harness: { type: 'string', default: 'claude' },
+      model: { type: 'string' },
+      effort: { type: 'string' },
     },
   });
   if (!values.out) throw new Error('--out <dir> is required');
@@ -643,9 +944,26 @@ async function main() {
   protocol.tasks = protocol.tasks.filter(
     (task) => task.round === Number(values.round),
   );
+  if (!Object.hasOwn(HARNESSES, values.harness))
+    throw new Error(
+      `--harness is one of: ${Object.keys(HARNESSES).join(', ')}`,
+    );
+  if (values.harness !== 'claude' && !values.model)
+    throw new Error(`--harness ${values.harness} needs --model`);
+  protocol.runner = {
+    ...protocol.runner,
+    harness: values.harness,
+    protocolModel: protocol.runner.model,
+    model: values.model ?? protocol.runner.model,
+    effort: values.effort ?? protocol.runner.effort,
+  };
   const commands = { snapshot, grade, packets, report };
   const [name] = positionals;
   if (name === 'run') {
+    if (HARNESSES[values.harness].fenced && process.platform !== 'darwin')
+      throw new Error(
+        `--harness ${values.harness} runs on macOS only: sandbox-exec confines it`,
+      );
     await run(protocol, out, values.only, Number(values.jobs));
     return;
   }

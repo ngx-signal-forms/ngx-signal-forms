@@ -97,15 +97,16 @@ Vest field names resolve relative to the bound path:
 ## Warnings and submission
 
 Vest `warn()` results map to `warn:vest:*` errors with polite `role="status"` rendering, yet Angular still treats them as invalid.
-Use `submitWithWarnings()` with a single native `(submit)` handler (`novalidate` + `event.preventDefault()`, no `[formRoot]`):
+Prefer declarative `[formRoot]` + `ngxSignalForm` with `ignoreValidators: 'all'` and a `hasOnlyWarnings(tree().errorSummary())` guard:
 
 ```typescript
 import { Component, signal } from '@angular/core';
 import { form, FormField, minLength, required } from '@angular/forms/signals';
 import { create, enforce, test, warn } from 'vest';
 import {
+  createOnInvalidHandler,
+  hasOnlyWarnings,
   NgxSignalFormToolkit,
-  submitWithWarnings,
 } from '@ngx-signal-forms/toolkit';
 import { NgxFormFieldError } from '@ngx-signal-forms/toolkit/assistive';
 import { validateVestWarnings } from '@ngx-signal-forms/toolkit/vest';
@@ -114,7 +115,7 @@ import { validateVestWarnings } from '@ngx-signal-forms/toolkit/vest';
   selector: 'app-warning-signup',
   imports: [FormField, NgxSignalFormToolkit, NgxFormFieldError],
   template: `
-    <form (submit)="save($event)" novalidate>
+    <form [formRoot]="signupForm" ngxSignalForm>
       <label for="password">Password</label>
       <input
         id="password"
@@ -126,8 +127,11 @@ import { validateVestWarnings } from '@ngx-signal-forms/toolkit/vest';
         [formField]="signupForm.password"
         fieldName="password"
       />
-      <button type="submit" [disabled]="signupForm().submitting()">
-        Create account
+      <button
+        type="submit"
+        [attr.aria-disabled]="signupForm().submitting() ? 'true' : null"
+      >
+        {{ signupForm().submitting() ? 'Creating…' : 'Create account' }}
       </button>
       <p role="status">{{ saved() ? 'Account details accepted.' : '' }}</p>
     </form>
@@ -135,30 +139,41 @@ import { validateVestWarnings } from '@ngx-signal-forms/toolkit/vest';
 })
 export class WarningSignupComponent {
   readonly #strengthSuite = create((data: { password: string }) => {
-    test('password', 'Consider using 12 or more characters', () => {
-      warn();
-      enforce(data.password).longerThanOrEquals(12);
-    });
+    if (data.password.length >= 8) {
+      test('password', 'Consider using 12 or more characters', () => {
+        warn();
+        enforce(data.password).longerThanOrEquals(12);
+      });
+    }
   });
   readonly #model = signal({ password: '' });
+  readonly #onInvalid = createOnInvalidHandler();
   protected readonly saved = signal(false);
-  protected readonly signupForm = form(this.#model, (path) => {
-    required(path.password);
-    minLength(path.password, 8);
-    validateVestWarnings(path, this.#strengthSuite);
-  });
-
-  protected async save(event: Event): Promise<void> {
-    event.preventDefault();
-    await submitWithWarnings(this.signupForm, async () => {
-      this.saved.set(true);
-    });
-  }
+  protected readonly signupForm = form(
+    this.#model,
+    (path) => {
+      required(path.password);
+      minLength(path.password, 8);
+      validateVestWarnings(path, this.#strengthSuite);
+    },
+    {
+      submission: {
+        ignoreValidators: 'all',
+        action: async (tree) => {
+          if (!hasOnlyWarnings(tree().errorSummary())) {
+            this.#onInvalid(tree);
+            return;
+          }
+          this.saved.set(true);
+        },
+      },
+    },
+  );
 }
 ```
 
-Alternatively, with `[formRoot]`, set `submission: { ignoreValidators: 'all', action }` and guard the action with `hasOnlyWarnings(tree().errorSummary())` (see [vest/README.md](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/packages/toolkit/vest/README.md#quick-start)). Because `ignoreValidators: 'all'` does not wait for pending async validators and `hasOnlyWarnings()` reads only settled errors, the action can run while a blocking async validator is still pending; validate the value on the server as well.
-For manual `'on-submit'` feedback with `submitWithWarnings()`, wire `createSubmittedStatusTracker(form, submitAttempted)` in an injection context.
+Because `ignoreValidators: 'all'` does not wait for pending async validators and `hasOnlyWarnings()` reads only settled errors, the action can run while a blocking async validator is still pending; validate the value on the server as well.
+When omitting `[formRoot]`, use `submitWithWarnings()` from a single native `(submit)` handler with `novalidate` + `event.preventDefault()`, and wire `createSubmittedStatusTracker(form, submitAttempted)` in an injection context for manual `'on-submit'` feedback (see [core/guide.md](../core/guide.md#warning-helpers) and [vest/README.md](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/packages/toolkit/vest/README.md#quick-start)).
 
 ## Done
 

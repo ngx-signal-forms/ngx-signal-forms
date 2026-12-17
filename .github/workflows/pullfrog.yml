@@ -27,10 +27,14 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Run agent
-        uses: pullfrog/pullfrog@68e99b94b4bb96ef64bee0daaf52825f2ba1c45a # v0.1.141
+        uses: pullfrog/pullfrog@fc2bd4f6df921d1f77adb150f73cdba1caa85b30 # v0.1.168
         with:
           prompt: ${{ inputs.prompt }}
-        # Provider keys live in the Pullfrog dashboard (encrypted).
-        # To BYOK via GHA secrets instead, add a single env var here, e.g.:
-        #   env:
-        #     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        # Without this, the pinned commit only starts the newest pullfrog@^0.1.x from
+        # npm, with minimumReleaseAge off. With it, the run uses the npm release of the
+        # pinned version, so only a Dependabot bump changes the version.
+        env:
+          PULLFROG_EXACT_VERSION: '1'
+          # Provider keys live in the Pullfrog dashboard (encrypted).
+          # To BYOK via GHA secrets instead, add a single env var here, e.g.:
+          #   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

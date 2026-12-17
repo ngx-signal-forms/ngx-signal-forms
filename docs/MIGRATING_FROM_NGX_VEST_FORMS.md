@@ -204,13 +204,18 @@ const signupSuite = create((data: SignupModel) => {
 });
 
 @Component({
-  selector: 'ngx-signup-form',
+  selector: 'app-signup-form',
   imports: [FormField, NgxSignalFormToolkit, NgxFormField],
   template: `
     <form [formRoot]="signupForm" ngxSignalForm>
       <ngx-form-field-wrapper [formField]="signupForm.email">
         <label for="email">Email</label>
-        <input id="email" [formField]="signupForm.email" />
+        <input
+          id="email"
+          type="email"
+          autocomplete="email"
+          [formField]="signupForm.email"
+        />
       </ngx-form-field-wrapper>
 
       <button type="submit">Create account</button>
@@ -229,13 +234,13 @@ export class SignupFormComponent {
     {
       submission: {
         ignoreValidators: 'all',
-        action: async () => {
-          if (!hasOnlyWarnings(this.signupForm().errorSummary())) {
-            this.#onInvalid(this.signupForm);
+        action: async (tree) => {
+          if (!hasOnlyWarnings(tree().errorSummary())) {
+            this.#onInvalid(tree);
             return;
           }
 
-          console.log('Create account', this.#model());
+          console.log('Create account', tree().value());
         },
       },
     },
