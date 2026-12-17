@@ -91,6 +91,9 @@ export default defineConfig(({ command }) => ({
       // TypeScript and template errors fail the build. The dev server keeps
       // the fast path.
       disableTypeChecking: command !== 'build',
+      // Template updates are for local editing. In CI, Analog 3.0.1 and newer
+      // answer some of their requests with a 404, which fails the route sweep.
+      liveReload: !process.env['CI'],
     }),
     alignBaseHref(),
     productionCsp(),
