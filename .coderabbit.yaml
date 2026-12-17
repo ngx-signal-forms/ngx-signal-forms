@@ -1,16 +1,13 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # Settings not set here come from the CodeRabbit UI or its defaults.
 #
-# CodeRabbit is the only automatic PR reviewer. Claude Security scans the same
-# PRs for vulnerabilities. Pullfrog handles new issues and `@pullfrog` requests.
+# CodeRabbit is the only automatic PR reviewer. Pullfrog handles new issues and
+# `@pullfrog` requests.
 reviews:
   # Approve the PR when all CodeRabbit comments are resolved, the latest
   # commit is reviewed, and no pre-merge checks fail.
   auto_approvals:
     enabled: true
-  # The summary goes into the PR description. That edit starts the Claude
-  # Security scan, which fails for a run that a bot starts.
-  high_level_summary: false
   auto_review:
     # The `main` ruleset requires resolved threads, so one comment on a
     # Dependabot PR would stop dependabot-merge.yml.
