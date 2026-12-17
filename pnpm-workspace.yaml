@@ -145,7 +145,7 @@ catalogs:
     '@nx/workspace': '24.1.1'
     nx: '24.1.1'
   playwright:
-    '@playwright/test': ^1.65.2
+    '@playwright/test': ^1.66.0
     eslint-plugin-playwright: '^2.12.2'
   primeng:
     '@primeuix/themes': '3.1.1'
