@@ -2,9 +2,9 @@
 #
 # Trial of Nx Cloud CI, started 2026-12-17. GitHub Actions (.github/workflows/ci.yml)
 # stays the required CI. This pipeline runs the same affected lint, typecheck,
-# test and build tasks on Nx Cloud, only for pushes to `main`, so the two can be
-# compared on time and credits. Browser and e2e tasks stay on GitHub Actions,
-# because the image has no Playwright browsers.
+# test, test-timezones and build tasks on Nx Cloud, only for pushes to `main`,
+# so the two can be compared on time and credits. Browser and e2e tasks stay
+# on GitHub Actions, because the image has no Playwright browsers.
 #
 # To end the trial, delete this file.
 name: Nx Cloud CI trial
@@ -37,4 +37,4 @@ jobs:
     # Two extra machines, so the trial also measures distribution.
     workers: 2
     steps:
-      - run: pnpm exec nx affected -t lint typecheck test build --exclude=demo-e2e --outputStyle=static
+      - run: pnpm exec nx affected -t lint typecheck test test-timezones build --exclude=demo-e2e --outputStyle=static
