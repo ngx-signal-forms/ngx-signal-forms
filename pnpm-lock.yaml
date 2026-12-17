@@ -10,8 +10,8 @@ catalogs:
       specifier: 3.0.0
       version: 3.0.0
     '@analogjs/vitest-angular':
-      specifier: 3.0.0
-      version: 3.0.0
+      specifier: 3.2.0
+      version: 3.2.0
   angular:
     '@angular/aria':
       specifier: 22.3.3
@@ -364,7 +364,7 @@ importers:
         version: 3.0.0(67e5ff2bcd4be13516a3cba9c14b8658)
       '@analogjs/vitest-angular':
         specifier: catalog:analogjs
-        version: 3.0.0(@analogjs/vite-plugin-angular@3.0.0(67e5ff2bcd4be13516a3cba9c14b8658))(@angular-devkit/architect@0.2203.1(chokidar@6.0.0))(@angular-devkit/schematics@22.3.1(chokidar@6.0.0))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(tslib@2.9.1)(vitest@5.1.2)
+        version: 3.2.0(@analogjs/vite-plugin-angular@3.0.0(67e5ff2bcd4be13516a3cba9c14b8658))(@angular-devkit/architect@0.2203.1(chokidar@6.0.0))(@angular-devkit/schematics@22.3.1(chokidar@6.0.0))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(tslib@2.9.1)(vitest@5.1.2)
       '@angular-devkit/core':
         specifier: catalog:angular-build
         version: 22.3.1(chokidar@6.0.0)
@@ -683,8 +683,8 @@ packages:
       vite:
         optional: true
 
-  '@analogjs/vitest-angular@3.0.0':
-    resolution: {integrity: sha512-IQ/8GAvQ0F2VTKIBqCnsUFoa6L3t9v6zcZ1rr+I8gN3/b+gHm7e4XGpQZzzHbpHY8NL2J9W46FZvEOT0dB49sg==}
+  '@analogjs/vitest-angular@3.2.0':
+    resolution: {integrity: sha512-2ZTLQT7J56juSJ2BY6CmLeHOwd0S9Z20nAPFJ2qGZVfyg8SfEJQGAuKd2v9Mw1djn9aHUjGfGVTOa5ndGfuaQQ==}
     peerDependencies:
       '@analogjs/vite-plugin-angular': '*'
       '@angular-devkit/architect': '>=0.2000.0 < 0.2300.0'
@@ -8342,7 +8342,7 @@ snapshots:
       - '@emnapi/core'
       - '@emnapi/runtime'
 
-  '@analogjs/vitest-angular@3.0.0(@analogjs/vite-plugin-angular@3.0.0(67e5ff2bcd4be13516a3cba9c14b8658))(@angular-devkit/architect@0.2203.1(chokidar@6.0.0))(@angular-devkit/schematics@22.3.1(chokidar@6.0.0))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(tslib@2.9.1)(vitest@5.1.2)':
+  '@analogjs/vitest-angular@3.2.0(@analogjs/vite-plugin-angular@3.0.0(67e5ff2bcd4be13516a3cba9c14b8658))(@angular-devkit/architect@0.2203.1(chokidar@6.0.0))(@angular-devkit/schematics@22.3.1(chokidar@6.0.0))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(tslib@2.9.1)(vitest@5.1.2)':
     dependencies:
       '@analogjs/vite-plugin-angular': 3.0.0(67e5ff2bcd4be13516a3cba9c14b8658)
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)

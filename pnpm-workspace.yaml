@@ -103,7 +103,7 @@ catalogs:
   # sweep passes on macOS with 3.0.1, so check it in CI before moving to 3.0.x.
   analogjs:
     '@analogjs/vite-plugin-angular': '3.0.0'
-    '@analogjs/vitest-angular': '3.0.0'
+    '@analogjs/vitest-angular': '3.2.0'
   axe:
     '@axe-core/playwright': '^4.14.1'
     axe-core: '^4.14.1'
