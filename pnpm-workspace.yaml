@@ -146,7 +146,7 @@ catalogs:
     nx: '24.1.1'
   playwright:
     '@playwright/test': ^1.65.2
-    eslint-plugin-playwright: '^2.12.2'
+    eslint-plugin-playwright: '^2.12.3'
   primeng:
     '@primeuix/themes': '3.1.1'
     primeicons: '8.1.0'
@@ -165,22 +165,22 @@ catalogs:
     '@swc/core': '1.16.30'
     '@swc/helpers': '0.5.24'
   fonts:
-    '@fontsource-variable/inter': '^5.3.1'
+    '@fontsource-variable/inter': '^5.3.2'
   tailwind:
     '@tailwindcss/postcss': '^4.3.5'
-    postcss: '^8.5.34'
+    postcss: '^8.5.35'
     tailwindcss: '^4.3.5'
   testing:
     fast-check: '^4.11.0'
     jsdom: '~31.0.1'
-    msw: '~3.0.10'
+    msw: '~3.0.11'
   testing-library:
     '@testing-library/angular': '^19.6.0'
     '@testing-library/dom': '^10.4.2'
     '@testing-library/jest-dom': '^8.0.0'
     '@testing-library/user-event': '^14.6.15'
   tooling:
-    '@arethetypeswrong/cli': '^0.18.5'
+    '@arethetypeswrong/cli': '^0.18.6'
     '@commitlint/cli': '^21.3.0'
     '@commitlint/config-conventional': '^21.3.0'
     '@oxc-project/runtime': '^0.161.0'
@@ -200,13 +200,13 @@ catalogs:
     typescript: 'npm:@typescript/typescript6@~6.0.2'
     # 7.x requires Node.js 24 or newer; used only by the local-registry target.
     verdaccio: '^7.1.3'
-    vite: '^8.4.2'
+    vite: '^8.4.3'
   utilities:
     rxjs: '~7.8.2'
     temporal-polyfill: '1.0.9'
     tslib: '^2.9.1'
   validation:
-    vest: '6.3.4'
+    vest: '6.3.5'
     zod: '^4.6.7'
   vitest:
     '@vitest/browser-playwright': '~5.1.2'
