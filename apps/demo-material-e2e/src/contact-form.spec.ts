@@ -253,4 +253,28 @@ test.describe('Material reference contact form (E2E)', () => {
 
     expect(results.violations).toEqual([]);
   });
+
+  test('keeps the invalid state and the error text together while editing and after Reset', async ({
+    page,
+  }) => {
+    const name = page.locator('#contact-name');
+    const field = page.locator('mat-form-field', { has: name });
+
+    await name.focus();
+    await name.blur();
+    await expect(field.locator('mat-error')).toBeVisible();
+
+    await name.pressSequentially('J');
+    await expect(field.locator('mat-error')).toHaveCount(0);
+    await expect(field).not.toHaveClass(/mat-form-field-invalid/u);
+    await expect(name).toHaveAttribute('aria-invalid', 'false');
+
+    await name.blur();
+    await expect(field.locator('mat-error')).toBeVisible();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(name).toHaveValue('');
+    await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+  });
 });
