@@ -225,7 +225,9 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     // value keeps the field's error state (and Material's own
     // `[attr.aria-invalid]` host binding) unchanged, isolating the layout
     // gate as the only thing under test.
+    // Leave the field afterwards: the error is hidden while the user edits.
     await user.type(emailInput, 'x');
+    await user.tab();
 
     await waitFor(() => {
       expect(emailInput.getAttribute('aria-invalid')).toBeNull();
@@ -240,6 +242,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
       configurable: true,
     });
     await user.type(emailInput, 'y');
+    await user.tab();
 
     await waitFor(() => {
       expect(emailInput.getAttribute('aria-invalid')).toBe('true');
