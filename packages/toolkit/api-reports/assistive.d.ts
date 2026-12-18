@@ -425,19 +425,19 @@ type NgxFormFieldErrorPresentation = 'inline' | 'panel';
  * ## Architecture
  *
  * `NgxFormFieldError` is a thin styled shell. All error-state logic
- * (strategy resolution, error splitting, message priority) lives exclusively
- * in `NgxHeadlessErrorState`, which is composed via `hostDirectives`. The
+ * (strategy resolution, error splitting, message priority) and the visible
+ * message state (`errorsVisible()`, `warningsVisible()`, the message IDs and
+ * the `NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY` entry) live in
+ * `NgxHeadlessErrorState`, which is composed via `hostDirectives`. The
  * template renders that directive's `resolvedErrors()` / `resolvedWarnings()`
  * as-is; the component never re-resolves a message or re-runs a visibility
  * cascade. What it adds on top:
  *
  * - Template rendering (live regions, list/paragraph layouts)
  * - `fieldName` resolution from `NGX_SIGNAL_FORM_FIELD_CONTEXT` (parent
- *   wrapper), and the container IDs derived from it
+ *   wrapper), bridged to the headless directive
  * - `listStyle` for visual layout choice
- * - The rendered-container booleans, published to
- *   `NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY` so auto-ARIA references only
- *   what is on screen
+ * - The live-region and quiet timing of ADR-0012 ({@link errorsQuiet})
  *
  * `strategy` and `warningStrategy` are *forwarded* to the headless directive,
  * not redeclared here — the two cascades resolve in one place. See
@@ -550,10 +550,9 @@ export declare class NgxFormFieldError {
    *
    * Both signals are un-gated message lists: the directive splits the
    * field's (or `errorsOverride`'s) entries by kind and applies the 3-tier
-   * message cascade, and nothing else. Timing lives in
-   * `errorContainerVisible` / `warningContainerVisible` below, which read
-   * the same directive's `shouldShowErrors()` / `shouldShowWarnings()`. One
-   * cascade per channel, resolved once (ADR-0006).
+   * message cascade, and nothing else. What is on screen comes from the
+   * same directive's `errorsVisible()` / `warningsVisible()`. One cascade
+   * per channel, resolved once (ADR-0006).
    */
   protected readonly resolvedErrors: import("@angular/core").Signal<readonly import("@ngx-signal-forms/toolkit/headless").ResolvedError[]>;
   protected readonly resolvedWarnings: import("@angular/core").Signal<readonly import("@ngx-signal-forms/toolkit/headless").ResolvedError[]>;
@@ -592,13 +591,9 @@ export declare class NgxFormFieldError {
    */
   protected readonly resolvedWarningPrefix: import("@angular/core").Signal<string>;
   constructor();
+  /** Message ids from the headless directive, `null` without a field name. */
   protected readonly errorId: import("@angular/core").Signal<string | null>;
   protected readonly warningId: import("@angular/core").Signal<string | null>;
-  /**
-   * Warning visibility uses the headless directive's shouldShowWarnings,
-   * which follows the warning-specific strategy cascade, independent of errors.
-   */
-  protected readonly showWarnings: import("@angular/core").Signal<boolean>;
   protected readonly usesBulletList: import("@angular/core").Signal<boolean>;
   /**
    * True when the blocking errors are on screen, in the role="alert"
@@ -629,18 +624,9 @@ export declare class NgxFormFieldError {
   /** Errors render outside the live region. See {@link errorsQuiet}. */
   protected readonly quietErrorsVisible: import("@angular/core").Signal<boolean>;
   /**
-   * Same as `errorContainerVisible` but for the warnings live region.
-   *
-   * Guarded by `!errorContainerVisible()` — the README's "Warning support"
-   * section documents "blocking errors present → warnings hidden", and
-   * `NgxFormFieldset` already enforces this ("UX best practice", see
-   * `filteredErrorsSignal`). Without the guard, a field with both blocking
-   * errors and warnings would render BOTH the `role="alert"` and
-   * `role="status"` containers at once — an assertive *and* a polite
-   * announcement for the same field — and `createAriaDescribedBySignal`
-   * would still compose `${fieldName}-warning` into a control's
-   * `aria-describedby` even while this container is visible, so the two
-   * are guarded in lockstep.
+   * True when the warnings are on screen. The headless directive applies
+   * the rule that a visible error hides the warning, so the `role="alert"`
+   * and `role="status"` regions never hold content at the same time.
    */
   protected readonly warningContainerVisible: import("@angular/core").Signal<boolean>;
   /**

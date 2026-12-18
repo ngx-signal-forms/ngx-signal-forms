@@ -375,7 +375,8 @@ For your own error UI, one function gives you the same text:
 `createErrorVisibility` and `createWarningVisibility` read the
 `ngxSignalForm` context through dependency injection. Call them in a component
 inside the form. In the component that holds the `<form>` itself, pass
-`strategy` and `submittedStatus` in the options.
+`strategy` and `submittedStatus` in the options. Each option accepts a value,
+a signal, or a getter such as `() => this.mode()`.
 
 ### Focus and submission
 

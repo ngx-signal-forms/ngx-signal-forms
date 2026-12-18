@@ -24,9 +24,9 @@ protected readonly presentation = createFieldPresentation(
 
 ## Visibility and aggregation
 
-- `createErrorState({ field, fieldName, ... })`: needs an injection context or explicit `injector`. Returns raw `ValidationError[]` arrays and timing signals. `resolveValidationErrorMessage()` is a pure fallback helper and skips `provideErrorMessages()` unless you pass a registry; prefer `createErrorMessageSignal()` or `NgxHeadlessErrorState.resolvedErrors()` when using `provideErrorMessages()`.
+- `createErrorState({ field, fieldName, ... })`: needs an injection context or explicit `injector`. Returns raw `ValidationError[]` arrays, timing signals, and the visible signals `errorsVisible()` / `warningsVisible()`. `resolveValidationErrorMessage()` is a pure fallback helper and skips `provideErrorMessages()` unless you pass a registry; prefer `createErrorMessageSignal()` or `NgxHeadlessErrorState.resolvedErrors()` when using `provideErrorMessages()`.
 - `createErrorMessageSignal()`: returns `{ kind, message, id, error }` entries resolved through `provideErrorMessages()` with independent error and warning cascades. `includeWarnings` accepts `false` (default, errors only), `true` (both), or `'only'` (warnings only). Per-message IDs do not replace `{fieldName}-error` / `{fieldName}-warning` container IDs.
-- `createErrorVisibility()` and `createWarningVisibility()`: resolve explicit strategy -> form context -> explicit `configDefault` -> `'on-touch'`. These low-level factories do not inject `NGX_SIGNAL_FORMS_CONFIG`; pass `configDefault` when needed, and pass `submittedStatus` explicitly for `'on-submit'` outside `ngxSignalForm`.
+- `createErrorVisibility()` and `createWarningVisibility()`: resolve explicit strategy -> form context -> explicit `configDefault` -> `'on-touch'`. `strategy` and `submittedStatus` accept a value, a signal, or a plain getter; do not wrap them in `computed()`. These low-level factories do not inject `NGX_SIGNAL_FORMS_CONFIG`; pass `configDefault` when needed, and pass `submittedStatus` explicitly for `'on-submit'` outside `ngxSignalForm`.
 - `createFieldsetAggregation()` and `createErrorSummaryEntries()`: pure factories (no DI). Pass a `fieldState` reader plus separate pre-resolved `showErrors` and `showWarnings` signals. Headless aggregation keeps orphan errors visible so validation messages are not silently lost. For aggregate warnings, pass `hasWarnings: true` to `createWarningVisibility()` and avoid passing form-wide `errorVisibility` (an error on one field must not hide a sibling field's warning).
 - Summary entries expose `key`, `kind`, `message`, `fieldName`, `focus()`, and `canFocus`. Track `@for` rows by `entry.key`, and render entries with `canFocus: false` as plain text. `fieldName` is empty for an error on the form itself; leave out the label and its separator then.
 - Read direct errors with `readDirectErrors()`, subtree errors with `field().errorSummary()`, and flags with `field().invalid()` or `createFieldStateFlags()`.
@@ -172,15 +172,8 @@ export class ManualEmailComponent {
     field: this.emailForm.email,
     fieldName: 'email',
   });
-  protected readonly showBlocking = computed(
-    () => this.errorState.shouldShowErrors() && this.errorState.hasErrors(),
-  );
-  protected readonly showWarnings = computed(
-    () =>
-      !this.showBlocking() &&
-      this.errorState.shouldShowWarnings() &&
-      this.errorState.hasWarnings(),
-  );
+  protected readonly showBlocking = this.errorState.errorsVisible;
+  protected readonly showWarnings = this.errorState.warningsVisible;
   protected readonly ariaInvalid = createAriaInvalidSignal(
     this.#fieldState,
     this.errorState.shouldShowErrors,
