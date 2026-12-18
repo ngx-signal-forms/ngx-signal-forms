@@ -1,28 +1,11 @@
 #!/usr/bin/env node
 // Installs the packed `@ngx-signal-forms/toolkit` tarball in a fresh Angular
-// app the way a consumer would, then builds it and runs a runtime smoke test.
+// app the way a consumer would, then runs `ng build`, a Vitest spec rendering
+// a wrapped field, and a negative check proving `/core` cannot be imported.
 //
-// Why this exists: #842. Twelve packaging-fault fixes (b4ded977, c913fee6,
-// 600aa523, …) shipped because nothing installed the tarball the way a
-// consumer does. `check-documentation-starter` compiles the README starter
-// against the build output, and `publint` / `attw` check the package shape,
-// but neither catches a broken `exports` map, a missing re-export, or a
-// dangling `/core` reference — those only surface on the consumer's first
-// `npm install`.
-//
-// The script:
-//   1. `npm pack`s the built package (default: `dist/packages/toolkit`).
-//   2. Scaffolds a minimal Angular app with the Angular CLI.
-//   3. Installs the tarball and its peer dependencies with npm.
-//   4. Writes a root component that imports one symbol from each of the six
-//      published entry points (root, /assistive, /form-field, /headless,
-//      /testing, /vest).
-//   5. Verifies that importing from `/core` fails — it is stripped from the
-//      published exports map by strip-internal-exports.mjs.
-//   6. Runs `ng build` — a broken exports map, a missing re-export, or a
-//      dangling `/core` reference fails here with a module-resolution error.
-//      The Angular Linker processes the partial-compiled fesm bundles during
-//      the build, so a bundle that cannot be linked also fails here.
+// Why this exists: #842. Packaging faults (b4ded977, c913fee6, 600aa523)
+// surface on a consumer's first `npm install`, where workspace tsconfig paths
+// do not apply.
 //
 // Usage:
 //   node packages/toolkit/scripts/check-consumer-install.mjs [--dist-root <path>] [--keep]
@@ -34,17 +17,85 @@
 
 import { spawnSync } from 'node:child_process';
 import {
-  copyFileSync,
   existsSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ARG_DIST_ROOT = '--dist-root';
 const ARG_KEEP = '--keep';
+
+// The six published entry points, co-locating each specifier with its imported
+// symbols, scope ('app' for production bundle, 'test' for Vitest spec), Angular
+// component imports, and runtime value references. `/core` is absent:
+// strip-internal-exports.mjs removes it from the published exports map.
+export const ENTRY_POINT_IMPORTS = [
+  {
+    specifier: '@ngx-signal-forms/toolkit',
+    scope: 'app',
+    symbols: ['createUniqueId', 'NgxSignalFormToolkit'],
+    componentImports: ['NgxSignalFormToolkit'],
+    valueRefs: [
+      { name: 'id', expr: "createUniqueId('test')" },
+      { name: 'toolkitLength', expr: 'NgxSignalFormToolkit.length' },
+    ],
+  },
+  {
+    specifier: '@ngx-signal-forms/toolkit/assistive',
+    scope: 'app',
+    symbols: ['NgxFormFieldHint'],
+    componentImports: ['NgxFormFieldHint'],
+    valueRefs: [],
+  },
+  {
+    specifier: '@ngx-signal-forms/toolkit/form-field',
+    scope: 'app',
+    symbols: ['NgxFormFieldWrapper'],
+    componentImports: ['NgxFormFieldWrapper'],
+    valueRefs: [],
+  },
+  {
+    specifier: '@ngx-signal-forms/toolkit/headless',
+    scope: 'app',
+    symbols: ['createCharacterCount'],
+    componentImports: [],
+    valueRefs: [{ name: 'characterCount', expr: 'createCharacterCount' }],
+  },
+  {
+    specifier: '@ngx-signal-forms/toolkit/testing',
+    scope: 'test',
+    symbols: ['WCAG_22_AA_TAGS'],
+    componentImports: [],
+    valueRefs: [],
+  },
+  {
+    specifier: '@ngx-signal-forms/toolkit/vest',
+    scope: 'app',
+    symbols: ['createVestAdapter'],
+    componentImports: [],
+    valueRefs: [{ name: 'vestAdapter', expr: 'createVestAdapter' }],
+  },
+];
+
+export const INTERNAL_CORE_SPECIFIER = '@ngx-signal-forms/toolkit/core';
+
+/**
+ * Reads optional peer dependency specs (`<name>@<range>`) from package.json
+ * so peer version ranges stay defined in a single place.
+ */
+export function readOptionalPeerSpecs(packageJsonPath) {
+  const pkg = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
+  const peers = pkg.peerDependencies ?? {};
+  const meta = pkg.peerDependenciesMeta ?? {};
+  return Object.entries(peers)
+    .filter(([name]) => meta[name]?.optional === true)
+    .map(([name, range]) => `${name}@${range}`);
+}
 
 function parseArgs(argv) {
   const args = { distRoot: 'dist/packages/toolkit', keep: false };
@@ -92,46 +143,8 @@ function runOrFail(step, command, args, options = {}) {
   return result;
 }
 
-// The six published entry points and one symbol to import from each.
-// `/core` is deliberately absent: it is stripped from the published exports
-// map by strip-internal-exports.mjs, and importing it must fail.
-const ENTRY_POINT_IMPORTS = [
-  {
-    specifier: '@ngx-signal-forms/toolkit',
-    symbols: ['createUniqueId', 'NgxSignalFormToolkit'],
-  },
-  {
-    specifier: '@ngx-signal-forms/toolkit/assistive',
-    symbols: ['NgxFormFieldHint'],
-  },
-  {
-    specifier: '@ngx-signal-forms/toolkit/form-field',
-    symbols: ['NgxFormFieldWrapper'],
-  },
-  {
-    specifier: '@ngx-signal-forms/toolkit/headless',
-    symbols: ['createCharacterCount'],
-  },
-  {
-    specifier: '@ngx-signal-forms/toolkit/testing',
-    symbols: ['WCAG_22_AA_TAGS'],
-  },
-  {
-    specifier: '@ngx-signal-forms/toolkit/vest',
-    symbols: ['createVestAdapter'],
-  },
-];
-
-// Peer dependencies the consumer app must install alongside the tarball.
-// axe-core and vest are optional peers; installing them proves the optional
-// peer ranges resolve and the /testing and /vest entries load at runtime.
-const PEER_DEPENDENCIES = ['axe-core@^4.13.0', 'vest@^6.3.0'];
-
 function scaffoldAngularApp(appDir) {
   log('scaffold', 'creating a fresh Angular app with the Angular CLI');
-  // --defaults accepts the CLI's default answers for every prompt.
-  // --skip-git --skip-tests keep the scaffold minimal; the script writes its
-  // own component below.
   runOrFail(
     'scaffold',
     'npx',
@@ -141,7 +154,6 @@ function scaffoldAngularApp(appDir) {
       'new',
       'consumer-app',
       '--skip-git',
-      '--skip-tests',
       '--style=css',
       '--routing=false',
       '--ssr=false',
@@ -155,61 +167,54 @@ function scaffoldAngularApp(appDir) {
 
 function packTarball(distRoot, destDir) {
   log('pack', `npm pack in ${distRoot}`);
-  const result = runOrFail('pack', 'npm', ['pack', '--json'], {
-    cwd: distRoot,
-  });
+  const result = runOrFail(
+    'pack',
+    'npm',
+    ['pack', '--json', '--pack-destination', destDir],
+    { cwd: distRoot },
+  );
   let parsed;
   try {
     parsed = JSON.parse(result.stdout);
   } catch {
     fail('pack', 'npm pack --json did not print valid JSON', result.stdout);
   }
-  const results = Array.isArray(parsed)
-    ? parsed
-    : parsed && typeof parsed === 'object'
-      ? Object.values(parsed)
-      : [];
-  const [packResult] = results;
+  const [packResult] = Array.isArray(parsed) ? parsed : [];
   if (!packResult?.filename) {
     fail('pack', 'npm pack returned no filename', result.stdout);
   }
-  const tarballSource = join(distRoot, packResult.filename);
-  const tarballDest = join(destDir, packResult.filename);
-  copyFileSync(tarballSource, tarballDest);
-  log('pack', `copied ${packResult.filename} to ${destDir}`);
-  return tarballDest;
+  const tarballPath = join(destDir, packResult.filename);
+  log('pack', `packed ${packResult.filename} into ${destDir}`);
+  return tarballPath;
 }
 
-function installTarball(appDir, tarballPath) {
-  log('install', 'installing the tarball and peer dependencies');
-  runOrFail('install', 'npm', ['install', tarballPath, ...PEER_DEPENDENCIES], {
+function installTarball(appDir, tarballPath, optionalPeers) {
+  log('install', 'installing the tarball and optional peer dependencies');
+  runOrFail('install', 'npm', ['install', tarballPath, ...optionalPeers], {
     cwd: appDir,
   });
 }
 
-function writeTestComponent(appDir) {
-  const importLines = ENTRY_POINT_IMPORTS.map(
-    ({ specifier, symbols }) =>
-      `import { ${symbols.join(', ')} } from '${specifier}';`,
-  ).join('\n');
+function renderAppComponentSource() {
+  const appEntries = ENTRY_POINT_IMPORTS.filter(
+    (entry) => entry.scope === 'app',
+  );
+  const importLines = appEntries
+    .map(
+      ({ specifier, symbols }) =>
+        `import { ${symbols.join(', ')} } from '${specifier}';`,
+    )
+    .join('\n');
 
-  // Component imports (classes usable in the `imports` array) vs. value
-  // imports (functions/consts referenced in the class body so the bundler
-  // cannot tree-shake them away).
   const componentImports = [
-    'NgxSignalFormToolkit',
-    'NgxFormFieldHint',
-    'NgxFormFieldWrapper',
-  ];
-  const valueRefs = [
-    ['id', "createUniqueId('test')"],
-    ['wcagTags', 'WCAG_22_AA_TAGS'],
-    ['toolkitLength', 'NgxSignalFormToolkit.length'],
-    ['characterCount', 'createCharacterCount'],
-    ['vestAdapter', 'createVestAdapter'],
+    'FormField',
+    ...appEntries.flatMap((entry) => entry.componentImports),
   ];
 
-  const component = `import { Component } from '@angular/core';
+  const valueRefs = appEntries.flatMap((entry) => entry.valueRefs);
+
+  return `import { Component, signal } from '@angular/core';
+import { form, FormField, required } from '@angular/forms/signals';
 ${importLines}
 
 @Component({
@@ -217,19 +222,70 @@ ${importLines}
   imports: [${componentImports.join(', ')}],
   template: \`
     <h1>Consumer install test</h1>
+    <form [formRoot]="consumerForm" ngxSignalForm>
+      <ngx-form-field-wrapper [formField]="consumerForm.email">
+        <label for="email">Email</label>
+        <input id="email" type="email" [formField]="consumerForm.email" />
+        <ngx-form-field-hint>We never share your email.</ngx-form-field-hint>
+      </ngx-form-field-wrapper>
+    </form>
     <p>ID: {{ id }}</p>
-    <p>WCAG tags: {{ wcagTags.length }}</p>
     <p>Toolkit entries: {{ toolkitLength }}</p>
   \`,
 })
 export class App {
-${valueRefs.map(([name, expr]) => `  ${name} = ${expr};`).join('\n')}
+  readonly model = signal({ email: '' });
+  readonly consumerForm = form(this.model, (path) => {
+    required(path.email, { message: 'Email is required' });
+  });
+${valueRefs.map(({ name, expr }) => `  ${name} = ${expr};`).join('\n')}
 }
 `;
+}
 
+function writeTestComponent(appDir) {
   const appTsPath = join(appDir, 'src/app/app.ts');
-  writeFileSync(appTsPath, component);
+  const source = renderAppComponentSource();
+  writeFileSync(appTsPath, source);
   log('component', `wrote ${appTsPath}`);
+  return { appTsPath, source };
+}
+
+function writeWrappedFieldSpec(appDir) {
+  const testEntries = ENTRY_POINT_IMPORTS.filter(
+    (entry) => entry.scope === 'test',
+  );
+  const testImportLines = testEntries
+    .map(
+      ({ specifier, symbols }) =>
+        `import { ${symbols.join(', ')} } from '${specifier}';`,
+    )
+    .join('\n');
+  const specPath = join(appDir, 'src/app/app.spec.ts');
+  const spec = `import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+${testImportLines}
+import { App } from './app';
+
+describe('App', () => {
+  it('renders a wrapped signal form field and loads /testing helpers', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('ngx-form-field-wrapper')).not.toBeNull();
+    expect(element.querySelector('label[for="email"]')?.textContent).toContain(
+      'Email',
+    );
+    expect(element.querySelector('input#email')).not.toBeNull();
+    expect(element.querySelector('ngx-form-field-hint')?.textContent).toContain(
+      'We never share your email.',
+    );
+    expect(WCAG_22_AA_TAGS.length).toBeGreaterThan(0);
+  });
+});
+`;
+  writeFileSync(specPath, spec);
+  log('spec', `wrote ${specPath}`);
 }
 
 function buildApp(appDir) {
@@ -237,34 +293,48 @@ function buildApp(appDir) {
   runOrFail('build', 'npx', ['ng', 'build'], { cwd: appDir });
 }
 
-function verifyCoreIsBlocked(appDir) {
-  // Importing from `/core` must fail: it is stripped from the published
-  // exports map. This guards against a regression where strip-internal-exports
-  // silently stops removing `"./core"` (the b4ded977 class of fault).
+function testApp(appDir) {
+  log('test', 'running Vitest spec via ng test');
+  runOrFail('test', 'npx', ['ng', 'test', '--watch=false'], { cwd: appDir });
+}
+
+function verifyCoreIsBlocked(appDir, appTsPath, originalAppSource) {
+  // Importing `/core` directly from the app root exercises both TypeScript and
+  // bundler resolution against the published exports map. Runs after the clean
+  // build so an unrelated error cannot mask a leaked `./core` export.
   log('verify-core-blocked', 'checking that /core is not importable');
-  const coreTestPath = join(appDir, 'src/app/core-should-fail.ts');
-  writeFileSync(
-    coreTestPath,
-    "import { createUniqueId } from '@ngx-signal-forms/toolkit/core';\n",
-  );
-  const result = run('npx', ['ng', 'build'], { cwd: appDir });
-  rmSync(coreTestPath, { force: true });
+  const brokenSource =
+    `import { createUniqueId as leakedCoreId } from '${INTERNAL_CORE_SPECIFIER}';\n` +
+    originalAppSource.replace(
+      'export class App {',
+      'export class App {\n  readonly leakedCore = leakedCoreId;',
+    );
+
+  let result;
+  try {
+    writeFileSync(appTsPath, brokenSource);
+    result = run('npx', ['ng', 'build'], { cwd: appDir });
+  } finally {
+    writeFileSync(appTsPath, originalAppSource);
+  }
+
   if (result.status === 0) {
     fail(
       'verify-core-blocked',
-      'importing @ngx-signal-forms/toolkit/core succeeded — ' +
+      `importing ${INTERNAL_CORE_SPECIFIER} succeeded — ` +
         'it must be stripped from the published exports map',
     );
   }
   const output = result.stdout + result.stderr;
-  if (
-    !output.includes('Cannot find module') &&
-    !output.includes('ERR_PACKAGE_PATH_NOT_EXPORTED')
-  ) {
+  const mentionsCore = output.includes(INTERNAL_CORE_SPECIFIER);
+  const isResolutionError =
+    output.includes('Cannot find module') ||
+    output.includes('ERR_PACKAGE_PATH_NOT_EXPORTED') ||
+    output.includes('Could not resolve');
+  if (!mentionsCore || !isResolutionError) {
     fail(
       'verify-core-blocked',
-      'build failed but not with a module-resolution error — ' +
-        'expected /core to be unresolvable',
+      `build failed, but not with a module-resolution error for ${INTERNAL_CORE_SPECIFIER}`,
       output,
     );
   }
@@ -287,16 +357,19 @@ function main() {
     fail('setup', `${packageJsonPath} does not exist.`);
   }
 
+  const optionalPeers = readOptionalPeerSpecs(packageJsonPath);
   const tmpBase = mkdtempSync(join(tmpdir(), 'ngx-toolkit-consumer-'));
   log('setup', `temp directory: ${tmpBase}`);
 
   try {
     const appDir = scaffoldAngularApp(tmpBase);
     const tarballPath = packTarball(distRoot, appDir);
-    installTarball(appDir, tarballPath);
-    writeTestComponent(appDir);
-    verifyCoreIsBlocked(appDir);
+    installTarball(appDir, tarballPath, optionalPeers);
+    const { appTsPath, source } = writeTestComponent(appDir);
+    writeWrappedFieldSpec(appDir);
     buildApp(appDir);
+    testApp(appDir);
+    verifyCoreIsBlocked(appDir, appTsPath, source);
 
     log('done', 'consumer install verification passed');
     if (args.keep) {
@@ -309,4 +382,6 @@ function main() {
   }
 }
 
-main();
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main();
+}

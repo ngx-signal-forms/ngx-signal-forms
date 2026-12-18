@@ -1,19 +1,20 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  ENTRY_POINT_IMPORTS,
+  INTERNAL_CORE_SPECIFIER,
+  readOptionalPeerSpecs,
+} from './check-consumer-install.mjs';
 
-// Configuration tests for the consumer-install guard (#842). The script
-// itself is an integration test — it scaffolds a fresh Angular app, installs
-// the packed tarball, and runs `ng build` — so running it here would duplicate
-// the CI job. These specs assert the wiring around it: the script defines all
-// six published entry points, the Nx target exists, and both CI workflows
-// invoke it. A regression in any of these silently disables the guard.
+// Configuration tests for the consumer-install guard (#842). The script itself
+// scaffolds a fresh Angular app, installs the tarball, and runs `ng build` +
+// Vitest, so running it here would duplicate CI. These specs verify the script
+// exports stay in sync with the package entry points, peers, Nx target, and CI
+// workflows.
 
 const toolkitDir = resolve(import.meta.dirname, '..');
 const workspaceRoot = resolve(toolkitDir, '../..');
-
-const scriptPath = resolve(toolkitDir, 'scripts/check-consumer-install.mjs');
-const scriptSource = readFileSync(scriptPath, 'utf8');
 
 const projectJson = JSON.parse(
   readFileSync(resolve(toolkitDir, 'project.json'), 'utf8'),
@@ -33,83 +34,70 @@ const publishWorkflow = readFileSync(
   'utf8',
 );
 
-// The six published entry points. `/core` is deliberately absent: it is
-// stripped from the published exports map by strip-internal-exports.mjs.
-const PUBLISHED_ENTRY_POINTS = [
+// Derive published entry points from ng-package.json files so adding a new
+// entry point automatically fails until check-consumer-install.mjs covers it.
+const publishedSecondaryEntries = readdirSync(toolkitDir, {
+  withFileTypes: true,
+})
+  .filter(
+    (entry) =>
+      entry.isDirectory() &&
+      entry.name !== 'core' &&
+      existsSync(resolve(toolkitDir, entry.name, 'ng-package.json')),
+  )
+  .map((entry) => `@ngx-signal-forms/toolkit/${entry.name}`)
+  .toSorted();
+
+const expectedEntryPoints = [
   '@ngx-signal-forms/toolkit',
-  '@ngx-signal-forms/toolkit/assistive',
-  '@ngx-signal-forms/toolkit/form-field',
-  '@ngx-signal-forms/toolkit/headless',
-  '@ngx-signal-forms/toolkit/testing',
-  '@ngx-signal-forms/toolkit/vest',
+  ...publishedSecondaryEntries,
 ];
 
+function extractWorkflowJobBlock(workflowYaml: string, jobName: string) {
+  const startMarker = `\n  ${jobName}:`;
+  const startIndex = workflowYaml.indexOf(startMarker);
+  if (startIndex === -1) return '';
+  const rest = workflowYaml.slice(startIndex + startMarker.length);
+  const nextJobMatch = /\n {2}[a-z0-9-]+:/u.exec(rest);
+  return nextJobMatch ? rest.slice(0, nextJobMatch.index) : rest;
+}
+
 describe('check-consumer-install.mjs', () => {
-  it('exists', () => {
-    expect(existsSync(scriptPath)).toBe(true);
+  it('covers every published entry point and excludes /core', () => {
+    const specifiers = ENTRY_POINT_IMPORTS.map((entry) => entry.specifier);
+    expect(specifiers.toSorted()).toEqual(expectedEntryPoints.toSorted());
+    expect(specifiers).not.toContain(INTERNAL_CORE_SPECIFIER);
   });
 
-  it.each(PUBLISHED_ENTRY_POINTS)(
-    'imports from the %s entry point',
-    (specifier) => {
-      expect(scriptSource).toContain(`'${specifier}'`);
-    },
-  );
-
-  it('does not import from the internal /core entry point', () => {
-    // The script writes a file that imports from /core to verify the import
-    // FAILS, but it must never add /core to the list of entry points whose
-    // imports are expected to succeed.
-    const entryPointBlock = scriptSource.slice(
-      scriptSource.indexOf('ENTRY_POINT_IMPORTS'),
-      scriptSource.indexOf('PEER_DEPENDENCIES'),
-    );
-    expect(entryPointBlock).not.toContain('/core');
-  });
-
-  it('installs the optional peer dependencies axe-core and vest', () => {
-    expect(scriptSource).toContain('axe-core');
-    expect(scriptSource).toContain('vest');
-  });
-
-  it('verifies that /core is not importable', () => {
-    expect(scriptSource).toContain('verifyCoreIsBlocked');
-    expect(scriptSource).toContain('@ngx-signal-forms/toolkit/core');
+  it('derives optional peer dependencies from packages/toolkit/package.json', () => {
+    const specs = readOptionalPeerSpecs(resolve(toolkitDir, 'package.json'));
+    expect(specs.some((spec) => spec.startsWith('axe-core@'))).toBe(true);
+    expect(specs.some((spec) => spec.startsWith('vest@'))).toBe(true);
   });
 });
 
 describe('toolkit:check-consumer-install Nx target', () => {
-  it('is defined in project.json', () => {
-    expect(projectJson.targets['check-consumer-install']).toBeDefined();
-  });
-
-  it('depends on the build target', () => {
+  it('is defined in project.json and depends on build', () => {
     const target = projectJson.targets['check-consumer-install'];
+    expect(target).toBeDefined();
     expect(target?.dependsOn).toContain('build');
-  });
-
-  it('runs the check-consumer-install.mjs script', () => {
-    const target = projectJson.targets['check-consumer-install'];
     expect(target?.options?.command).toContain('check-consumer-install.mjs');
   });
 });
 
 describe('CI wiring', () => {
-  it('ci.yml defines a toolkit-consumer-install job', () => {
-    expect(ciWorkflow).toContain('toolkit-consumer-install:');
+  it('ci.yml defines toolkit-consumer-install gated on packages/toolkit/', () => {
+    const jobBlock = extractWorkflowJobBlock(
+      ciWorkflow,
+      'toolkit-consumer-install',
+    );
+    expect(jobBlock).toContain('toolkit:check-consumer-install');
+    expect(jobBlock).toContain('packages/toolkit/');
   });
 
-  it('ci.yml runs the check-consumer-install target', () => {
-    expect(ciWorkflow).toContain('toolkit:check-consumer-install');
-  });
-
-  it('ci.yml gates the job on packages/toolkit/ changes for pull requests', () => {
-    expect(ciWorkflow).toContain('packages/toolkit/');
-  });
-
-  it('ci.yml includes the job in ci-success needs', () => {
-    const ciSuccessMatch = ciWorkflow.slice(ciWorkflow.indexOf('ci-success:'));
-    expect(ciSuccessMatch).toContain('toolkit-consumer-install');
+  it('ci.yml includes toolkit-consumer-install in ci-success needs', () => {
+    const ciSuccessBlock = extractWorkflowJobBlock(ciWorkflow, 'ci-success');
+    expect(ciSuccessBlock).toContain('toolkit-consumer-install');
   });
 
   it('publish.yml runs the check-consumer-install target', () => {

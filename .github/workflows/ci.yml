@@ -288,14 +288,8 @@ jobs:
       - name: Build toolkit
         run: pnpm exec nx build toolkit
 
-  # Installs the packed toolkit tarball in a fresh Angular app (#842). Catches
-  # packaging faults — a broken exports map, a missing root re-export, a
-  # dangling /core reference — that only surface on a consumer's first
-  # `npm install`. Twelve earlier fixes (b4ded977, c913fee6, 600aa523, …)
-  # were packaging faults no existing check caught.
-  #
-  # On pull requests the job runs only when packages/toolkit/ changed; on
-  # pushes to main it always runs.
+  # Installs the packed toolkit tarball in a fresh Angular app (#842).
+  # Runs on PRs touching packages/toolkit/ and on pushes to main.
   toolkit-consumer-install:
     name: Toolkit consumer install
     runs-on: ubuntu-latest

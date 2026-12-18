@@ -309,11 +309,8 @@ jobs:
       - name: Check bundle size budget
         run: pnpm exec nx run toolkit:check-size --outputStyle=static
 
-      # Installs the packed tarball in a fresh Angular app (#842), the way a
-      # consumer would. Catches packaging faults — a broken exports map, a
-      # missing root re-export, a dangling /core reference — that only surface
-      # on a consumer's first `npm install`. Runs before the isolation check
-      # below prunes node_modules.
+      # Installs the packed tarball in a fresh Angular app (#842). Runs before
+      # the isolation check below prunes node_modules.
       - name: Install the packed toolkit in a fresh Angular app
         run: pnpm exec nx run toolkit:check-consumer-install --outputStyle=static
 
