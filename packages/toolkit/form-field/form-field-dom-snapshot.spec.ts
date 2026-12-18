@@ -456,9 +456,11 @@ describe('projected trigger ownership', () => {
     declared.append(button);
     const host = buildWrapperHost([declared]);
     const state = snapshot(host);
-    const marker = new FormFieldTrigger(host);
-    const disabled = () =>
-      host.classList.contains('ngx-signal-form-field-wrapper--disabled');
+    let reported = false;
+    const marker = new FormFieldTrigger(host, (value) => {
+      reported = value;
+    });
+    const disabled = () => reported;
     marker.update(state, 'standard');
     try {
       expect(state.inputEl).toBe(declared);
@@ -487,17 +489,16 @@ describe('projected trigger ownership', () => {
     first.type = second.type = 'checkbox';
     first.disabled = true;
     const host = buildWrapperHost([first, second]);
-    const marker = new FormFieldTrigger(host);
+    let reported = false;
+    const marker = new FormFieldTrigger(host, (value) => {
+      reported = value;
+    });
     marker.update(snapshot(host), 'standard');
     try {
-      expect(
-        host.classList.contains('ngx-signal-form-field-wrapper--disabled'),
-      ).toBe(false);
+      expect(reported).toBe(false);
       second.disabled = true;
       await Promise.resolve();
-      expect(
-        host.classList.contains('ngx-signal-form-field-wrapper--disabled'),
-      ).toBe(true);
+      expect(reported).toBe(true);
     } finally {
       marker.destroy();
     }

@@ -86,6 +86,7 @@ export {
   shouldShowWarnings,
 } from './utilities/error-strategies';
 export {
+  isFieldStateDisabled,
   isFieldStateHidden,
   isFieldStateInteractive,
   isFieldStateRequired,

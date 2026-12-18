@@ -3574,6 +3574,17 @@ export declare function isFieldStateHidden(fieldState: Pick<FieldState<unknown>,
  */
 export declare function isFieldStateRequired(fieldState: Pick<FieldState<unknown>, 'required'>): boolean;
 /**
+ * Reads `disabled()` from a real `FieldState`.
+ *
+ * The form-field wrapper binds its disabled class to this, so a field
+ * disabled through its schema is styled in the server-rendered HTML too.
+ * The body stays duck-typed for the same reason as
+ * {@link isFieldStateHidden}.
+ *
+ * @internal
+ */
+export declare function isFieldStateDisabled(fieldState: Pick<FieldState<unknown>, 'disabled'>): boolean;
+/**
  * Normalize a potential field name into the deterministic v1 identity form.
  *
  * Returns `null` for nullish or whitespace-only inputs, and trims leading

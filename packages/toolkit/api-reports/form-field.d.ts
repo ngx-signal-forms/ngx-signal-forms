@@ -372,6 +372,12 @@ export declare class NgxFormFieldWrapper<TValue = unknown> {
    */
   protected readonly errorRendererInputs: import("@angular/core").Signal<Record<string, unknown>>;
   /**
+   * The field's own `disabled()` comes first, so the server-rendered HTML
+   * already carries the class. The DOM check adds disabled custom buttons
+   * and `aria-disabled` controls, which only the browser can read.
+   */
+  protected readonly isDisabled: import("@angular/core").Signal<boolean>;
+  /**
    * State the render write phase derives from the projected control. See
    * `applyWrapperDomSnapshot` for what each signal holds and when it
    * changes.

@@ -43,6 +43,7 @@ import {
   NGX_SIGNAL_FORM_HINT_REGISTRY,
   NgxFieldIdentity,
   NgxFieldIdentityProvider,
+  isFieldStateDisabled,
   isFieldStateRequired,
   type WarnOnceRef,
 } from '@ngx-signal-forms/toolkit/core';
@@ -300,6 +301,7 @@ const FIELD_BOX_INTERACTIVE_SELECTOR = [
       'presentation.showErrors()',
     '[class.ngx-signal-form-field-wrapper--warning]': 'showWarningState()',
     '[class.ngx-signal-form-field-wrapper--valid]': 'showValidState()',
+    '[class.ngx-signal-form-field-wrapper--disabled]': 'isDisabled()',
     '[class.ngx-signal-form-field-wrapper--hide-hint-on-error]':
       'resolvedHideHintOnError() && (presentation.showErrors() || presentation.showWarnings())',
     '[class.ngx-signal-form-field-wrapper--messages-top]': 'isTopPlacement()',
@@ -717,6 +719,18 @@ export class NgxFormFieldWrapper<TValue = unknown> {
    * with dozens of wrappers reacting to the same change-detection cycle.
    */
   readonly #fieldState = computed(() => this.formField()());
+
+  /** Set after render from the projected controls' `disabled` and `aria-disabled`. */
+  readonly #controlsDisabled = signal(false);
+
+  /**
+   * The field's own `disabled()` comes first, so the server-rendered HTML
+   * already carries the class. The DOM check adds disabled custom buttons
+   * and `aria-disabled` controls, which only the browser can read.
+   */
+  protected readonly isDisabled = computed(
+    () => isFieldStateDisabled(this.#fieldState()) || this.#controlsDisabled(),
+  );
 
   /**
    * State the render write phase derives from the projected control. See
@@ -1230,7 +1244,12 @@ export class NgxFormFieldWrapper<TValue = unknown> {
   );
 
   constructor() {
-    const trigger = new FormFieldTrigger(this.#elementRef.nativeElement);
+    const trigger = new FormFieldTrigger(
+      this.#elementRef.nativeElement,
+      (disabled) => {
+        this.#controlsDisabled.set(disabled);
+      },
+    );
     inject(DestroyRef).onDestroy(() => {
       trigger.destroy();
     });
