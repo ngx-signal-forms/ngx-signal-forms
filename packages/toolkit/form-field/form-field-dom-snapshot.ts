@@ -169,16 +169,21 @@ export function readFormFieldWrapperDomSnapshot(
   const group = capabilities.selectionGroup && options.length > 1;
   // A composite field, such as a range, is disabled only when all its inputs
   // are, so one disabled input must not decide for the field. A declaration
-  // on one native input still makes it a member; a declared host that wraps
-  // the inputs owns the whole widget.
-  const memberDeclaration = owner?.matches(NATIVE_CONTROL_SELECTOR) ?? false;
-  const compositeControls =
-    !group && (!owner || memberDeclaration) && mainSlot
-      ? Array.from(
-          mainSlot.querySelectorAll<HTMLElement>(NATIVE_CONTROL_SELECTOR),
-        ).filter((element) => owns(hostEl, element))
-      : [];
+  // on one native input still makes it a member. A declared host that wraps
+  // the inputs is disabled by its own state, or when all its text inputs
+  // are. Its option checkboxes do not count, and only its trigger is marked.
+  const wrappingHost =
+    owner && !owner.matches(NATIVE_CONTROL_SELECTOR) ? owner : null;
+  const compositeRoot = group ? null : (wrappingHost ?? mainSlot);
+  const compositeControls = compositeRoot
+    ? Array.from(
+        compositeRoot.querySelectorAll<HTMLElement>(
+          wrappingHost ? TEXT_INPUT_SELECTOR : NATIVE_CONTROL_SELECTOR,
+        ),
+      ).filter((element) => owns(hostEl, element))
+    : [];
   const composite = compositeControls.length > 1;
+  const membersDecide = composite && !wrappingHost;
   const control = trigger ?? projected;
   return {
     inputEl,
@@ -186,9 +191,13 @@ export function readFormFieldWrapperDomSnapshot(
     semantics,
     selectionControlCount: options.length,
     trigger,
-    focusTargets: trigger ? (composite ? compositeControls : [trigger]) : [],
+    focusTargets: trigger
+      ? membersDecide
+        ? compositeControls
+        : [trigger]
+      : [],
     disabledHost:
-      composite || (group && disabledHost && options.includes(disabledHost))
+      membersDecide || (group && disabledHost && options.includes(disabledHost))
         ? null
         : disabledHost,
     disabledControls: group
@@ -204,6 +213,9 @@ export function readFormFieldWrapperDomSnapshot(
 }
 
 const NATIVE_CONTROL_SELECTOR = 'input:not([type="hidden"]), textarea, select';
+
+const TEXT_INPUT_SELECTOR =
+  'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea, select';
 
 const TRIGGER_SELECTOR =
   'input:not([type="hidden"]), textarea, select, button, [role="combobox"], [tabindex]';

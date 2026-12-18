@@ -569,7 +569,41 @@ class CompositeMemberDeclarationFixture {
   readonly range = form(signal({ from: '', to: '' }));
 }
 
-describe('composite field with a declared member input (#763)', () => {
+@Component({
+  selector: 'ngx-test-composite-wrapping-host',
+  imports: [FormField, NgxFormFieldWrapper, NgxSignalFormControl],
+  template: `
+    <ngx-form-field-wrapper [formField]="range.from">
+      <label for="host-from">Price range</label>
+      <div id="range-host" ngxSignalFormControl="input-like">
+        <input id="host-from" [formField]="range.from" />
+        <input id="host-to" aria-label="To" [formField]="range.to" />
+      </div>
+    </ngx-form-field-wrapper>
+  `,
+})
+class CompositeWrappingHostFixture {
+  readonly range = form(signal({ from: '', to: '' }));
+}
+
+describe('composite field with a declared control (#763)', () => {
+  it('is disabled when the declared host that wraps the inputs is', async () => {
+    const { container } = await render(CompositeWrappingHostFixture);
+    const wrapper = container.querySelector('ngx-form-field-wrapper')!;
+    const from = container.querySelector<HTMLInputElement>('#host-from')!;
+    from.disabled = true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
+    container
+      .querySelector<HTMLElement>('#range-host')!
+      .setAttribute('aria-disabled', 'true');
+    await expect
+      .poll(() =>
+        wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
+      )
+      .toBe(true);
+  });
+
   it('is disabled only when every input is disabled', async () => {
     const { container } = await render(CompositeMemberDeclarationFixture);
     const wrapper = container.querySelector('ngx-form-field-wrapper')!;
