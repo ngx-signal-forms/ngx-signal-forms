@@ -128,12 +128,8 @@ export function readFormFieldWrapperDomSnapshot(
   const projected =
     inputEl ??
     ownedBindings[0]?.element ??
-    firstOwned(
-      hostEl,
-      mainSlot,
-      'input:not([type="hidden"]),textarea,select',
-    ) ??
-    firstOwned(hostEl, label, 'input:not([type="hidden"]),textarea,select');
+    firstOwned(hostEl, mainSlot, NATIVE_CONTROL_SELECTOR) ??
+    firstOwned(hostEl, label, NATIVE_CONTROL_SELECTOR);
   const semanticHost = projected?.closest<HTMLElement>(
     '[data-ngx-signal-form-control]',
   );
@@ -166,6 +162,15 @@ export function readFormFieldWrapperDomSnapshot(
     ownedBindings.find(({ element }) => element.contains(projected))?.element ??
     projected;
   const group = capabilities.selectionGroup && options.length > 1;
+  // A composite field, such as a range, is disabled only when all its inputs
+  // are, so one disabled input must not decide for the field.
+  const compositeControls =
+    !group && !owner && mainSlot
+      ? Array.from(
+          mainSlot.querySelectorAll<HTMLElement>(NATIVE_CONTROL_SELECTOR),
+        ).filter((element) => owns(hostEl, element))
+      : [];
+  const composite = compositeControls.length > 1;
   const control = trigger ?? projected;
   return {
     inputEl,
@@ -174,14 +179,22 @@ export function readFormFieldWrapperDomSnapshot(
     selectionControlCount: options.length,
     trigger,
     disabledHost:
-      group && disabledHost && options.includes(disabledHost)
+      composite || (group && disabledHost && options.includes(disabledHost))
         ? null
         : disabledHost,
-    disabledControls: group ? options : control ? [control] : [],
+    disabledControls: group
+      ? options
+      : composite
+        ? compositeControls
+        : control
+          ? [control]
+          : [],
     label,
     mainSlot,
   };
 }
+
+const NATIVE_CONTROL_SELECTOR = 'input:not([type="hidden"]), textarea, select';
 
 const TRIGGER_SELECTOR =
   'input:not([type="hidden"]), textarea, select, button, [role="combobox"], [tabindex]';

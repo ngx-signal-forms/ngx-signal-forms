@@ -94,8 +94,16 @@
 /* encapsulation leaves it unscoped there, so it matches projected content. */
 /* `:focus` sets the border, `:focus-visible` adds the outline, so a mouse */
 /* click on a select draws no outline. */
+/* The trigger covers a focusable element inside an input-like host. The */
+/* `__main` branch covers every input of a composite field, such as a range. */
 :host:where(
-  :has([data-ngx-field-trigger]:focus):not(:has(ngx-form-field-wrapper :focus))
+  :has([data-ngx-field-trigger]:focus):not(:has(ngx-form-field-wrapper :focus)),
+  .ngx-signal-form-field-wrapper--textual:has(
+      > .ngx-signal-form-field-wrapper__layout
+        > .ngx-signal-form-field-wrapper__content
+        > .ngx-signal-form-field-wrapper__main
+        :focus
+    ):not(:has(ngx-form-field-wrapper :focus))
 ) {
   --_state-interaction-border: var(--_state-focus-color);
   --_state-shadow: var(--_state-focus-shadow);
@@ -104,7 +112,13 @@
 :host:where(
   :has([data-ngx-field-trigger]:focus-visible):not(
     :has(ngx-form-field-wrapper :focus-visible)
-  )
+  ),
+  .ngx-signal-form-field-wrapper--textual:has(
+      > .ngx-signal-form-field-wrapper__layout
+        > .ngx-signal-form-field-wrapper__content
+        > .ngx-signal-form-field-wrapper__main
+        :focus-visible
+    ):not(:has(ngx-form-field-wrapper :focus-visible))
 ) {
   --_state-outline: var(--_state-outline-width) solid
     var(--_state-outline-color);

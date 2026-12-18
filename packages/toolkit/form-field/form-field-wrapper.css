@@ -684,6 +684,7 @@
 /* The selector list styles the control in server-rendered HTML and in */
 /* composite fields with several inputs. The marker adds the focusable element */
 /* inside a declared input-like host, which the wrapper sets after rendering. */
+/* A plain wrapper nested in this one keeps its own trigger's focus outline. */
 :host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
   ::ng-deep
   .ngx-signal-form-field-wrapper__main
@@ -695,7 +696,7 @@
     [data-ngx-signal-form-control-kind='input-like'],
     [data-ngx-field-trigger='standard'],
     [data-ngx-field-trigger='outline']
-  ) {
+  ):not([data-ngx-field-trigger='plain']) {
   font-size: var(--_input-size);
   font-family: var(--_input-font-family);
   font-weight: var(--_input-weight);

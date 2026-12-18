@@ -20,6 +20,7 @@ export class FormFieldTrigger {
   #trigger: HTMLElement | null = null;
   #snapshot: FormFieldWrapperDomSnapshot | null = null;
   #observer: MutationObserver | null = null;
+  #fieldset: HTMLFieldSetElement | null = null;
 
   constructor(
     host: HTMLElement,
@@ -42,18 +43,32 @@ export class FormFieldTrigger {
       this.#trigger.setAttribute(MARKER, appearance);
     }
 
+    this.#observe(this.#host.parentElement?.closest('fieldset') ?? null);
+    this.#updateDisabled();
+  }
+
+  // A disabled ancestor `<fieldset>` disables the controls without touching
+  // them, so it is watched as well.
+  #observe(fieldset: HTMLFieldSetElement | null): void {
     // Server and DOM-shim renders can run render hooks without this global.
-    if (!this.#observer && typeof MutationObserver === 'function') {
-      this.#observer = new MutationObserver(() => {
-        this.#updateDisabled();
-      });
-      this.#observer.observe(this.#host, {
-        subtree: true,
+    if (typeof MutationObserver !== 'function') return;
+    if (this.#observer && fieldset === this.#fieldset) return;
+    this.#observer?.disconnect();
+    this.#fieldset = fieldset;
+    this.#observer = new MutationObserver(() => {
+      this.#updateDisabled();
+    });
+    this.#observer.observe(this.#host, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-disabled', 'disabled'],
+    });
+    if (fieldset) {
+      this.#observer.observe(fieldset, {
         attributes: true,
-        attributeFilter: ['aria-disabled', 'disabled'],
+        attributeFilter: ['disabled'],
       });
     }
-    this.#updateDisabled();
   }
 
   #updateDisabled(): void {

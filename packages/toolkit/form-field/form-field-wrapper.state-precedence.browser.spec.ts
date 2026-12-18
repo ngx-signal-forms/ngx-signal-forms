@@ -473,3 +473,110 @@ describe('schema-disabled field (#763)', () => {
     expect(Number(getComputedStyle(boxOf(container)).opacity)).toBeLessThan(1);
   });
 });
+
+@Component({
+  selector: 'ngx-test-composite-state',
+  imports: [FormField, NgxFormFieldWrapper],
+  template: `
+    <button id="composite-start" type="button">Start</button>
+    <fieldset id="composite-fieldset">
+      <ngx-form-field-wrapper
+        [formField]="range.from"
+        style="--ngx-form-field-focus-color: rgb(0, 0, 170)"
+      >
+        <label for="range-from">Price range</label>
+        <input id="range-from" [formField]="range.from" />
+        <input id="range-to" aria-label="To" [formField]="range.to" />
+      </ngx-form-field-wrapper>
+    </fieldset>
+  `,
+})
+class CompositeStateFixture {
+  readonly range = form(signal({ from: '', to: '' }));
+}
+
+describe('composite field state (#763)', () => {
+  it('draws the focus indicator for every input, not only the first', async () => {
+    const { container } = await render(CompositeStateFixture);
+    const box = boxOf(container);
+    box.style.transition = 'none';
+    await userEvent.click(
+      container.querySelector<HTMLElement>('#composite-start')!,
+    );
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(document.activeElement?.id).toBe('range-to');
+    expect(getComputedStyle(box).outlineStyle).not.toBe('none');
+    expect(getComputedStyle(box).borderColor).toBe('rgb(0, 0, 170)');
+  });
+
+  it('is disabled only when every input is disabled', async () => {
+    const { container } = await render(CompositeStateFixture);
+    const wrapper = container.querySelector('ngx-form-field-wrapper')!;
+    const from = container.querySelector<HTMLInputElement>('#range-from')!;
+    const to = container.querySelector<HTMLInputElement>('#range-to')!;
+    from.disabled = true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
+    to.disabled = true;
+    await expect
+      .poll(() =>
+        wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
+      )
+      .toBe(true);
+  });
+
+  it('follows a disabled ancestor fieldset changed outside Angular', async () => {
+    const { container } = await render(CompositeStateFixture);
+    const wrapper = container.querySelector('ngx-form-field-wrapper')!;
+    const fieldset = container.querySelector<HTMLFieldSetElement>(
+      '#composite-fieldset',
+    )!;
+    fieldset.disabled = true;
+    await expect
+      .poll(() =>
+        wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
+      )
+      .toBe(true);
+    fieldset.disabled = false;
+    await expect
+      .poll(() =>
+        wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
+      )
+      .toBe(false);
+  });
+});
+
+@Component({
+  selector: 'ngx-test-nested-plain',
+  imports: [FormField, NgxFormFieldWrapper],
+  template: `
+    <button id="plain-start" type="button">Start</button>
+    <ngx-form-field-wrapper appearance="outline" [formField]="field.outer">
+      <label for="plain-outer">Outer</label>
+      <input id="plain-outer" [formField]="field.outer" />
+      <ngx-form-field-wrapper appearance="plain" [formField]="field.inner">
+        <label for="plain-inner">Inner</label>
+        <input id="plain-inner" [formField]="field.inner" />
+      </ngx-form-field-wrapper>
+    </ngx-form-field-wrapper>
+  `,
+})
+class NestedPlainFixture {
+  readonly field = form(signal({ outer: '', inner: '' }));
+}
+
+describe('plain field nested in a bordered field (#763)', () => {
+  it('keeps the plain input focus outline', async () => {
+    const { container } = await render(NestedPlainFixture);
+    await userEvent.click(
+      container.querySelector<HTMLElement>('#plain-start')!,
+    );
+    await userEvent.tab();
+    await userEvent.tab();
+    const inner = container.querySelector<HTMLElement>('#plain-inner')!;
+    expect(document.activeElement).toBe(inner);
+    expect(getComputedStyle(inner).outlineStyle).not.toBe('none');
+    expect(getComputedStyle(inner).outlineWidth).toBe('2px');
+  });
+});
