@@ -384,6 +384,16 @@ interface ErrorStateResult {
   readonly shouldShowErrors: Signal<boolean>;
   /** Whether to show warnings */
   readonly shouldShowWarnings: Signal<boolean>;
+  /**
+   * Whether the blocking errors are on screen: their timing allows them and
+   * the field has at least one.
+   */
+  readonly errorsVisible: Signal<boolean>;
+  /**
+   * Whether the warnings are on screen: their timing allows them, the field
+   * has at least one, and no visible error hides them.
+   */
+  readonly warningsVisible: Signal<boolean>;
   /** Raw blocking errors */
   readonly errors: Signal<readonly ValidationError[]>;
   /** Raw warning errors */
@@ -478,6 +488,19 @@ interface ErrorStateSignals {
   readonly shouldShowErrors: Signal<boolean>;
   /** Whether to show warnings based on the current strategy */
   readonly shouldShowWarnings: Signal<boolean>;
+  /**
+   * Whether the blocking errors are on screen: their timing allows them, the
+   * field has at least one, and the template renders the error channel.
+   * Render the error element exactly when this is `true`.
+   */
+  readonly errorsVisible: Signal<boolean>;
+  /**
+   * Whether the warnings are on screen: their timing allows them, the field
+   * has at least one, the template renders the warning channel, and no
+   * visible error hides them. Render the warning element exactly when this
+   * is `true`.
+   */
+  readonly warningsVisible: Signal<boolean>;
   /** Raw blocking errors from the field */
   readonly errors: Signal<readonly ValidationError[]>;
   /** Raw warning errors from the field */
@@ -518,18 +541,31 @@ interface ErrorStateSignals {
  *   [field]="form.email"
  *   fieldName="email"
  * >
- *   @if (errorState.shouldShowErrors() && errorState.hasErrors()) {
- *     <my-custom-error-display [errors]="errorState.resolvedErrors()" />
+ *   @if (errorState.errorsVisible()) {
+ *     <my-custom-error-display
+ *       [id]="errorState.errorId()"
+ *       [errors]="errorState.resolvedErrors()"
+ *     />
+ *   }
+ *   @if (errorState.warningsVisible()) {
+ *     <my-custom-warning-display
+ *       [id]="errorState.warningId()"
+ *       [warnings]="errorState.resolvedWarnings()"
+ *     />
  *   }
  * </div>
  * ```
+ *
+ * `errorsVisible()` and `warningsVisible()` tell the template what is on
+ * screen. They apply the same rules as `NgxFormFieldError`, including that a
+ * visible error hides the warning.
  *
  * ## With Form Context (for on-submit strategy)
  *
  * ```html
  * <form [formRoot]="form" ngxSignalForm errorStrategy="on-submit">
  *   <div ngxHeadlessErrorState #errorState="errorState" [field]="form.email" fieldName="email">
- *     @if (errorState.shouldShowErrors()) {
+ *     @if (errorState.errorsVisible()) {
  *       @for (error of errorState.resolvedErrors(); track error.kind) {
  *         <span class="error">{{ error.message }}</span>
  *       }
@@ -588,7 +624,8 @@ export declare class NgxHeadlessErrorState<TValue = unknown> implements ErrorSta
    * for fieldsets or custom components that compute their own error lists
    * (e.g. `NgxFormFieldset.filteredErrorsSignal`). In this mode `field` is
    * not required and `shouldShowErrors` always returns `true` (the caller
-   * controls visibility through `hasErrors`/`hasWarnings`).
+   * controls timing). `errorsVisible()` and `warningsVisible()` still apply
+   * the visible message rules, so a visible error hides the warning.
    */
   readonly errorsOverride: import("@angular/core").InputSignal<NgxReactiveOrStatic<readonly ValidationError[]> | undefined>;
   /**
@@ -648,6 +685,10 @@ export declare class NgxHeadlessErrorState<TValue = unknown> implements ErrorSta
    * visibility. The strategy branch differs: it runs the warning cascade,
    * gates on warning presence rather than `invalid()`, and stays `false`
    * while a blocking error is visible on this field (ADR-0007).
+   *
+   * This is message timing only. In direct-errors mode it stays `true` while
+   * an error shows. Read {@link warningsVisible} to know whether the warning
+   * is on screen.
    */
   readonly shouldShowWarnings: Signal<boolean>;
   /**
@@ -658,6 +699,19 @@ export declare class NgxHeadlessErrorState<TValue = unknown> implements ErrorSta
    * Resolved warning messages.
    */
   readonly resolvedWarnings: Signal<readonly ResolvedError[]>;
+  /**
+   * Whether the blocking errors are on screen: their timing allows them, the
+   * field has at least one, and the template renders the error channel (see
+   * {@link renders}). Render the error element exactly when this is `true`.
+   */
+  readonly errorsVisible: Signal<boolean>;
+  /**
+   * Whether the warnings are on screen: their timing allows them, the field
+   * has at least one, the template renders the warning channel, and no
+   * visible error hides them. This last rule also applies in direct-errors
+   * mode. Render the warning element exactly when this is `true`.
+   */
+  readonly warningsVisible: Signal<boolean>;
   constructor();
   static ɵfac: i0.ɵɵFactoryDeclaration<NgxHeadlessErrorState<any>, never>;
   static ɵdir: i0.ɵɵDirectiveDeclaration<NgxHeadlessErrorState<any>, "[ngxHeadlessErrorState]", ["errorState"], {

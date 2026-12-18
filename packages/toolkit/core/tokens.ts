@@ -247,16 +247,16 @@ export const NGX_SIGNAL_FORM_HINT_REGISTRY =
 
 /**
  * A single field's resolved, already-rendered error/warning visibility,
- * published by a message-rendering surface (e.g. `NgxFormFieldError`) that
- * gates its own live regions independently of the ambient form context.
+ * published by a message-rendering surface (e.g. `NgxHeadlessErrorState`,
+ * which `NgxFormFieldError` composes) that gates its own live regions
+ * independently of the ambient form context.
  *
  * `errorContainerVisible`/`warningContainerVisible` are the exact booleans
  * the surface used to decide whether its `${fieldName}-error` /
  * `${fieldName}-warning` element is in the DOM — not a strategy to
  * re-resolve — so `NgxSignalFormAutoAria` mirrors what is actually rendered
- * instead of recomputing the cascade a second time. Named to match
- * `NgxFormFieldError`'s own `errorContainerVisible`/`warningContainerVisible`
- * signals verbatim, so the publish/read seam is grep-traceable end to end.
+ * instead of recomputing the cascade a second time. `NgxHeadlessErrorState`
+ * publishes its `errorsVisible()`/`warningsVisible()` signals here.
  *
  * `errorContainerVisible` answers "is the error ID in the DOM?", so it drives
  * `aria-describedby`. `shouldShowErrors` answers "does the field show its

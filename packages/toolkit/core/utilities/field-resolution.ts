@@ -284,6 +284,13 @@ export interface AriaDescribedByChainOptions {
  * and needs to assemble its own described-by chain without duplicating the
  * ID-generation logic.
  *
+ * The flags mean what they say: with `showErrors` and `showWarnings` both
+ * `true`, the result has both IDs. The caller applies the rule that a visible
+ * error hides the warning, because the toolkit's renderers do not render the
+ * warning then. The easy way is to pass `errorsVisible()` and
+ * `warningsVisible()` from `createErrorState()` or `NgxHeadlessErrorState`,
+ * which already apply it.
+ *
  * @param fieldName - The field name (must match the control's `id`)
  * @param options - Controls which IDs are included in the chain
  * @returns A space-separated ID string, or `null` if no IDs apply

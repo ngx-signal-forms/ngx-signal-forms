@@ -404,9 +404,10 @@ anywhere inside `form[ngxSignalForm]`. Auto-ARIA reads it when no
 `NgxFieldIdentity` has published a strategy for the field. Errors and
 warnings fall back separately.
 
-`NgxFormFieldError` registers itself. `ngxHeadlessErrorState` registers itself
-when it has a `fieldName`, also when you compose it as a host directive. Do not
-register again for the same field. Register your own message component only
+`ngxHeadlessErrorState` registers when it has a field name, also when you
+compose it as a host directive. `NgxFormFieldError` registers once, through the
+`NgxHeadlessErrorState` it composes. Do not register again for the same
+field. Register your own message component only
 when it decides visibility without these:
 
 ```typescript
@@ -533,9 +534,10 @@ hostDirectives: [
 ],
 ```
 
-Then read `errorId()`, `warningId()`, `shouldShowErrors()`,
-`shouldShowWarnings()`, `resolvedErrors()`, and `resolvedWarnings()` from the
-injected directive.
+Then read `errorId()`, `warningId()`, `errorsVisible()`, `warningsVisible()`,
+`resolvedErrors()`, and `resolvedWarnings()` from the injected directive.
+Render the error element while `errorsVisible()` is `true` and the warning
+element while `warningsVisible()` is `true`. A visible error hides the warning.
 
 A hint renderer declares `resolvedFieldName: string | null`,
 `resolvedId: string`, and `position: 'left' | 'right' | null` with `input()`,

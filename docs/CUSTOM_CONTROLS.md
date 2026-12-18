@@ -257,6 +257,12 @@ from `@ngx-signal-forms/toolkit`, so the IDs match the ones the wrapper
 renders (`<fieldName>-error`, `<fieldName>-warning`). For a working example,
 see [Where ARIA lands](#3-where-aria-lands).
 
+`buildAriaDescribedBy` adds each ID its flag asks for. It does not apply the
+rule that a visible error hides the warning: with `showErrors` and
+`showWarnings` both `true`, it returns both IDs, but the wrapper renders only
+the error. Pass `errorsVisible()` and `warningsVisible()` from
+`createErrorState()` as the flags. They already apply that rule.
+
 Inside `ngx-form-field-wrapper` or a custom wrapper, a manual control can
 inject `NgxFieldIdentity` to read the resolved field name, the message IDs,
 and the hint IDs. See the
@@ -505,14 +511,10 @@ To render the messages yourself, use the headless error state:
   <app-password-input id="password" [formField]="form.password" />
 
   <div
-    [attr.id]="
-      errorState.shouldShowWarnings() && errorState.hasWarnings()
-        ? errorState.warningId()
-        : null
-    "
+    [attr.id]="errorState.warningsVisible() ? errorState.warningId() : null"
     role="status"
   >
-    @if (errorState.shouldShowWarnings() && errorState.hasWarnings()) {
+    @if (errorState.warningsVisible()) {
       @for (
         warning of errorState.resolvedWarnings();
         track `${warning.kind}:${$index}`
@@ -526,8 +528,10 @@ To render the messages yourself, use the headless error state:
 
 Keep the `role="status"` element in the DOM before its first message appears.
 Do not create it inside the same `@if` as the message, or screen readers can
-miss the first announcement. Give it the warning ID only while it shows a
-warning, and link that ID from the control with the same condition.
+miss the first announcement. Give it the warning ID only while
+`warningsVisible()` is `true`. With an `ngxSignalForm` host, the directive
+tells auto-ARIA the same state, so the control links the ID with the same
+condition.
 
 This template has no error element, so it sets `renders="warnings"`. The
 directive then keeps `password-error` out of the control's `aria-describedby`.

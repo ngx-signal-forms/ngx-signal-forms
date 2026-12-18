@@ -799,16 +799,16 @@ export interface NgxSignalFormHintRegistry {
 export declare const NGX_SIGNAL_FORM_HINT_REGISTRY: InjectionToken<NgxSignalFormHintRegistry>;
 /**
  * A single field's resolved, already-rendered error/warning visibility,
- * published by a message-rendering surface (e.g. `NgxFormFieldError`) that
- * gates its own live regions independently of the ambient form context.
+ * published by a message-rendering surface (e.g. `NgxHeadlessErrorState`,
+ * which `NgxFormFieldError` composes) that gates its own live regions
+ * independently of the ambient form context.
  *
  * `errorContainerVisible`/`warningContainerVisible` are the exact booleans
  * the surface used to decide whether its `${fieldName}-error` /
  * `${fieldName}-warning` element is in the DOM — not a strategy to
  * re-resolve — so `NgxSignalFormAutoAria` mirrors what is actually rendered
- * instead of recomputing the cascade a second time. Named to match
- * `NgxFormFieldError`'s own `errorContainerVisible`/`warningContainerVisible`
- * signals verbatim, so the publish/read seam is grep-traceable end to end.
+ * instead of recomputing the cascade a second time. `NgxHeadlessErrorState`
+ * publishes its `errorsVisible()`/`warningsVisible()` signals here.
  *
  * `errorContainerVisible` answers "is the error ID in the DOM?", so it drives
  * `aria-describedby`. `shouldShowErrors` answers "does the field show its
@@ -2361,18 +2361,23 @@ interface CreateAriaDescribedBySignalOptions {
  * `NgxSignalFormAutoAria.ariaDescribedBy` uses this resolution:
  *
  * 1. Read the preserved (non-managed) ID list — these are IDs the toolkit
- *    does not own (template-stamped hints, descriptions, etc.).
+ *    does not own (template-stamped hints, descriptions, etc.). Duplicates
+ *    in it stay.
  * 2. Append every hint ID from the supplied `hintIds` signal that is not
- *    already preserved. Hints are managed by the toolkit, but consumers
+ *    already in the list. Hints are managed by the toolkit, but consumers
  *    may still preserve them when re-binding.
  * 3. When `visibility()` is `true` AND the field has at least one blocking
  *    error, append `generateErrorId(fieldName)`.
- * 4. When `warningVisibility()` (falling back to `visibility()`) is `true`
- *    AND the field has at least one warning error AND no blocking error is
- *    being shown, append `generateWarningId(fieldName)`.
- * 5. Deduplicate while preserving insertion order.
+ * 4. Otherwise, when `warningVisibility()` (falling back to `visibility()`)
+ *    is `true` AND the field has at least one warning error, append
+ *    `generateWarningId(fieldName)`. A visible blocking error hides the
+ *    warning, because the default renderer does not render it then.
+ * 5. Skip each managed ID that is already in the list.
  * 6. Return the joined list, or `null` when nothing accumulated, so
  *    consumers can drop the attribute entirely.
+ *
+ * Without a resolved field name (`null` or `''`), return the preserved
+ * value verbatim and append nothing.
  *
  * The factory is unconditional and contains no DI: the manual-mode opt-out
  * lives in the directive shell that wires this factory, not here. That
@@ -2582,6 +2587,30 @@ interface CreateHintIdsSignalOptions {
  * @group ARIA Composition
  */
 export declare function createHintIdsSignal(options?: CreateHintIdsSignalOptions): HintIdsSignal;
+/**
+ * Returns the IDs of the hints that belong to a field, in the given order:
+ * unscoped hints (`fieldName === null`) and hints for exactly this field
+ * name. An empty-string `fieldName` is a real name, not "unscoped".
+ *
+ * @internal
+ */
+export declare function selectFieldHintIds(hints: readonly {
+  readonly id: string;
+  readonly fieldName: string | null;
+}[], fieldName: string | null): string[];
+/**
+ * Returns a field's managed feedback IDs in description order: the hint IDs
+ * as given (the wrapper puts character-count limit IDs after the ordinary
+ * hints), then the error ID when the error is visible, or else the warning ID
+ * when the warning is visible. A visible error hides the warning, so the
+ * warning ID never follows an error ID. Does not remove duplicates.
+ *
+ * @internal
+ */
+export declare function composeFeedbackIds(fieldName: string, hintIds: readonly string[], visible: {
+  readonly error: boolean;
+  readonly warning: boolean;
+}): string[];
 type InjectionContextDebugFn = Function;
 /**
  * Runs work in the current or supplied Angular injection context.
@@ -2694,21 +2723,23 @@ export interface CreateErrorVisibilityOptions {
   /**
    * Error display strategy override.
    *
-   * - Static `ErrorDisplayStrategy` — value is read on every computed
-   *   evaluation but is stable, so the result does not change.
-   * - `Signal<ErrorDisplayStrategy | undefined>` — tracked reactively.
-   * - `undefined` / omitted — inherits from form context, then falls back to
-   *   `opts.configDefault` (when supplied), then `'on-touch'`.
+   * - A static `ErrorDisplayStrategy` does not change the result over time.
+   * - A `Signal<ErrorDisplayStrategy | undefined>` or a plain
+   *   `() => ErrorDisplayStrategy | undefined` getter is tracked. The result
+   *   updates when the signals it reads change.
+   * - `undefined`, or a signal or getter that returns `undefined`, inherits
+   *   from the form context, then `opts.configDefault` (when supplied), then
+   *   `'on-touch'`.
    */
-  readonly strategy?: ErrorDisplayStrategy | Signal<ErrorDisplayStrategy | undefined> | undefined;
+  readonly strategy?: NgxReactiveOrStatic<ErrorDisplayStrategy | undefined>;
   /**
    * Explicit submission status.
    *
    * Only needed when using `'on-submit'` strategy without a parent
    * `[ngxSignalForm]` context that already supplies it. Accepts a static
-   * value or a reactive signal.
+   * value, a signal, or a plain getter.
    */
-  readonly submittedStatus?: SubmittedStatus | Signal<SubmittedStatus | undefined> | undefined;
+  readonly submittedStatus?: NgxReactiveOrStatic<SubmittedStatus | undefined>;
   /**
    * Fallback strategy consulted when both `strategy` and the ambient form
    * context resolve to nothing (i.e. no `[ngxSignalForm]` host is present).
@@ -2982,19 +3013,22 @@ export interface CreateWarningVisibilityOptions {
   /**
    * Warning display strategy override.
    *
-   * - Static `WarningDisplayStrategy` — read on every evaluation but stable.
-   * - `Signal<WarningDisplayStrategy | undefined>` — tracked reactively.
-   * - `undefined` / omitted — inherits from the form context's
-   *   `warningStrategy()`, then `opts.configDefault`, then `'on-touch'`.
+   * - A static `WarningDisplayStrategy` does not change the result over time.
+   * - A `Signal<WarningDisplayStrategy | undefined>` or a plain
+   *   `() => WarningDisplayStrategy | undefined` getter is tracked.
+   * - `undefined`, or a signal or getter that returns `undefined`, inherits
+   *   from the form context's `warningStrategy()`, then `opts.configDefault`,
+   *   then `'on-touch'`.
    *
    * No tier reaches into the error channel (ADR-0007).
    */
-  readonly strategy?: WarningDisplayStrategy | Signal<WarningDisplayStrategy | undefined> | undefined;
+  readonly strategy?: NgxReactiveOrStatic<WarningDisplayStrategy | undefined>;
   /**
    * Explicit submission status. Only needed for the `'on-submit'` strategy
    * without a parent `[ngxSignalForm]` context that already supplies it.
+   * Accepts a static value, a signal, or a plain getter.
    */
-  readonly submittedStatus?: SubmittedStatus | Signal<SubmittedStatus | undefined> | undefined;
+  readonly submittedStatus?: NgxReactiveOrStatic<SubmittedStatus | undefined>;
   /**
    * Fallback strategy consulted when both `strategy` and the ambient form
    * context resolve to nothing. Typically the caller's own
@@ -3751,6 +3785,13 @@ export interface AriaDescribedByChainOptions {
  * Use this when a custom control opts into `ngxSignalFormControlAria="manual"`
  * and needs to assemble its own described-by chain without duplicating the
  * ID-generation logic.
+ *
+ * The flags mean what they say: with `showErrors` and `showWarnings` both
+ * `true`, the result has both IDs. The caller applies the rule that a visible
+ * error hides the warning, because the toolkit's renderers do not render the
+ * warning then. The easy way is to pass `errorsVisible()` and
+ * `warningsVisible()` from `createErrorState()` or `NgxHeadlessErrorState`,
+ * which already apply it.
  *
  * @param fieldName - The field name (must match the control's `id`)
  * @param options - Controls which IDs are included in the chain

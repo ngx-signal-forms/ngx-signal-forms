@@ -13,7 +13,6 @@ import {
   createErrorVisibility,
   createWarningVisibility,
   NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY,
-  normalizeFieldName,
   readDirectErrors,
   splitByKind,
   unwrapValue,
@@ -27,6 +26,7 @@ import {
 import {
   assertInjector,
   createFieldMessageIdSignals,
+  resolveFieldNameFromCandidates,
   resolveSubmittedStatusFromContext,
 } from '@ngx-signal-forms/toolkit/core';
 
@@ -95,6 +95,52 @@ export function buildHeadlessErrorState(
 }
 
 /**
+ * Visible message state: what is actually on screen (see `GLOSSARY.md`).
+ *
+ * @internal
+ */
+interface VisibleMessageState {
+  /** The field shows its blocking errors, whether or not they render. */
+  readonly errorsShown: Signal<boolean>;
+  readonly errorsVisible: Signal<boolean>;
+  readonly warningsVisible: Signal<boolean>;
+}
+
+/**
+ * Applies the visible message rule in one place for `createErrorState()` and
+ * `NgxHeadlessErrorState`. A message is visible when its timing allows it,
+ * it exists, and the template renders its channel. A warning is also hidden
+ * while an error on the same field is visible (ADR-0007). The rule applies in
+ * every mode, direct-errors mode included, where `shouldShowWarnings()` stays
+ * `true` because it reports message timing only.
+ *
+ * @internal
+ */
+function buildVisibleMessageState(state: {
+  readonly shouldShowErrors: Signal<boolean>;
+  readonly shouldShowWarnings: Signal<boolean>;
+  readonly hasErrors: Signal<boolean>;
+  readonly hasWarnings: Signal<boolean>;
+  readonly renders?: Signal<NgxHeadlessErrorChannels>;
+}): VisibleMessageState {
+  const renders = state.renders ?? (() => 'both');
+  const errorsShown = computed(
+    () => state.shouldShowErrors() && state.hasErrors(),
+  );
+  const errorsVisible = computed(
+    () => renders() !== 'warnings' && errorsShown(),
+  );
+  const warningsVisible = computed(
+    () =>
+      renders() !== 'errors' &&
+      !errorsVisible() &&
+      state.shouldShowWarnings() &&
+      state.hasWarnings(),
+  );
+  return { errorsShown, errorsVisible, warningsVisible };
+}
+
+/**
  * Options for creating error state signals.
  *
  * @group Reactive Primitives
@@ -153,6 +199,16 @@ export interface ErrorStateResult {
   readonly shouldShowErrors: Signal<boolean>;
   /** Whether to show warnings */
   readonly shouldShowWarnings: Signal<boolean>;
+  /**
+   * Whether the blocking errors are on screen: their timing allows them and
+   * the field has at least one.
+   */
+  readonly errorsVisible: Signal<boolean>;
+  /**
+   * Whether the warnings are on screen: their timing allows them, the field
+   * has at least one, and no visible error hides them.
+   */
+  readonly warningsVisible: Signal<boolean>;
   /** Raw blocking errors */
   readonly errors: Signal<readonly ValidationError[]>;
   /** Raw warning errors */
@@ -256,21 +312,9 @@ function createErrorStateInternal<TValue = unknown>(
   // computed itself through the shared `createErrorVisibility` seam
   // (ADR-0006) instead of re-inlining strategy resolution,
   // submitted-status resolution, and the visibility computation.
-  //
-  // `strategy`/`submittedStatus` are core's `NgxReactiveOrStatic<T>`
-  // (signal-or-plain-function-or-value union), which also accepts a bare
-  // `() => T` reader — a shape `createErrorVisibility`'s `Signal<T>`-typed
-  // options don't structurally accept. Normalize through `computed()` so
-  // both a real Signal and a plain reader unwrap the same way.
   const showErrorsSignal = createErrorVisibility(fieldState, {
-    strategy:
-      strategy === undefined
-        ? undefined
-        : computed(() => unwrapValue(strategy)),
-    submittedStatus:
-      submittedStatus === undefined
-        ? undefined
-        : computed(() => unwrapValue(submittedStatus)),
+    strategy,
+    submittedStatus,
     configDefault: config.defaultErrorStrategy,
   });
 
@@ -282,22 +326,25 @@ function createErrorStateInternal<TValue = unknown>(
   // split (`core.hasWarnings`) rather than `invalid()`, and a blocking error
   // that is actually on screen owns the message region until it clears.
   const showWarningsSignal = createWarningVisibility(fieldState, {
-    strategy:
-      warningStrategy === undefined
-        ? undefined
-        : computed(() => unwrapValue(warningStrategy)),
-    submittedStatus:
-      submittedStatus === undefined
-        ? undefined
-        : computed(() => unwrapValue(submittedStatus)),
+    strategy: warningStrategy,
+    submittedStatus,
     configDefault: config.defaultWarningStrategy,
     hasWarnings: core.hasWarnings,
     errorVisibility: () => showErrorsSignal() && core.hasErrors(),
   });
 
+  const { errorsVisible, warningsVisible } = buildVisibleMessageState({
+    shouldShowErrors: showErrorsSignal,
+    shouldShowWarnings: showWarningsSignal,
+    hasErrors: core.hasErrors,
+    hasWarnings: core.hasWarnings,
+  });
+
   return {
     shouldShowErrors: showErrorsSignal,
     shouldShowWarnings: showWarningsSignal,
+    errorsVisible,
+    warningsVisible,
     ...core,
     fieldName: resolvedFieldName,
   };
@@ -323,6 +370,19 @@ export interface ErrorStateSignals {
   readonly shouldShowErrors: Signal<boolean>;
   /** Whether to show warnings based on the current strategy */
   readonly shouldShowWarnings: Signal<boolean>;
+  /**
+   * Whether the blocking errors are on screen: their timing allows them, the
+   * field has at least one, and the template renders the error channel.
+   * Render the error element exactly when this is `true`.
+   */
+  readonly errorsVisible: Signal<boolean>;
+  /**
+   * Whether the warnings are on screen: their timing allows them, the field
+   * has at least one, the template renders the warning channel, and no
+   * visible error hides them. Render the warning element exactly when this
+   * is `true`.
+   */
+  readonly warningsVisible: Signal<boolean>;
   /** Raw blocking errors from the field */
   readonly errors: Signal<readonly ValidationError[]>;
   /** Raw warning errors from the field */
@@ -364,18 +424,31 @@ export interface ErrorStateSignals {
  *   [field]="form.email"
  *   fieldName="email"
  * >
- *   @if (errorState.shouldShowErrors() && errorState.hasErrors()) {
- *     <my-custom-error-display [errors]="errorState.resolvedErrors()" />
+ *   @if (errorState.errorsVisible()) {
+ *     <my-custom-error-display
+ *       [id]="errorState.errorId()"
+ *       [errors]="errorState.resolvedErrors()"
+ *     />
+ *   }
+ *   @if (errorState.warningsVisible()) {
+ *     <my-custom-warning-display
+ *       [id]="errorState.warningId()"
+ *       [warnings]="errorState.resolvedWarnings()"
+ *     />
  *   }
  * </div>
  * ```
+ *
+ * `errorsVisible()` and `warningsVisible()` tell the template what is on
+ * screen. They apply the same rules as `NgxFormFieldError`, including that a
+ * visible error hides the warning.
  *
  * ## With Form Context (for on-submit strategy)
  *
  * ```html
  * <form [formRoot]="form" ngxSignalForm errorStrategy="on-submit">
  *   <div ngxHeadlessErrorState #errorState="errorState" [field]="form.email" fieldName="email">
- *     @if (errorState.shouldShowErrors()) {
+ *     @if (errorState.errorsVisible()) {
  *       @for (error of errorState.resolvedErrors(); track error.kind) {
  *         <span class="error">{{ error.message }}</span>
  *       }
@@ -423,6 +496,13 @@ export class NgxHeadlessErrorState<
   readonly #bridgedFieldState = signal<Signal<
     Partial<ErrorReadableState> | null | undefined
   > | null>(null);
+
+  /**
+   * Bridged field name, set by host components that resolve the name
+   * themselves (`NgxFormFieldError` reads its own input or the wrapper
+   * context). `null` until connected. See {@link connectFieldName}.
+   */
+  readonly #bridgedFieldName = signal<Signal<string | null> | null>(null);
 
   /**
    * The Signal Forms field to track error state for.
@@ -473,7 +553,8 @@ export class NgxHeadlessErrorState<
    * for fieldsets or custom components that compute their own error lists
    * (e.g. `NgxFormFieldset.filteredErrorsSignal`). In this mode `field` is
    * not required and `shouldShowErrors` always returns `true` (the caller
-   * controls visibility through `hasErrors`/`hasWarnings`).
+   * controls timing). `errorsVisible()` and `warningsVisible()` still apply
+   * the visible message rules, so a visible error hides the warning.
    */
   readonly errorsOverride =
     input<NgxReactiveOrStatic<readonly ValidationError[]>>();
@@ -520,6 +601,21 @@ export class NgxHeadlessErrorState<
   }
 
   /**
+   * Bridges a host component's resolved field name to this directive, so the
+   * message ids and the registry entry use it. The `fieldName` input wins
+   * when it is set. The directive does not read the wrapper context itself.
+   *
+   * Call this once from the host component's constructor, like
+   * {@link connectFieldState}.
+   *
+   * Not intended for external callers outside of `NgxFormFieldError`.
+   * @internal
+   */
+  connectFieldName(s: Signal<string | null>): void {
+    this.#bridgedFieldName.set(s);
+  }
+
+  /**
    * Resolved submission status after applying form-context defaults.
    * Exposed so that host components composing this directive via
    * `hostDirectives` can reuse the resolved value without re-calling
@@ -541,12 +637,16 @@ export class NgxHeadlessErrorState<
   >(() => this.field()?.() ?? this.#bridgedFieldState()?.());
 
   /**
-   * `fieldName`, trimmed, or `null` when it is empty or whitespace only. The
-   * ids and the registry entry both use it, so they match the `email-error`
-   * id and the `email` key that auto-ARIA derives from the control's `id`.
+   * `fieldName`, else the bridged name (see {@link connectFieldName}), each
+   * trimmed, or `null` when neither has a non-blank value. The ids and the
+   * registry entry both use it, so they match the `email-error` id and the
+   * `email` key that auto-ARIA derives from the control's `id`.
    */
   readonly #resolvedFieldName = computed(() =>
-    normalizeFieldName(this.fieldName()),
+    resolveFieldNameFromCandidates(
+      this.fieldName(),
+      this.#bridgedFieldName()?.(),
+    ),
   );
 
   readonly #core = buildHeadlessErrorState(
@@ -637,6 +737,10 @@ export class NgxHeadlessErrorState<
    * visibility. The strategy branch differs: it runs the warning cascade,
    * gates on warning presence rather than `invalid()`, and stays `false`
    * while a blocking error is visible on this field (ADR-0007).
+   *
+   * This is message timing only. In direct-errors mode it stays `true` while
+   * an error shows. Read {@link warningsVisible} to know whether the warning
+   * is on screen.
    */
   readonly shouldShowWarnings = computed(() => {
     if (this.errorsOverride()) return true;
@@ -664,40 +768,44 @@ export class NgxHeadlessErrorState<
     })),
   );
 
-  /** The field shows its blocking errors, rendered or not. */
-  readonly #errorsShown = computed(
-    () => this.shouldShowErrors() && this.hasErrors(),
-  );
+  readonly #visible = buildVisibleMessageState({
+    shouldShowErrors: this.shouldShowErrors,
+    shouldShowWarnings: this.shouldShowWarnings,
+    hasErrors: this.hasErrors,
+    hasWarnings: this.hasWarnings,
+    renders: this.renders,
+  });
 
-  /** The error id is in the DOM: errors show and the template renders them. */
-  readonly #errorContainerVisible = computed(
-    () => this.renders() !== 'warnings' && this.#errorsShown(),
-  );
+  /**
+   * Whether the blocking errors are on screen: their timing allows them, the
+   * field has at least one, and the template renders the error channel (see
+   * {@link renders}). Render the error element exactly when this is `true`.
+   */
+  readonly errorsVisible = this.#visible.errorsVisible;
 
-  readonly #warningContainerVisible = computed(
-    () =>
-      this.renders() !== 'errors' &&
-      !this.#errorContainerVisible() &&
-      this.shouldShowWarnings() &&
-      this.hasWarnings(),
-  );
+  /**
+   * Whether the warnings are on screen: their timing allows them, the field
+   * has at least one, the template renders the warning channel, and no
+   * visible error hides them. This last rule also applies in direct-errors
+   * mode. Render the warning element exactly when this is `true`.
+   */
+  readonly warningsVisible = this.#visible.warningsVisible;
 
   constructor() {
-    // Publishes this directive's visibility to the form's field-visibility
-    // registry, under its own `fieldName`. Auto-ARIA reads that entry when
-    // no `NgxFieldIdentity` has published a strategy for the field
-    // (ADR-0010), so `aria-invalid` and `aria-describedby` follow a local
-    // `strategy` or `warningStrategy` too.
+    // Publishes the visible message state to the form's field-visibility
+    // registry, under the resolved field name (the input or the bridged
+    // name). Auto-ARIA reads that entry when no `NgxFieldIdentity` has
+    // published a strategy for the field (ADR-0010), so `aria-invalid` and
+    // `aria-describedby` follow a local `strategy` or `warningStrategy` too.
     //
-    // It registers the booleans that give the error and warning elements
-    // their ids, not a strategy for auto-ARIA to resolve again. The
-    // `renders` input switches off the id of a channel the template does not
-    // render. `shouldShowErrors` stays on the real error state, so
-    // `aria-invalid` does not depend on which channels render. It does
-    // nothing without a registry (no `[ngxSignalForm]` ancestor) or without
-    // a non-blank `fieldName`. `NgxFormFieldError` does not forward
-    // `fieldName` to this directive and registers by itself, so the two
-    // never publish twice.
+    // It registers `errorsVisible` and `warningsVisible`, the booleans that
+    // give the error and warning elements their ids, not a strategy for
+    // auto-ARIA to resolve again. `shouldShowErrors` stays on the real error
+    // state, so `aria-invalid` does not depend on which channels render. It
+    // does nothing without a registry (no `[ngxSignalForm]` ancestor) or
+    // without a resolved name. This is the only registration for each error
+    // renderer: `NgxFormFieldError` bridges its name here and does not
+    // register by itself.
     effect((onCleanup) => {
       const registry = this.#visibilityRegistry;
       const fieldName = this.#resolvedFieldName();
@@ -709,9 +817,9 @@ export class NgxHeadlessErrorState<
       onCleanup(
         registry.register({
           fieldName,
-          errorContainerVisible: this.#errorContainerVisible,
-          warningContainerVisible: this.#warningContainerVisible,
-          shouldShowErrors: this.#errorsShown,
+          errorContainerVisible: this.#visible.errorsVisible,
+          warningContainerVisible: this.#visible.warningsVisible,
+          shouldShowErrors: this.#visible.errorsShown,
         }),
       );
     });
