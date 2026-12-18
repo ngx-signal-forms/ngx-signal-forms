@@ -7,6 +7,7 @@ import type {
   ResolvedErrorDisplayStrategy,
   ResolvedWarningDisplayStrategy,
   SubmittedStatus,
+  WarningDisplayStrategy,
 } from '../types';
 import { createWarningVisibility } from './create-warning-visibility';
 import { createMockFieldTree } from './testing/mock-field-tree';
@@ -270,5 +271,87 @@ describe('createWarningVisibility – submitted status', () => {
     );
 
     expect(visible()).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Option shapes (#761, candidate 4)
+// ---------------------------------------------------------------------------
+
+describe('createWarningVisibility – option shapes', () => {
+  const shapes = {
+    value: <T>(value: T) => value,
+    signal: <T>(value: T) => signal(value),
+    getter: <T>(value: T) => {
+      const source = signal(value);
+      return () => source();
+    },
+  };
+
+  for (const [shape, wrap] of Object.entries(shapes)) {
+    it(`accepts strategy and submittedStatus as a ${shape}`, () => {
+      const visible = createWarningVisibility(
+        createMockFieldState([weakPassword], false),
+        {
+          strategy: wrap<WarningDisplayStrategy>('on-submit'),
+          submittedStatus: wrap<SubmittedStatus>('submitted'),
+          injector: injectorWithoutContext(),
+        },
+      );
+
+      expect(visible()).toBe(true);
+    });
+  }
+
+  it('tracks the signals a getter reads', () => {
+    const strategy = signal<WarningDisplayStrategy>('on-submit');
+    const submittedStatus = signal<SubmittedStatus>('unsubmitted');
+
+    const visible = createWarningVisibility(
+      createMockFieldState([weakPassword], false),
+      {
+        strategy: () => strategy(),
+        submittedStatus: () => submittedStatus(),
+        injector: injectorWithoutContext(),
+      },
+    );
+
+    expect(visible()).toBe(false);
+
+    submittedStatus.set('submitted');
+    expect(visible()).toBe(true);
+
+    submittedStatus.set('unsubmitted');
+    strategy.set('immediate');
+    expect(visible()).toBe(true);
+  });
+
+  it('treats a getter that returns undefined as "inherit from context"', () => {
+    const visible = createWarningVisibility(
+      createMockFieldState([weakPassword], false),
+      {
+        strategy: () => undefined,
+        submittedStatus: () => undefined,
+        injector: injectorWithContext(
+          createMockFormContext({ warningStrategy: 'immediate' }),
+        ),
+      },
+    );
+
+    expect(visible()).toBe(true);
+  });
+
+  it('rejects an invalid strategy string at compile time', () => {
+    const visible = createWarningVisibility(
+      createMockFieldState([weakPassword], false),
+      {
+        // @ts-expect-error 'sometimes' is not a WarningDisplayStrategy.
+        strategy: () => 'sometimes',
+        injector: injectorWithoutContext(),
+      },
+    );
+
+    // At runtime an unknown strategy acts like 'on-touch'.
+    expect(visible()).toBe(false);
   });
 });

@@ -339,3 +339,80 @@ describe('NgxHeadlessErrorState — renders="warnings" in the accessibility tree
     await expectNoA11yViolations(container);
   });
 });
+
+/**
+ * #761: in direct-errors mode a headless template reads `errorsVisible()` and
+ * `warningsVisible()`. Given both an error and a warning, only the error is on
+ * screen, so only the error text describes the control.
+ */
+@Component({
+  selector: 'ngx-test-headless-direct-errors-host',
+  imports: [FormField, NgxSignalFormToolkit, NgxHeadlessErrorState],
+  template: `
+    <form
+      [formRoot]="passwordForm"
+      ngxSignalForm
+      errorStrategy="immediate"
+      warningStrategy="immediate"
+    >
+      <label for="password">Password</label>
+      <input id="password" [formField]="passwordForm.password" />
+      <div
+        ngxHeadlessErrorState
+        #state="errorState"
+        [errorsOverride]="passwordErrors"
+        fieldName="password"
+      >
+        <div
+          role="alert"
+          [attr.id]="state.errorsVisible() ? state.errorId() : null"
+        >
+          @if (state.errorsVisible()) {
+            @for (error of state.resolvedErrors(); track error.kind) {
+              <p>{{ error.message }}</p>
+            }
+          }
+        </div>
+        <div
+          role="status"
+          [attr.id]="state.warningsVisible() ? state.warningId() : null"
+        >
+          @if (state.warningsVisible()) {
+            @for (warning of state.resolvedWarnings(); track warning.kind) {
+              <p>{{ warning.message }}</p>
+            }
+          }
+        </div>
+      </div>
+    </form>
+  `,
+})
+class DirectErrorsHost {
+  readonly passwordForm = form(
+    signal({ password: 'abc' }),
+    schema<{ password: string }>((path) => {
+      validate(path.password, () => ({
+        kind: 'minLength',
+        message: 'Use at least 8 characters',
+      }));
+      validate(path.password, () => ({
+        kind: 'warn:weak',
+        message: 'Add a number',
+      }));
+    }),
+  );
+  readonly passwordErrors = () => this.passwordForm.password().errors();
+}
+
+describe('NgxHeadlessErrorState — direct-errors mode in the accessibility tree (#761)', () => {
+  it('describes the control with the error text only', async () => {
+    const { container } = await renderStable(DirectErrorsHost);
+
+    const password = container.querySelector<HTMLInputElement>('#password')!;
+
+    expect(screen.queryByText('Add a number')).toBeNull();
+    expect(password).toBeInvalid();
+    expect(password).toHaveAccessibleDescription('Use at least 8 characters');
+    await expectNoA11yViolations(container);
+  });
+});

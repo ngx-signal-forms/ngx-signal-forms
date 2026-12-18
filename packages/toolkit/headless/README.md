@@ -97,15 +97,11 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
         />
 
         <div
-          [attr.id]="
-            errorState.shouldShowErrors() && errorState.hasErrors()
-              ? errorState.errorId()
-              : null
-          "
+          [attr.id]="errorState.errorsVisible() ? errorState.errorId() : null"
           role="alert"
           class="my-error"
         >
-          @if (errorState.shouldShowErrors()) {
+          @if (errorState.errorsVisible()) {
             @for (
               error of errorState.resolvedErrors();
               track error.kind + ':' + $index
@@ -116,14 +112,12 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
         </div>
         <div
           [attr.id]="
-            errorState.shouldShowWarnings() && errorState.hasWarnings()
-              ? errorState.warningId()
-              : null
+            errorState.warningsVisible() ? errorState.warningId() : null
           "
           role="status"
           class="my-warning"
         >
-          @if (errorState.shouldShowWarnings()) {
+          @if (errorState.warningsVisible()) {
             @for (
               warning of errorState.resolvedWarnings();
               track warning.kind + ':' + $index
@@ -201,13 +195,9 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
   template: `
     <div
       role="alert"
-      [attr.id]="
-        errorState.shouldShowErrors() && errorState.hasErrors()
-          ? errorState.errorId()
-          : null
-      "
+      [attr.id]="errorState.errorsVisible() ? errorState.errorId() : null"
     >
-      @if (errorState.shouldShowErrors()) {
+      @if (errorState.errorsVisible()) {
         @for (
           error of errorState.resolvedErrors();
           track error.kind + ':' + $index
@@ -218,13 +208,9 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
     </div>
     <div
       role="status"
-      [attr.id]="
-        errorState.shouldShowWarnings() && errorState.hasWarnings()
-          ? errorState.warningId()
-          : null
-      "
+      [attr.id]="errorState.warningsVisible() ? errorState.warningId() : null"
     >
-      @if (errorState.shouldShowWarnings()) {
+      @if (errorState.warningsVisible()) {
         @for (
           warning of errorState.resolvedWarnings();
           track warning.kind + ':' + $index
@@ -277,18 +263,27 @@ The errors and warnings of one field, with timing applied.
 the provided config. See
 [timing and configuration](../../../docs/TIMING_AND_MESSAGES.md#timing-and-configuration).
 
-Signals: `shouldShowErrors()`, `shouldShowWarnings()`, `hasErrors()`,
-`hasWarnings()`, `errors()`, `warnings()`, `resolvedErrors()`,
-`resolvedWarnings()`, `errorId()`, `warningId()`, `resolvedSubmittedStatus()`.
-`errorId()` and `warningId()` are `null` when no `fieldName` is set.
+Signals: `errorsVisible()`, `warningsVisible()`, `shouldShowErrors()`,
+`shouldShowWarnings()`, `hasErrors()`, `hasWarnings()`, `errors()`,
+`warnings()`, `resolvedErrors()`, `resolvedWarnings()`, `errorId()`,
+`warningId()`, `resolvedSubmittedStatus()`. `errorId()` and `warningId()` are
+`null` when no `fieldName` is set.
 
-- `shouldShowWarnings()` stays `false` while a blocking error shows on the same
+- Render the error element when `errorsVisible()` is `true`, and the warning
+  element when `warningsVisible()` is `true`. These signals tell you what is
+  on screen. They apply the same rules as `ngx-form-field-error`.
+- `warningsVisible()` is `false` while `errorsVisible()` is `true`, in every
+  mode. A field never shows an error and a warning together.
+- `shouldShowErrors()` and `shouldShowWarnings()` give the message timing only.
+  `shouldShowWarnings()` stays `false` while a blocking error shows on the same
   field.
 - Set `renders` when your template has no error element or no warning element.
-  The control's `aria-describedby` then leaves out the id of the missing
-  element. `aria-invalid` still follows the real error state.
+  The visible signals and the control's `aria-describedby` then leave out the
+  missing channel. `aria-invalid` still follows the real error state.
 - With `errorsOverride`, `shouldShowErrors()` and `shouldShowWarnings()` are
   both unconditionally `true`. You decide when to pass the list.
+  `errorsVisible()` and `warningsVisible()` still hide the warning while an
+  error shows.
 
 ### NgxHeadlessErrorSummary
 
@@ -488,11 +483,13 @@ const flags = createFieldStateFlags(() => form.email());
   `ValidationError` lists, not resolved text. Use `createErrorMessageSignal()`
   for resolved messages, or `resolveValidationErrorMessage()` from
   `@ngx-signal-forms/toolkit` for one message.
-- `createErrorState()` also returns `shouldShowErrors()`,
-  `shouldShowWarnings()`, `hasErrors()`, `hasWarnings()`, `errorId()`,
-  `warningId()`, and `fieldName()`. It takes `strategy`, `warningStrategy`,
-  `submittedStatus`, and `injector` options. Call it in an injection context,
-  or pass `injector`.
+- `createErrorState()` also returns `errorsVisible()`, `warningsVisible()`,
+  `shouldShowErrors()`, `shouldShowWarnings()`, `hasErrors()`, `hasWarnings()`,
+  `errorId()`, `warningId()`, and `fieldName()`. Render messages from
+  `errorsVisible()` and `warningsVisible()`, as with `NgxHeadlessErrorState`.
+  It takes `strategy`, `warningStrategy`, `submittedStatus`, and `injector`
+  options. `strategy`, `warningStrategy`, and `submittedStatus` accept a value,
+  a signal, or a getter. Call it in an injection context, or pass `injector`.
 - `createCharacterCount()` and `createFieldStateFlags()` need no injection
   context.
 

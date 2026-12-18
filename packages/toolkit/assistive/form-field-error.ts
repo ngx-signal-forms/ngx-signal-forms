@@ -3,7 +3,6 @@ import {
   afterEveryRender,
   Component,
   computed,
-  effect,
   inject,
   input,
   isDevMode,
@@ -13,11 +12,9 @@ import {
 import type { FieldTree } from '@angular/forms/signals';
 import {
   NGX_SIGNAL_FORM_FIELD_CONTEXT,
-  NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY,
   NGX_SIGNAL_FORMS_CONFIG,
 } from '@ngx-signal-forms/toolkit';
 import {
-  createFieldMessageIdSignals,
   devWarnOnce,
   NgxSubmitAnnouncements,
   resolveFieldNameFromCandidates,
@@ -46,19 +43,19 @@ export type NgxFormFieldErrorPresentation = 'inline' | 'panel';
  * ## Architecture
  *
  * `NgxFormFieldError` is a thin styled shell. All error-state logic
- * (strategy resolution, error splitting, message priority) lives exclusively
- * in `NgxHeadlessErrorState`, which is composed via `hostDirectives`. The
+ * (strategy resolution, error splitting, message priority) and the visible
+ * message state (`errorsVisible()`, `warningsVisible()`, the message IDs and
+ * the `NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY` entry) live in
+ * `NgxHeadlessErrorState`, which is composed via `hostDirectives`. The
  * template renders that directive's `resolvedErrors()` / `resolvedWarnings()`
  * as-is; the component never re-resolves a message or re-runs a visibility
  * cascade. What it adds on top:
  *
  * - Template rendering (live regions, list/paragraph layouts)
  * - `fieldName` resolution from `NGX_SIGNAL_FORM_FIELD_CONTEXT` (parent
- *   wrapper), and the container IDs derived from it
+ *   wrapper), bridged to the headless directive
  * - `listStyle` for visual layout choice
- * - The rendered-container booleans, published to
- *   `NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY` so auto-ARIA references only
- *   what is on screen
+ * - The live-region and quiet timing of ADR-0012 ({@link errorsQuiet})
  *
  * `strategy` and `warningStrategy` are *forwarded* to the headless directive,
  * not redeclared here — the two cascades resolve in one place. See
@@ -320,21 +317,6 @@ export class NgxFormFieldError {
   readonly #config = inject(NGX_SIGNAL_FORMS_CONFIG);
 
   /**
-   * Field-visibility registry contributed by the nearest `[ngxSignalForm]`
-   * host, if any. Lets a standalone (wrapper-less) instance of this
-   * component publish its own resolved `errorContainerVisible()` /
-   * `warningContainerVisible()` so `NgxSignalFormAutoAria` — which has no
-   * other channel to a sibling error component's field-level `strategy`/
-   * `warningStrategy` overrides — can keep `aria-describedby` in lockstep.
-   * `null` when there is no `[ngxSignalForm]` ancestor (registration is a
-   * no-op in that case).
-   */
-  readonly #visibilityRegistry = inject(
-    NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY,
-    { optional: true },
-  );
-
-  /**
    * Per-form channel to the error summary, provided by the nearest
    * `[ngxSignalForm]` host. `null` outside such a form, where field errors
    * always announce as before. See {@link errorsQuiet}.
@@ -395,10 +377,9 @@ export class NgxFormFieldError {
    *
    * Both signals are un-gated message lists: the directive splits the
    * field's (or `errorsOverride`'s) entries by kind and applies the 3-tier
-   * message cascade, and nothing else. Timing lives in
-   * `errorContainerVisible` / `warningContainerVisible` below, which read
-   * the same directive's `shouldShowErrors()` / `shouldShowWarnings()`. One
-   * cascade per channel, resolved once (ADR-0006).
+   * message cascade, and nothing else. What is on screen comes from the
+   * same directive's `errorsVisible()` / `warningsVisible()`. One cascade
+   * per channel, resolved once (ADR-0006).
    */
   protected readonly resolvedErrors = this.headless.resolvedErrors;
   protected readonly resolvedWarnings = this.headless.resolvedWarnings;
@@ -445,7 +426,7 @@ export class NgxFormFieldError {
     return text ? `${text} ` : '';
   });
 
-  // ── Field name / ID resolution ────────────────────────────────────────
+  // ── Field name resolution ─────────────────────────────────────────────
   //
   // Pure by design: when nested inside `ngx-form-field-wrapper`,
   // `this.#fieldContext.fieldName()` is the wrapper's own `resolvedFieldName`
@@ -480,6 +461,10 @@ export class NgxFormFieldError {
     // to apply to this component, losing the `passThroughInput` guard.
     this.headless.connectFieldState(computed(() => this.formField()?.()));
 
+    // The headless directive owns the message ids and the registry entry
+    // under this name, so this component never registers by itself.
+    this.headless.connectFieldName(this.#resolvedFieldName);
+
     // Dev-only: this hook exists purely to fire the "missing field name"
     // warning below. `devWarnOnce` no-ops in production anyway. Skip
     // registering it at all in production, or when inside a parent
@@ -507,54 +492,11 @@ export class NgxFormFieldError {
         missingNameHook.destroy();
       });
     }
-
-    // Publishes this instance's resolved visibility into
-    // `NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY` whenever the resolved
-    // field name changes, and unregisters on the field name changing away
-    // or on destroy. A no-op when no registry is present (no
-    // `[ngxSignalForm]` ancestor) or no field name resolves — mirrors the
-    // dev-mode "missing field name" guard above by simply not registering
-    // rather than registering under a synthetic key.
-    //
-    // Registers `errorContainerVisible`/`warningContainerVisible`
-    // themselves — the exact booleans that gate this component's
-    // `[attr.id]` bindings — rather than a strategy for the registry's
-    // readers to re-resolve, so the published value always matches what is
-    // actually rendered.
-    effect((onCleanup) => {
-      const registry = this.#visibilityRegistry;
-      const fieldName = this.#resolvedFieldName();
-
-      if (!registry || fieldName === null) {
-        return;
-      }
-
-      const unregister = registry.register({
-        fieldName,
-        errorContainerVisible: this.errorContainerVisible,
-        warningContainerVisible: this.warningContainerVisible,
-      });
-
-      onCleanup(unregister);
-    });
   }
 
-  /**
-   * Computed error / warning IDs for aria-describedby linking. Both return
-   * `null` when no field name can be resolved, which keeps the rendered
-   * `[id]` binding absent instead of producing broken ids like `"-error"`.
-   */
-  readonly #fieldMessageIds = createFieldMessageIdSignals(
-    this.#resolvedFieldName,
-  );
-  protected readonly errorId = this.#fieldMessageIds.errorId;
-  protected readonly warningId = this.#fieldMessageIds.warningId;
-
-  /**
-   * Warning visibility uses the headless directive's shouldShowWarnings,
-   * which follows the warning-specific strategy cascade, independent of errors.
-   */
-  protected readonly showWarnings = this.headless.shouldShowWarnings;
+  /** Message ids from the headless directive, `null` without a field name. */
+  protected readonly errorId = this.headless.errorId;
+  protected readonly warningId = this.headless.warningId;
 
   // ── Visibility ────────────────────────────────────────────────────────
   protected readonly usesBulletList = computed(
@@ -567,9 +509,7 @@ export class NgxFormFieldError {
    * (see {@link errorsQuiet}). The role="alert" container always stays in
    * the DOM for WCAG 4.1.3 live-region first-insertion semantics.
    */
-  protected readonly errorContainerVisible = computed(
-    () => this.headless.shouldShowErrors() && this.headless.hasErrors(),
-  );
+  protected readonly errorContainerVisible = this.headless.errorsVisible;
 
   /**
    * Kinds and messages of the visible blocking errors, encoded as one
@@ -659,25 +599,11 @@ export class NgxFormFieldError {
   );
 
   /**
-   * Same as `errorContainerVisible` but for the warnings live region.
-   *
-   * Guarded by `!errorContainerVisible()` — the README's "Warning support"
-   * section documents "blocking errors present → warnings hidden", and
-   * `NgxFormFieldset` already enforces this ("UX best practice", see
-   * `filteredErrorsSignal`). Without the guard, a field with both blocking
-   * errors and warnings would render BOTH the `role="alert"` and
-   * `role="status"` containers at once — an assertive *and* a polite
-   * announcement for the same field — and `createAriaDescribedBySignal`
-   * would still compose `${fieldName}-warning` into a control's
-   * `aria-describedby` even while this container is visible, so the two
-   * are guarded in lockstep.
+   * True when the warnings are on screen. The headless directive applies
+   * the rule that a visible error hides the warning, so the `role="alert"`
+   * and `role="status"` regions never hold content at the same time.
    */
-  protected readonly warningContainerVisible = computed(
-    () =>
-      this.showWarnings() &&
-      this.headless.hasWarnings() &&
-      !this.errorContainerVisible(),
-  );
+  protected readonly warningContainerVisible = this.headless.warningsVisible;
 
   /**
    * True when neither the alert nor the status container has visible

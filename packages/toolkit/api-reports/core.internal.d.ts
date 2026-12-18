@@ -799,16 +799,16 @@ export interface NgxSignalFormHintRegistry {
 export declare const NGX_SIGNAL_FORM_HINT_REGISTRY: InjectionToken<NgxSignalFormHintRegistry>;
 /**
  * A single field's resolved, already-rendered error/warning visibility,
- * published by a message-rendering surface (e.g. `NgxFormFieldError`) that
- * gates its own live regions independently of the ambient form context.
+ * published by a message-rendering surface (e.g. `NgxHeadlessErrorState`,
+ * which `NgxFormFieldError` composes) that gates its own live regions
+ * independently of the ambient form context.
  *
  * `errorContainerVisible`/`warningContainerVisible` are the exact booleans
  * the surface used to decide whether its `${fieldName}-error` /
  * `${fieldName}-warning` element is in the DOM — not a strategy to
  * re-resolve — so `NgxSignalFormAutoAria` mirrors what is actually rendered
- * instead of recomputing the cascade a second time. Named to match
- * `NgxFormFieldError`'s own `errorContainerVisible`/`warningContainerVisible`
- * signals verbatim, so the publish/read seam is grep-traceable end to end.
+ * instead of recomputing the cascade a second time. `NgxHeadlessErrorState`
+ * publishes its `errorsVisible()`/`warningsVisible()` signals here.
  *
  * `errorContainerVisible` answers "is the error ID in the DOM?", so it drives
  * `aria-describedby`. `shouldShowErrors` answers "does the field show its
@@ -2694,21 +2694,23 @@ export interface CreateErrorVisibilityOptions {
   /**
    * Error display strategy override.
    *
-   * - Static `ErrorDisplayStrategy` — value is read on every computed
-   *   evaluation but is stable, so the result does not change.
-   * - `Signal<ErrorDisplayStrategy | undefined>` — tracked reactively.
-   * - `undefined` / omitted — inherits from form context, then falls back to
-   *   `opts.configDefault` (when supplied), then `'on-touch'`.
+   * - A static `ErrorDisplayStrategy` does not change the result over time.
+   * - A `Signal<ErrorDisplayStrategy | undefined>` or a plain
+   *   `() => ErrorDisplayStrategy | undefined` getter is tracked. The result
+   *   updates when the signals it reads change.
+   * - `undefined`, or a signal or getter that returns `undefined`, inherits
+   *   from the form context, then `opts.configDefault` (when supplied), then
+   *   `'on-touch'`.
    */
-  readonly strategy?: ErrorDisplayStrategy | Signal<ErrorDisplayStrategy | undefined> | undefined;
+  readonly strategy?: NgxReactiveOrStatic<ErrorDisplayStrategy | undefined>;
   /**
    * Explicit submission status.
    *
    * Only needed when using `'on-submit'` strategy without a parent
    * `[ngxSignalForm]` context that already supplies it. Accepts a static
-   * value or a reactive signal.
+   * value, a signal, or a plain getter.
    */
-  readonly submittedStatus?: SubmittedStatus | Signal<SubmittedStatus | undefined> | undefined;
+  readonly submittedStatus?: NgxReactiveOrStatic<SubmittedStatus | undefined>;
   /**
    * Fallback strategy consulted when both `strategy` and the ambient form
    * context resolve to nothing (i.e. no `[ngxSignalForm]` host is present).
@@ -2982,19 +2984,22 @@ export interface CreateWarningVisibilityOptions {
   /**
    * Warning display strategy override.
    *
-   * - Static `WarningDisplayStrategy` — read on every evaluation but stable.
-   * - `Signal<WarningDisplayStrategy | undefined>` — tracked reactively.
-   * - `undefined` / omitted — inherits from the form context's
-   *   `warningStrategy()`, then `opts.configDefault`, then `'on-touch'`.
+   * - A static `WarningDisplayStrategy` does not change the result over time.
+   * - A `Signal<WarningDisplayStrategy | undefined>` or a plain
+   *   `() => WarningDisplayStrategy | undefined` getter is tracked.
+   * - `undefined`, or a signal or getter that returns `undefined`, inherits
+   *   from the form context's `warningStrategy()`, then `opts.configDefault`,
+   *   then `'on-touch'`.
    *
    * No tier reaches into the error channel (ADR-0007).
    */
-  readonly strategy?: WarningDisplayStrategy | Signal<WarningDisplayStrategy | undefined> | undefined;
+  readonly strategy?: NgxReactiveOrStatic<WarningDisplayStrategy | undefined>;
   /**
    * Explicit submission status. Only needed for the `'on-submit'` strategy
    * without a parent `[ngxSignalForm]` context that already supplies it.
+   * Accepts a static value, a signal, or a plain getter.
    */
-  readonly submittedStatus?: SubmittedStatus | Signal<SubmittedStatus | undefined> | undefined;
+  readonly submittedStatus?: NgxReactiveOrStatic<SubmittedStatus | undefined>;
   /**
    * Fallback strategy consulted when both `strategy` and the ambient form
    * context resolve to nothing. Typically the caller's own

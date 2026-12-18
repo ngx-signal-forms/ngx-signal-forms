@@ -30,28 +30,24 @@ export interface CreateErrorVisibilityOptions {
   /**
    * Error display strategy override.
    *
-   * - Static `ErrorDisplayStrategy` — value is read on every computed
-   *   evaluation but is stable, so the result does not change.
-   * - `Signal<ErrorDisplayStrategy | undefined>` — tracked reactively.
-   * - `undefined` / omitted — inherits from form context, then falls back to
-   *   `opts.configDefault` (when supplied), then `'on-touch'`.
+   * - A static `ErrorDisplayStrategy` does not change the result over time.
+   * - A `Signal<ErrorDisplayStrategy | undefined>` or a plain
+   *   `() => ErrorDisplayStrategy | undefined` getter is tracked. The result
+   *   updates when the signals it reads change.
+   * - `undefined`, or a signal or getter that returns `undefined`, inherits
+   *   from the form context, then `opts.configDefault` (when supplied), then
+   *   `'on-touch'`.
    */
-  readonly strategy?:
-    | ErrorDisplayStrategy
-    | Signal<ErrorDisplayStrategy | undefined>
-    | undefined;
+  readonly strategy?: NgxReactiveOrStatic<ErrorDisplayStrategy | undefined>;
 
   /**
    * Explicit submission status.
    *
    * Only needed when using `'on-submit'` strategy without a parent
    * `[ngxSignalForm]` context that already supplies it. Accepts a static
-   * value or a reactive signal.
+   * value, a signal, or a plain getter.
    */
-  readonly submittedStatus?:
-    | SubmittedStatus
-    | Signal<SubmittedStatus | undefined>
-    | undefined;
+  readonly submittedStatus?: NgxReactiveOrStatic<SubmittedStatus | undefined>;
 
   /**
    * Fallback strategy consulted when both `strategy` and the ambient form
@@ -180,12 +176,9 @@ export function createErrorVisibility(
     const formContext = injectFormContext();
 
     // Plain getters keep signal inputs and context changes tracked by the
-    // computed below without introducing intermediate signal nodes.
-    //
-    // The explicit `<ErrorDisplayStrategy | undefined>` parameter accepts
-    // both the static `ErrorDisplayStrategy` branch and the
-    // `Signal<ErrorDisplayStrategy | undefined>` branch without a cast —
-    // it is the union of what `opts.strategy` can yield once unwrapped.
+    // computed below without introducing intermediate signal nodes. Every
+    // strategy and status type is a string union, so `unwrapValue` reads any
+    // function it gets as a getter and never mistakes a value for one.
     const resolvedStrategy = () => {
       const strategyValue =
         opts?.strategy === undefined

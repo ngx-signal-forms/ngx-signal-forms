@@ -343,9 +343,7 @@ export class NgxSignalFormAutoAria {
   readonly #ownVisibilityByStrategy = createErrorVisibility(
     () => this.#resolveFieldState(),
     {
-      strategy: computed(
-        () => this.#fieldIdentity?.resolvedErrorStrategy() ?? undefined,
-      ),
+      strategy: () => this.#fieldIdentity?.resolvedErrorStrategy() ?? undefined,
       configDefault: this.#config.defaultErrorStrategy,
     },
   );
@@ -398,9 +396,8 @@ export class NgxSignalFormAutoAria {
   readonly #ownWarningVisibilityByStrategy = createWarningVisibility(
     () => this.#resolveFieldState(),
     {
-      strategy: computed(
-        () => this.#fieldIdentity?.resolvedWarningStrategy() ?? undefined,
-      ),
+      strategy: () =>
+        this.#fieldIdentity?.resolvedWarningStrategy() ?? undefined,
       configDefault: this.#config.defaultWarningStrategy,
     },
   );
