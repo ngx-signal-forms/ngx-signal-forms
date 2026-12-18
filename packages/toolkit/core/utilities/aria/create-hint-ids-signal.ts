@@ -1,4 +1,5 @@
 import { computed, type Signal } from '@angular/core';
+import { selectFieldHintIds } from './feedback-ids';
 
 /**
  * Reactive reader for the current field's name. Accepts a plain getter or a
@@ -142,14 +143,6 @@ export function createHintIdsSignal(
       return [];
     }
 
-    const currentFieldName = fieldName ? fieldName() : null;
-
-    return registry
-      .hints()
-      .filter(
-        (hint) =>
-          hint.fieldName === null || hint.fieldName === currentFieldName,
-      )
-      .map((hint) => hint.id);
+    return selectFieldHintIds(registry.hints(), fieldName ? fieldName() : null);
   });
 }

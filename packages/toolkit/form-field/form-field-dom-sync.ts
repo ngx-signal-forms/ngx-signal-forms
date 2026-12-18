@@ -8,6 +8,7 @@ import {
   devWarnOnce,
   isHtmlElement,
   sanitizeFieldNameForId,
+  selectFieldHintIds,
   type WarnOnceRef,
 } from '@ngx-signal-forms/toolkit/core';
 import type { FormFieldWrapperDomSnapshot } from './form-field-dom-snapshot';
@@ -181,9 +182,5 @@ export function applyWrapperDomSnapshot(
   // for its missing-id diagnostic.
   identity.setFieldName(fieldName);
   identity.setControlElement(inputEl);
-  identity.setHintIds(
-    hints
-      .filter((hint) => hint.fieldName === null || hint.fieldName === fieldName)
-      .map((hint) => hint.id),
-  );
+  identity.setHintIds(selectFieldHintIds(hints, fieldName));
 }
