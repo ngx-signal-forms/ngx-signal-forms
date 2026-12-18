@@ -44,15 +44,29 @@ name: Publish
 #   - A published version has a defect: keep the tag. npm never reuses a
 #     version. Run `npm deprecate` on it and release a fix. Within 72 hours, a
 #     version with no dependents can be unpublished.
-#   - To roll back a dist-tag or fix a wrong tag, use an authenticated npm
-#     account with package write access. Check the target is already published,
-#     then run `npm dist-tag add @ngx-signal-forms/toolkit@<version> <dist-tag>`.
-#     Confirm the result with `npm dist-tag ls @ngx-signal-forms/toolkit`.
-#     Node 26.13.1 bundles npm 11.20.0. OIDC dist-tag changes require npm
-#     11.21.0 or later and the trusted publisher opt-in. See #663.
+#   - A dist-tag points at the wrong version, or `latest` or `rc` must go
+#     back to an earlier version: move the dist-tag. See "How to move a
+#     dist-tag" below.
 #   - To re-run a publish by hand, dispatch on the tag, not on `main`. The
 #     `npm-publish` environment only accepts `v*` tags:
 #       gh workflow run publish.yml --ref <tag> -f ref=<tag>
+#
+# How to move a dist-tag. The `dist-tag` mode points a dist-tag at a version
+# that is already on npm. It uses `npm dist-tag add` over OIDC, with no npm
+# token. This needs npm 11.21.0 or later, and "Allow npm dist-tag" on the
+# trusted publisher configuration for this workflow.
+#   1. Preview the change. A dry run needs no approval and changes nothing.
+#      It shows the current and the new version of the dist-tag:
+#        gh workflow run publish.yml --ref main -f mode=dist-tag \
+#          -f version=<version> -f dist_tag=<dist-tag> -f dry_run=true
+#   2. Run it on the newest `v*` tag. The `npm-publish` environment only
+#      accepts `v*` tags, and the `publish.yml` of that tag must have this
+#      mode. The `--ref` tag picks the workflow file. The `version` input
+#      picks the package version:
+#        gh workflow run publish.yml --ref <newest-tag> -f mode=dist-tag \
+#          -f version=<version> -f dist_tag=<dist-tag>
+#   3. Approve the `npm-publish` deployment when `dist-tag` waits for it.
+#   4. Check the result with `npm dist-tag ls @ngx-signal-forms/toolkit`.
 #
 # Jobs, split on purpose:
 #   - build:           runs all third-party code (install, release checks,
@@ -67,18 +81,42 @@ name: Publish
 #   - publish-dry-run: the same steps as `publish` for a dry run, with
 #                      `--dry-run` and no environment. The steps are
 #                      duplicated on purpose.
+#   - dist-tag-check:  `dist-tag` mode only. It validates the inputs, checks
+#                      that npm has the version and shows the change. It has
+#                      no OIDC token and no environment.
+#   - dist-tag:        `dist-tag` mode only, and not in a dry run. It holds
+#                      the OIDC token, installs nothing and runs no repo
+#                      script. It runs `npm dist-tag add` with the npm bundled
+#                      with Node. It waits for approval on the `npm-publish`
+#                      environment.
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'publish: build and publish a release. dist-tag: point a dist-tag at a published version.'
+        required: false
+        type: choice
+        options:
+          - publish
+          - dist-tag
+        default: publish
       ref:
-        description: 'Exact release tag or full commit SHA (e.g. v1.2.3 or 40-character SHA)'
-        required: true
+        description: 'publish mode: exact release tag or full commit SHA (e.g. v1.2.3 or 40-character SHA)'
+        required: false
+        type: string
+      version:
+        description: 'dist-tag mode: published version without a leading v (e.g. 1.2.3 or 1.2.3-rc.1)'
+        required: false
+        type: string
+      dist_tag:
+        description: 'dist-tag mode: latest, next, beta, rc or alpha'
+        required: false
         type: string
       dry_run:
-        description: 'Dry run (no actual publish)'
+        description: 'Dry run (no publish and no dist-tag change)'
         required: false
         type: boolean
         default: false
@@ -92,6 +130,8 @@ concurrency:
 jobs:
   build:
     name: Check and build package
+    # A tag push has no inputs, so it always builds.
+    if: ${{ inputs.mode != 'dist-tag' }}
     runs-on: ubuntu-latest
     # The release checks run every affected e2e suite in this one job,
     # including demo-e2e unsharded (ci.yml splits it across a 4-way matrix).
@@ -492,7 +532,8 @@ jobs:
 
           echo "❌ $PACKAGE_NAME@$PACKAGE_VERSION is already on npm with different contents." >&2
           echo "npm never reuses a version. Release a new version instead." >&2
-          echo "To move a dist-tag, use the authenticated npm dist-tag command in the Publish workflow header." >&2
+          echo "To point a dist-tag at a published version, run this workflow with mode=dist-tag." >&2
+          echo "See 'How to move a dist-tag' in the header of .github/workflows/publish.yml." >&2
           exit 1
         # npm Trusted Publisher handles authentication automatically
 
@@ -637,3 +678,176 @@ jobs:
           echo "- Dry Run: $DRY_RUN" >> "$GITHUB_STEP_SUMMARY"
           echo "- Publish client: npm CLI" >> "$GITHUB_STEP_SUMMARY"
           echo "- Auth: npm Trusted Publishers (OIDC)" >> "$GITHUB_STEP_SUMMARY"
+
+  # `dist-tag` mode. Shows which version the dist-tag points at now and which
+  # version it will point at. In a dry run this is the only job that runs.
+  dist-tag-check:
+    name: Check dist-tag change
+    if: ${{ inputs.mode == 'dist-tag' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      node_version: ${{ steps.node_version.outputs.version }}
+    env:
+      PACKAGE_NAME: '@ngx-signal-forms/toolkit'
+    steps:
+      - name: Validate inputs
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "❌ version must be an exact version without a leading v, for example 1.2.3 or 1.2.3-rc.1." >&2
+            exit 1
+          fi
+          case "$DIST_TAG" in
+            latest | next | beta | rc | alpha) ;;
+            *)
+              echo "❌ dist_tag must be one of: latest, next, beta, rc, alpha." >&2
+              exit 1
+              ;;
+          esac
+
+      # Only `.node-version`: the `dist-tag` job has no checkout and reads the
+      # Node version from here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: .node-version
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Read Node version
+        id: node_version
+        run: echo "version=$(tr -d '[:space:]' < .node-version)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ steps.node_version.outputs.version }}
+          package-manager-cache: false
+
+      # The same check as in `dist-tag`, so that a dry run finds an npm that is
+      # too old before anyone approves a deployment.
+      - name: Check the bundled npm version
+        run: |
+          NPM_VERSION=$(npm --version)
+          echo "Node $(node --version), npm $NPM_VERSION"
+          node -e "const [major,minor]=process.argv[1].split('.').map(Number); if (major < 11 || (major === 11 && minor < 21)) { process.exit(1); }" "$NPM_VERSION" || {
+            echo "❌ npm $NPM_VERSION cannot change a dist-tag over OIDC (requires >= 11.21.0). Update .node-version." >&2
+            exit 1
+          }
+
+      - name: Show the dist-tag change
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          PUBLISHED=$(npm view "$PACKAGE_NAME@$VERSION" version 2>/dev/null || true)
+          if [ "$PUBLISHED" != "$VERSION" ]; then
+            echo "❌ $PACKAGE_NAME@$VERSION is not on npm. A dist-tag can only point at a published version." >&2
+            exit 1
+          fi
+
+          CURRENT=$(npm dist-tag ls "$PACKAGE_NAME" | awk -F': ' -v tag="$DIST_TAG" '$1 == tag { print $2 }')
+          if [ "$CURRENT" = "$VERSION" ]; then
+            CHANGE="none: $DIST_TAG already points at $VERSION"
+          else
+            CHANGE="$DIST_TAG: ${CURRENT:-not set} -> $VERSION"
+          fi
+          echo "dist-tag change: $CHANGE"
+
+          {
+            echo "## dist-tag change"
+            echo "- Package: $PACKAGE_NAME"
+            echo "- Change: $CHANGE"
+            echo "- Dry run: $DRY_RUN"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # `dist-tag` mode without a dry run.
+  dist-tag:
+    name: Move npm dist-tag
+    needs: dist-tag-check
+    if: ${{ inputs.mode == 'dist-tag' && inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # Required for npm dist-tag over Trusted Publishers (OIDC)
+    # A dist-tag change waits for approval on the `npm-publish` environment.
+    environment: npm-publish
+    env:
+      PACKAGE_NAME: '@ngx-signal-forms/toolkit'
+    # This job must install nothing and run no repo script: it holds the OIDC
+    # token. Do not add `pnpm install`, `npm ci`, a checkout or a build step.
+    # It uses the npm bundled with Node (from `.node-version`); the preflight
+    # step checks that version.
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ needs.dist-tag-check.outputs.node_version }}
+          package-manager-cache: false
+
+      # The same checks as in `dist-tag-check`. This job holds the OIDC token,
+      # so it does not trust the earlier job.
+      - name: Validate inputs
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "❌ version must be an exact version without a leading v, for example 1.2.3 or 1.2.3-rc.1." >&2
+            exit 1
+          fi
+          case "$DIST_TAG" in
+            latest | next | beta | rc | alpha) ;;
+            *)
+              echo "❌ dist_tag must be one of: latest, next, beta, rc, alpha." >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Validate npm and OIDC preflight
+        run: |
+          NPM_VERSION=$(npm --version)
+          echo "Node $(node --version), npm $NPM_VERSION"
+          node -e "const [major,minor]=process.argv[1].split('.').map(Number); if (major < 11 || (major === 11 && minor < 21)) { process.exit(1); }" "$NPM_VERSION" || {
+            echo "❌ npm $NPM_VERSION cannot change a dist-tag over OIDC (requires >= 11.21.0). Update .node-version." >&2
+            exit 1
+          }
+
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "❌ OIDC token endpoint is not available in this job." >&2
+            echo "Ensure the job permissions include: id-token: write" >&2
+            exit 1
+          fi
+
+      # npm exchanges the GitHub OIDC token for a short-lived npm token. The
+      # exchange works only when the trusted publisher configuration for this
+      # workflow has "Allow npm dist-tag" on.
+      - name: Move dist-tag
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+          NODE_AUTH_TOKEN: ''
+          NPM_TOKEN: ''
+        run: |
+          npm dist-tag add "$PACKAGE_NAME@$VERSION" "$DIST_TAG" || {
+            echo "❌ npm did not move $DIST_TAG to $VERSION." >&2
+            echo "Check that the trusted publisher configuration for publish.yml has 'Allow npm dist-tag' on." >&2
+            exit 1
+          }
+
+          TAGS=$(npm dist-tag ls "$PACKAGE_NAME")
+          if ! grep -Fxq "$DIST_TAG: $VERSION" <<< "$TAGS"; then
+            echo "❌ npm does not list '$DIST_TAG: $VERSION' after the change:" >&2
+            echo "$TAGS" >&2
+            exit 1
+          fi
+
+          {
+            echo "## dist-tag change"
+            echo "- Package: $PACKAGE_NAME"
+            echo "- $DIST_TAG now points at $VERSION"
+            echo "- Auth: npm Trusted Publishers (OIDC)"
+          } >> "$GITHUB_STEP_SUMMARY"
