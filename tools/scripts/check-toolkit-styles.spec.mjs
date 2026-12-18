@@ -68,6 +68,7 @@ void test('detects wrapper state decisions in appearance styles, including neste
     ':host(.ngx-signal-form-field-wrapper--invalid) label { color: red; }',
     '.ngx-signal-form-field-wrapper__content { &:hover { border-color: blue; } }',
     ':host:has(button[aria-disabled="true"]) { opacity: .6; }',
+    ':host ::ng-deep [data-ngx-field-trigger="plain"]:focus-visible { outline: 2px solid blue; }',
     '@media (forced-colors: active) { .ngx-signal-form-field-wrapper__content { outline: none; } }',
   ];
   for (const css of cases) {
@@ -89,7 +90,7 @@ void test('allows resolver outputs, geometry, focus targets and independent cont
         ':host:hover { --_state-shadow: none; }',
       'packages/toolkit/form-field/form-field-wrapper.css': `
       :host .ngx-signal-form-field-wrapper__content { border-radius: 2px; outline: var(--_state-outline); }
-      :host ::ng-deep [data-ngx-field-trigger="plain"]:focus-visible { outline: 2px solid var(--_state-outline-color); }
+      :host ::ng-deep .ngx-signal-form-field-wrapper__main input:focus-visible { outline: none; }
       :host ::ng-deep button[suffix]:hover { color: blue; }
     `,
     },

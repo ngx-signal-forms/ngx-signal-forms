@@ -358,11 +358,6 @@
   box-shadow: none;
 }
 
-:host ::ng-deep [data-ngx-field-trigger='plain']:focus-visible {
-  outline: 2px solid var(--_state-outline-color);
-  outline-offset: 2px;
-}
-
 /* Plain custom controls should still inherit the stacked field padding so they */
 /* align with regular inputs without consumer-side overrides. */
 :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--selection-group),

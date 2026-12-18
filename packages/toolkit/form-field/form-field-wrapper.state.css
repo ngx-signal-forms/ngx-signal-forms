@@ -112,6 +112,13 @@
   --_state-opacity: 1;
 }
 
+/* A plain field has no box, so its trigger draws the outline itself */
+/* (WCAG 2.4.7). */
+:host ::ng-deep [data-ngx-field-trigger='plain']:focus-visible {
+  outline: 2px solid var(--_state-outline-color);
+  outline-offset: 2px;
+}
+
 /* Forced colors flatten `color-mix()` tints. A dashed CanvasText border for */
 /* warnings and a solid Mark border for errors keep the two apart. */
 @media (forced-colors: active) {

@@ -18,7 +18,11 @@ const feedback =
   /\.ngx-signal-form-field-wrapper--(?:invalid|warning|valid|disabled)\b/u;
 const interaction =
   /:(?:hover|focus(?:-within|-visible)?|disabled)\b|\[aria-disabled/u;
-const wrapper = /__content\b|:host/u;
+// An interaction rule outside the state stylesheet may only reset native
+// chrome on the projected control, or style an affix button's own state.
+const resetsNativeChrome = (decl) =>
+  decl.prop === 'cursor' || /^(?:none|0|transparent)$/u.test(decl.value);
+const affix = /\[(?:prefix|suffix)\]/u;
 
 function wrapperStateViolations(css) {
   const failures = [];
@@ -37,9 +41,9 @@ function wrapperStateViolations(css) {
     const decidesFeedback =
       feedback.test(selector) && decl.prop !== '--ngx-form-field-hint-display';
     const decidesInteraction =
-      wrapper.test(selector) &&
       interaction.test(selector) &&
-      (!selector.includes('::ng-deep') || selector.includes('__content'));
+      !resetsNativeChrome(decl) &&
+      !affix.test(selector);
     const overridesSystemColor =
       forcedColors &&
       selector.includes('__content') &&
