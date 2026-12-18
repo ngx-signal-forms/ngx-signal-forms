@@ -90,7 +90,8 @@ void test('allows resolver outputs, geometry, focus targets and independent cont
         ':host:hover { --_state-shadow: none; }',
       'packages/toolkit/form-field/form-field-wrapper.css': `
       :host .ngx-signal-form-field-wrapper__content { border-radius: 2px; outline: var(--_state-outline); }
-      :host ::ng-deep .ngx-signal-form-field-wrapper__main input:focus-visible { outline: none; }
+      :host ::ng-deep .ngx-signal-form-field-wrapper__main input:focus-visible { outline: none; box-shadow: none; }
+      :host ::ng-deep .ngx-signal-form-field-wrapper__main input:hover { border: 0; background-color: transparent; }
       :host ::ng-deep button[suffix]:hover { color: blue; }
     `,
     },
@@ -111,6 +112,14 @@ void test('rejects exemptions that a :has() condition or another stylesheet clai
     [
       'form-fieldset.css',
       ':host ::ng-deep .ngx-signal-form-field-wrapper--invalid { border-color: red; }',
+    ],
+    [
+      'form-field-wrapper.css',
+      ':host ::ng-deep .ngx-signal-form-field-wrapper__main input:hover { opacity: 0; }',
+    ],
+    [
+      'form-field-wrapper.css',
+      ':host ::ng-deep .ngx-signal-form-field-wrapper__main input:hover { color: transparent; }',
     ],
   ];
   for (const [file, css] of cases) {

@@ -22,8 +22,16 @@ const interaction =
 // chrome on the projected control, or style an affix's own state. Both
 // exemptions look at the element the rule styles, so a `:has()` condition
 // cannot claim them.
+const NATIVE_RESETS = new Map([
+  ['outline', /^(?:none|0)$/u],
+  ['box-shadow', /^none$/u],
+  ['border', /^(?:none|0)$/u],
+  ['background', /^(?:none|transparent)$/u],
+  ['background-color', /^transparent$/u],
+]);
 const resetsNativeChrome = (decl) =>
-  decl.prop === 'cursor' || /^(?:none|0|transparent)$/u.test(decl.value);
+  decl.prop === 'cursor' ||
+  (NATIVE_RESETS.get(decl.prop)?.test(decl.value.trim()) ?? false);
 const affix = /\[(?:prefix|suffix)\]/u;
 const control =
   /\b(?:input|textarea|select|button)\b|\[role=|\[data-ngx-(?:signal-form-control-kind|field-trigger)/u;
