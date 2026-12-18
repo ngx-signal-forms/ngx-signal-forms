@@ -50,11 +50,11 @@ Request escalation per command:
 | Remove a worktree           | `git worktree remove <path>`, then `git branch -D <branch>`               |
 | Install or add a dependency | `pnpm install --frozen-lockfile`, `pnpm add -w <pkg>` (`-w` for the root) |
 | Start or stop the Nx Daemon | `pnpm nx daemon --start`, `pnpm nx daemon --stop`                         |
-| Browser specs, e2e and a11y | `browser-tests <project> <test-browser\|e2e\|e2e-ci\|a11y> [-- <spec>]`   |
+| Browser specs, e2e and a11y | `pnpm browser-tests <project>:<target> [nx args...]`                      |
 
 `new-worktree.sh` creates `ngx-signal-forms.worktrees/<branch>` (override with `WORKTREE_ROOT` and `WORKTREE_TOOL`). Commits fail without `node_modules` (`lint-staged` not found). Because `pnpm-workspace.yaml` sets `virtualStoreType: global`, worktree installs symlink the shared store in seconds; after pulling a change to that setting, delete `node_modules` and reinstall.
 
-Chromium cannot start inside the sandbox. Use `browser-tests` or run the Nx browser target outside the sandbox.
+Chromium cannot start inside the sandbox. `pnpm browser-tests <project>:<target>` runs one target outside it, and `.claude/settings.json` excludes that command from the sandbox. Examples: `pnpm browser-tests toolkit:test-browser` and `pnpm browser-tests demo-e2e:a11y`. The script is `tools/scripts/browser-tests.sh`; it runs `pnpm nx run <project>:<target> --skip-nx-cache` from the workspace root.
 
 ## Push and `gh`
 

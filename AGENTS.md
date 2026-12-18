@@ -12,7 +12,7 @@ Load each file only when its trigger applies.
 ## Commands
 
 - Test: `pnpm nx run-many -t test --skip-nx-cache`.
-- Browser specs: `pnpm nx run toolkit:test-browser --skip-nx-cache`.
+- Browser specs: `pnpm browser-tests toolkit:test-browser`. It runs outside the sandbox.
 - Lint: `pnpm nx run-many -t lint`.
 - The checks that CI runs outside `nx affected`: `pnpm nx run workspace:verify`.
 
