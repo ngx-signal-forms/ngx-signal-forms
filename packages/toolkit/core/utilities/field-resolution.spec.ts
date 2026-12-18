@@ -307,7 +307,9 @@ describe('field-resolution', () => {
       ).toBe('email-hint email-warning');
     });
 
-    it('should append both error and warning IDs', () => {
+    // The caller applies "a visible error hides the warning" (#760). This
+    // helper returns what its flags ask for.
+    it('appends both the error and the warning ID when both flags are true', () => {
       expect(
         buildAriaDescribedBy('email', {
           baseIds: ['email-hint'],

@@ -295,6 +295,30 @@ describe('createAriaDescribedBySignal', () => {
     );
   });
 
+  it('keeps duplicate authored IDs and skips managed IDs already in the list', () => {
+    const ariaDescribedBy = createAriaDescribedBySignal({
+      fieldState: fieldStateSignal([]),
+      hintIds: signal<readonly string[]>(['notes', 'hint', 'hint']),
+      visibility: signal(false),
+      preservedIds: () => 'notes notes',
+      fieldName: () => 'bio',
+    });
+
+    expect(ariaDescribedBy()).toBe('notes notes hint');
+  });
+
+  it('returns the preserved value verbatim for an empty field name', () => {
+    const ariaDescribedBy = createAriaDescribedBySignal({
+      fieldState: fieldStateSignal([{ kind: 'required', message: 'Required' }]),
+      hintIds: signal<readonly string[]>(['bio-hint']),
+      visibility: signal(true),
+      preservedIds: () => ' notes  notes ',
+      fieldName: () => '',
+    });
+
+    expect(ariaDescribedBy()).toBe(' notes  notes ');
+  });
+
   it('deduplicates duplicate hint IDs supplied by the input signal', () => {
     const fieldState = fieldStateSignal([]);
     const hintIds = signal<readonly string[]>(['hint-a', 'hint-a', 'hint-b']);
