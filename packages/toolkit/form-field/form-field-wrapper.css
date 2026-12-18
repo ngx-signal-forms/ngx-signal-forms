@@ -838,9 +838,7 @@
   > .ngx-signal-form-field-wrapper__content:has(
     .ngx-signal-form-field-wrapper__prefix:not(:empty)
   ) {
-  > :where(.ngx-signal-form-field-wrapper__layout)
-    > :where(.ngx-signal-form-field-wrapper__content)
-    > .ngx-signal-form-field-wrapper__prefix {
+  > .ngx-signal-form-field-wrapper__prefix {
     padding-inline-end: var(--_field-space-sm);
   }
 }
@@ -851,9 +849,7 @@
   > .ngx-signal-form-field-wrapper__content:has(
     .ngx-signal-form-field-wrapper__suffix:not(:empty)
   ) {
-  > :where(.ngx-signal-form-field-wrapper__layout)
-    > :where(.ngx-signal-form-field-wrapper__content)
-    > .ngx-signal-form-field-wrapper__suffix {
+  > .ngx-signal-form-field-wrapper__suffix {
     padding-inline-start: var(--_field-space-sm);
   }
 }
