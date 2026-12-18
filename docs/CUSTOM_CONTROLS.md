@@ -257,6 +257,12 @@ from `@ngx-signal-forms/toolkit`, so the IDs match the ones the wrapper
 renders (`<fieldName>-error`, `<fieldName>-warning`). For a working example,
 see [Where ARIA lands](#3-where-aria-lands).
 
+`buildAriaDescribedBy` adds each ID its flag asks for. It does not apply the
+rule that a visible error hides the warning: with `showErrors` and
+`showWarnings` both `true`, it returns both IDs, but the wrapper renders only
+the error. Pass `errorsVisible()` and `warningsVisible()` from
+`createErrorState()` as the flags. They already apply that rule.
+
 Inside `ngx-form-field-wrapper` or a custom wrapper, a manual control can
 inject `NgxFieldIdentity` to read the resolved field name, the message IDs,
 and the hint IDs. See the

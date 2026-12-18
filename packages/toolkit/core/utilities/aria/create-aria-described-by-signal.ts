@@ -1,7 +1,7 @@
 import { computed, type Signal } from '@angular/core';
 import type { FieldState } from '@angular/forms/signals';
-import { generateErrorId, generateWarningId } from '../field-resolution';
 import { isBlockingError, isWarningError } from '../warning-error';
+import { composeFeedbackIds } from './feedback-ids';
 
 /**
  * Reactive reader for the resolved field name. Invoked inside the resulting
@@ -91,18 +91,23 @@ export interface CreateAriaDescribedBySignalOptions {
  * `NgxSignalFormAutoAria.ariaDescribedBy` uses this resolution:
  *
  * 1. Read the preserved (non-managed) ID list — these are IDs the toolkit
- *    does not own (template-stamped hints, descriptions, etc.).
+ *    does not own (template-stamped hints, descriptions, etc.). Duplicates
+ *    in it stay.
  * 2. Append every hint ID from the supplied `hintIds` signal that is not
- *    already preserved. Hints are managed by the toolkit, but consumers
+ *    already in the list. Hints are managed by the toolkit, but consumers
  *    may still preserve them when re-binding.
  * 3. When `visibility()` is `true` AND the field has at least one blocking
  *    error, append `generateErrorId(fieldName)`.
- * 4. When `warningVisibility()` (falling back to `visibility()`) is `true`
- *    AND the field has at least one warning error AND no blocking error is
- *    being shown, append `generateWarningId(fieldName)`.
- * 5. Deduplicate while preserving insertion order.
+ * 4. Otherwise, when `warningVisibility()` (falling back to `visibility()`)
+ *    is `true` AND the field has at least one warning error, append
+ *    `generateWarningId(fieldName)`. A visible blocking error hides the
+ *    warning, because the default renderer does not render it then.
+ * 5. Skip each managed ID that is already in the list.
  * 6. Return the joined list, or `null` when nothing accumulated, so
  *    consumers can drop the attribute entirely.
+ *
+ * Without a resolved field name (`null` or `''`), return the preserved
+ * value verbatim and append nothing.
  *
  * The factory is unconditional and contains no DI: the manual-mode opt-out
  * lives in the directive shell that wires this factory, not here. That
@@ -139,43 +144,20 @@ export function createAriaDescribedBySignal(
       ? preserved.split(/\s+/u).filter(Boolean)
       : [];
 
-    for (const hintId of hintIds()) {
-      if (!parts.includes(hintId)) {
-        parts.push(hintId);
-      }
-    }
+    // The two channels are gated separately: a blocking error is visible
+    // per the error strategy, a warning per the warning strategy, and the
+    // two can differ (e.g. errorStrategy="on-submit" with
+    // warningStrategy="immediate").
+    const errors = fieldState()?.errors() ?? [];
+    const managedIds = composeFeedbackIds(resolvedFieldName, hintIds(), {
+      error: visibility() && errors.some(isBlockingError),
+      warning:
+        (warningVisibility ?? visibility)() && errors.some(isWarningError),
+    });
 
-    const state = fieldState();
-
-    if (state) {
-      const errors = state.errors();
-      // The two channels are gated separately: a blocking error is visible
-      // per the error strategy, a warning per the warning strategy, and the
-      // two can differ (e.g. errorStrategy="on-submit" with
-      // warningStrategy="immediate").
-      const showsBlockingError = visibility() && errors.some(isBlockingError);
-
-      if (showsBlockingError) {
-        const errorId = generateErrorId(resolvedFieldName);
-        if (!parts.includes(errorId)) {
-          parts.push(errorId);
-        }
-      }
-
-      // Blocking errors take visual AND announcement priority: the default
-      // `NgxFormFieldError` renderer suppresses its warning live region
-      // whenever a blocking error is also visible (mixed error+warning
-      // case), so no `${fieldName}-warning` element exists in the DOM at
-      // that point. Compose the id here too or `aria-describedby` dangles —
-      // an axe `aria-valid-attr-value` violation.
-      const showsWarning =
-        (warningVisibility ?? visibility)() && errors.some(isWarningError);
-
-      if (!showsBlockingError && showsWarning) {
-        const warningId = generateWarningId(resolvedFieldName);
-        if (!parts.includes(warningId)) {
-          parts.push(warningId);
-        }
+    for (const id of managedIds) {
+      if (!parts.includes(id)) {
+        parts.push(id);
       }
     }
 

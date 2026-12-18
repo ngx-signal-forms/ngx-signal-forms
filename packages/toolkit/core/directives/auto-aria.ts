@@ -26,6 +26,7 @@ import { devWarnOnce, type WarnOnceRef } from '../utilities/dev-warn-once';
 import { createErrorVisibility } from '../utilities/create-error-visibility';
 import { createWarningVisibility } from '../utilities/create-warning-visibility';
 import { createAriaDescribedBySignal } from '../utilities/aria/create-aria-described-by-signal';
+import { composeFeedbackIds } from '../utilities/aria/feedback-ids';
 import { createHintIdsSignal } from '../utilities/aria/create-hint-ids-signal';
 import { isBlockingError } from '../utilities/warning-error';
 import {
@@ -638,28 +639,16 @@ export class NgxSignalFormAutoAria {
       return hintIds;
     }
 
-    const managedIds = [...hintIds];
-
-    const showsBlockingError = this.#shouldShowErrors();
-
-    if (showsBlockingError) {
-      managedIds.push(generateErrorId(snapshot.fieldName));
-    }
-
-    // Mutually exclusive with the blocking-error id, mirroring
-    // `createAriaDescribedBySignal`'s `!hasBlockingError && ...` guard: the
-    // default `NgxFormFieldError` renderer suppresses its warning live
-    // region whenever a blocking error is also visible, so no
-    // `${fieldName}-warning` element exists in the DOM at that point.
-    // Without this guard, a field with both a blocking error and a `warn:*`
-    // error would have this "which ids does the toolkit own" computation
-    // diverge from the DOM-writing factory — composing a dangling
-    // `${fieldName}-warning` reference (axe `aria-valid-attr-value`).
-    if (!showsBlockingError && this.#warningVisibilityByStrategy()) {
-      managedIds.push(generateWarningId(snapshot.fieldName));
-    }
-
-    return Array.from(new Set(managedIds));
+    // Same composition as `createAriaDescribedBySignal`, so the ids this
+    // directive owns match the ids it writes.
+    return Array.from(
+      new Set(
+        composeFeedbackIds(snapshot.fieldName, hintIds, {
+          error: this.#shouldShowErrors(),
+          warning: this.#warningVisibilityByStrategy(),
+        }),
+      ),
+    );
   }
 
   /**

@@ -55,6 +55,10 @@ export {
   type HintIdsRegistryLike,
   type HintIdsSignal,
 } from './utilities/aria/create-hint-ids-signal';
+export {
+  composeFeedbackIds,
+  selectFieldHintIds,
+} from './utilities/aria/feedback-ids';
 export { assertInjector } from './utilities/assert-injector';
 export * from './utilities/cascading-resolver';
 export { createCharacterCountLengthSignal } from './utilities/character-count-length';

@@ -1,7 +1,6 @@
 import {
-  generateErrorId,
+  composeFeedbackIds,
   generateRequiredHintId,
-  generateWarningId,
 } from '@ngx-signal-forms/toolkit/core';
 import { capabilitiesFor, type FormFieldControlKind } from './form-field.utils';
 
@@ -115,22 +114,19 @@ export function resolveClusterAriaAttrs(
     ? (selectionClusterLabelId ?? initialAriaLabelledby)
     : initialAriaLabelledby;
 
-  const managedIds: string[] = [];
+  let managedIds: string[] = [];
   if (isSelectionCluster) {
-    if (groupRequiredHintId !== null) {
-      managedIds.push(groupRequiredHintId);
-    }
-
-    if (fieldName !== null) {
-      // `generateErrorId`/`generateWarningId` sanitize `fieldName` for
-      // inner whitespace themselves — `fieldName` here is the raw resolved
-      // name, so build through them rather than concatenating directly.
-      if (showInvalidState) {
-        managedIds.push(generateErrorId(fieldName));
-      } else if (showWarningState && shouldShowWarnings) {
-        managedIds.push(generateWarningId(fieldName));
-      }
-    }
+    const requiredHintIds =
+      groupRequiredHintId === null ? [] : [groupRequiredHintId];
+    // `fieldName` is the raw resolved name. The shared composer sanitizes it
+    // when it builds the error or warning id.
+    managedIds =
+      fieldName === null
+        ? requiredHintIds
+        : composeFeedbackIds(fieldName, requiredHintIds, {
+            error: showInvalidState,
+            warning: showWarningState && shouldShowWarnings,
+          });
   }
 
   const describedBy =
