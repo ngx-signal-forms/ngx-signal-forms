@@ -75,7 +75,7 @@ export function applyWrapperDomSnapshot(
   snapshot: FormFieldWrapperDomSnapshot,
   state: WrapperDomState,
   identity: WrapperDomIdentity,
-  hints: readonly NgxSignalFormHintDescriptor[],
+  readHints: () => readonly NgxSignalFormHintDescriptor[],
 ): void {
   const { inputEl, inputId, semantics, selectionControlCount, label } =
     snapshot;
@@ -182,5 +182,7 @@ export function applyWrapperDomSnapshot(
   // for its missing-id diagnostic.
   identity.setFieldName(fieldName);
   identity.setControlElement(inputEl);
-  identity.setHintIds(selectFieldHintIds(hints, fieldName));
+  // Read the hints only now: a hint without its own id builds it from the
+  // field name, which can change with the `inputId` written above.
+  identity.setHintIds(selectFieldHintIds(readHints(), fieldName));
 }

@@ -2,6 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import {
   afterEveryRender,
   booleanAttribute,
+  ChangeDetectorRef,
   Component,
   computed,
   contentChildren,
@@ -669,6 +670,7 @@ export class NgxFormFieldWrapper<TValue = unknown> {
    * publishes the resolved strategies.
    */
   readonly #fieldIdentity = inject(NgxFieldIdentity);
+  readonly #changeDetector = inject(ChangeDetectorRef);
 
   /**
    * Form context (optional, for submission state tracking).
@@ -1236,12 +1238,26 @@ export class NgxFormFieldWrapper<TValue = unknown> {
       write: (snapshot) => {
         this.#cachedMainSlot = snapshot.mainSlot;
         this.#cachedLabel = snapshot.label;
-        applyWrapperDomSnapshot(
-          snapshot,
-          this.dom,
-          this.#fieldIdentity,
+        const identity = this.#fieldIdentity;
+        const fieldName = identity.fieldName();
+        const hintIds = identity.hintIds();
+        applyWrapperDomSnapshot(snapshot, this.dom, identity, () =>
           this.hintDescriptors(),
         );
+        // Angular runs the render hooks in the order their views were first
+        // refreshed. A control inside `@if` or `@for` sits in an embedded
+        // view, so its auto-ARIA hook runs before this one and has already
+        // written the old field name and hint ids. Nothing on screen reads
+        // the identity, so no new render would follow. Marking this view
+        // makes Angular render once more in the same tick, which runs the
+        // hooks again. `setFieldName` and `setHintIds` skip equal values, so
+        // this happens only on a real change.
+        if (
+          identity.fieldName() !== fieldName ||
+          identity.hintIds() !== hintIds
+        ) {
+          this.#changeDetector.markForCheck();
+        }
       },
     });
   }

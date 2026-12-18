@@ -1,4 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { afterEveryRender, Component, signal, type Type } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
+import { NgxFormFieldHint } from '@ngx-signal-forms/toolkit/assistive';
 import { render } from '@testing-library/angular';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
@@ -80,4 +82,62 @@ describe('NgxFormFieldWrapper — steady-state render cost', () => {
     );
     expect(wrapperDomQueries).toHaveLength(0);
   });
+
+  // #922: when the render hook changes the field identity, the wrapper asks
+  // Angular for one more render. A steady-state render must not.
+  for (const [name, control] of [
+    ['a static control', '<textarea id="bio" [formField]="f.bio"></textarea>'],
+    [
+      'a control inside @if',
+      '@if (true) { <textarea id="bio" [formField]="f.bio"></textarea> }',
+    ],
+  ] as const) {
+    it(`adds no render pass in the steady state for ${name}`, async () => {
+      const { fixture } = await render(countingHost(control));
+      await fixture.whenStable();
+      const host = fixture.componentInstance;
+
+      // The first render: one pass, plus the one the hint id change needs.
+      expect(host.passes).toBe(2);
+
+      for (let step = 0; step < 3; step++) {
+        const before = host.passes;
+        host.counter.update((value) => value + 1);
+        await fixture.whenStable();
+        expect(host.passes - before).toBe(1);
+      }
+    });
+  }
 });
+
+interface CountingHost {
+  readonly passes: number;
+  readonly counter: { update(fn: (value: number) => number): void };
+}
+
+/** Counts render passes with a render hook of its own. */
+function countingHost(control: string): Type<CountingHost> {
+  @Component({
+    imports: [FormField, NgxFormFieldWrapper, NgxFormFieldHint],
+    template: `
+      <p>{{ counter() }}</p>
+      <ngx-form-field-wrapper [formField]="f.bio">
+        <label for="bio">Bio</label>
+        ${control}
+        <ngx-form-field-hint>Keep it short</ngx-form-field-hint>
+      </ngx-form-field-wrapper>
+    `,
+  })
+  class Host implements CountingHost {
+    readonly f = form(signal({ bio: '' }));
+    readonly counter = signal(0);
+    passes = 0;
+
+    constructor() {
+      afterEveryRender(() => {
+        this.passes++;
+      });
+    }
+  }
+  return Host;
+}
