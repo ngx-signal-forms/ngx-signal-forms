@@ -1026,25 +1026,36 @@
     --ngx-form-field-min-height,
     calc(var(--_input-outline-line-height) + var(--_padding-vertical) * 2)
   );
+}
 
+/* Top-level rules, not nested ones: Angular 22.0.0 does not scope nested */
+/* selectors, so a nested rule would lose to the labelled affix offset. */
+:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
+    :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
+  )
   > :where(.ngx-signal-form-field-wrapper__layout)
-    > .ngx-signal-form-field-wrapper__label {
-    display: none;
-  }
+  > .ngx-signal-form-field-wrapper__label {
+  display: none;
+}
 
+:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
+    :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
+  )
   > :where(.ngx-signal-form-field-wrapper__layout)
-    > .ngx-signal-form-field-wrapper__content {
-    padding-top: var(--_padding-vertical);
-  }
+  > .ngx-signal-form-field-wrapper__content {
+  padding-top: var(--_padding-vertical);
+}
 
+:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
+    :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
+  )
   > :where(.ngx-signal-form-field-wrapper__layout)
-    > :where(.ngx-signal-form-field-wrapper__content)
-    > :is(
-      .ngx-signal-form-field-wrapper__prefix,
-      .ngx-signal-form-field-wrapper__suffix
-    ):has(:where(button, a)) {
-    margin-block: calc(-1 * var(--_padding-vertical));
-  }
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > :is(
+    .ngx-signal-form-field-wrapper__prefix,
+    .ngx-signal-form-field-wrapper__suffix
+  ):has(:where(button, a)) {
+  margin-block: calc(-1 * var(--_padding-vertical));
 }
 
 /* Horizontal: collapse the grid to a single content column. Scope to */
