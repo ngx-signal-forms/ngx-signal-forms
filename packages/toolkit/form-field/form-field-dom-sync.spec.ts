@@ -91,7 +91,12 @@ describe('applyWrapperDomSnapshot — field name and identity', () => {
     const identity = createIdentity();
     const el = input('email');
 
-    applyWrapperDomSnapshot(snapshot({ inputEl: el }), state, identity, []);
+    applyWrapperDomSnapshot(
+      snapshot({ inputEl: el }),
+      state,
+      identity,
+      () => [],
+    );
 
     expect(state.inputId()).toBe('email');
     expect(identity.setFieldName).toHaveBeenCalledWith('email');
@@ -109,7 +114,7 @@ describe('applyWrapperDomSnapshot — field name and identity', () => {
       calls.push('element');
     });
 
-    applyWrapperDomSnapshot(snapshot(), createState(), identity, []);
+    applyWrapperDomSnapshot(snapshot(), createState(), identity, () => []);
 
     expect(calls).toEqual(['name', 'element']);
   });
@@ -119,7 +124,7 @@ describe('applyWrapperDomSnapshot — field name and identity', () => {
     // aria-describedby (WCAG 1.3.1).
     const identity = createIdentity();
 
-    applyWrapperDomSnapshot(snapshot(), createState(), identity, [
+    applyWrapperDomSnapshot(snapshot(), createState(), identity, () => [
       { id: 'email-hint', fieldName: 'email' },
       { id: 'shared-hint', fieldName: null },
       { id: 'nested-hint', fieldName: 'nested' },
@@ -139,8 +144,18 @@ describe('applyWrapperDomSnapshot — data-signal-field', () => {
     const first = input('a');
     const second = input('b');
 
-    applyWrapperDomSnapshot(snapshot({ inputEl: first }), state, identity, []);
-    applyWrapperDomSnapshot(snapshot({ inputEl: second }), state, identity, []);
+    applyWrapperDomSnapshot(
+      snapshot({ inputEl: first }),
+      state,
+      identity,
+      () => [],
+    );
+    applyWrapperDomSnapshot(
+      snapshot({ inputEl: second }),
+      state,
+      identity,
+      () => [],
+    );
 
     expect(first.hasAttribute('data-signal-field')).toBe(false);
     expect(second.getAttribute('data-signal-field')).toBe('b');
@@ -156,7 +171,7 @@ describe('applyWrapperDomSnapshot — data-signal-field', () => {
       snapshot({ inputEl: el, inputId: null }),
       createState(),
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(el.hasAttribute('data-signal-field')).toBe(false);
@@ -172,7 +187,7 @@ describe('applyWrapperDomSnapshot — data-signal-field', () => {
       snapshot({ inputEl: el }),
       createState(),
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(setAttribute).not.toHaveBeenCalled();
@@ -202,7 +217,7 @@ describe('applyWrapperDomSnapshot — required marker', () => {
       snapshot({ inputEl: el }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(state.required()).toBe(true);
@@ -211,7 +226,7 @@ describe('applyWrapperDomSnapshot — required marker', () => {
   it("falls back to the field state's required()", () => {
     const state = createState({ fieldRequired: true });
 
-    applyWrapperDomSnapshot(snapshot(), state, createIdentity(), []);
+    applyWrapperDomSnapshot(snapshot(), state, createIdentity(), () => []);
 
     expect(state.required()).toBe(true);
   });
@@ -225,7 +240,7 @@ describe('applyWrapperDomSnapshot — required marker', () => {
       snapshot({ inputEl: null, semantics: NO_SEMANTICS }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(state.required()).toBe(false);
@@ -247,7 +262,7 @@ describe('applyWrapperDomSnapshot — selection clusters', () => {
       }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(state.selectionCluster()).toBe(false);
@@ -263,7 +278,7 @@ describe('applyWrapperDomSnapshot — selection clusters', () => {
       snapshot({ semantics: RADIO_GROUP, selectionControlCount: 2, label }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(state.selectionCluster()).toBe(true);
@@ -281,7 +296,7 @@ describe('applyWrapperDomSnapshot — selection clusters', () => {
       snapshot({ semantics: RADIO_GROUP, label }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(label.id).toBe('delivery-method-label');
@@ -297,7 +312,7 @@ describe('applyWrapperDomSnapshot — selection clusters', () => {
       snapshot({ semantics: RADIO_GROUP, label }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(label.id).toBe('custom-legend');
@@ -319,7 +334,7 @@ describe('applyWrapperDomSnapshot — selection clusters', () => {
       }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(label.id).toBe('');
@@ -332,14 +347,14 @@ describe('applyWrapperDomSnapshot — semantics and diagnostics', () => {
     // A fresh but equal object every render must not re-run every computed
     // that reads the control kind.
     const state = createState();
-    applyWrapperDomSnapshot(snapshot(), state, createIdentity(), []);
+    applyWrapperDomSnapshot(snapshot(), state, createIdentity(), () => []);
     const first = state.semantics();
 
     applyWrapperDomSnapshot(
       snapshot({ semantics: { ...TEXT } }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(state.semantics()).toBe(first);
@@ -353,13 +368,13 @@ describe('applyWrapperDomSnapshot — semantics and diagnostics', () => {
       snapshot({ semantics: NO_SEMANTICS }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
     applyWrapperDomSnapshot(
       snapshot({ semantics: NO_SEMANTICS }),
       state,
       createIdentity(),
-      [],
+      () => [],
     );
 
     expect(warn).toHaveBeenCalledTimes(1);
@@ -373,8 +388,8 @@ describe('applyWrapperDomSnapshot — semantics and diagnostics', () => {
     const nameless = () =>
       snapshot({ inputEl: document.createElement('input'), inputId: null });
 
-    applyWrapperDomSnapshot(nameless(), state, createIdentity(), []);
-    applyWrapperDomSnapshot(nameless(), state, createIdentity(), []);
+    applyWrapperDomSnapshot(nameless(), state, createIdentity(), () => []);
+    applyWrapperDomSnapshot(nameless(), state, createIdentity(), () => []);
 
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0]?.[0])).toContain(
