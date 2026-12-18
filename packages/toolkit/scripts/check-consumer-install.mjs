@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 // Installs the packed `@ngx-signal-forms/toolkit` tarball in a fresh Angular
 // app the way a consumer would, then runs `ng build`, a Vitest spec rendering
-// a wrapped field, and a negative check proving `/core` cannot be imported.
+// a wrapped field, a Vitest spec importing every export in the API reports,
+// and a negative check proving `/core` cannot be imported.
 //
 // Why this exists: #842. Packaging faults (b4ded977, c913fee6, 600aa523)
 // surface on a consumer's first `npm install`, where workspace tsconfig paths
 // do not apply.
 //
 // Usage:
-//   node packages/toolkit/scripts/check-consumer-install.mjs [--dist-root <path>] [--keep]
+//   node packages/toolkit/scripts/check-consumer-install.mjs [--dist-root <path>] [--api-reports <path>] [--keep]
 //
 //   --dist-root <path>  Package directory to pack (default: dist/packages/toolkit).
+//   --api-reports <path> Committed API reports listing every public export
+//                        (default: packages/toolkit/api-reports).
 //   --keep              Keep the temp consumer app instead of deleting it.
 //
 // Requires Node and npm on the PATH. Run after `toolkit:build`.
@@ -19,16 +22,19 @@ import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ARG_DIST_ROOT = '--dist-root';
 const ARG_KEEP = '--keep';
+const ARG_API_REPORTS = '--api-reports';
 
 // The six published entry points, co-locating each specifier with its imported
 // symbols, scope ('app' for production bundle, 'test' for Vitest spec), Angular
@@ -84,6 +90,77 @@ export const ENTRY_POINT_IMPORTS = [
 
 export const INTERNAL_CORE_SPECIFIER = '@ngx-signal-forms/toolkit/core';
 
+const DEFAULT_API_REPORTS_DIR = resolve(import.meta.dirname, '../api-reports');
+
+/**
+ * Lists the exported names of each published entry point from the committed
+ * API reports (`check-published-package.mjs` keeps them in sync with the
+ * build). The consumer spec imports every name, so a removed re-export fails
+ * the job even when no hand-picked symbol covers it.
+ *
+ * @param {string} apiReportsDir
+ * @param {typeof import('typescript')} ts
+ * @returns {Map<string, { values: string[], types: string[] }>}
+ */
+export function readPublicExports(apiReportsDir, ts) {
+  const exportsBySpecifier = new Map();
+  for (const fileName of readdirSync(apiReportsDir).toSorted((a, b) =>
+    a.localeCompare(b),
+  )) {
+    if (!fileName.endsWith('.d.ts') || fileName.endsWith('.internal.d.ts')) {
+      continue;
+    }
+    const entryName = fileName.slice(0, -'.d.ts'.length);
+    const specifier =
+      entryName === 'index'
+        ? '@ngx-signal-forms/toolkit'
+        : `@ngx-signal-forms/toolkit/${entryName}`;
+    const source = ts.createSourceFile(
+      fileName,
+      readFileSync(join(apiReportsDir, fileName), 'utf8'),
+      ts.ScriptTarget.Latest,
+    );
+    const values = new Set();
+    const types = new Set();
+    for (const statement of source.statements) {
+      if (
+        ts.isExportDeclaration(statement) &&
+        !statement.moduleSpecifier &&
+        statement.exportClause &&
+        ts.isNamedExports(statement.exportClause)
+      ) {
+        for (const element of statement.exportClause.elements) {
+          const target =
+            statement.isTypeOnly || element.isTypeOnly ? types : values;
+          target.add(element.name.text);
+        }
+        continue;
+      }
+      const isExported = ts
+        .getModifiers(statement)
+        ?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+      if (!isExported) continue;
+      if (
+        ts.isInterfaceDeclaration(statement) ||
+        ts.isTypeAliasDeclaration(statement)
+      ) {
+        types.add(statement.name.text);
+      } else if (ts.isVariableStatement(statement)) {
+        for (const declaration of statement.declarationList.declarations) {
+          values.add(declaration.name.getText(source));
+        }
+      } else if (statement.name) {
+        values.add(statement.name.text);
+      }
+    }
+    exportsBySpecifier.set(specifier, {
+      values: [...values].toSorted((a, b) => a.localeCompare(b)),
+      types: [...types].toSorted((a, b) => a.localeCompare(b)),
+    });
+  }
+  return exportsBySpecifier;
+}
+
 /**
  * Reads optional peer dependency specs (`<name>@<range>`) from package.json
  * so peer version ranges stay defined in a single place.
@@ -98,10 +175,17 @@ export function readOptionalPeerSpecs(packageJsonPath) {
 }
 
 function parseArgs(argv) {
-  const args = { distRoot: 'dist/packages/toolkit', keep: false };
+  const args = {
+    distRoot: 'dist/packages/toolkit',
+    apiReportsDir: DEFAULT_API_REPORTS_DIR,
+    keep: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === ARG_DIST_ROOT && argv[i + 1]) {
       args.distRoot = argv[i + 1];
+      i++;
+    } else if (argv[i] === ARG_API_REPORTS && argv[i + 1]) {
+      args.apiReportsDir = argv[i + 1];
       i++;
     } else if (argv[i] === ARG_KEEP) {
       args.keep = true;
@@ -307,6 +391,49 @@ describe('App', () => {
   log('spec', `wrote ${specPath}`);
 }
 
+function writePublicApiSpec(appDir, apiReportsDir) {
+  // Parse the reports with the consumer app's own TypeScript, so the publish
+  // job needs no workspace install.
+  const ts = createRequire(join(appDir, 'package.json'))('typescript');
+  const publicExports = readPublicExports(apiReportsDir, ts);
+  const lines = ["import { describe, expect, it } from 'vitest';"];
+  const valueGroups = [];
+  [...publicExports].forEach(([specifier, { values, types }], index) => {
+    if (types.length > 0) {
+      lines.push(`import type { ${types.join(', ')} } from '${specifier}';`);
+    }
+    if (values.length > 0) {
+      const aliased = values.map((name) => `${name} as e${index}_${name}`);
+      lines.push(`import { ${aliased.join(', ')} } from '${specifier}';`);
+      valueGroups.push({ specifier, index, values });
+    }
+  });
+  // TypeScript resolves the `import type` names even though nothing uses them,
+  // so a type missing from the published `.d.ts` fails compilation.
+  const typeNames = [...publicExports.values()].flatMap(({ types }) => types);
+  lines.push('', "describe('published API', () => {");
+  for (const { specifier, index, values } of valueGroups) {
+    lines.push(
+      `  it('${specifier} exports every value in the API report', () => {`,
+      `    const exported: Record<string, unknown> = { ${values
+        .map((name) => `${name}: e${index}_${name}`)
+        .join(', ')} };`,
+      '    for (const [name, value] of Object.entries(exported)) {',
+      '      expect(value, name).toBeDefined();',
+      '    }',
+      '  });',
+    );
+  }
+  lines.push('});', '');
+  const specPath = join(appDir, 'src/app/public-api.spec.ts');
+  writeFileSync(specPath, lines.join('\n'));
+  const valueCount = valueGroups.reduce((n, g) => n + g.values.length, 0);
+  log(
+    'spec',
+    `wrote ${specPath} (${valueCount} values, ${typeNames.length} types from ${publicExports.size} entry points)`,
+  );
+}
+
 function buildApp(appDir) {
   log('build', 'running ng build');
   runOrFail('build', 'npx', ['ng', 'build'], { cwd: appDir });
@@ -371,6 +498,11 @@ function main() {
     );
   }
 
+  const apiReportsDir = resolve(args.apiReportsDir);
+  if (!existsSync(apiReportsDir)) {
+    fail('setup', `${apiReportsDir} does not exist.`);
+  }
+
   const packageJsonPath = join(distRoot, 'package.json');
   if (!existsSync(packageJsonPath)) {
     fail('setup', `${packageJsonPath} does not exist.`);
@@ -386,6 +518,7 @@ function main() {
     installTarball(appDir, tarballPath, optionalPeers);
     const { appTsPath, source } = writeTestComponent(appDir);
     writeWrappedFieldSpec(appDir);
+    writePublicApiSpec(appDir, apiReportsDir);
     buildApp(appDir);
     testApp(appDir);
     verifyCoreIsBlocked(appDir, appTsPath, source);

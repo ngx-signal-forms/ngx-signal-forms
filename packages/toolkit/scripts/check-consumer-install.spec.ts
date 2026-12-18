@@ -1,10 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import {
   ENTRY_POINT_IMPORTS,
   INTERNAL_CORE_SPECIFIER,
   readOptionalPeerSpecs,
+  readPublicExports,
 } from './check-consumer-install.mjs';
 
 // Configuration tests for the consumer-install guard (#842). The script itself
@@ -67,6 +69,24 @@ describe('check-consumer-install.mjs', () => {
     const specifiers = ENTRY_POINT_IMPORTS.map((entry) => entry.specifier);
     expect(specifiers.toSorted()).toEqual(expectedEntryPoints.toSorted());
     expect(specifiers).not.toContain(INTERNAL_CORE_SPECIFIER);
+  });
+
+  it('reads every published entry point and its exports from the API reports', () => {
+    const publicExports = readPublicExports(
+      resolve(toolkitDir, 'api-reports'),
+      ts,
+    );
+    expect([...publicExports.keys()].toSorted()).toEqual(
+      expectedEntryPoints.toSorted(),
+    );
+    const root = publicExports.get('@ngx-signal-forms/toolkit');
+    expect(root?.values).toContain('createUniqueId');
+    expect(root?.values).toContain('NgxSignalFormToolkit');
+    expect(root?.types).toContain('NgxSignalFormsConfig');
+    expect(root?.values).not.toContain('NgxSignalFormsConfig');
+    const testing = publicExports.get('@ngx-signal-forms/toolkit/testing');
+    expect(testing?.values).toContain('WCAG_22_AA_TAGS');
+    expect(testing?.types).toContain('A11yCheckOptions');
   });
 
   it('derives optional peer dependencies from packages/toolkit/package.json', () => {

@@ -375,7 +375,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          sparse-checkout: packages/toolkit/scripts/check-consumer-install.mjs
+          sparse-checkout: |
+            packages/toolkit/scripts/check-consumer-install.mjs
+            packages/toolkit/api-reports/
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
