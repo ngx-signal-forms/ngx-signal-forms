@@ -6,6 +6,7 @@ import {
   required,
   validate,
 } from '@angular/forms/signals';
+import { NgxSignalFormControl } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
@@ -223,7 +224,7 @@ describe('disabled field ownership (#763)', () => {
   `,
 })
 class NestedFixture {
-  readonly field = form(signal({ outer: '', inner: '' }));
+  readonly field = form(signal({ outer: '', inner: '', innerTo: '' }));
 }
 
 describe('nested field ownership (#763)', () => {
@@ -479,15 +480,17 @@ describe('schema-disabled field (#763)', () => {
   imports: [FormField, NgxFormFieldWrapper],
   template: `
     <button id="composite-start" type="button">Start</button>
-    <fieldset id="composite-fieldset">
-      <ngx-form-field-wrapper
-        [formField]="range.from"
-        style="--ngx-form-field-focus-color: rgb(0, 0, 170)"
-      >
-        <label for="range-from">Price range</label>
-        <input id="range-from" [formField]="range.from" />
-        <input id="range-to" aria-label="To" [formField]="range.to" />
-      </ngx-form-field-wrapper>
+    <fieldset id="outer-fieldset">
+      <fieldset id="composite-fieldset">
+        <ngx-form-field-wrapper
+          [formField]="range.from"
+          style="--ngx-form-field-focus-color: rgb(0, 0, 170)"
+        >
+          <label for="range-from">Price range</label>
+          <input id="range-from" [formField]="range.from" />
+          <input id="range-to" aria-label="To" [formField]="range.to" />
+        </ngx-form-field-wrapper>
+      </fieldset>
     </fieldset>
   `,
 })
@@ -526,24 +529,61 @@ describe('composite field state (#763)', () => {
       .toBe(true);
   });
 
-  it('follows a disabled ancestor fieldset changed outside Angular', async () => {
-    const { container } = await render(CompositeStateFixture);
+  for (const id of ['composite-fieldset', 'outer-fieldset']) {
+    it(`follows a disabled ancestor fieldset (#${id}) changed outside Angular`, async () => {
+      const { container } = await render(CompositeStateFixture);
+      const wrapper = container.querySelector('ngx-form-field-wrapper')!;
+      const fieldset = container.querySelector<HTMLFieldSetElement>(`#${id}`)!;
+      fieldset.disabled = true;
+      await expect
+        .poll(() =>
+          wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
+        )
+        .toBe(true);
+      fieldset.disabled = false;
+      await expect
+        .poll(() =>
+          wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
+        )
+        .toBe(false);
+    });
+  }
+});
+
+@Component({
+  selector: 'ngx-test-composite-member-declaration',
+  imports: [FormField, NgxFormFieldWrapper, NgxSignalFormControl],
+  template: `
+    <ngx-form-field-wrapper [formField]="range.from">
+      <label for="member-from">Price range</label>
+      <input
+        id="member-from"
+        ngxSignalFormControl="input-like"
+        [formField]="range.from"
+      />
+      <input id="member-to" aria-label="To" [formField]="range.to" />
+    </ngx-form-field-wrapper>
+  `,
+})
+class CompositeMemberDeclarationFixture {
+  readonly range = form(signal({ from: '', to: '' }));
+}
+
+describe('composite field with a declared member input (#763)', () => {
+  it('is disabled only when every input is disabled', async () => {
+    const { container } = await render(CompositeMemberDeclarationFixture);
     const wrapper = container.querySelector('ngx-form-field-wrapper')!;
-    const fieldset = container.querySelector<HTMLFieldSetElement>(
-      '#composite-fieldset',
-    )!;
-    fieldset.disabled = true;
+    const from = container.querySelector<HTMLInputElement>('#member-from')!;
+    const to = container.querySelector<HTMLInputElement>('#member-to')!;
+    from.disabled = true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
+    to.disabled = true;
     await expect
       .poll(() =>
         wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
       )
       .toBe(true);
-    fieldset.disabled = false;
-    await expect
-      .poll(() =>
-        wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
-      )
-      .toBe(false);
   });
 });
 
@@ -558,25 +598,32 @@ describe('composite field state (#763)', () => {
       <ngx-form-field-wrapper appearance="plain" [formField]="field.inner">
         <label for="plain-inner">Inner</label>
         <input id="plain-inner" [formField]="field.inner" />
+        <input
+          id="plain-inner-to"
+          aria-label="To"
+          [formField]="field.innerTo"
+        />
       </ngx-form-field-wrapper>
     </ngx-form-field-wrapper>
   `,
 })
 class NestedPlainFixture {
-  readonly field = form(signal({ outer: '', inner: '' }));
+  readonly field = form(signal({ outer: '', inner: '', innerTo: '' }));
 }
 
 describe('plain field nested in a bordered field (#763)', () => {
-  it('keeps the plain input focus outline', async () => {
+  it('keeps the focus outline on every plain input', async () => {
     const { container } = await render(NestedPlainFixture);
     await userEvent.click(
       container.querySelector<HTMLElement>('#plain-start')!,
     );
     await userEvent.tab();
-    await userEvent.tab();
-    const inner = container.querySelector<HTMLElement>('#plain-inner')!;
-    expect(document.activeElement).toBe(inner);
-    expect(getComputedStyle(inner).outlineStyle).not.toBe('none');
-    expect(getComputedStyle(inner).outlineWidth).toBe('2px');
+    for (const id of ['plain-inner', 'plain-inner-to']) {
+      await userEvent.tab();
+      const inner = container.querySelector<HTMLElement>(`#${id}`)!;
+      expect(document.activeElement).toBe(inner);
+      expect(getComputedStyle(inner).outlineStyle).not.toBe('none');
+      expect(getComputedStyle(inner).outlineWidth).toBe('2px');
+    }
   });
 });

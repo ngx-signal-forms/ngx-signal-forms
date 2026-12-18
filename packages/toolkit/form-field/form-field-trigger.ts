@@ -5,8 +5,9 @@ const MARKER = 'data-ngx-field-trigger';
 const DISABLED = '[disabled], :disabled, [aria-disabled="true" i]';
 
 /**
- * Marks the element that takes focus in a textual field, so the state
- * stylesheet can tell it apart from affix buttons and nested fields.
+ * Marks the elements that take focus in a textual field: the trigger, or
+ * each input of a composite field. The stylesheets use the marker to tell
+ * them apart from affix buttons and the controls of nested fields.
  * Also reports whether the owned controls are disabled, and watches
  * `disabled` and `aria-disabled` because adapters can change them between
  * Angular renders. The wrapper turns the report into a signal, so the class
@@ -17,10 +18,10 @@ const DISABLED = '[disabled], :disabled, [aria-disabled="true" i]';
 export class FormFieldTrigger {
   readonly #host: HTMLElement;
   readonly #onDisabledChange: (disabled: boolean) => void;
-  #trigger: HTMLElement | null = null;
+  #targets: readonly HTMLElement[] = [];
   #snapshot: FormFieldWrapperDomSnapshot | null = null;
   #observer: MutationObserver | null = null;
-  #fieldset: HTMLFieldSetElement | null = null;
+  #fieldsets: readonly HTMLFieldSetElement[] = [];
 
   constructor(
     host: HTMLElement,
@@ -35,26 +36,35 @@ export class FormFieldTrigger {
     appearance: FormFieldAppearance,
   ): void {
     this.#snapshot = snapshot;
-    if (snapshot.trigger !== this.#trigger) {
-      this.#trigger?.removeAttribute(MARKER);
-      this.#trigger = snapshot.trigger;
+    const targets = snapshot.focusTargets;
+    for (const target of this.#targets) {
+      if (!targets.includes(target)) target.removeAttribute(MARKER);
     }
-    if (this.#trigger && this.#trigger.getAttribute(MARKER) !== appearance) {
-      this.#trigger.setAttribute(MARKER, appearance);
+    this.#targets = targets;
+    for (const target of targets) {
+      if (target.getAttribute(MARKER) !== appearance) {
+        target.setAttribute(MARKER, appearance);
+      }
     }
 
-    this.#observe(this.#host.parentElement?.closest('fieldset') ?? null);
+    this.#observe(ancestorFieldsets(this.#host));
     this.#updateDisabled();
   }
 
   // A disabled ancestor `<fieldset>` disables the controls without touching
-  // them, so it is watched as well.
-  #observe(fieldset: HTMLFieldSetElement | null): void {
+  // them, so every ancestor fieldset is watched as well.
+  #observe(fieldsets: readonly HTMLFieldSetElement[]): void {
     // Server and DOM-shim renders can run render hooks without this global.
     if (typeof MutationObserver !== 'function') return;
-    if (this.#observer && fieldset === this.#fieldset) return;
+    if (
+      this.#observer &&
+      fieldsets.length === this.#fieldsets.length &&
+      fieldsets.every((fieldset, index) => fieldset === this.#fieldsets[index])
+    ) {
+      return;
+    }
     this.#observer?.disconnect();
-    this.#fieldset = fieldset;
+    this.#fieldsets = fieldsets;
     this.#observer = new MutationObserver(() => {
       this.#updateDisabled();
     });
@@ -63,7 +73,7 @@ export class FormFieldTrigger {
       attributes: true,
       attributeFilter: ['aria-disabled', 'disabled'],
     });
-    if (fieldset) {
+    for (const fieldset of fieldsets) {
       this.#observer.observe(fieldset, {
         attributes: true,
         attributeFilter: ['disabled'],
@@ -83,6 +93,18 @@ export class FormFieldTrigger {
 
   destroy(): void {
     this.#observer?.disconnect();
-    this.#trigger?.removeAttribute(MARKER);
+    for (const target of this.#targets) target.removeAttribute(MARKER);
   }
+}
+
+function ancestorFieldsets(host: HTMLElement): HTMLFieldSetElement[] {
+  const fieldsets: HTMLFieldSetElement[] = [];
+  for (
+    let fieldset = host.parentElement?.closest('fieldset');
+    fieldset;
+    fieldset = fieldset.parentElement?.closest('fieldset')
+  ) {
+    fieldsets.push(fieldset);
+  }
+  return fieldsets;
 }

@@ -47,6 +47,11 @@ export interface FormFieldWrapperDomSnapshot {
   readonly semantics: ResolvedNgxSignalFormControlSemantics;
   readonly selectionControlCount: number;
   readonly trigger: HTMLElement | null;
+  /**
+   * Every owned element whose native focus indicator the wrapper replaces:
+   * the trigger, or each input of a composite field such as a range.
+   */
+  readonly focusTargets: readonly HTMLElement[];
   readonly disabledHost: HTMLElement | null;
   readonly disabledControls: readonly HTMLElement[];
   readonly label: Element | null;
@@ -163,9 +168,12 @@ export function readFormFieldWrapperDomSnapshot(
     projected;
   const group = capabilities.selectionGroup && options.length > 1;
   // A composite field, such as a range, is disabled only when all its inputs
-  // are, so one disabled input must not decide for the field.
+  // are, so one disabled input must not decide for the field. A declaration
+  // on one native input still makes it a member; a declared host that wraps
+  // the inputs owns the whole widget.
+  const memberDeclaration = owner?.matches(NATIVE_CONTROL_SELECTOR) ?? false;
   const compositeControls =
-    !group && !owner && mainSlot
+    !group && (!owner || memberDeclaration) && mainSlot
       ? Array.from(
           mainSlot.querySelectorAll<HTMLElement>(NATIVE_CONTROL_SELECTOR),
         ).filter((element) => owns(hostEl, element))
@@ -178,6 +186,7 @@ export function readFormFieldWrapperDomSnapshot(
     semantics,
     selectionControlCount: options.length,
     trigger,
+    focusTargets: trigger ? (composite ? compositeControls : [trigger]) : [],
     disabledHost:
       composite || (group && disabledHost && options.includes(disabledHost))
         ? null
