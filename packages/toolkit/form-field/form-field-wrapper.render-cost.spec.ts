@@ -7,7 +7,7 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
 
 /**
  * Regression guard for issue #504: the wrapper's `afterEveryRender` hook
- * used to re-run `findBoundControl` (an 8-branch `querySelector`), plus a
+ * used to re-run the bound-control probe (an 8-branch `querySelector`), plus a
  * `querySelector` for the `__main` slot and one for the label, on every
  * single render — even a steady-state render where nothing about the
  * projected control changed. A 100-field form ran about 400 selector

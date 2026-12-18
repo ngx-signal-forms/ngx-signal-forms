@@ -1261,7 +1261,7 @@ export class NgxFormFieldWrapper<TValue = unknown> {
     // `[formField]` control can be swapped at any render. An `@if` branch
     // flip, an `@for` reorder, or a dynamic component swap all need a
     // re-resolve. The cache checks in `readFormFieldWrapperDomSnapshot` skip
-    // `findBoundControl` when nothing changed. A real swap still falls
+    // the bound-control probe when nothing changed. A real swap still falls
     // through to it. The steady-state render still runs one
     // `querySelectorAll` for the selection-control count, because an `@for`
     // can add or remove radios without swapping the control itself.

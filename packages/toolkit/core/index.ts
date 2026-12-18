@@ -92,11 +92,8 @@ export {
   isFieldStateRequired,
 } from './utilities/field-interactivity';
 export * from './utilities/field-resolution';
-export * from './utilities/find-bound-control';
-export {
-  resolveBoundControlFromBindings,
-  type FormFieldBindingsState,
-} from './utilities/resolve-bound-control-from-bindings';
+export * from './utilities/bound-control-selector';
+export type { FormFieldBindingsState } from './utilities/form-field-bindings-state';
 export type * from './utilities/field-state-types';
 export * from './utilities/focus-first-invalid';
 export {

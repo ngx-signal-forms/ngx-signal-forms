@@ -3912,32 +3912,13 @@ export declare function generateCharacterCountLimitId(fieldName: string): string
  * that has a match. A `[prefix]`/label-slot element that happens to satisfy
  * any branch (e.g. `<button prefix type="button" id="toggle">`) can
  * therefore win over the real control found elsewhere in the subtree.
- * Callers that care about this (`NgxFormFieldWrapper`, via
- * `readFormFieldWrapperDomSnapshot`) scope the element passed to
- * {@link findBoundControl} to the region that can only contain the real
- * control (its `__main` slot) rather than the whole wrapper host.
- *
- * Centralized here (rather than co-located with the form-field wrapper) so
- * `NgxFieldIdentity` and any future surface that needs to discover a bound
- * control share one resolution rule.
+ * `readFormFieldWrapperDomSnapshot` therefore queries the wrapper's `__main`
+ * slot first, then its label slot, and skips elements that belong to a
+ * nested wrapper.
  *
  * @internal
  */
 export declare const BOUND_CONTROL_SELECTOR = "input[id], textarea[id], select[id], button[type=\"button\"][id], [role=\"combobox\"][id], [id][formField], [id][ng-reflect-form-field], [id][data-ngx-signal-form-control]";
-/**
- * Locate the bound form control inside a host element.
- *
- * Returns `null` when no match is found or when the first match isn't an
- * `HTMLElement` (guards against exotic host node types). The element check
- * goes through {@link isHtmlElement} so a server render pass, where the DOM
- * constructors are not global, gets `null` rather than a `ReferenceError`.
- *
- * `hostEl` should already be scoped to the region that can only contain the
- * real control — see the document-order caveat on {@link BOUND_CONTROL_SELECTOR}.
- *
- * @internal
- */
-export declare function findBoundControl(hostEl: HTMLElement): HTMLElement | null;
 /**
  * Minimal FieldState contract required to read Angular's native form-field
  * binding registry.
@@ -3952,48 +3933,6 @@ export declare function findBoundControl(hostEl: HTMLElement): HTMLElement | nul
  * @internal
  */
 type FormFieldBindingsState = Pick<FieldState<unknown>, 'formFieldBindings'>;
-/**
- * Resolve the bound control element from Angular's native binding registry.
- *
- * Prefers `fieldState.formFieldBindings()` — the canonical, framework-owned
- * source of truth for which DOM element a field is bound to — over probing the
- * host DOM with a CSS selector. Returns the first binding whose host `element`
- * is an `HTMLElement` mounted inside `hostEl` **and carrying a non-empty `id`**.
- *
- * Scoping to `hostEl.contains(...)` matters because a single `FieldTree` can be
- * bound to multiple controls (e.g. the same field rendered in two wrappers, or
- * a radio group spread across siblings); only the binding projected into *this*
- * wrapper host is relevant to the wrapper's chrome and ARIA derivations.
- *
- * ## Why the `id` guard is load-bearing (native-vs-fallback invariant)
- *
- * The legacy discovery path (`findBoundControl`'s `BOUND_CONTROL_SELECTOR`)
- * only ever matches elements that carry an `[id]`. Both paths must give
- * identical output, so the native path must agree: it may only win
- * for an element the fallback could also have produced. Without this guard, an
- * id-less `[formField]` host — e.g. `<my-control formField><input id="x">…` —
- * would let the wrapper element (`my-control`, no id) win over the inner
- * `<input id="x">`, nulling out `inputId`/`resolvedFieldName` and diverging
- * from the established CSS-selector behaviour. By skipping id-less binding
- * elements here, an id-less native host falls through to the existing probe,
- * which still finds the inner `<input id="x">`.
- *
- * Returns `null` (so callers fall back to their existing discovery path) when:
- * - `fieldState` is a partial/mock state without a `formFieldBindings` signal
- *   (the wrapper's unit tests bind a plain mock signal), or
- * - no control has registered a binding yet (the registry can be empty for a
- *   render or two before the projected `[formField]` directive initializes), or
- * - the wrapper hosts a plain control with no `[formField]` directive of its own
- *   (the wrapper carries the `FieldTree`; the inner control is a bare
- *   `<input id="...">`), which never appears in the registry, or
- * - every registered binding element inside this host lacks an `id` (the native
- *   match would diverge from the CSS-selector fallback — see above).
- *
- * Used only within `@ngx-signal-forms/toolkit` package entries.
- *
- * @internal
- */
-export declare function resolveBoundControlFromBindings(fieldState: FormFieldBindingsState | null | undefined, hostEl: HTMLElement): HTMLElement | null;
 /**
  * Focus the first **focusable** invalid field in a form after failed submission.
  *

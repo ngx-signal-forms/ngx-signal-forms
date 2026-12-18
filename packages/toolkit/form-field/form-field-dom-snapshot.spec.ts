@@ -140,7 +140,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
   describe('bound-control cache (issue #504 perf fix)', () => {
     it('reuses the cached control when it is still connected, inside the host, and still has an id', () => {
       // A decoy sits BEFORE the cached control in document order, so a fresh
-      // `findBoundControl` probe (first-match-wins) would return the decoy,
+      // `BOUND_CONTROL_SELECTOR` probe (first-match-wins) would return the decoy,
       // not `cached` — making a cache hit observable by identity, not just
       // by accident of there being only one candidate.
       const decoy = textInput('decoy');
