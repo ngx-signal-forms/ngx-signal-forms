@@ -179,7 +179,13 @@ function packTarball(distRoot, destDir) {
   } catch {
     fail('pack', 'npm pack --json did not print valid JSON', result.stdout);
   }
-  const [packResult] = Array.isArray(parsed) ? parsed : [];
+  // npm 11 prints a JSON array; npm 12 prints an object keyed by package.
+  const results = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === 'object'
+      ? Object.values(parsed)
+      : [];
+  const [packResult] = results;
   if (!packResult?.filename) {
     fail('pack', 'npm pack returned no filename', result.stdout);
   }

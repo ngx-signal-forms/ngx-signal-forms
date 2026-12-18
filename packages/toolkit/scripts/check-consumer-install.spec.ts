@@ -100,7 +100,18 @@ describe('CI wiring', () => {
     expect(ciSuccessBlock).toContain('toolkit-consumer-install');
   });
 
-  it('publish.yml runs the check-consumer-install target', () => {
-    expect(publishWorkflow).toContain('toolkit:check-consumer-install');
+  it('publish.yml runs consumer-install before publish and publish-dry-run', () => {
+    const consumerJob = extractWorkflowJobBlock(
+      publishWorkflow,
+      'consumer-install',
+    );
+    const publishJob = extractWorkflowJobBlock(publishWorkflow, 'publish');
+    const dryRunJob = extractWorkflowJobBlock(
+      publishWorkflow,
+      'publish-dry-run',
+    );
+    expect(consumerJob).toContain('check-consumer-install.mjs');
+    expect(publishJob).toContain('consumer-install');
+    expect(dryRunJob).toContain('consumer-install');
   });
 });
