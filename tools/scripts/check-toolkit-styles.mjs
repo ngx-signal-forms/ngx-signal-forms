@@ -19,44 +19,110 @@ const feedback =
 const interaction =
   /:(?:hover|focus(?:-within|-visible)?|disabled)\b|\[aria-disabled/u;
 // An interaction rule outside the state stylesheet may only reset native
-// chrome on the projected control, or style an affix button's own state.
+// chrome on the projected control, or style an affix's own state. Both
+// exemptions look at the element the rule styles, so a `:has()` condition
+// cannot claim them.
 const resetsNativeChrome = (decl) =>
   decl.prop === 'cursor' || /^(?:none|0|transparent)$/u.test(decl.value);
 const affix = /\[(?:prefix|suffix)\]/u;
+const control =
+  /\b(?:input|textarea|select|button)\b|\[role=|\[data-ngx-(?:signal-form-control-kind|field-trigger)/u;
+const wrapper = /ngx-signal-form-field-wrapper|ngx-form-field-wrapper/u;
 
-function wrapperStateViolations(css) {
+// Removes each `:has(...)` group, so only the styled element's path is left.
+function withoutHas(selector) {
+  let result = '';
+  for (let index = 0; index < selector.length; index++) {
+    if (!selector.startsWith(':has(', index)) {
+      result += selector[index];
+      continue;
+    }
+    let depth = 0;
+    for (index += 4; index < selector.length; index++) {
+      if (selector[index] === '(') depth++;
+      if (selector[index] === ')' && --depth === 0) break;
+    }
+  }
+  return result;
+}
+
+// The compound selector after the last top-level combinator.
+function lastCompound(selector) {
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < selector.length; index++) {
+    const char = selector[index];
+    if (char === '(') depth++;
+    else if (char === ')') depth--;
+    else if (depth === 0 && /[\s>+~]/u.test(char)) start = index + 1;
+  }
+  return selector.slice(start);
+}
+
+// Every complex selector a declaration gets, with nested rules resolved.
+function complexSelectors(decl) {
+  let selectors = [''];
+  const rules = [];
+  for (let node = decl.parent; node; node = node.parent) {
+    if (node.type === 'rule') rules.unshift(node);
+  }
+  for (const rule of rules) {
+    selectors = selectors.flatMap((parent) =>
+      rule.selectors.map((child) => {
+        if (!parent) return child;
+        return child.includes('&')
+          ? child.replaceAll('&', parent)
+          : `${parent} ${child}`;
+      }),
+    );
+  }
+  return selectors;
+}
+
+function decidesInteraction(selector, decl) {
+  if (!interaction.test(selector)) return false;
+  const styled = withoutHas(selector);
+  if (resetsNativeChrome(decl) && control.test(lastCompound(styled))) {
+    return false;
+  }
+  const affixAt = styled.search(affix);
+  return !(affixAt >= 0 && interaction.test(styled.slice(affixAt)));
+}
+
+function wrapperStateViolations(css, wrapperFile) {
   const failures = [];
   parse(css).walkDecls((decl) => {
-    const selectors = [];
     let forcedColors = false;
     for (let node = decl.parent; node; node = node.parent) {
-      if (node.type === 'rule') selectors.unshift(node.selector);
       if (node.type === 'atrule' && node.params.includes('forced-colors'))
         forcedColors = true;
     }
-    const selector = selectors.join(' ');
     const writesOutput =
       decl.prop.startsWith('--_state-') &&
       decl.prop !== '--_state-ring-opacity';
-    const decidesFeedback =
-      feedback.test(selector) && decl.prop !== '--ngx-form-field-hint-display';
-    const decidesInteraction =
-      interaction.test(selector) &&
-      !resetsNativeChrome(decl) &&
-      !affix.test(selector);
-    const overridesSystemColor =
-      forcedColors &&
-      selector.includes('__content') &&
-      /^(?:border|outline|box-shadow|background|opacity|color)/u.test(
-        decl.prop,
-      );
-    if (
-      writesOutput ||
-      decidesFeedback ||
-      decidesInteraction ||
-      overridesSystemColor
-    ) {
-      failures.push(`${decl.source?.start?.line} ${selector} { ${decl.prop} }`);
+    for (const selector of complexSelectors(decl)) {
+      // Other stylesheets are checked only where they reach into a wrapper.
+      if (!wrapperFile && !wrapper.test(selector) && !writesOutput) continue;
+      const decidesFeedback =
+        feedback.test(selector) &&
+        decl.prop !== '--ngx-form-field-hint-display';
+      const overridesSystemColor =
+        forcedColors &&
+        selector.includes('__content') &&
+        /^(?:border|outline|box-shadow|background|opacity|color)/u.test(
+          decl.prop,
+        );
+      if (
+        writesOutput ||
+        decidesFeedback ||
+        decidesInteraction(selector, decl) ||
+        overridesSystemColor
+      ) {
+        failures.push(
+          `${decl.source?.start?.line} ${selector} { ${decl.prop} }`,
+        );
+        return;
+      }
     }
   });
   return failures;
@@ -90,11 +156,9 @@ export function checkToolkitStyles(root) {
     for (const file of walkCssFiles(join(toolkitRoot, entry))) {
       const text = readFileSync(file, 'utf8');
       const rel = relative(root, file).replaceAll('\\', '/');
-      if (
-        /\/form-field-wrapper(?:\..+)?\.css$/u.test(rel) &&
-        !rel.endsWith('/form-field-wrapper.state.css')
-      ) {
-        for (const violation of wrapperStateViolations(text)) {
+      if (!rel.endsWith('/form-field-wrapper.state.css')) {
+        const wrapperFile = /\/form-field-wrapper(?:\..+)?\.css$/u.test(rel);
+        for (const violation of wrapperStateViolations(text, wrapperFile)) {
           errors.push(
             `${rel}:${violation} belongs in form-field-wrapper.state.css`,
           );

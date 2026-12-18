@@ -97,3 +97,40 @@ void test('allows resolver outputs, geometry, focus targets and independent cont
     (root) => assert.deepEqual(checkToolkitStyles(root), []),
   );
 });
+
+void test('rejects exemptions that a :has() condition or another stylesheet claims', () => {
+  const cases = [
+    [
+      'form-field-wrapper.selection.css',
+      '.ngx-signal-form-field-wrapper__content:hover { border: none; }',
+    ],
+    [
+      'form-field-wrapper.selection.css',
+      ':host:has([suffix]:hover) .ngx-signal-form-field-wrapper__content { border-color: blue; }',
+    ],
+    [
+      'form-fieldset.css',
+      ':host ::ng-deep .ngx-signal-form-field-wrapper--invalid { border-color: red; }',
+    ],
+  ];
+  for (const [file, css] of cases) {
+    withToolkitFiles(
+      { [`packages/toolkit/form-field/${file}`]: css },
+      (root) => {
+        const errors = checkToolkitStyles(root);
+        assert.equal(errors.length, 1, css);
+        assert.match(errors[0], /belongs in form-field-wrapper\.state\.css/u);
+      },
+    );
+  }
+});
+
+void test('ignores interaction rules in other stylesheets that do not reach a wrapper', () => {
+  withToolkitFiles(
+    {
+      'packages/toolkit/form-field/form-fieldset.css':
+        ':host:hover { color: blue; }',
+    },
+    (root) => assert.deepEqual(checkToolkitStyles(root), []),
+  );
+});
