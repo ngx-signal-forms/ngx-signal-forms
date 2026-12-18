@@ -61,3 +61,38 @@ void test('fails when assistive CSS references ../form-field/', () => {
     },
   );
 });
+
+void test('detects wrapper state decisions in appearance styles, including nested rules', () => {
+  const cases = [
+    ':host { --_state-shadow: none; }',
+    ':host(.ngx-signal-form-field-wrapper--invalid) label { color: red; }',
+    '.ngx-signal-form-field-wrapper__content { &:hover { border-color: blue; } }',
+    ':host:has(button[aria-disabled="true"]) { opacity: .6; }',
+    '@media (forced-colors: active) { .ngx-signal-form-field-wrapper__content { outline: none; } }',
+  ];
+  for (const css of cases) {
+    withToolkitFiles(
+      { 'packages/toolkit/form-field/form-field-wrapper.selection.css': css },
+      (root) => {
+        const errors = checkToolkitStyles(root);
+        assert.equal(errors.length, 1, css);
+        assert.match(errors[0], /belongs in form-field-wrapper\.state\.css/u);
+      },
+    );
+  }
+});
+
+void test('allows resolver outputs, geometry, focus targets and independent controls', () => {
+  withToolkitFiles(
+    {
+      'packages/toolkit/form-field/form-field-wrapper.state.css':
+        ':host:hover { --_state-shadow: none; }',
+      'packages/toolkit/form-field/form-field-wrapper.css': `
+      :host .ngx-signal-form-field-wrapper__content { border-radius: 2px; outline: var(--_state-outline); }
+      :host ::ng-deep [data-ngx-field-trigger="plain"]:focus-visible { outline: 2px solid var(--_state-outline-color); }
+      :host ::ng-deep button[suffix]:hover { color: blue; }
+    `,
+    },
+    (root) => assert.deepEqual(checkToolkitStyles(root), []),
+  );
+});
