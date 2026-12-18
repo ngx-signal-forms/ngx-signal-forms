@@ -48,6 +48,8 @@ readonly sliderDescribedBy = computed(() =>
 );
 ```
 
+- `buildAriaDescribedBy` returns every ID its flags ask for. With `showErrors` and `showWarnings` both `true` it returns both IDs, while the wrapper renders only the error. Pass `errorsVisible()` and `warningsVisible()` from `createErrorState()` as the flags; they already hide the warning while the error is visible.
+
 - For library switches that render `role="switch"` on a nested element (`mat-slide-toggle`, `p-toggleswitch`, Spartan switch), add `ngxSignalFormControl="switch"` and `ngxSignalFormControlAria="manual"` on the `[formField]` host, then bind ARIA on the inner switch.
 
 ## Basic usage
