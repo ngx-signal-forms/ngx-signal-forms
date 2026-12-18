@@ -114,10 +114,23 @@ function log(step, message) {
   console.log(`[consumer-install] ${step}: ${message}`);
 }
 
+/**
+ * Error thrown by `fail()`. Carries the step name so the entry point can
+ * distinguish expected verification failures from unexpected crashes.
+ * Throwing (rather than `process.exit(1)`) lets `main()`'s `finally` clean up
+ * the temporary consumer app before the process exits with a nonzero status.
+ */
+class ConsumerInstallError extends Error {
+  constructor(step, message) {
+    super(`[consumer-install] ERROR at ${step}: ${message}`);
+    this.name = 'ConsumerInstallError';
+    this.step = step;
+  }
+}
+
 function fail(step, message, cause) {
-  console.error(`[consumer-install] ERROR at ${step}: ${message}`);
   if (cause) console.error(cause);
-  process.exit(1);
+  throw new ConsumerInstallError(step, message);
 }
 
 function run(command, args, options = {}) {
@@ -389,5 +402,14 @@ function main() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  main();
+  try {
+    main();
+  } catch (error) {
+    if (error instanceof ConsumerInstallError) {
+      console.error(error.message);
+      process.exitCode = 1;
+    } else {
+      throw error;
+    }
+  }
 }
