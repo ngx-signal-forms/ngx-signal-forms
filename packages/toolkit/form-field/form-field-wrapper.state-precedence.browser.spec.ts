@@ -1,5 +1,11 @@
 import { Component, signal } from '@angular/core';
-import { FormField, form, required, validate } from '@angular/forms/signals';
+import {
+  FormField,
+  disabled,
+  form,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
@@ -410,5 +416,60 @@ describe('forced colors feedback (#763)', () => {
     expect(getComputedStyle(box).borderStyle).not.toBe('none');
     expect(getComputedStyle(box).outlineStyle).not.toBe('none');
     expect(getComputedStyle(box).outlineWidth).not.toBe('0px');
+  });
+});
+
+@Component({
+  selector: 'ngx-test-composite-field',
+  imports: [FormField, NgxFormFieldWrapper],
+  template: `
+    <ngx-form-field-wrapper [formField]="range.from">
+      <label for="from">Price range</label>
+      <input id="from" [formField]="range.from" />
+      <input id="to" aria-label="To" [formField]="range.to" />
+    </ngx-form-field-wrapper>
+  `,
+})
+class CompositeFixture {
+  readonly range = form(signal({ from: '', to: '' }));
+}
+
+describe('composite field reset (#763)', () => {
+  it('removes native chrome from every input in the field, not only the focus target', async () => {
+    const { container } = await render(CompositeFixture);
+    for (const id of ['from', 'to']) {
+      const style = getComputedStyle(container.querySelector(`#${id}`)!);
+      expect(style.borderTopStyle).toBe('none');
+      expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    }
+  });
+});
+
+@Component({
+  selector: 'ngx-test-schema-disabled',
+  imports: [NgxFormFieldWrapper],
+  template: `
+    <ngx-form-field-wrapper [formField]="field.value">
+      <label for="schema-disabled">Value</label>
+      <input id="schema-disabled" />
+    </ngx-form-field-wrapper>
+  `,
+})
+class SchemaDisabledFixture {
+  readonly field = form(signal({ value: '' }), (path) => {
+    disabled(path.value);
+  });
+}
+
+describe('schema-disabled field (#763)', () => {
+  it('sets the disabled class from the field state, without a disabled control', async () => {
+    const { container } = await render(SchemaDisabledFixture);
+    const input =
+      container.querySelector<HTMLInputElement>('#schema-disabled')!;
+    expect(input.disabled).toBe(false);
+    expect(container.querySelector('ngx-form-field-wrapper')).toHaveClass(
+      'ngx-signal-form-field-wrapper--disabled',
+    );
+    expect(Number(getComputedStyle(boxOf(container)).opacity)).toBeLessThan(1);
   });
 });

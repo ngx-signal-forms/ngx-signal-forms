@@ -119,6 +119,34 @@ describe('NgxFormFieldWrapper — click on the field box focuses the control (#5
     expect(document.activeElement).not.toBe(input);
   });
 
+  it('focuses a control without an id through its own binding', async () => {
+    @Component({
+      selector: 'ngx-test-field-box-idless',
+      imports: [FormField, NgxFormFieldWrapper],
+      template: `
+        <ngx-form-field-wrapper [formField]="testForm.email" fieldName="email">
+          <label>Email</label>
+          <span prefix id="at-prefix" aria-hidden="true">@</span>
+          <input type="email" aria-label="Email" [formField]="testForm.email" />
+        </ngx-form-field-wrapper>
+      `,
+    })
+    class IdlessComponent {
+      readonly testForm = form(signal({ email: '' }));
+    }
+
+    const { container } = await render(IdlessComponent);
+    const input = container.querySelector<HTMLInputElement>('input')!;
+    const prefix = container.querySelector<HTMLElement>('#at-prefix')!;
+
+    const clickTarget = clickTargetOf(fieldBoxOf(container));
+    await userEvent.click(prefix);
+
+    expect(clickTarget()).toBe(prefix);
+    expect(input.id).toBe('');
+    expect(document.activeElement).toBe(input);
+  });
+
   it('does not steal focus from a click outside the field box', async () => {
     const { container } = await renderField('standard');
     const elsewhere = container.querySelector<HTMLElement>('#elsewhere')!;
