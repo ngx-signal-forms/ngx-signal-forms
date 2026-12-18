@@ -31,7 +31,7 @@ jobs:
       - name: Install Node
         uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/install-node/main.yaml'
         inputs:
-          node_version: '26.13.1'
+          node_version: '26.15.0'
       - name: Install Node Modules
         uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/install-node-modules/main.yaml'
     # Two extra machines, so the trial also measures distribution.
