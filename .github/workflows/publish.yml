@@ -361,9 +361,42 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Installs the uploaded toolkit artifact in a fresh Angular app (#842) before
+  # publish or publish-dry-run proceeds. Runs without a cache or pnpm install:
+  # check-consumer-install.mjs uses only Node built-ins and tests the exact
+  # artifact that publish uploads to npm.
+  consumer-install:
+    name: Toolkit consumer install
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: |
+            packages/toolkit/scripts/check-consumer-install.mjs
+            packages/toolkit/api-reports/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ needs.build.outputs.node_version }}
+
+      - name: Download package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: toolkit-package
+          path: dist/packages/toolkit
+
+      - name: Install the packed toolkit in a fresh Angular app
+        run: node packages/toolkit/scripts/check-consumer-install.mjs
+
   publish:
     name: Publish to npm
-    needs: build
+    needs: [build, consumer-install]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: ${{ inputs.dry_run != true }}
@@ -528,7 +561,7 @@ jobs:
 
   publish-dry-run:
     name: Publish to npm (dry run)
-    needs: build
+    needs: [build, consumer-install]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: ${{ inputs.dry_run == true }}

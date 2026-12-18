@@ -78,6 +78,14 @@
         "cwd": "{workspaceRoot}"
       }
     },
+    "check-consumer-install": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node packages/toolkit/scripts/check-consumer-install.mjs",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "check-size": {
       "executor": "nx:run-commands",
       "dependsOn": ["build"],
