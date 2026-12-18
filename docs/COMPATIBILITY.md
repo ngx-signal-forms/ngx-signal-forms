@@ -84,10 +84,10 @@ with Angular 22 and their package manager/tooling stack.
 
 | Use case                        | Version used in automation                                   |
 | ------------------------------- | ------------------------------------------------------------ |
-| Repository Node                 | [`.node-version`](../.node-version), currently `26.13.1` LTS |
+| Repository Node                 | [`.node-version`](../.node-version), currently `26.15.0` LTS |
 | Workspace package manager       | `packageManager` in `package.json` (`pnpm`)                  |
 | npm CLI for CI packaging checks | [`.npm-version`](../.npm-version), currently `12.2.3`        |
-| npm CLI for Publish             | Node's bundled npm, currently `11.20.0`                      |
+| npm CLI for Publish             | Node's bundled npm, currently `11.21.3`                      |
 
 ## Browser support
 
