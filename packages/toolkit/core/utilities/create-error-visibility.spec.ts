@@ -633,3 +633,84 @@ describe('createErrorVisibility – initial load and submission', () => {
     expect(result()).toBe(false);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Option shapes (#761, candidate 4)
+// ---------------------------------------------------------------------------
+
+describe('createErrorVisibility – option shapes', () => {
+  const shapes = {
+    value: <T>(value: T) => value,
+    signal: <T>(value: T) => signal(value),
+    getter: <T>(value: T) => {
+      const source = signal(value);
+      return () => source();
+    },
+  };
+
+  for (const [shape, wrap] of Object.entries(shapes)) {
+    it(`accepts strategy and submittedStatus as a ${shape}`, () => {
+      const injector = injectorWithoutContext();
+
+      const result = runInInjectionContext(injector, () =>
+        createErrorVisibility(createMockFieldState(true, false), {
+          strategy: wrap<ErrorDisplayStrategy>('on-submit'),
+          submittedStatus: wrap<SubmittedStatus>('submitted'),
+        }),
+      );
+
+      expect(result()).toBe(true);
+    });
+  }
+
+  it('tracks the signals a getter reads', () => {
+    const injector = injectorWithoutContext();
+    const strategy = signal<ErrorDisplayStrategy>('on-submit');
+    const submittedStatus = signal<SubmittedStatus>('unsubmitted');
+
+    const result = runInInjectionContext(injector, () =>
+      createErrorVisibility(createMockFieldState(true, false), {
+        strategy: () => strategy(),
+        submittedStatus: () => submittedStatus(),
+      }),
+    );
+
+    expect(result()).toBe(false);
+
+    submittedStatus.set('submitted');
+    expect(result()).toBe(true);
+
+    submittedStatus.set('unsubmitted');
+    strategy.set('immediate');
+    expect(result()).toBe(true);
+  });
+
+  it('treats a getter that returns undefined as "inherit from context"', () => {
+    const injector = injectorWithContext(
+      createMockFormContext({ errorStrategy: 'immediate' }),
+    );
+
+    const result = runInInjectionContext(injector, () =>
+      createErrorVisibility(createMockFieldState(true, false), {
+        strategy: () => undefined,
+        submittedStatus: () => undefined,
+      }),
+    );
+
+    expect(result()).toBe(true);
+  });
+
+  it('rejects an invalid strategy string at compile time', () => {
+    const injector = injectorWithoutContext();
+
+    const result = runInInjectionContext(injector, () =>
+      createErrorVisibility(createMockFieldState(true, false), {
+        // @ts-expect-error 'sometimes' is not an ErrorDisplayStrategy.
+        strategy: () => 'sometimes',
+      }),
+    );
+
+    // At runtime an unknown strategy acts like 'on-touch'.
+    expect(result()).toBe(false);
+  });
+});

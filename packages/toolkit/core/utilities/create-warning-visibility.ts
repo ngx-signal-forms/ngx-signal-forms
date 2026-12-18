@@ -30,26 +30,23 @@ export interface CreateWarningVisibilityOptions {
   /**
    * Warning display strategy override.
    *
-   * - Static `WarningDisplayStrategy` — read on every evaluation but stable.
-   * - `Signal<WarningDisplayStrategy | undefined>` — tracked reactively.
-   * - `undefined` / omitted — inherits from the form context's
-   *   `warningStrategy()`, then `opts.configDefault`, then `'on-touch'`.
+   * - A static `WarningDisplayStrategy` does not change the result over time.
+   * - A `Signal<WarningDisplayStrategy | undefined>` or a plain
+   *   `() => WarningDisplayStrategy | undefined` getter is tracked.
+   * - `undefined`, or a signal or getter that returns `undefined`, inherits
+   *   from the form context's `warningStrategy()`, then `opts.configDefault`,
+   *   then `'on-touch'`.
    *
    * No tier reaches into the error channel (ADR-0007).
    */
-  readonly strategy?:
-    | WarningDisplayStrategy
-    | Signal<WarningDisplayStrategy | undefined>
-    | undefined;
+  readonly strategy?: NgxReactiveOrStatic<WarningDisplayStrategy | undefined>;
 
   /**
    * Explicit submission status. Only needed for the `'on-submit'` strategy
    * without a parent `[ngxSignalForm]` context that already supplies it.
+   * Accepts a static value, a signal, or a plain getter.
    */
-  readonly submittedStatus?:
-    | SubmittedStatus
-    | Signal<SubmittedStatus | undefined>
-    | undefined;
+  readonly submittedStatus?: NgxReactiveOrStatic<SubmittedStatus | undefined>;
 
   /**
    * Fallback strategy consulted when both `strategy` and the ambient form
