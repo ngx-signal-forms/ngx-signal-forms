@@ -4,7 +4,7 @@ import { FormField, form, required, validate } from '@angular/forms/signals';
 import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { NgxFormFieldCharacterCount } from '@ngx-signal-forms/toolkit/assistive';
 import { render } from '@testing-library/angular';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { finishRunningAnimations } from '../testing/a11y-internal';
 import { NgxFormField } from './index';
@@ -118,6 +118,31 @@ type FieldAppearance = 'inherit' | 'plain';
           />
           <label for="accept">Accept the terms</label>
         </ngx-form-field-wrapper>
+        <ngx-form-field-wrapper
+          [formField]="testForm.group.offers"
+          fieldName="offers"
+          warningStrategy="immediate"
+        >
+          <input
+            id="offers"
+            type="checkbox"
+            [formField]="testForm.group.offers"
+          />
+          <label for="offers">Offers</label>
+        </ngx-form-field-wrapper>
+        <ngx-form-field-wrapper
+          [formField]="testForm.group.alerts"
+          fieldName="alerts"
+          warningStrategy="immediate"
+        >
+          <input
+            id="alerts"
+            type="checkbox"
+            role="switch"
+            [formField]="testForm.group.alerts"
+          />
+          <label for="alerts">Alerts</label>
+        </ngx-form-field-wrapper>
       </fieldset>
     </form>
   `,
@@ -136,10 +161,20 @@ class TintedFieldsetFixture {
         // 10/10 = 100%: the character count's danger tone.
         tagline: 'Carpe diem',
         nickname: '',
+        offers: false,
+        alerts: false,
         accept: false,
       },
     }),
     (path) => {
+      validate(path.group.offers, () => ({
+        kind: 'warn:offers',
+        message: 'Review offers',
+      }));
+      validate(path.group.alerts, () => ({
+        kind: 'warn:alerts',
+        message: 'Review alerts',
+      }));
       required(path.group.name, { message: 'Full name is required' });
       validate(path.group.accept, (ctx) =>
         ctx.value() ? null : { kind: 'accept', message: 'Please accept' },
@@ -167,6 +202,8 @@ const SURFACE_TEXT_NAMES = [
   'label',
   'requiredMarker',
   'optionalMarker',
+  'warningOffers',
+  'warningAlerts',
   'invalidCheckboxLabel',
   'hint',
   'countWarning',
@@ -200,6 +237,8 @@ function surfaceTexts(root: HTMLElement): Record<SurfaceTextName, HTMLElement> {
     label: one('label[for="motto"]'),
     requiredMarker: one('.ngx-signal-form-field-wrapper__required-marker'),
     optionalMarker: one('.ngx-signal-form-field-wrapper__optional-marker'),
+    warningOffers: one('label[for="offers"]'),
+    warningAlerts: one('label[for="alerts"]'),
     invalidCheckboxLabel: one('label[for="accept"]'),
     hint: one('#motto-hint'),
     countWarning: one('#motto-count'),
@@ -323,6 +362,8 @@ function mapTexts<T>(
     label: read(texts.label),
     requiredMarker: read(texts.requiredMarker),
     optionalMarker: read(texts.optionalMarker),
+    warningOffers: read(texts.warningOffers),
+    warningAlerts: read(texts.warningAlerts),
     invalidCheckboxLabel: read(texts.invalidCheckboxLabel),
     hint: read(texts.hint),
     countWarning: read(texts.countWarning),
@@ -391,6 +432,8 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       requiredMarker: 'rgb(219, 24, 24)',
       // The marker's default base, the same inside and outside the tint.
       optionalMarker: 'rgb(30, 41, 59)',
+      warningOffers: 'rgb(161, 98, 7)',
+      warningAlerts: 'rgb(161, 98, 7)',
       invalidCheckboxLabel: 'rgb(219, 24, 24)',
       hint: 'rgba(50, 65, 85, 0.75)',
       fieldError: 'rgb(219, 24, 24)',
@@ -413,6 +456,8 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       label: 'rgba(249, 250, 251, 0.75)',
       requiredMarker: 'rgb(252, 165, 165)',
       optionalMarker: 'rgba(249, 250, 251, 0.75)',
+      warningOffers: 'rgb(252, 211, 77)',
+      warningAlerts: 'rgb(252, 211, 77)',
       invalidCheckboxLabel: 'rgb(252, 165, 165)',
       hint: 'rgba(249, 250, 251, 0.75)',
       fieldError: 'rgb(252, 165, 165)',
@@ -458,6 +503,44 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       expect
         .soft(asRgb(getComputedStyle(texts[name]).color), name)
         .toBe(override);
+    }
+  });
+
+  it('respects both warning tokens and stronger projected label styles', async () => {
+    const { surface, texts } = await renderFieldset(LIGHT_PAGE);
+    const labels = [texts.warningOffers, texts.warningAlerts];
+    for (const [token, color] of [
+      ['--ngx-form-field-color-warning', 'rgb(97, 63, 12)'],
+      ['--ngx-form-field-warning-color', 'rgb(105, 50, 0)'],
+    ] as const) {
+      surface.style.setProperty(token, color);
+      await finishRunningAnimations();
+      for (const label of labels)
+        expect(getComputedStyle(label).color).toBe(color);
+    }
+
+    texts.warningOffers.style.color = 'navy';
+    texts.warningAlerts.style.setProperty('color', 'navy', 'important');
+    await finishRunningAnimations();
+    for (const label of labels)
+      expect(getComputedStyle(label).color).toBe('rgb(0, 0, 128)');
+  });
+
+  it('keeps warning labels readable in forced colors', async () => {
+    await commands.emulateForcedColors('active');
+    try {
+      const { texts, fieldset } = await renderFieldset(LIGHT_PAGE);
+      const reference = document.createElement('span');
+      reference.style.color = 'CanvasText';
+      fieldset.append(reference);
+      for (const label of [texts.warningOffers, texts.warningAlerts]) {
+        expect(getComputedStyle(label).color).toBe(
+          getComputedStyle(reference).color,
+        );
+        expect(label).toBeVisible();
+      }
+    } finally {
+      await commands.emulateForcedColors(null);
     }
   });
 

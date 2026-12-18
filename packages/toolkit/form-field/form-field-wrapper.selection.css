@@ -7,45 +7,35 @@
 /* The content slot is effectively empty but still renders a border/height. */
 /* SOLUTION: Hide the main content wrapper entirely when the label contains a check/radio. */
 :host:not(.ngx-signal-form-field-wrapper--switch):has(
-    .ngx-signal-form-field-wrapper__label input[type='checkbox']
+    > .ngx-signal-form-field-wrapper__layout
+      > .ngx-signal-form-field-wrapper__label
+      input[type='checkbox']
   ),
-:host:has(.ngx-signal-form-field-wrapper__label input[type='radio']) {
-  .ngx-signal-form-field-wrapper__content {
+:host:has(
+  > .ngx-signal-form-field-wrapper__layout
+    > .ngx-signal-form-field-wrapper__label
+    input[type='radio']
+) {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__content {
     display: none;
   }
 }
 
-/* Case 2: Input SEPARATE from Label (e.g. <label>Text</label> <input type="checkbox">) */
-/* The input is projected into the content slot. */
-/* SOLUTION: Remove text-field-like styling (border, background, padding) from the wrapper. */
-/* Explicit checkbox rows get their own layout below and should stay chrome-free. */
-:host:not(.ngx-signal-form-field-wrapper--switch):not(
-    .ngx-signal-form-field-wrapper--checkbox
-  ):not(.ngx-signal-form-field-wrapper--selection-cluster)
-  .ngx-signal-form-field-wrapper__content:has(
-    input[type='checkbox']:not([role='switch'])
-  ),
-:host:not(.ngx-signal-form-field-wrapper--selection-cluster)
-  .ngx-signal-form-field-wrapper__content:has(input[type='radio']) {
-  border: none;
-  background-color: transparent;
-  padding: 0;
-  box-shadow: none;
-
-  &:hover,
-  &:focus-within {
-    border-color: transparent;
-    box-shadow: none;
-  }
-}
-
-/* Case 2 continuation: Reset input styles for checkbox/radio */
+/* Keep native checkboxes and radios at their compact size. */
 /* Text fields get width: 100% which distorts checkboxes. */
 :host
   ::ng-deep
-  .ngx-signal-form-field-wrapper__main
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main
   input[type='checkbox']:not([role='switch']),
-:host ::ng-deep .ngx-signal-form-field-wrapper__main input[type='radio'] {
+:host
+  ::ng-deep
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main
+  input[type='radio'] {
   width: 1rem;
   height: 1rem;
   margin: 0;
@@ -54,13 +44,16 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--selection-group)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   min-height: var(--_field-touch-target);
   align-items: center;
 }
 
 :host(.ngx-signal-form-field-wrapper--selection-group)
-  .ngx-signal-form-field-wrapper__main {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main {
   min-height: var(--_field-touch-target);
 }
 
@@ -72,45 +65,45 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--selection-cluster)
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
   margin-bottom: var(--_field-space-xs);
 }
 
 :host(
     .ngx-signal-form-field-wrapper--selection-cluster.ngx-signal-form-field-wrapper--messages-top
   )
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
   margin-bottom: 0;
 }
 
 :host(
     .ngx-signal-form-field-wrapper--selection-cluster.ngx-signal-form-field-wrapper--messages-top
   )
-  .ngx-signal-form-field-wrapper__messages:not(
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__messages:not(
     .ngx-signal-form-field-wrapper__messages--empty
   ) {
   margin-bottom: var(--_field-space-xs);
 }
 
 :host(.ngx-signal-form-field-wrapper--selection-cluster)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   display: block;
   min-height: 0;
   padding: var(--_selection-cluster-padding);
-  border: none;
+  border: var(--_state-cluster-border);
   border-radius: var(--_selection-cluster-radius);
-  background: var(--_selection-cluster-bg);
+  background: var(--_state-cluster-background);
   box-shadow: none;
-
-  &:hover,
-  &:focus-within {
-    border-color: transparent;
-    box-shadow: none;
-  }
 }
 
 :host(.ngx-signal-form-field-wrapper--selection-cluster)
-  .ngx-signal-form-field-wrapper__main {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -119,9 +112,13 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--selection-cluster)
-  .ngx-signal-form-field-wrapper__prefix,
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__prefix,
 :host(.ngx-signal-form-field-wrapper--selection-cluster)
-  .ngx-signal-form-field-wrapper__suffix {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__suffix {
   display: none;
 }
 
@@ -133,20 +130,6 @@
  * The `--ngx-form-field-selection-group-gap` and `--ngx-form-field-*` tokens
  * remain available for that styling.
  */
-
-:host(
-    .ngx-signal-form-field-wrapper--selection-cluster.ngx-signal-form-field-wrapper--invalid
-  )
-  .ngx-signal-form-field-wrapper__content {
-  background: var(--_selection-cluster-invalid-bg);
-}
-
-:host(
-    .ngx-signal-form-field-wrapper--selection-cluster.ngx-signal-form-field-wrapper--warning
-  )
-  .ngx-signal-form-field-wrapper__content {
-  background: var(--_selection-cluster-warning-bg);
-}
 
 :host(.ngx-signal-form-field-wrapper--checkbox),
 :host(.ngx-signal-form-field-wrapper--switch) {
@@ -180,9 +163,11 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__label,
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label,
 :host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
   position: relative;
   z-index: 1;
   display: flex;
@@ -194,20 +179,23 @@
   font-weight: var(--_label-weight);
   font-family: var(--_label-font-family);
   line-height: var(--_label-line-height);
-  color: var(--_label-color);
+  color: var(--_state-label-color);
 }
 
 :host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
   grid-area: label;
   padding-inline-start: 0;
   padding-inline-end: var(--_selection-row-padding-inline);
 }
 
 :host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__content,
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content,
 :host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   position: relative;
   z-index: 1;
   display: flex;
@@ -222,62 +210,41 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   grid-area: control;
   padding-inline: var(--_selection-row-padding-inline) 0;
   justify-self: start;
 }
 
 :host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__content:hover,
-:host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__content:focus-within,
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main,
 :host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__content:hover,
-:host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__content:focus-within {
-  border-color: transparent;
-  box-shadow: none;
-}
-
-:host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__main,
-:host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__main {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main {
   inline-size: auto;
   align-items: center;
 }
 
 :host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__main {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main {
   min-block-size: 1.5rem;
   justify-content: flex-start;
 }
 
 :host(.ngx-signal-form-field-wrapper--checkbox)
-  .ngx-signal-form-field-wrapper__assistive,
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__assistive,
 :host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__assistive {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__assistive {
   grid-area: assistive;
   padding-inline: 0;
-}
-
-/* `::ng-deep` on the second selector is required: the label is projected, */
-/* so it carries the consumer's content attribute, not this component's. */
-/* Without it this selector requires this component's own attribute on the */
-/* label element, which a projected label never carries — it has never */
-/* matched, on any Angular version (#552). */
-:host(
-    .ngx-signal-form-field-wrapper--invalid.ngx-signal-form-field-wrapper--checkbox
-  )
-  .ngx-signal-form-field-wrapper__label,
-:host(
-    .ngx-signal-form-field-wrapper--invalid.ngx-signal-form-field-wrapper--checkbox
-  )
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__label
-  label {
-  color: var(--_invalid-text-color);
 }
 
 :host(
@@ -292,21 +259,27 @@
 :host(
     .ngx-signal-form-field-wrapper--messages-top.ngx-signal-form-field-wrapper--checkbox
   )
-  .ngx-signal-form-field-wrapper__messages {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__messages {
   grid-area: messages;
 }
 
 :host(.ngx-signal-form-field-wrapper--padded-control)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   padding: var(--_field-space-xs) var(--_field-space-sm);
 }
 
 :host(.ngx-signal-form-field-wrapper--padded-control)
-  .ngx-signal-form-field-wrapper__main {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main {
   min-height: var(--_field-touch-target);
 }
 
-:host(.ngx-signal-forms-outline) .ngx-signal-form-field-wrapper__assistive {
+:host(.ngx-signal-forms-outline)
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__assistive {
   grid-area: assistive;
 }
 
@@ -329,40 +302,26 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
   grid-area: label;
   padding-inline-start: var(--_selection-row-padding-inline);
   padding-inline-end: 0;
 }
 
 :host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   grid-area: control;
   padding-inline: 0 var(--_selection-row-padding-inline);
   justify-self: end;
 }
 
 :host(.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__main {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main {
   justify-content: flex-end;
-}
-
-/* `::ng-deep` on the second selector is required: the label is projected, */
-/* so it carries the consumer's content attribute, not this component's. A */
-/* nested selector gets scoped to this component's own attribute on */
-/* Angular 22.2+ and stops matching (#552) — `::ng-deep` keeps the match on */
-/* every Angular version. */
-:host(
-    .ngx-signal-form-field-wrapper--invalid.ngx-signal-form-field-wrapper--switch
-  )
-  .ngx-signal-form-field-wrapper__label,
-:host(
-    .ngx-signal-form-field-wrapper--invalid.ngx-signal-form-field-wrapper--switch
-  )
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__label
-  label {
-  color: var(--_invalid-text-color);
 }
 
 :host(
@@ -373,7 +332,8 @@
     'label control'
     'assistive .';
 
-  .ngx-signal-form-field-wrapper__messages {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__messages {
     grid-area: messages;
   }
 }
@@ -389,80 +349,18 @@
   --_field-hint-color: var(--_color-label);
 }
 
-/* Keep the plain rules below flat (#557). A flat rule compiles the same on */
-/* every Angular version. Before Angular 22.2, a nested rule here got no */
-/* scoping attribute. It lost to the textual rules in */
-/* `form-field-wrapper.css` by one class, so a plain field showed the */
-/* standard border, background and focus ring. Now the resting, focus and */
-/* outline rules below have the same specificity as their textual rules. */
-/* They win by source order, because this file loads after that one. The */
-/* textual hover rule still outranks the hover rule here, but it only sets */
-/* `border-color`, and the plain container has no border. */
-:host(.ngx-signal-forms-plain) .ngx-signal-form-field-wrapper__content {
+:host(.ngx-signal-forms-plain)
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   border: none;
   background-color: transparent;
   padding: 0;
   box-shadow: none;
 }
 
-:host(.ngx-signal-forms-plain) .ngx-signal-form-field-wrapper__content:hover,
-:host(.ngx-signal-forms-plain)
-  .ngx-signal-form-field-wrapper__content:focus-within {
-  border-color: transparent;
-  box-shadow: none;
-}
-
-/* The shared focus rule in `form-field-wrapper.css` puts a solid */
-/* outline on every textual field's container. Plain already draws */
-/* its own outline on the input itself (`#493`) — drop the */
-/* container's copy so a plain field doesn't show two outlines. */
-:host(.ngx-signal-forms-plain)
-  .ngx-signal-form-field-wrapper__content:has(
-    .ngx-signal-form-field-wrapper__main :focus-visible
-  ) {
-  outline: none;
-}
-
-/* Plain appearance: keep a toolkit focus indicator on native text controls. */
-/* The wrapper has no focus ring in this appearance, so the control needs its */
-/* own visible focus style (WCAG 2.2 SC 2.4.7). */
-:host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--textual)
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__main
-  :is(
-    input:not([type='radio']):not([type='checkbox']):not([role='switch']),
-    textarea,
-    select,
-    [role='combobox'],
-    [data-ngx-signal-form-control-kind='input-like']
-  ):focus-visible {
-  outline: 2px solid var(--_focus-color);
+:host ::ng-deep [data-ngx-field-trigger='plain']:focus-visible {
+  outline: 2px solid var(--_state-outline-color);
   outline-offset: 2px;
-}
-
-/* In forced colors, keep the control system-adjusted and draw the sole focus */
-/* signal on it with the system `Highlight` color. */
-@media (forced-colors: active) {
-  :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--textual)
-    .ngx-signal-form-field-wrapper__content:has(
-      .ngx-signal-form-field-wrapper__main :focus-visible
-    ) {
-    outline: none;
-  }
-
-  :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--textual)
-    ::ng-deep
-    .ngx-signal-form-field-wrapper__main
-    :is(
-      input:not([type='radio']):not([type='checkbox']):not([role='switch']),
-      textarea,
-      select,
-      [role='combobox'],
-      [data-ngx-signal-form-control-kind='input-like']
-    ):focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
-  }
 }
 
 /* Plain custom controls should still inherit the stacked field padding so they */
@@ -474,11 +372,14 @@
 }
 
 :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--selection-group)
-  .ngx-signal-form-field-wrapper__content,
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content,
 :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--padded-control)
-  .ngx-signal-form-field-wrapper__content,
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content,
 :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--switch)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   padding: var(--_input-padding);
 }
 
@@ -502,7 +403,7 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--horizontal)
-  .ngx-signal-form-field-wrapper__layout {
+  > .ngx-signal-form-field-wrapper__layout {
   display: grid;
   container-type: inline-size;
   container-name: ngx-form-field-horizontal;
@@ -518,7 +419,7 @@
 :host(
     .ngx-signal-form-field-wrapper--horizontal.ngx-signal-form-field-wrapper--messages-top
   )
-  .ngx-signal-form-field-wrapper__layout {
+  > .ngx-signal-form-field-wrapper__layout {
   grid-template-rows: auto auto auto;
   grid-template-areas:
     '.     messages'
@@ -527,7 +428,8 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--horizontal)
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
   grid-area: label;
   text-align: var(--_horizontal-label-align);
   align-self: var(--_horizontal-label-valign);
@@ -535,17 +437,20 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--horizontal)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   grid-area: content;
 }
 
 :host(.ngx-signal-form-field-wrapper--horizontal)
-  .ngx-signal-form-field-wrapper__messages {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__messages {
   grid-area: messages;
 }
 
 :host(.ngx-signal-form-field-wrapper--horizontal)
-  .ngx-signal-form-field-wrapper__assistive {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__assistive {
   grid-area: assistive;
 }
 
@@ -580,58 +485,69 @@
 /* rules it needs to override. */
 @container ngx-form-field-horizontal (width < 20rem) {
   :host(.ngx-signal-form-field-wrapper--horizontal)
-    .ngx-signal-form-field-wrapper__label,
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__label,
   :host(.ngx-signal-form-field-wrapper--horizontal)
-    .ngx-signal-form-field-wrapper__content,
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__content,
   :host(.ngx-signal-form-field-wrapper--horizontal)
-    .ngx-signal-form-field-wrapper__assistive,
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__assistive,
   :host(.ngx-signal-form-field-wrapper--horizontal)
-    .ngx-signal-form-field-wrapper__messages {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__messages {
     grid-column: 1 / -1;
   }
 
   :host(.ngx-signal-form-field-wrapper--horizontal)
-    .ngx-signal-form-field-wrapper__label {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__label {
     grid-row: 1;
     text-align: start;
     align-self: start;
   }
 
   :host(.ngx-signal-form-field-wrapper--horizontal)
-    .ngx-signal-form-field-wrapper__content {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__content {
     grid-row: 2;
   }
 
   :host(.ngx-signal-form-field-wrapper--horizontal)
-    .ngx-signal-form-field-wrapper__assistive {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__assistive {
     grid-row: 3;
   }
 
   :host(
       .ngx-signal-form-field-wrapper--horizontal.ngx-signal-form-field-wrapper--messages-top
     )
-    .ngx-signal-form-field-wrapper__messages {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__messages {
     grid-row: 1;
   }
 
   :host(
       .ngx-signal-form-field-wrapper--horizontal.ngx-signal-form-field-wrapper--messages-top
     )
-    .ngx-signal-form-field-wrapper__label {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__label {
     grid-row: 2;
   }
 
   :host(
       .ngx-signal-form-field-wrapper--horizontal.ngx-signal-form-field-wrapper--messages-top
     )
-    .ngx-signal-form-field-wrapper__content {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__content {
     grid-row: 3;
   }
 
   :host(
       .ngx-signal-form-field-wrapper--horizontal.ngx-signal-form-field-wrapper--messages-top
     )
-    .ngx-signal-form-field-wrapper__assistive {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__assistive {
     grid-row: 4;
   }
 
@@ -660,7 +576,8 @@
         .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])
       )
     )
-    .ngx-signal-form-field-wrapper__content {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__content {
     grid-row: 1;
   }
 
@@ -673,7 +590,8 @@
         .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])
       )
     )
-    .ngx-signal-form-field-wrapper__assistive {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__assistive {
     grid-row: 2;
   }
 
@@ -686,7 +604,8 @@
         .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])
       )
     )
-    .ngx-signal-form-field-wrapper__content {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__content {
     grid-row: 2;
   }
 
@@ -699,43 +618,8 @@
         .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])
       )
     )
-    .ngx-signal-form-field-wrapper__assistive {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__assistive {
     grid-row: 3;
-  }
-}
-
-@media (forced-colors: active) {
-  /* Selection clusters rely on a tinted background for invalid/warning states
-   * in normal mode. Forced colors strip author backgrounds, so add explicit
-   * system-color borders to keep the states distinct while restoring
-   * forced-color adjustment on projected choices inside `__main`. */
-  :host(
-      .ngx-signal-form-field-wrapper--selection-cluster.ngx-signal-form-field-wrapper--invalid
-    )
-    .ngx-signal-form-field-wrapper__content {
-    forced-color-adjust: none;
-    background: Canvas;
-    color: CanvasText;
-    border: 2px solid Mark;
-  }
-
-  :host(
-      .ngx-signal-form-field-wrapper--selection-cluster.ngx-signal-form-field-wrapper--warning
-    )
-    .ngx-signal-form-field-wrapper__content {
-    forced-color-adjust: none;
-    background: Canvas;
-    color: CanvasText;
-    border: 2px dashed CanvasText;
-  }
-
-  :host(
-      .ngx-signal-form-field-wrapper--selection-cluster:is(
-        .ngx-signal-form-field-wrapper--invalid,
-        .ngx-signal-form-field-wrapper--warning
-      )
-    )
-    .ngx-signal-form-field-wrapper__main {
-    forced-color-adjust: auto;
   }
 }

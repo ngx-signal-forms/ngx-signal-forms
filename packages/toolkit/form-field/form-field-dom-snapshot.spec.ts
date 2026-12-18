@@ -1,4 +1,5 @@
 import { ElementRef } from '@angular/core';
+import { FormFieldTrigger } from './form-field-trigger';
 import {
   DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS,
   type NgxSignalFormControlPresetRegistry,
@@ -31,7 +32,7 @@ function buildWrapperHost(
   inputs: readonly HTMLElement[],
   options: { inLabel?: boolean } = {},
 ): HTMLElement {
-  const host = document.createElement('div');
+  const host = document.createElement('ngx-form-field-wrapper');
   const layout = document.createElement('div');
   layout.className = 'ngx-signal-form-field-wrapper__layout';
   host.append(layout);
@@ -98,14 +99,11 @@ describe('readFormFieldWrapperDomSnapshot', () => {
     it('prefers the native binding element over any DOM probe', () => {
       const probedInput = textInput('probed');
       const nativeInput = textInput('native');
-      const host = buildWrapperHost([probedInput]);
+      const host = buildWrapperHost([probedInput, nativeInput]);
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        nativeInput,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, [
+        { element: nativeInput },
+      ]);
 
       expect(snapshot.inputEl).toBe(nativeInput);
     });
@@ -114,27 +112,17 @@ describe('readFormFieldWrapperDomSnapshot', () => {
       const input = textInput();
       const host = buildWrapperHost([input]);
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        null,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, []);
 
       expect(snapshot.inputEl).toBe(input);
       expect(snapshot.inputId).toBe('email');
     });
 
-    it('falls back to probing the whole host when __main has no match (implicit-label pattern)', () => {
+    it('finds a control projected inside an implicit label', () => {
       const input = textInput('full-name');
       const host = buildWrapperHost([input], { inLabel: true });
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        null,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, []);
 
       expect(snapshot.inputEl).toBe(input);
     });
@@ -143,12 +131,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
       const input = document.createElement('input');
       const host = buildWrapperHost([input]);
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        null,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, []);
 
       expect(snapshot.inputId).toBeNull();
     });
@@ -168,7 +151,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
         host,
         cached,
         PRESETS,
-        null,
+        [],
       );
 
       expect(snapshot.inputEl).toBe(cached);
@@ -186,7 +169,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
         host,
         stale,
         PRESETS,
-        null,
+        [],
       );
 
       expect(snapshot.inputEl).toBe(freshProbeResult);
@@ -207,7 +190,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
         host,
         movedElsewhere,
         PRESETS,
-        null,
+        [],
       );
 
       expect(snapshot.inputEl).toBe(freshProbeResult);
@@ -226,7 +209,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
         host,
         idless,
         PRESETS,
-        null,
+        [],
       );
 
       // The stale, now id-less cache entry must not win over the real probe.
@@ -237,14 +220,11 @@ describe('readFormFieldWrapperDomSnapshot', () => {
     it('a native binding always wins over a cache hit', () => {
       const cached = textInput('cached');
       const native = textInput('native');
-      const host = attachToBody(buildWrapperHost([cached]));
+      const host = attachToBody(buildWrapperHost([cached, native]));
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        cached,
-        PRESETS,
-        native,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, cached, PRESETS, [
+        { element: native },
+      ]);
 
       expect(snapshot.inputEl).toBe(native);
     });
@@ -281,7 +261,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
         host,
         null,
         PRESETS,
-        null,
+        [],
         mainSlot,
       );
 
@@ -301,7 +281,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
         host,
         null,
         PRESETS,
-        null,
+        [],
         detachedSlot,
       );
 
@@ -323,7 +303,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
         host,
         null,
         PRESETS,
-        null,
+        [],
         null,
         label,
       );
@@ -346,7 +326,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
         host,
         null,
         PRESETS,
-        null,
+        [],
         null,
         detachedLabel,
       );
@@ -363,12 +343,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
       main.innerHTML =
         '<input type="radio" /><input type="radio" /><input type="checkbox" /><input type="text" />';
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        null,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, []);
 
       expect(snapshot.selectionControlCount).toBe(3);
     });
@@ -379,25 +354,15 @@ describe('readFormFieldWrapperDomSnapshot', () => {
       main.innerHTML =
         '<input type="checkbox" role="switch" /><input type="checkbox" />';
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        null,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, []);
 
       expect(snapshot.selectionControlCount).toBe(1);
     });
 
     it('is 0 when there is no __main slot at all', () => {
-      const host = document.createElement('div');
+      const host = document.createElement('ngx-form-field-wrapper');
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        null,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, []);
 
       expect(snapshot.selectionControlCount).toBe(0);
     });
@@ -405,7 +370,6 @@ describe('readFormFieldWrapperDomSnapshot', () => {
 
   describe('semantics resolution across a data-ngx-signal-form-control ancestor', () => {
     it('resolves semantics from the nearest ancestor carrying the custom-control marker', () => {
-      const host = document.createElement('div');
       const customControlRoot = document.createElement('div');
       customControlRoot.setAttribute('data-ngx-signal-form-control', '');
       customControlRoot.setAttribute(
@@ -414,29 +378,23 @@ describe('readFormFieldWrapperDomSnapshot', () => {
       );
       const inner = document.createElement('span');
       customControlRoot.append(inner);
-      host.append(customControlRoot);
+      inner.id = 'switch';
+      const host = buildWrapperHost([customControlRoot]);
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        inner,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, [
+        { element: inner },
+      ]);
 
       expect(snapshot.semantics.kind).toBe('switch');
     });
 
     it('resolves semantics from the input itself when no ancestor carries the marker', () => {
-      const host = document.createElement('div');
       const input = textInput();
-      host.append(input);
+      const host = buildWrapperHost([input]);
 
-      const snapshot = readFormFieldWrapperDomSnapshot(
-        host,
-        null,
-        PRESETS,
-        input,
-      );
+      const snapshot = readFormFieldWrapperDomSnapshot(host, null, PRESETS, [
+        { element: input },
+      ]);
 
       expect(snapshot.semantics.kind).toBe('input-like');
     });
@@ -467,5 +425,81 @@ describe('captureFormFieldWrapperDomSnapshot', () => {
         undefined,
       ),
     ).toThrow(TypeError);
+  });
+});
+
+describe('projected trigger ownership', () => {
+  const snapshot = (host: HTMLElement, cached: HTMLElement | null = null) =>
+    readFormFieldWrapperDomSnapshot(host, cached, PRESETS, []);
+
+  it('skips nested controls in the DOM probe, the cache and the option count', () => {
+    const nestedOption = textInput('nested');
+    nestedOption.type = 'checkbox';
+    const ownOption = textInput('own');
+    ownOption.type = 'checkbox';
+    const host = attachToBody(
+      buildWrapperHost([buildWrapperHost([nestedOption]), ownOption]),
+    );
+
+    const state = snapshot(host, nestedOption);
+    expect(state.inputEl).toBe(ownOption);
+    expect(state.selectionControlCount).toBe(1);
+    expect(state.trigger).toBeNull();
+  });
+
+  it('keeps the identity on the declared host and marks its focusable button', async () => {
+    const declared = document.createElement('div');
+    declared.id = 'framework';
+    declared.setAttribute('data-ngx-signal-form-control', '');
+    declared.setAttribute('data-ngx-signal-form-control-kind', 'input-like');
+    const button = document.createElement('button');
+    declared.append(button);
+    const host = buildWrapperHost([declared]);
+    const state = snapshot(host);
+    const marker = new FormFieldTrigger(host);
+    const disabled = () =>
+      host.classList.contains('ngx-signal-form-field-wrapper--disabled');
+    marker.update(state, 'standard');
+    try {
+      expect(state.inputEl).toBe(declared);
+      expect(button.getAttribute('data-ngx-field-trigger')).toBe('standard');
+      marker.update(state, 'plain');
+      expect(button.getAttribute('data-ngx-field-trigger')).toBe('plain');
+      declared.setAttribute('aria-disabled', 'true');
+      await Promise.resolve();
+      expect(disabled()).toBe(true);
+      declared.removeAttribute('aria-disabled');
+      button.disabled = true;
+      await Promise.resolve();
+      expect(disabled()).toBe(true);
+      button.disabled = false;
+      await Promise.resolve();
+      expect(disabled()).toBe(false);
+    } finally {
+      marker.destroy();
+    }
+    expect(button.hasAttribute('data-ngx-field-trigger')).toBe(false);
+  });
+
+  it('disables a checkbox group only when all of its options are disabled', async () => {
+    const first = textInput('one');
+    const second = textInput('two');
+    first.type = second.type = 'checkbox';
+    first.disabled = true;
+    const host = buildWrapperHost([first, second]);
+    const marker = new FormFieldTrigger(host);
+    marker.update(snapshot(host), 'standard');
+    try {
+      expect(
+        host.classList.contains('ngx-signal-form-field-wrapper--disabled'),
+      ).toBe(false);
+      second.disabled = true;
+      await Promise.resolve();
+      expect(
+        host.classList.contains('ngx-signal-form-field-wrapper--disabled'),
+      ).toBe(true);
+    } finally {
+      marker.destroy();
+    }
   });
 });

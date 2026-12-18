@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   contentChildren,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -55,6 +56,7 @@ import {
   applyWrapperDomSnapshot,
   type WrapperDomState,
 } from './form-field-dom-sync';
+import { FormFieldTrigger } from './form-field-trigger';
 import { capabilitiesFor } from './form-field.utils';
 import { resolveClusterAriaAttrs } from './form-field-cluster-aria';
 import type { NgxFormFieldErrorPlacement } from './form-field-error-placement';
@@ -280,6 +282,7 @@ const FIELD_BOX_INTERACTIVE_SELECTOR = [
     '../core/motion-tokens.css',
     './form-field-wrapper.css',
     './form-field-wrapper.selection.css',
+    './form-field-wrapper.state.css',
   ],
   host: {
     '[attr.outline]': 'isOutline() ? "" : null',
@@ -962,15 +965,33 @@ export class NgxFormFieldWrapper<TValue = unknown> {
       return;
     }
 
-    if (target.closest(FIELD_BOX_INTERACTIVE_SELECTOR)) return;
+    if (
+      target.closest('ngx-form-field-wrapper') !==
+        this.#elementRef.nativeElement ||
+      target.closest(FIELD_BOX_INTERACTIVE_SELECTOR)
+    )
+      return;
 
     // Not `focusBoundControl()`: that focuses the field's first binding in
     // DOM order, which is another wrapper's control when two wrappers bind
     // the same field. `binding.focus()` keeps custom-control focus behavior.
-    this.#fieldState()
-      .formFieldBindings?.()
-      .find((binding) => fieldBox.contains(binding.element))
-      ?.focus();
+    // A binding inside a nested wrapper belongs to that wrapper. An id-less
+    // control has no `boundControl()`, so its own binding is the fallback.
+    const host = this.#elementRef.nativeElement;
+    const control = this.dom.boundControl();
+    const ownBindings =
+      this.#fieldState()
+        .formFieldBindings?.()
+        .filter(
+          ({ element }) =>
+            fieldBox.contains(element) &&
+            element.closest('ngx-form-field-wrapper') === host,
+        ) ?? [];
+    const binding =
+      ownBindings.find(({ element }) => control && element.contains(control)) ??
+      ownBindings[0];
+    if (binding) binding.focus();
+    else control?.focus();
   }
 
   protected readonly isCheckboxControl = computed(() => {
@@ -1209,6 +1230,10 @@ export class NgxFormFieldWrapper<TValue = unknown> {
   );
 
   constructor() {
+    const trigger = new FormFieldTrigger(this.#elementRef.nativeElement);
+    inject(DestroyRef).onDestroy(() => {
+      trigger.destroy();
+    });
     // One `afterEveryRender` with phased callbacks:
     // - earlyRead: read the projected control's metadata before any writes
     // - write: turn that snapshot into state (`applyWrapperDomSnapshot`)
@@ -1236,6 +1261,7 @@ export class NgxFormFieldWrapper<TValue = unknown> {
           this.#cachedLabel,
         ),
       write: (snapshot) => {
+        trigger.update(snapshot, this.resolvedAppearance());
         this.#cachedMainSlot = snapshot.mainSlot;
         this.#cachedLabel = snapshot.label;
         const identity = this.#fieldIdentity;

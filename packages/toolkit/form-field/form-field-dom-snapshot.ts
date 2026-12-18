@@ -5,11 +5,11 @@ import type {
 } from '@ngx-signal-forms/toolkit';
 import { resolveNgxSignalFormControlSemantics } from '@ngx-signal-forms/toolkit';
 import {
-  findBoundControl,
+  BOUND_CONTROL_SELECTOR,
   isHtmlElement,
-  resolveBoundControlFromBindings,
   type FormFieldBindingsState,
 } from '@ngx-signal-forms/toolkit/core';
+import { capabilitiesFor } from './form-field.utils';
 
 /**
  * Resolve the host element from an `ElementRef`, asserting that it is an
@@ -46,6 +46,9 @@ export interface FormFieldWrapperDomSnapshot {
   readonly inputId: string | null;
   readonly semantics: ResolvedNgxSignalFormControlSemantics;
   readonly selectionControlCount: number;
+  readonly trigger: HTMLElement | null;
+  readonly disabledHost: HTMLElement | null;
+  readonly disabledControls: readonly HTMLElement[];
   readonly label: Element | null;
   /**
    * The resolved `__main` projected-content slot. Returned so the caller can
@@ -73,133 +76,134 @@ export function readFormFieldWrapperDomSnapshot(
   hostEl: HTMLElement,
   cachedControl: HTMLElement | null,
   controlPresets: NgxSignalFormControlPresetRegistry,
-  nativeControl: HTMLElement | null,
+  bindings: readonly { readonly element: HTMLElement }[],
   cachedMainSlot: HTMLElement | null = null,
   cachedLabel: Element | null = null,
 ): FormFieldWrapperDomSnapshot {
-  // Prefer Angular's native binding registry: when the field reports a
-  // `[formField]` binding inside this host, that element is the canonical
-  // bound control and we skip DOM probing entirely. The registry is empty
-  // for plain `<input id>` controls (the wrapper carries the `FieldTree`)
-  // and for a render or two before the projected directive initializes, so
-  // the `findBoundControl` selector below stays as the fallback that keeps
-  // those cases — and the unit tests that bind a mock field state — working.
-  //
-  // DOM-query cache: reuse the previously bound control when it is
-  // still mounted inside this host AND still carries an `id` (without
-  // the id it no longer satisfies the `findBoundControl` selector).
-  // The `isConnected` + `hostEl.contains` guard covers the common
-  // `@if`-branch-swap case where Angular detaches the old node from
-  // its parent on branch change. Moving `[formField]` to a sibling
-  // inside the same template branch without a re-render is an
-  // author-error edge case this cache does not catch.
-  const cacheHit =
-    cachedControl?.isConnected &&
-    hostEl.contains(cachedControl) &&
-    cachedControl.hasAttribute('id');
-
-  // `mainSlot` is a structural template slot. The wrapper never re-creates
-  // it without also detaching the whole host (an `@if` branch flip).
-  // `label` is consumer-projected content, so it can move independently.
-  // Both reuse the same `isConnected` + `hostEl.contains` guard as
-  // `cachedControl` above. The guard is what makes reuse safe, not any
-  // assumption about where the element comes from. It lets steady-state
-  // renders skip the `querySelector` call for both.
-  // `> .ngx-signal-form-field-wrapper__layout >` accounts for the structural
-  // wrapper the template renders around `__content`/`__label`: it
-  // stays `display: contents` for every non-horizontal appearance, so it
-  // never appears in the *rendered* box tree, but it is still a real DOM
-  // node one level below `hostEl`, and `:scope >` is a DOM-structure
-  // combinator that `display` cannot change.
+  // Cached elements are reused only while still connected and owned by this
+  // host, so steady-state renders skip the `querySelector` calls.
+  // `:scope > __layout >` follows the DOM, not the box tree: `__layout` is
+  // `display: contents` for most appearances but is still a real node.
   const mainSlot =
     cachedMainSlot?.isConnected && hostEl.contains(cachedMainSlot)
       ? cachedMainSlot
       : hostEl.querySelector<HTMLElement>(
-          // `findBoundControl`'s selector is a single comma-separated
-          // `querySelector`, which returns the first match in *document
-          // order* across whatever root it's given, not by resolution tier.
-          // Scanning `hostEl` directly lets a `[prefix]`/label-slot element
-          // that happens to match the selector (a
-          // `<button prefix type="button" id="toggle">`, or a second,
-          // unrelated `<input id>` sitting in a projected label) win over
-          // the real control in `__main` — `__label` renders before
-          // `__content` in the template, and `__prefix` before `__main`
-          // inside it, so both slots are checked first in document order.
           ':scope > .ngx-signal-form-field-wrapper__layout > .ngx-signal-form-field-wrapper__content > .ngx-signal-form-field-wrapper__main',
         );
   const label =
-    cachedLabel?.isConnected && hostEl.contains(cachedLabel)
+    cachedLabel?.isConnected && owns(hostEl, cachedLabel)
       ? cachedLabel
-      : hostEl.querySelector(
+      : firstOwned(
+          hostEl,
+          hostEl,
           ':scope > .ngx-signal-form-field-wrapper__layout > .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])',
         );
+  // Only `__main` and the label slot can hold the control. Scanning the whole
+  // host would let an affix `<button id>` win in document order, because
+  // `__label` and `__prefix` come before `__main`.
+  const inControlSlot = (element: HTMLElement) =>
+    mainSlot?.contains(element) || label?.contains(element);
+  const ownedBindings = bindings.filter(
+    ({ element }) =>
+      isHtmlElement(element) && inControlSlot(element) && owns(hostEl, element),
+  );
+  const nativeControl = ownedBindings.find(
+    ({ element }) => element.id,
+  )?.element;
+  const cached =
+    cachedControl?.isConnected &&
+    cachedControl.hasAttribute('id') &&
+    inControlSlot(cachedControl) &&
+    owns(hostEl, cachedControl)
+      ? cachedControl
+      : null;
 
-  // `nativeControl` wins when present, and a `cachedControl` hit means the
-  // previously-found control is still the right one — in both cases the
-  // `findBoundControl` probe (up to two calls of an 8-branch selector) is
-  // unnecessary and skipped. Only a genuine cache miss (no native binding,
-  // and the cached control moved or disappeared) falls through to it.
-  //
-  // Probe `__main` first — the region `selectionControlCount` below also
-  // scans — since that's where a wrapper's real control lives whenever it's
-  // projected as a standalone sibling. Only fall back to scanning the whole
-  // host when `__main` has no match: the implicit-label pattern
-  // (`<label>Email <input id="email"></label>`) projects the control AS PART
-  // OF the label into `__label`, not `__main`, so a real, singly-nested
-  // control legitimately has no `__main` match to find.
-  //
-  // The native-vs-fallback invariant (native and CSS-selector paths must
-  // produce identical output) is upheld upstream in
-  // `resolveBoundControlFromBindings`, which only returns a binding element
-  // that carries a non-empty `id` — exactly the constraint the
-  // `findBoundControl` selector enforces. An id-less `[formField]` host
-  // therefore arrives here as `nativeControl === null` and falls through to
-  // the probe, which still finds the inner `<input id>`.
+  // The implicit-label pattern projects the control into the label slot.
   const inputEl =
     nativeControl ??
-    (cacheHit
-      ? cachedControl
-      : ((mainSlot && findBoundControl(mainSlot)) ?? findBoundControl(hostEl)));
-  const semantics = resolveProjectedControlSemantics(
-    inputEl,
-    hostEl,
+    cached ??
+    firstOwned(hostEl, mainSlot, BOUND_CONTROL_SELECTOR) ??
+    firstOwned(hostEl, label, BOUND_CONTROL_SELECTOR);
+  // A fieldName can supply identity for an id-less native control.
+  const projected =
+    inputEl ??
+    ownedBindings[0]?.element ??
+    firstOwned(
+      hostEl,
+      mainSlot,
+      'input:not([type="hidden"]),textarea,select',
+    ) ??
+    firstOwned(hostEl, label, 'input:not([type="hidden"]),textarea,select');
+  const semanticHost = projected?.closest<HTMLElement>(
+    '[data-ngx-signal-form-control]',
+  );
+  const owner =
+    semanticHost && owns(hostEl, semanticHost) ? semanticHost : null;
+  const semantics = resolveNgxSignalFormControlSemantics(
+    owner ?? projected,
     controlPresets,
   );
+  // Count only `__main`, so a checkbox-shaped affix toggle cannot turn a
+  // single-control wrapper into a selection cluster.
+  const options = mainSlot
+    ? Array.from(
+        mainSlot.querySelectorAll<HTMLElement>(
+          "input[type='radio'], input[type='checkbox']:not([role='switch']), [role='radio'], [role='checkbox']",
+        ),
+      ).filter((option) => owns(hostEl, option))
+    : [];
 
+  const capabilities = capabilitiesFor(semantics.kind);
+  // A declared input-like host can delegate focus to an inner button.
+  const trigger =
+    capabilities.textual && projected
+      ? projected.matches(TRIGGER_SELECTOR)
+        ? projected
+        : (firstOwned(hostEl, projected, TRIGGER_SELECTOR) ?? projected)
+      : null;
+  const disabledHost =
+    owner ??
+    ownedBindings.find(({ element }) => element.contains(projected))?.element ??
+    projected;
+  const group = capabilities.selectionGroup && options.length > 1;
+  const control = trigger ?? projected;
   return {
     inputEl,
-    inputId: inputEl && inputEl.id.length > 0 ? inputEl.id : null,
+    inputId: inputEl?.id || null,
     semantics,
-    // Scope the scan to the projected control region so selection controls
-    // rendered in `[prefix]` / `[suffix]` (e.g. a checkbox-shaped icon
-    // toggle) cannot flip a single-control wrapper into selection-cluster
-    // mode. The `__main` slot is always rendered by the wrapper template;
-    // the `?? 0` is defense-in-depth against unexpected DOM trees.
-    selectionControlCount:
-      mainSlot?.querySelectorAll(
-        "input[type='radio'], input[type='checkbox']:not([role='switch']), [role='radio'], [role='checkbox']",
-      ).length ?? 0,
+    selectionControlCount: options.length,
+    trigger,
+    disabledHost:
+      group && disabledHost && options.includes(disabledHost)
+        ? null
+        : disabledHost,
+    disabledControls: group ? options : control ? [control] : [],
     label,
     mainSlot,
   };
 }
 
-function resolveProjectedControlSemantics(
-  inputEl: HTMLElement | null,
-  hostEl: HTMLElement,
-  controlPresets: NgxSignalFormControlPresetRegistry,
-): ResolvedNgxSignalFormControlSemantics {
-  for (
-    let ancestor = inputEl?.parentElement;
-    ancestor && ancestor !== hostEl;
-    ancestor = ancestor.parentElement
-  ) {
-    if (ancestor.hasAttribute('data-ngx-signal-form-control')) {
-      return resolveNgxSignalFormControlSemantics(ancestor, controlPresets);
-    }
-  }
+const TRIGGER_SELECTOR =
+  'input:not([type="hidden"]), textarea, select, button, [role="combobox"], [tabindex]';
 
-  return resolveNgxSignalFormControlSemantics(inputEl, controlPresets);
+function owns(host: HTMLElement, element: Element): boolean {
+  return element.closest('ngx-form-field-wrapper') === host;
+}
+
+function firstOwned(
+  host: HTMLElement,
+  root: Element | null,
+  selector: string,
+): HTMLElement | null {
+  const first = root?.querySelector(selector);
+  if (!first || !root) return null;
+  if (isHtmlElement(first) && owns(host, first)) return first;
+  return (
+    Array.from(root.querySelectorAll(selector)).find(
+      (element): element is HTMLElement =>
+        isHtmlElement(element) && owns(host, element),
+    ) ?? null
+  );
 }
 
 /**
@@ -207,13 +211,6 @@ function resolveProjectedControlSemantics(
  * `earlyRead` phase: resolves the host element, looks up the bound control
  * via Angular's native binding registry, then folds in the DOM-probe
  * fallback via {@link readFormFieldWrapperDomSnapshot}.
- *
- * The wrapper component's constructor calls this one function to capture
- * render state, instead of composing `requireHostElement` +
- * `resolveBoundControlFromBindings` + `readFormFieldWrapperDomSnapshot`
- * inline. Must stay synchronous and free
- * of reactive reads — it runs inside `afterEveryRender`'s `earlyRead`
- * callback, before Angular's write phase.
  *
  * @internal
  */
@@ -226,13 +223,11 @@ export function captureFormFieldWrapperDomSnapshot(
   cachedLabel: Element | null = null,
 ): FormFieldWrapperDomSnapshot {
   const hostEl = requireHostElement(elementRef);
-  const nativeControl = resolveBoundControlFromBindings(fieldState, hostEl);
-
   return readFormFieldWrapperDomSnapshot(
     hostEl,
     cachedControl,
     controlPresets,
-    nativeControl,
+    fieldState?.formFieldBindings?.() ?? [],
     cachedMainSlot,
     cachedLabel,
   );
