@@ -48,7 +48,10 @@ import { NgxFormFieldWrapper } from '@ngx-signal-forms/toolkit/form-field';
   `,
 })
 export class NameFormComponent {
-  readonly lastNameControl = new FormControl('', Validators.required);
+  readonly lastNameControl = new FormControl('', {
+    nonNullable: true,
+    validators: Validators.required,
+  });
 
   readonly nameModel = signal({
     first: '',
@@ -63,7 +66,7 @@ export class NameFormComponent {
 
 How it behaves:
 
-- `nameForm.last().value()` returns the raw string value, not the `FormControl` instance.
+- `nameForm.last().value()` returns a string. `nonNullable: true` keeps the value a string after reset, as the text input requires.
 - `ngx-form-field-wrapper`, error timing (`on-touch` by default), and `aria-describedby` work the same as on a native `form()` leaf.
 
 ### Keep validators on the Reactive control
@@ -129,7 +132,12 @@ How it behaves:
 
 `createErrorVisibility()`, the wrapper, `ngx-form-field-error`, and auto-ARIA read `.touched()` and `.invalid()` from whatever `FieldTree` they receive. Timing requires no compat-specific code.
 
-For `on-submit` timing, you still need a `submittedStatus` source (either `[formRoot]` with `ngxSignalForm`, or an explicit `[submittedStatus]` input when the outer form is a Reactive `[formGroup]`).
+For `on-submit` timing, the wrapper reads submit status from a form with
+`[formRoot]` and `ngxSignalForm`. It has no `[submittedStatus]` input.
+With a Reactive `[formGroup]` parent, keep the wrapper's default `on-touch`
+timing or render a standalone [error component](../packages/toolkit/assistive/README.md)
+with `strategy="on-submit"` and bind its `[submittedStatus]` to your own
+submit state. If you manage ARIA yourself, keep it in sync with that state.
 
 ## `NG_STATUS_CLASSES` and toolkit classes
 

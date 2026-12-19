@@ -95,7 +95,7 @@ for the full precedence rules, and the
   binds to a `boolean` field, so model each option as its own boolean field
   (for example `form.extras.wifi` and `form.extras.gym`) rather than binding
   every checkbox to one field. Put the checkboxes in one wrapper with
-  `<span ngxFormFieldLabel>`, or wrap them in `<ngx-form-fieldset>`.
+  `<span ngxFormFieldLabel>` when the group shares one message. Use a fieldset to group independent fields that each have their own label and feedback.
 - **One boolean checkbox:** add `ngxSignalFormControl="checkbox"` so auto-ARIA
   writes to it. A native `input[type=checkbox][role=switch]` needs no extra
   attribute.

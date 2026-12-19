@@ -5,13 +5,16 @@
 [![License: MIT](https://img.shields.io/npm/l/@ngx-signal-forms/toolkit)](./LICENSE)
 [![Context7](https://img.shields.io/badge/Context7-docs-blue)](https://context7.com/ngx-signal-forms/ngx-signal-forms)
 
-Accessible field feedback for Angular Signal Forms. The toolkit shows errors
-and warnings at the right moment, wires ARIA for you, moves focus to the first
-invalid field, and gives you a themed field wrapper.
+**Accessible, consistent field feedback for Angular Signal Forms.**
 
-Angular still owns the model, validation, field state, and submission. You keep
-using `form()`, `[formRoot]`, and `[formField]`. The toolkit adds the UI layer
-around them.
+Angular handles the model, validation and submission. Your application decides
+when to show errors, how to connect messages to controls and where to move
+focus after an invalid submit.
+
+The toolkit lets you make those decisions once and reuse them across forms.
+Keep your `form()`, `[formRoot]` and `[formField]` bindings. Start with one
+styled field, add feedback to your own layout, or use [headless directives](./packages/toolkit/headless/README.md)
+with your design system.
 
 [Docs](https://ngx-signal-forms-ngx-signal-forms.docs7.io/) ·
 [Live demo](https://ngx-signal-forms.github.io/ngx-signal-forms/) ·
@@ -20,9 +23,9 @@ around them.
 
 ## Why use it
 
-Angular Signal Forms gives you field state. It does not decide when to show an
-error, and it does not connect the error to the input. Without the toolkit, you
-write this for every field:
+Consider an email field that shows errors after blur. With Angular alone,
+you can use the field signals to render messages and set the ARIA attributes
+yourself. Here is one implementation:
 
 ```html
 <label for="email">Email</label>
@@ -43,7 +46,8 @@ write this for every field:
 }
 ```
 
-With the toolkit, you write this:
+With Angular's `FormField` and the toolkit's `NgxFormField` bundle, the wrapper
+renders the messages and auto-ARIA connects them to the input:
 
 ```html
 <ngx-form-field-wrapper [formField]="form.email">
@@ -52,21 +56,27 @@ With the toolkit, you write this:
 </ngx-form-field-wrapper>
 ```
 
+The default also hides errors while someone edits a touched field. The manual
+example above keeps displaying them. You can change the [timing](#when-errors-show)
+for a whole form without editing each input.
+
 The toolkit adds:
 
 - **Error timing.** Errors show after the user leaves a field, after submit, or
   at once. You pick one rule per app, form, or field.
-- **ARIA wiring.** `aria-invalid`, `aria-required`, and `aria-describedby`
-  follow the same timing as the visible message.
-- **Warnings.** Non-blocking advice, such as "weak password", in its own
-  polite live region.
-- **Focus.** On an invalid submit, `createOnInvalidHandler()` moves focus to
-  the first invalid field.
+- **ARIA wiring.** On eligible controls, `aria-invalid` follows visible errors,
+  `aria-required` reflects required state and `aria-describedby` links the
+  control to its hints and messages.
+- **Warnings.** Show advice in a polite live region. Angular still treats
+  warnings as errors. Use [warning-aware submission](#warnings-that-do-not-block-submit)
+  to let users submit with warnings.
+- **Focus.** Set `submission.onInvalid` to `createOnInvalidHandler()` to focus
+  the first focusable field with a blocking error.
 - **Hints, character counts, and required markers**, linked to the control.
 - **Theming** through CSS custom properties, with light and dark mode.
 
-You do not need the toolkit for one small form without accessibility
-requirements. You can add it later without changing your `form()` code.
+For a small form, a few lines of accessible markup may be enough. The toolkit
+is most useful when you repeat the same feedback rules across fields or forms.
 See [Angular and toolkit ownership](./docs/ANGULAR_VS_TOOLKIT.md) for the
 full split.
 
@@ -156,8 +166,9 @@ What each import does:
 `[formField]` appears twice. On the `<input>`, it is Angular's binding. On the
 wrapper, it tells the wrapper which field's state to show.
 
-Each control needs a `<label for>` and a matching `id`. The wrapper uses the
-`id` to build the ARIA links.
+For a single input, match the label's `for` to the input's stable `id`.
+The wrapper uses that ID to build ARIA links. See [grouped controls](./packages/toolkit/form-field/README.md#grouped-radio-and-checkbox-controls)
+for radios and checkboxes.
 
 Try it:
 
@@ -180,7 +191,9 @@ the level above does not fit your markup.
 
 The root entry point, `@ngx-signal-forms/toolkit`, sits under all three levels.
 It holds configuration, error timing, auto-ARIA, submission helpers, and
-warnings. You always import it.
+warnings. Import `NgxSignalFormToolkit` for `FormRoot` and `ngxSignalForm`.
+If you already import Angular's `FormRoot` and only need the styled fields,
+`NgxFormField` includes auto-ARIA and the control directive.
 
 Other cases:
 
@@ -223,8 +236,8 @@ provideNgxSignalFormsConfig({ defaultErrorStrategy: 'on-submit' });
 ```
 
 The quick start works without `ngxSignalForm`. The app-wide setting times the
-visible message and `aria-invalid` together, and Angular marks every
-interactive field touched on submit. Add `ngxSignalForm` to the form when you
+visible message and `aria-invalid` together, and Angular's `submit()` marks the field tree touched.
+`FormRoot` calls it when you configure a submission action. Add `ngxSignalForm` to the form when you
 use `on-submit`, set the timing for one form, set the timing on an error
 message outside a wrapper, or show an error summary.
 `on-submit` needs the directive because the directive tracks the submit. The
@@ -232,8 +245,7 @@ directive is already in `NgxSignalFormToolkit`, so you only add the attribute.
 
 With `on-touch`, a touched field hides its error while the user types in it,
 and an `on-touch` warning waits too.
-The toolkit checks the field again when focus moves or the form submits, so
-screen readers announce an error once, not on every keystroke.
+The toolkit checks again on blur or submit to reduce repeated screen reader announcements.
 
 Warnings have their own `warningStrategy` with the same three values. The
 default is `on-touch`, so a form can hold errors until submit and still show

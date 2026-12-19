@@ -53,7 +53,7 @@ Repeating that markup across dozens of fields is tedious and easy to break durin
 
 Angular still owns state, validation, and submission. The toolkit adds only the UI and ARIA layer (see [Angular vs toolkit](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/ANGULAR_VS_TOOLKIT.md)).
 
-You do not need this toolkit for one small form without accessibility requirements. Because it is additive, you can adopt it later without touching your `form()` code. When Angular Signal Forms adds a feature natively, the toolkit steps back in favor of Angular's API.
+For one small form, a few lines of accessible markup may be enough. You can adopt the toolkit as your forms grow. When Angular Signal Forms adds a feature natively, the toolkit steps back in favor of Angular's API.
 
 ## Quick start
 
@@ -151,8 +151,8 @@ export class ContactComponent {
 
 That gives you:
 
-- **Automatic ARIA wiring.** `aria-invalid`, `aria-required`, and `aria-describedby` stay in sync with visible errors, warnings, hints, and character counts. The character count reads its `500` limit from `maxLength()`.
-- **Consistent message timing.** Pick `on-touch`, `on-submit`, or `immediate`. Under the default `on-touch`, a touched field hides its message while you type and checks again on blur or submit, so screen readers hear an error once instead of on every keystroke. Add `ngxSignalForm` only when you need `on-submit`, form-level timing, or an error summary.
+- **Automatic ARIA wiring.** `aria-required` follows required state. `aria-invalid` follows visible errors. `aria-describedby` links controls to feedback. The character count reads its `500` limit from `maxLength()`.
+- **Consistent message timing.** Pick `on-touch`, `on-submit`, or `immediate`. Under the default `on-touch`, a touched field hides its message while you type and checks again on blur or submit, which reduces repeated screen reader announcements. Add `ngxSignalForm` only when you need `on-submit`, form-level timing, or an error summary.
 - **Focus on invalid submit.** `createOnInvalidHandler()` moves focus to the first invalid interactive field when submission fails.
 - **Grouped fields and summaries.** `ngx-form-fieldset` groups related fields with group-level feedback. `ngx-form-field-error-summary` lists all form errors with links to each control.
 
