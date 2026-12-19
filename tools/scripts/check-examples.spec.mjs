@@ -88,3 +88,25 @@ void test('HTML fragments report Angular parser errors on the source line', () =
   const pages = new Map([['demo.md', '# Example\n\n```html\n</span>\n```']]);
   assert.match(checkPages(pages, () => false)[0], /^demo\.md:4:/u);
 });
+
+void test('inline code is literal while adjacent links and reference definitions are checked', () => {
+  const markdown = [
+    'Use `[label](missing.md)` or ``[a](bad.md) with `ticks` ``',
+    '[`real`](real.md) [guide][target] [heading][section]',
+    '[target]: ./missing-reference.md "Title"',
+    '[section]: <guide.md#gone>',
+    '[valid]: guide.md#guide',
+  ].join('\n');
+  const pages = new Map([
+    ['demo.md', markdown],
+    ['guide.md', '# Guide'],
+  ]);
+  assert.deepEqual(
+    checkPages(pages, () => false),
+    [
+      'demo.md: link to a missing file: real.md',
+      'demo.md: link to a missing file: ./missing-reference.md',
+      'demo.md: missing anchor: guide.md#gone',
+    ],
+  );
+});

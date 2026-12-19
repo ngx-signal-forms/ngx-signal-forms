@@ -27,6 +27,10 @@ const REPO_URL = 'https://github.com/ngx-signal-forms/ngx-signal-forms';
 // [`[formField]` guide](./x.md).
 const LINK = /(!?\[(?:[^[\]\n]|\[[^\]\n]*\])*\]\()([^\s)]+)([^)]*\))/gu;
 
+// Match backtick runs of equal length, including spans that contain shorter runs.
+const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/gu;
+const REFERENCE = /^( {0,3}\[[^\]]+\]:[ \t]*)(?:<([^>]+)>|(\S+))/u;
+
 /** Every page path in a docs.json navigation tree, in order. */
 export function collectPages(node, pages = []) {
   if (Array.isArray(node)) {
@@ -181,9 +185,27 @@ export function rewriteLinks(markdown, { file, routes, ref, kind }) {
 
   const lines = markdown.split('\n');
   forEachProseLine(lines, (line, index) => {
+    if (REFERENCE.test(line)) {
+      lines[index] = line.replace(
+        REFERENCE,
+        (_, start, angle, bare) =>
+          start + (angle ? '<' + rewrite(angle) + '>' : rewrite(bare)),
+      );
+      return;
+    }
+    const spans = [...line.matchAll(CODE_SPAN)];
     lines[index] = line.replaceAll(
       LINK,
-      (_, start, target, end) => start + rewrite(target) + end,
+      (match, start, target, end, offset) => {
+        if (
+          spans.some(
+            (span) =>
+              offset >= span.index && offset < span.index + span[0].length,
+          )
+        )
+          return match;
+        return start + rewrite(target) + end;
+      },
     );
   });
   return { markdown: lines.join('\n'), errors, anchorLinks };

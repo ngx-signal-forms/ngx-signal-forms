@@ -135,9 +135,65 @@ How it behaves:
 For `on-submit` timing, the wrapper reads submit status from a form with
 `[formRoot]` and `ngxSignalForm`. It has no `[submittedStatus]` input.
 With a Reactive `[formGroup]` parent, keep the wrapper's default `on-touch`
-timing or render a standalone [error component](../packages/toolkit/assistive/README.md)
-with `strategy="on-submit"` and bind its `[submittedStatus]` to your own
-submit state. If you manage ARIA yourself, keep it in sync with that state.
+timing unless you need to wait for submit.
+
+For submit-only feedback, **replace the wrapper** around the name input in
+the previous example with a label, input and standalone
+[error component](../packages/toolkit/assistive/README.md). Leaving the
+wrapper in place would still show its own error on blur.
+
+Without `ngxSignalForm`, auto-ARIA cannot read the standalone component's
+submit status. Disable it on this input with `ngxSignalFormAutoAriaDisabled`.
+This example has one required field and no warnings. Both the message and
+the input use the Reactive form's submitted flag. The input references
+`name-error` only while the error is visible.
+
+```typescript
+import { Component } from '@angular/core';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormField, required } from '@angular/forms/signals';
+import { SignalFormControl } from '@angular/forms/signals/compat';
+import { NgxFormFieldError } from '@ngx-signal-forms/toolkit/assistive';
+
+@Component({
+  selector: 'app-submit-feedback',
+  imports: [ReactiveFormsModule, FormField, NgxFormFieldError],
+  template: `
+    <form [formGroup]="group" #profile="ngForm">
+      @let showError = profile.submitted && nameControl.fieldTree().invalid();
+      <label for="name">Name</label>
+      <input
+        id="name"
+        autocomplete="name"
+        [formField]="nameControl.fieldTree"
+        ngxSignalFormAutoAriaDisabled
+        [attr.aria-required]="
+          nameControl.fieldTree().required() ? 'true' : null
+        "
+        [attr.aria-invalid]="showError ? 'true' : null"
+        [attr.aria-describedby]="showError ? 'name-error' : null"
+      />
+      <ngx-form-field-error
+        fieldName="name"
+        [formField]="nameControl.fieldTree"
+        strategy="on-submit"
+        [submittedStatus]="profile.submitted ? 'submitted' : 'unsubmitted'"
+      />
+      <button type="submit">Save</button>
+    </form>
+  `,
+})
+export class SubmitFeedbackComponent {
+  readonly nameControl = new SignalFormControl('', (path) => {
+    required(path, { message: 'Name is required' });
+  });
+  readonly group = new FormGroup({ name: this.nameControl });
+}
+```
+
+If the input has a hint, keep its ID in `aria-describedby` when the error
+disappears. For fields with warnings, use the [ARIA factories](../packages/toolkit/headless/README.md#aria-composition)
+to distinguish blocking errors from warnings.
 
 ## `NG_STATUS_CLASSES` and toolkit classes
 
