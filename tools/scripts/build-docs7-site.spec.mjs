@@ -209,3 +209,49 @@ void test('preserves literal links and rewrites reference destinations and links
     ].join('\n'),
   );
 });
+
+void test('escaped backticks leave real links visible', () => {
+  const result = rewrite(
+    '\\`[home](../README.md)\\` and [`guide`](./GUIDE.md)',
+  );
+  assert.equal(
+    result.markdown,
+    '\\`[home](/README)\\` and [`guide`](/docs/GUIDE)',
+  );
+  assert.equal(
+    rewrite('\\`[bad](missing.md)\\`', { kind: () => undefined }).errors.length,
+    1,
+  );
+});
+
+void test('code can span lines but unmatched ticks do not hide links', () => {
+  const literal =
+    'Use `first\n[ref]: missing.md\n[home](../README.md) [bad](missing.md)\nlast`';
+  const result = rewrite(
+    literal + ' [home](../README.md)\n\n`unmatched [guide](./GUIDE.md)',
+    { kind: () => undefined },
+  );
+  assert.deepEqual(result.errors, []);
+  assert.equal(
+    result.markdown,
+    literal + ' [home](/README)\n\n`unmatched [guide](/docs/GUIDE)',
+  );
+});
+
+void test('empty angle destinations need no file or anchor', () => {
+  const source = '[x]: <> "Empty"';
+  assert.deepEqual(rewrite(source, { kind: () => undefined }), {
+    markdown: source,
+    errors: [],
+    anchorLinks: [],
+  });
+});
+
+void test('a fence with trailing text cannot close a code block', () => {
+  const literal = '~~~md\n~~~text\n[x]: missing.md\n~~~  ';
+  const result = rewrite(literal + '\n[home](../README.md)', {
+    kind: () => undefined,
+  });
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.markdown, literal + '\n[home](/README)');
+});
