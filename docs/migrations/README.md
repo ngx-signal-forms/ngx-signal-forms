@@ -9,8 +9,7 @@ or consumer-visible changes. Per-release changelogs live in
 
 ## Upgrading between toolkit versions
 
-`1.0.0` is the initial stable release. Future breaking releases will list their
-versioned upgrade guides here.
+- [Upgrade from v1.0.0-rc.16 to v1.0.0](./v1.0.0.md)
 
 ## Migrating from another form library
 

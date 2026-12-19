@@ -7,7 +7,6 @@
 /* Public API (consumers override these to tune all feedback text at once):     */
 /*   --ngx-signal-form-feedback-font-size                                       */
 /*   --ngx-signal-form-feedback-line-height                                     */
-/*   --ngx-signal-form-feedback-margin-top                                      */
 /*   --ngx-signal-form-feedback-padding-horizontal                              */
 /*   --ngx-signal-form-feedback-list-style      (shorthand: <type> <position>)  */
 /*   --ngx-signal-form-feedback-list-indent     (bulleted-summary indent)       */
@@ -15,7 +14,6 @@
 /* Resolved pseudo-private tokens a component consumes (read-only to consumers):*/
 /*   --_feedback-font-size                                                      */
 /*   --_feedback-line-height                                                    */
-/*   --_feedback-margin-top                                                     */
 /*   --_feedback-padding-horizontal                                             */
 /*   --_feedback-list-style                                                     */
 /*   --_feedback-list-indent                                                    */
@@ -30,7 +28,6 @@
 :host {
   --_feedback-font-size-default: 0.75rem;
   --_feedback-line-height-default: 1rem;
-  --_feedback-margin-top-default: 0;
   --_feedback-padding-horizontal-default: 0.5rem;
   --_feedback-list-style-default: disc outside;
   --_feedback-list-indent-default: 1.25rem;
@@ -42,10 +39,6 @@
   --_feedback-line-height: var(
     --ngx-signal-form-feedback-line-height,
     var(--_feedback-line-height-default)
-  );
-  --_feedback-margin-top: var(
-    --ngx-signal-form-feedback-margin-top,
-    var(--_feedback-margin-top-default)
   );
   --_feedback-padding-horizontal: var(
     --ngx-signal-form-feedback-padding-horizontal,

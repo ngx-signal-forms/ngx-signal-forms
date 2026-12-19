@@ -62,6 +62,32 @@ describe('NgxFormFieldWrapper — outline label tokens (#474)', () => {
     );
   };
 
+  it.each([
+    ['standard', '16px', '400', '20px'],
+    ['outline', '18px', '600', '24px'],
+  ] as const)(
+    'uses the %s input typography from the theme',
+    async (appearance, size, weight, height) => {
+      const rendered = await render(
+        `<div style="--ngx-form-field-input-size: 16px; --ngx-form-field-input-weight: 400; --ngx-form-field-input-line-height: 20px;
+                   --ngx-form-field-outline-input-size: 18px; --ngx-form-field-outline-input-weight: 600; --ngx-form-field-outline-input-line-height: 24px">
+        <ngx-form-field-wrapper [formField]="field" [appearance]="appearance">
+          <label for="name">Name</label>
+          <input id="name" type="text" />
+        </ngx-form-field-wrapper>
+      </div>`,
+        {
+          imports: [NgxFormFieldWrapper],
+          componentProperties: { field: mockField(), appearance },
+        },
+      );
+      const styles = getComputedStyle(rendered.getByRole('textbox'));
+      expect(styles.fontSize).toBe(size);
+      expect(styles.fontWeight).toBe(weight);
+      expect(styles.lineHeight).toBe(height);
+    },
+  );
+
   it('applies the outline label tokens to a projected native <label>', async () => {
     const { container } = await render(
       `<ngx-form-field-wrapper [formField]="field" appearance="outline">
@@ -77,7 +103,6 @@ describe('NgxFormFieldWrapper — outline label tokens (#474)', () => {
     // The ancestor is the render fixture's root. It is a real ancestor of
     // the projected light-DOM label. No descendant selector is involved.
     applyAncestorTokens(container);
-
     const label = container.querySelector<HTMLElement>('label[for="name"]');
     expect(label).toBeTruthy();
     const styles = getComputedStyle(label!);

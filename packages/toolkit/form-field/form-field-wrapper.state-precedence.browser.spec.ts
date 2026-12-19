@@ -22,7 +22,7 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
       [formField]="field.value"
       strategy="immediate"
       warningStrategy="immediate"
-      style="--ngx-form-field-invalid-color: rgb(170, 0, 0); --ngx-form-field-warning-color: rgb(140, 70, 0); --ngx-form-field-focus-color: rgb(0, 0, 170); --ngx-form-field-hover-border-color: rgb(0, 120, 0); --ngx-form-field-focus-box-shadow: 0 0 0 3px blue;"
+      style="--ngx-form-field-invalid-color: rgb(170, 0, 0); --ngx-form-field-warning-color: rgb(140, 70, 0); --ngx-form-field-color-primary: rgb(0, 0, 170); --ngx-form-field-color-border-hover: rgb(0, 120, 0); --ngx-form-field-focus-box-shadow: 0 0 0 3px blue;"
     >
       <label for="value">Value</label>
       <button prefix id="prefix" type="button">Prefix</button>
@@ -212,7 +212,7 @@ describe('disabled field ownership (#763)', () => {
     <ngx-form-field-wrapper
       appearance="outline"
       [formField]="field.outer"
-      style="--ngx-form-field-focus-color: rgb(0, 0, 170)"
+      style="--ngx-form-field-color-primary: rgb(0, 0, 170)"
     >
       <label for="outer">Outer</label>
       <input id="outer" [formField]="field.outer" />
@@ -484,7 +484,7 @@ describe('schema-disabled field (#763)', () => {
       <fieldset id="composite-fieldset">
         <ngx-form-field-wrapper
           [formField]="range.from"
-          style="--ngx-form-field-focus-color: rgb(0, 0, 170)"
+          style="--ngx-form-field-color-primary: rgb(0, 0, 170)"
         >
           <label for="range-from">Price range</label>
           <input id="range-from" [formField]="range.from" />

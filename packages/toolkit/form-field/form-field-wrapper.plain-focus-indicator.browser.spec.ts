@@ -64,7 +64,7 @@ describe('NgxFormFieldWrapper — plain appearance focus indicator (#493)', () =
     const wrapper = container.querySelector<HTMLElement>(
       'ngx-form-field-wrapper',
     )!;
-    wrapper.style.setProperty('--ngx-form-field-focus-color', focusColor);
+    wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
 
     const input =
       container.querySelector<HTMLInputElement>('#plain-focus-input')!;
@@ -94,7 +94,7 @@ describe('NgxFormFieldWrapper — plain appearance focus indicator (#493)', () =
     const wrapper = container.querySelector<HTMLElement>(
       'ngx-form-field-wrapper',
     )!;
-    wrapper.style.setProperty('--ngx-form-field-focus-color', focusColor);
+    wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
 
     const input = container.querySelector<HTMLInputElement>(
       '#standard-focus-input',
@@ -125,7 +125,7 @@ describe('NgxFormFieldWrapper — plain appearance focus indicator (#493)', () =
     const wrapper = container.querySelector<HTMLElement>(
       'ngx-form-field-wrapper',
     )!;
-    wrapper.style.setProperty('--ngx-form-field-focus-color', focusColor);
+    wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
 
     const input = container.querySelector<HTMLInputElement>(
       '#outline-focus-input',

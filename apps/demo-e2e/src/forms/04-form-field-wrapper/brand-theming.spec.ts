@@ -99,11 +99,7 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
   test('should apply the brand focus color on keyboard focus, distinct from stock', async ({
     page,
   }) => {
-    // `monthlyBudget` is the one field that starts valid (empty, no
-    // `required` rule) — focusing it exercises the plain focus ring
-    // (`--_focus-color` → `--ngx-form-field-focus-color` falling back to
-    // `--color-primary`), not the invalid/warning ring the other fields
-    // would show instead.
+    // The optional budget starts valid, so focus uses the brand primary color.
     const budgetContent = errorContentLocator(page, 'monthlyBudget');
 
     // Real keyboard focus, not a programmatic `.focus()` call: click the

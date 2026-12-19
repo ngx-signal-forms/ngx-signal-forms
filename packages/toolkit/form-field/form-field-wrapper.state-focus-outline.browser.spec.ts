@@ -163,7 +163,7 @@ describe('NgxFormFieldWrapper — state focus outline contrast (#495)', () => {
     const wrapper = container.querySelector<HTMLElement>(
       'ngx-form-field-wrapper',
     )!;
-    wrapper.style.setProperty('--ngx-form-field-focus-color', focusColor);
+    wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
     wrapper.style.setProperty('--ngx-form-field-invalid-color', invalidColor);
 
     const input = page.getByRole('textbox', { name: 'Username' });
@@ -219,7 +219,7 @@ describe('NgxFormFieldWrapper — state focus outline contrast (#495)', () => {
     const wrapper = container.querySelector<HTMLElement>(
       'ngx-form-field-wrapper',
     )!;
-    wrapper.style.setProperty('--ngx-form-field-focus-color', focusColor);
+    wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
     wrapper.style.setProperty('--ngx-form-field-warning-color', warningColor);
 
     const input = page.getByRole('textbox', { name: 'Username' });
