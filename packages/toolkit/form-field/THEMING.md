@@ -143,7 +143,7 @@ For custom controls, declare semantics on the `[formField]` host with `ngxSignal
 
 ### Semantic color scale
 
-These tokens apply across all wrapper appearances:
+The standard and outline appearances use these colors for the control and its surroundings. In plain mode, the wrapper still styles labels, markers and focus outlines. The control supplies its own text, background and border styles.
 
 | Property                                | Default                                                         | Used for                                              |
 | :-------------------------------------- | :-------------------------------------------------------------- | :---------------------------------------------------- |
@@ -258,6 +258,8 @@ Applies across all appearances. Set `showMarkerWhen` (`'required' | 'optional' |
 The light-mode optional marker uses `#1e293b` instead of `currentColor` so it stays above 4.5:1 contrast on white at `0.7` opacity. If you set `--ngx-form-field-optional-marker-color: currentColor` with a custom label color, verify contrast at your chosen opacity.
 
 ### Input controls
+
+Standard and outline inputs have separate size, weight, line height and text color settings. Only the outline font family falls back to the standard font family. Both appearances use the same placeholder color. A custom select that renders its placeholder as text must [apply the color itself](../../../docs/CUSTOM_CONTROLS.md#inherit-public-input-tokens).
 
 **Standard typography and shared placeholder color**
 
@@ -644,7 +646,7 @@ Pair the border color with text or an icon when success must be communicated wit
 
 ### Field-shaped autocomplete and combobox adapters
 
-A custom control with `role="combobox"` or `ngxSignalFormControl="input-like"` gets the wrapper's border, padding, and input typography automatically. Follow these ownership boundaries when adding affixes or a popup:
+In standard and outline fields, a custom control with `role="combobox"` or `ngxSignalFormControl="input-like"` gets the wrapper's border, padding, and input typography automatically. Follow these ownership boundaries when adding affixes or a popup:
 
 1. **Shell padding.** Let the wrapper own the outer border and `--ngx-form-field-padding-*`. Use `font: inherit` and `line-height: inherit` on the trigger so wrapper typography tokens apply.
 2. **Double-padding escape hatch.** If a third-party trigger cannot have its padding stripped, set `--ngx-form-field-padding-horizontal: 0` on a class-scoped wrapper and match the inset inside the adapter.

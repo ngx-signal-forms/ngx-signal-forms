@@ -18,7 +18,7 @@ import { BrandThemingFormComponent } from './brand-theming.form';
  * distinct violet/lavender palette purely through public CSS custom
  * properties, scoped to this page's own panel (`.brand-theming-panel--brand`)
  * so no other route's visuals change. Dark mode reuses the app-wide theme
- * switcher in the header (see `NgxThemeSwitcherComponent`); this page only
+ * switcher in the navigation footer (see `NgxThemeSwitcherComponent`); this page only
  * needs to define brand-appropriate dark values, not a second toggle.
  */
 @Component({
@@ -37,7 +37,7 @@ import { BrandThemingFormComponent } from './brand-theming.form';
     <ng-template ngxPageControls>
       <ngx-display-controls-card
         title="Brand theme controls"
-        description="Flip the brand palette on and off without touching any other route on the site. Dark mode comes from the header's theme switcher, top right."
+        description="Switch palettes for this page. Use the theme switcher at the bottom of the navigation to change between light and dark mode."
         [chips]="currentChips()"
         layout="single"
       >

@@ -6,14 +6,14 @@ This example re-themes `ngx-form-field-wrapper` in light and dark mode using onl
 
 ## What this example uses
 
-- Scoped public token overrides live on `.brand-theming-panel--brand` in [brand-theming.page.ts](brand-theming.page.ts) so toggling between Brand theme and Stock theme affects only this panel. Dark mode values attach to `:host-context(.dark) .brand-theming-panel--brand` and follow the app header theme switcher (`NgxThemeSwitcherComponent`).
+- Scoped public token overrides live on `.brand-theming-panel--brand` in [brand-theming.page.ts](brand-theming.page.ts) so toggling between Brand theme and Stock theme affects only this panel. Dark mode values attach to `:host-context(.dark) .brand-theming-panel--brand` and follow the theme switcher at the bottom of the navigation (`NgxThemeSwitcherComponent`).
 - Semantic color tokens (`--ngx-form-field-color-primary`, `-error`, `-warning`, `-text`, `-text-secondary`, `-surface`, `-border`, `-border-hover`, `-disabled`) and `--ngx-form-field-radius: 0.75rem`.
 - Feedback tokens kept in sync with the semantic colors: `--ngx-signal-form-error-color`, `--ngx-signal-form-warning-color`, and `--ngx-form-field-hint-color`.
 - Four workspace fields (`BrandThemingModel`) exercise every stateful color:
   - `teamName` (required, minimum length 2) and `workspaceSlug` (required, lowercase hyphen pattern) show blocking errors on load because the form sets `errorStrategy="immediate"`.
   - `monthlyBudget` emits a non-blocking `warn:high-budget` warning via `warningError()` when the value exceeds `5000`. Warning timing uses the default `on-touch` strategy, so the warning appears after you blur the field.
   - `legacyWorkspaceId` is always disabled via `disabled(path.legacyWorkspaceId, { when: () => true })`.
-  - Tabbing into any input shows the brand focus color.
+  - Tab to an enabled field to see its focus outline. The outline uses the error or warning color when that message is visible. Otherwise it uses the primary color.
 
 This form has no submission action or submit button.
 
@@ -56,8 +56,8 @@ Every pair clears WCAG 2.2 AA against both the input background (`--ngx-form-fie
 2. Verify that Team name and Workspace URL show the brand error color on load.
 3. Type `12345678` into Monthly budget and blur to see the `role="status"` warning in the brand warning color.
 4. Verify that Legacy workspace ID is disabled and uses the brand disabled background.
-5. Tab through the inputs to check the brand focus ring.
-6. Switch between Brand theme and Stock theme, then toggle dark mode from the header switcher to verify both palettes.
+5. Tab to the empty Team name field to see the error outline. Enter a valid name to see the primary outline.
+6. Switch between Brand theme and Stock theme, then toggle dark mode from the switcher at the bottom of the navigation to verify both palettes.
 
 ## Related
 

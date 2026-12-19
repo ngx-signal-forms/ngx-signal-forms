@@ -309,8 +309,8 @@ fields, use the toolkit's `aria-invalid`. See
 
 Build forms:
 
-- [Theming](./packages/toolkit/form-field/THEMING.md): style the wrapper,
-  messages, hints, and error summary with CSS custom properties.
+- [Theming](./packages/toolkit/form-field/THEMING.md): style fields, fieldsets,
+  messages, hints, counters and error summaries with CSS custom properties.
 - [Grouped fields, arrays, and error summaries](./docs/COMPLEX_NESTED_FORMS.md):
   fieldsets, nested arrays, wizards, and a summary that links to each field.
 - [Error timing, messages, and field labels](./docs/TIMING_AND_MESSAGES.md):

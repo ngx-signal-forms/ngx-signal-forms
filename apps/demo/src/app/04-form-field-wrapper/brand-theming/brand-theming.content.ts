@@ -10,7 +10,7 @@ export const BRAND_THEMING_CONTENT: ExampleCardConfig = {
         items: [
           'Toggling "Brand theme" swaps the wrapper\'s public <code>--ngx-form-field-color-*</code> semantic scale — nothing else in the template changes',
           'A distinct violet/lavender palette replaces the stock blue-on-white look, including a warmer surface and rounder corners',
-          'Dark mode reuses the app-wide theme switcher in the header — the brand palette defines its own dark values rather than only shipping a light theme',
+          'Use the theme switcher at the bottom of the navigation to see the dark palette',
         ],
       },
       {
@@ -19,13 +19,13 @@ export const BRAND_THEMING_CONTENT: ExampleCardConfig = {
           '<strong>Team name</strong> and <strong>Workspace URL</strong> start invalid (<code>errorStrategy="immediate"</code>) so the brand danger color is visible without any interaction',
           '<strong>Monthly budget</strong> turns into a non-blocking <code>warn:</code> message once it crosses $5,000 — the brand warning color, not the stock amber',
           '<strong>Legacy workspace ID</strong> is permanently disabled to show the brand disabled background/opacity',
-          'Tab through the fields to see the brand focus ring on <code>--ngx-form-field-color-primary</code>',
+          'Tab to an empty required field to see the error outline. Enter a valid value to see the primary focus color.',
         ],
       },
       {
         title: 'Overrides that fall apart if you skip them',
         items: [
-          'A theme that only overrides <code>-color-primary</code> leaves error/warning/disabled on the stock palette — inconsistent and easy to miss',
+          'A theme that only overrides <code>--ngx-form-field-color-primary</code> leaves error/warning/disabled on the stock palette — inconsistent and easy to miss',
           'A theme that hard-codes one set of hex values for both light and dark risks a contrast regression the moment the OS/app theme flips',
           'This page overrides the full semantic scale for both light and dark so every state stays legible',
         ],
@@ -38,7 +38,7 @@ export const BRAND_THEMING_CONTENT: ExampleCardConfig = {
       {
         title: 'Public API only — no internal tokens touched',
         items: [
-          'Every override here is a documented <code>--ngx-form-field-color-*</code> / <code>--ngx-signal-form-error-*</code> / <code>--ngx-signal-form-warning-*</code> / <code>--ngx-form-field-hint-color</code> token — the full catalog, including the Bootstrap/Tailwind mapping recipes, lives in <a href="https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/packages/toolkit/form-field/THEMING.md">THEMING.md</a>',
+          'The panel sets wrapper colors, <code>--ngx-form-field-radius</code>, hint color and message colors. See the token list and Bootstrap and Tailwind examples in <a href="https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/packages/toolkit/form-field/THEMING.md">THEMING.md</a>',
           'The internal <code>--_field-*</code> / <code>--_*</code> tokens are never referenced — that is the layer the toolkit reserves for itself',
         ],
       },

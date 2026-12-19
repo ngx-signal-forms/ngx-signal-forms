@@ -394,8 +394,20 @@ errors of a form in one place, use `ngx-form-field-error-summary` from
 
 ## Theming
 
-All components use CSS custom properties, with light and dark mode. See the
-[theming guide](./THEMING.md) for the full list.
+Set CSS custom properties on a form to theme its fields or on one wrapper to
+change just that field. For example, this rule sets the same input size in
+both bordered appearances:
+
+```css
+.checkout {
+  --ngx-form-field-input-size: 1rem;
+  --ngx-form-field-outline-input-size: 1rem;
+}
+```
+
+With `appearance="plain"`, style the control directly. See the
+[theming guide](./THEMING.md) for [input defaults](./THEMING.md#input-controls),
+[fieldset styles](./THEMING.md#fieldset) and [dark mode](./THEMING.md#dark-mode).
 
 ## Related documentation
 

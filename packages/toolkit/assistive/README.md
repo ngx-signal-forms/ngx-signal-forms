@@ -424,8 +424,11 @@ Create a warning with `warningError()` from `@ngx-signal-forms/toolkit`. See
 
 ## Theming
 
-These components use the same CSS custom properties as `/form-field`. See the
-[theming guide](../form-field/THEMING.md).
+Set `--ngx-signal-form-feedback-font-size` on a form to size its hints,
+character counts and inline messages together. To match message text to the
+wrapper's error border, set both `--ngx-signal-form-error-color` and
+`--ngx-form-field-color-error`. See the [quick start](../form-field/THEMING.md#quick-start)
+and [assistive component tokens](../form-field/THEMING.md#assistive-components).
 
 ## Related documentation
 

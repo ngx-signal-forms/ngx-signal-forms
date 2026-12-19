@@ -421,10 +421,21 @@ Set these tokens on a parent `form` or page. Do not hardcode `rem` values on
 the widget. Give inner text `font: inherit` and `line-height: inherit` so the
 tokens apply.
 
-A closed select that shows placeholder text (not a native `::placeholder`)
-colors it with the public placeholder token:
-`var(--ngx-form-field-placeholder-color, var(--ngx-form-field-color-text-secondary, currentColor))`.
-Do not depend on private `--_*` CSS variables.
+A closed select can render its placeholder in a span. Apply the placeholder
+class only while the selection is empty. The [demo select](../packages/demo/shared/src/lib/ui/aria-select.ts)
+uses the same fallback colors as a native input in the wrapper:
+
+```css
+.select__value--placeholder {
+  color: var(
+    --ngx-form-field-placeholder-color,
+    var(
+      --ngx-form-field-color-text-secondary,
+      light-dark(rgba(50, 65, 85, 0.75), rgba(249, 250, 251, 0.75))
+    )
+  );
+}
+```
 
 Do not style `slider` or `composite` controls as text fields.
 
