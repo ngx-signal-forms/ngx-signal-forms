@@ -14,12 +14,12 @@ Upgrading a release candidate? See the [v1.0.0 theme migration](../../../docs/mi
 - [Quick start](#quick-start)
 - [Dark mode](#dark-mode)
 - [How the token layers work](#how-the-token-layers-work)
-- [Browser support](#browser-support)
 - [Shared feedback tokens](#shared-feedback-tokens)
 - [Form field wrapper](#form-field-wrapper)
 - [Fieldset](#fieldset)
 - [Assistive components](#assistive-components)
 - [Recipes](#recipes)
+- [Browser support](#browser-support)
 
 ## Quick start
 
@@ -103,23 +103,6 @@ Choose a shared value first. Add a component override only where you need a diff
 A default such as `var(--ngx-form-field-color-error)` in a table describes the toolkit's fallback. The toolkit does not set that public property for you. When you reference it in your own CSS, define it first or supply a fallback, such as `var(--ngx-form-field-color-error, #be123c)`.
 
 If an override has no effect, inspect the component host in DevTools. Check for a more specific token, a value set directly on the host, or a rule on projected content such as a label. A custom property that references another variable resolves where you declare it. If you change the error color on a nested field, repeat the message mapping there too.
-
-## Browser support
-
-The toolkit ships native CSS without Sass. The effective browser floor is **Chrome 123, Edge 123, Safari 17.5, and Firefox 121**:
-
-| Feature                                                          | Chrome | Edge | Safari | Firefox |
-| :--------------------------------------------------------------- | :----- | :--- | :----- | :------ |
-| CSS custom properties                                            | 49     | 15   | 9.1    | 31      |
-| `:has(...)` (outline, labelless, focus, disabled, and row rules) | 105    | 105  | 15.4   | 121     |
-| `@container` size queries (narrow horizontal stacking)           | 105    | 105  | 16     | 110     |
-| `@container style(...)` (optional empty assistive row collapse)  | 111    | 111  | 18     | 151     |
-| `@property` (opacity tokens)                                     | 85     | 85   | 15.4   | 128     |
-| `color-mix()`                                                    | 111    | 111  | 16.2   | 113     |
-| Native CSS nesting (complete, including nested type selectors)   | 120    | 120  | 17.2   | 117     |
-| `light-dark()` (color defaults)                                  | 123    | 123  | 17.5   | 120     |
-
-Older browsers ignore `light-dark()`, so default colors resolve as unset. On Firefox 121–127 (before `@property` landed in 128), opacity custom properties remain untyped CSS variables and still resolve cleanly when valid `<percentage>` values are provided. `@container style(...)` only powers the opt-in `--ngx-form-field-assistive-empty-behavior: collapse` mode; browsers without it keep the default reserved height. Media queries for `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active` apply only where supported.
 
 ## Shared feedback tokens
 
@@ -670,3 +653,20 @@ A custom control with `role="combobox"` or `ngxSignalFormControl="input-like"` g
 5. **Widget-shaped controls.** Controls that draw their own chrome (sliders, calendars, star ratings) should use `appearance="plain"` instead.
 
 See the [custom controls guide](../../../docs/CUSTOM_CONTROLS.md#field-shaped-vs-widget-shaped-custom-controls) and the [custom controls demo](../../../apps/demo/src/app/04-form-field-wrapper/custom-controls/README.md).
+
+## Browser support
+
+The toolkit ships native CSS without Sass. The effective browser floor is **Chrome 123, Edge 123, Safari 17.5, and Firefox 121**:
+
+| Feature                                                          | Chrome | Edge | Safari | Firefox |
+| :--------------------------------------------------------------- | :----- | :--- | :----- | :------ |
+| CSS custom properties                                            | 49     | 15   | 9.1    | 31      |
+| `:has(...)` (outline, labelless, focus, disabled, and row rules) | 105    | 105  | 15.4   | 121     |
+| `@container` size queries (narrow horizontal stacking)           | 105    | 105  | 16     | 110     |
+| `@container style(...)` (optional empty assistive row collapse)  | 111    | 111  | 18     | 151     |
+| `@property` (opacity tokens)                                     | 85     | 85   | 15.4   | 128     |
+| `color-mix()`                                                    | 111    | 111  | 16.2   | 113     |
+| Native CSS nesting (complete, including nested type selectors)   | 120    | 120  | 17.2   | 117     |
+| `light-dark()` (color defaults)                                  | 123    | 123  | 17.5   | 120     |
+
+Older browsers ignore `light-dark()`, so default colors resolve as unset. On Firefox 121–127 (before `@property` landed in 128), opacity custom properties remain untyped CSS variables and still resolve cleanly when valid `<percentage>` values are provided. `@container style(...)` only powers the opt-in `--ngx-form-field-assistive-empty-behavior: collapse` mode; browsers without it keep the default reserved height. Media queries for `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active` apply only where supported.
