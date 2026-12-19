@@ -125,7 +125,7 @@
 
 :host {
   /* Semantic color API */
-  --_color-primary: var(
+  --_focus-color: var(
     --ngx-form-field-color-primary,
     var(--_field-clr-primary)
   );
@@ -151,16 +151,16 @@
     --ngx-form-field-color-text-secondary,
     var(--_tinted-surface-clr-text-secondary, var(--_field-clr-text-secondary))
   );
-  --_color-surface: var(
-    --ngx-form-field-color-surface,
-    var(--_field-clr-surface)
+  --_input-bg: var(--ngx-form-field-color-surface, var(--_field-clr-surface));
+  --_input-border-color: var(
+    --ngx-form-field-color-border,
+    var(--_field-clr-border)
   );
-  --_color-border: var(--ngx-form-field-color-border, var(--_field-clr-border));
-  --_color-border-hover: var(
+  --_hover-border-color: var(
     --ngx-form-field-color-border-hover,
     var(--_field-clr-border-hover)
   );
-  --_color-disabled: var(
+  --_disabled-bg: var(
     --ngx-form-field-color-disabled,
     var(--_field-clr-disabled)
   );
@@ -227,7 +227,7 @@
   /* Label - Outlined layout (caption style, inside container) */
   --_label-outline-size: var(
     --ngx-form-field-outline-label-size,
-    var(--ngx-form-field-outline-label-font-size, var(--_field-text-caption))
+    var(--_field-text-caption)
   );
   --_label-outline-gap: var(--ngx-form-field-outline-label-gap, 0rem);
   --_label-outline-weight: var(
@@ -276,11 +276,6 @@
   );
   --_input-font-family: var(--ngx-form-field-input-font-family, inherit);
   --_input-color: var(--ngx-form-field-input-color, var(--_color-text));
-  --_input-bg: var(--ngx-form-field-input-bg, var(--_color-surface));
-  --_input-border-color: var(
-    --ngx-form-field-border-color,
-    var(--_color-border)
-  );
   --_input-radius: var(--ngx-form-field-radius, var(--_field-radius));
   --_input-line-height: var(
     --ngx-form-field-input-line-height,
@@ -291,33 +286,10 @@
     var(--_field-weight-normal)
   );
 
-  /* Input - Outlined layout */
-  --_input-outline-size: var(
-    --ngx-form-field-outline-input-size,
-    var(--ngx-form-field-outline-input-font-size, var(--_field-text-body))
-  );
-  --_input-outline-font-family: var(
-    --ngx-form-field-outline-input-font-family,
-    var(--_input-font-family)
-  );
-  --_input-outline-weight: var(
-    --ngx-form-field-outline-input-weight,
-    var(--_field-weight-normal)
-  );
-  --_input-outline-color: var(
-    --ngx-form-field-outline-input-color,
-    var(--_color-text)
-  );
-  --_input-outline-line-height: var(
-    --ngx-form-field-outline-input-line-height,
-    var(--_field-line-height-body)
-  );
-
   /* States: focus ring spread 4px, primary interaction color #007bc7. */
   --_state-ring-opacity: var(--ngx-form-field-state-ring-opacity, 25%);
   --_hover-state-opacity: var(--ngx-form-field-hover-state-opacity, 6%);
   --_active-state-opacity: var(--ngx-form-field-active-state-opacity, 10%);
-  --_focus-color: var(--ngx-form-field-focus-color, var(--_color-primary));
   --_focus-ring-color: color-mix(
     in srgb,
     var(--_focus-color) var(--_state-ring-opacity),
@@ -326,10 +298,6 @@
   --_focus-box-shadow: var(
     --ngx-form-field-focus-box-shadow,
     0 0 0 var(--_field-focus-spread) var(--_focus-ring-color)
-  );
-  --_hover-border-color: var(
-    --ngx-form-field-hover-border-color,
-    var(--_color-border-hover)
   );
   /* Focused invalid/warning fields draw a solid outline (below) instead of
      this soft ring — see the outline tokens further down. The ring tokens
@@ -357,7 +325,6 @@
      background, not the adjacent border color. */
   --_focus-outline-width: var(--ngx-form-field-focus-outline-width, 2px);
   --_focus-outline-offset: var(--ngx-form-field-focus-outline-offset, 2px);
-  --_disabled-bg: var(--ngx-form-field-disabled-bg, var(--_color-disabled));
   --_disabled-opacity: var(
     --ngx-form-field-disabled-opacity,
     var(--_field-opacity-disabled)
@@ -423,8 +390,7 @@
     var(--_color-text-muted)
   );
 
-  /* Outline-layout pseudo-privates (derived from the core --_input-* and */
-  /* --_focus-* tokens above — no public outline-specific API). */
+  /* Outline layout */
   --_outline-radius: var(--_input-radius);
   --_outline-label-offset: calc(
     var(--_label-outline-line-height) + var(--_label-outline-gap)
@@ -432,7 +398,7 @@
   --_outline-min-height: var(
     --ngx-form-field-min-height,
     calc(
-      var(--_outline-label-offset) + var(--_input-outline-line-height) +
+      var(--_outline-label-offset) + var(--_input-line-height) +
         (var(--_padding-vertical) * 2)
     )
   );
@@ -740,6 +706,24 @@
 /* while maintaining the existing DOM structure for content projection. */
 
 :host(.ngx-signal-forms-outline) {
+  --_input-size: var(
+    --ngx-form-field-outline-input-size,
+    var(--_field-text-body)
+  );
+  --_input-font-family: var(
+    --ngx-form-field-outline-input-font-family,
+    var(--ngx-form-field-input-font-family, inherit)
+  );
+  --_input-weight: var(
+    --ngx-form-field-outline-input-weight,
+    var(--_field-weight-normal)
+  );
+  --_input-color: var(--ngx-form-field-outline-input-color, var(--_color-text));
+  --_input-line-height: var(
+    --ngx-form-field-outline-input-line-height,
+    var(--_field-line-height-body)
+  );
+
   /* CSS Grid layout to integrate label visually into the bordered container */
   display: grid;
   grid-template-columns: 1fr;
@@ -828,7 +812,7 @@
   > :where(.ngx-signal-form-field-wrapper__content)
   > .ngx-signal-form-field-wrapper__suffix {
   align-self: center;
-  min-block-size: var(--_input-outline-line-height);
+  min-block-size: var(--_input-line-height);
   padding: 0;
   margin: 0;
 }
@@ -876,7 +860,7 @@
   > :where(.ngx-signal-form-field-wrapper__layout)
   > .ngx-signal-form-field-wrapper__label {
   padding-inline-start: calc(
-    var(--_border-width, 1px) + var(--_padding-horizontal) +
+    var(--_state-border-width) + var(--_padding-horizontal) +
       var(--_prefix-suffix-button-min-size) + var(--_field-space-sm)
   );
 }
@@ -954,12 +938,6 @@
     [data-ngx-field-trigger='outline']
   ) {
   margin: 0;
-  font-size: var(--_input-outline-size);
-  font-family: var(--_input-outline-font-family);
-  line-height: var(--_input-outline-line-height);
-  font-weight: var(--_input-outline-weight);
-  min-block-size: var(--_input-outline-line-height);
-  color: var(--_input-outline-color);
 }
 
 /* ============================================================================ */
@@ -1024,7 +1002,7 @@
   /* honored when no label is projected. */
   --_outline-min-height: var(
     --ngx-form-field-min-height,
-    calc(var(--_input-outline-line-height) + var(--_padding-vertical) * 2)
+    calc(var(--_input-line-height) + var(--_padding-vertical) * 2)
   );
 }
 
@@ -1236,11 +1214,8 @@
  * has no timing gate), narrowed to the actually-visible case by the AND
  * with the host class above.
  *
- * Implementation uses CSS custom properties (no ::ng-deep) so that
- * ngx-form-field-hint reads --ngx-form-field-hint-display from its host
- * context. This respects Angular's view encapsulation boundary. The
- * wrapper's template additionally collapses the hint's own projection slot
- * the same way, for consumers who never touch this CSS variable at all.
+ * The projected hint inherits --ngx-form-field-hint-display from the wrapper.
+ * The wrapper also collapses the hint slot to remove its spacing.
  */
 
 /* Hide hints when field has blocking errors or warnings, opt-in only */
@@ -1314,7 +1289,6 @@
 
 @media (prefers-contrast: more) {
   :host {
-    --_border-width: var(--ngx-form-field-border-width, 2px);
     --_field-clr-border: light-dark(#1e293b, #f9fafb);
     --_field-clr-text-secondary: light-dark(#1e293b, #f9fafb);
   }

@@ -30,7 +30,7 @@
   /* Resolved pseudo-private variables */
   --_error-margin-top: var(
     --ngx-signal-form-error-margin-top,
-    var(--_feedback-margin-top)
+    var(--_error-space-0)
   );
   --_error-spacing: var(
     --ngx-signal-form-error-message-spacing,

@@ -7,29 +7,45 @@ Style `@ngx-signal-forms/toolkit` components with standard CSS custom properties
 
 Do not override internal `--_*` variables. They are private implementation details and can change between releases.
 
+Upgrading a release candidate? See the [v1.0.0 theme migration](../../../docs/migrations/v1.0.0.md).
+
 ## Contents
 
 - [Quick start](#quick-start)
 - [Dark mode](#dark-mode)
 - [How the token layers work](#how-the-token-layers-work)
-- [Browser support](#browser-support)
 - [Shared feedback tokens](#shared-feedback-tokens)
 - [Form field wrapper](#form-field-wrapper)
 - [Fieldset](#fieldset)
 - [Assistive components](#assistive-components)
 - [Recipes](#recipes)
+- [Browser support](#browser-support)
 
 ## Quick start
 
-Override the semantic color tokens on `:root` or on `ngx-form-field-wrapper` to match your brand:
+Start with the parts of the form you want to change. You can leave every other token unset.
+
+| I want to change                               | Start with                                                                  |
+| :--------------------------------------------- | :-------------------------------------------------------------------------- |
+| Focus, borders and backgrounds                 | [Wrapper colors](#semantic-color-scale)                                     |
+| Field height, padding and space between fields | [Layout and spacing](#layout-and-spacing)                                   |
+| Label or input typography                      | [Labels](#labels) and [input controls](#input-controls) for your appearance |
+| Hint, error and counter text size              | [Shared feedback tokens](#shared-feedback-tokens)                           |
+| A group of controls or its messages            | [Fieldset](#fieldset)                                                       |
+| The error list at the top of a form            | [Error summary](#error-summary)                                             |
+
+For example, put this rule in your global stylesheet and add `class="checkout"` to one form. It gives the fields a purple focus indicator and rounded corners. The last two declarations keep the error border and inline message the same color.
 
 ```css
-:root {
-  --ngx-form-field-color-primary: #2563eb;
-  --ngx-form-field-color-error: #dc2626;
-  --ngx-form-field-color-warning: #b45309;
+.checkout {
+  --ngx-form-field-color-primary: light-dark(#6d28d9, #a78bfa);
+  --ngx-form-field-radius: 0.75rem;
+  --ngx-form-field-color-error: light-dark(#be123c, #fda4af);
+  --ngx-signal-form-error-color: var(--ngx-form-field-color-error);
 }
 ```
+
+Move the rule to `:root` for an app-wide theme. To change only one field, put the class on its `ngx-form-field-wrapper`. Set tokens on the wrapper or an ancestor. A token on the input cannot reach its parent wrapper or a sibling message.
 
 For a full light and dark brand palette with verified contrast ratios, see the demo's [brand theming example](../../../apps/demo/src/app/04-form-field-wrapper/brand-theming/README.md).
 
@@ -37,9 +53,9 @@ For a full light and dark brand palette with verified contrast ratios, see the d
 
 ## Dark mode
 
-Every toolkit color default is a `light-dark(<light>, <dark>)` pair. The browser selects the side that matches the element's `color-scheme`. The toolkit does not look for a `.dark` class or query `prefers-color-scheme` itself.
+The default palette uses `light-dark(<light>, <dark>)` pairs. The browser selects the side that matches the element's `color-scheme`. The toolkit does not look for a `.dark` class or query `prefers-color-scheme` itself.
 
-Because `color-scheme` inherits, one declaration on `:root` updates every toolkit component:
+Set the page theme on `:root`. For a page that supports both schemes, also put `<meta name="color-scheme" content="light dark">` in the document head so the browser knows the available schemes before it loads your CSS.
 
 - **Light only (default).** Declare nothing. `color-scheme: normal` resolves to light even on a dark OS.
 - **Follow the OS.** Declare both schemes on `:root`:
@@ -78,43 +94,27 @@ ngx-form-field-wrapper {
 
 ## How the token layers work
 
-Tokens cascade from broad to specific. Start at the top layer that covers what you need:
+Choose a shared value first. Add a component override only where you need a different result.
 
-1. **Semantic colors (`--ngx-form-field-color-*`).** Set your brand, error, warning, text, surface, and border colors once. Borders, focus rings, labels, and markers inherit from them.
-2. **Shared feedback (`--ngx-signal-form-feedback-*`).** Control micro-copy font size, line height, spacing, and list styling across errors, warnings, hints, character counts, and fieldsets at once.
-3. **Component tokens.** Fine-tune one component or appearance (`--ngx-form-field-*`, `--ngx-signal-form-fieldset-*`, `--ngx-signal-form-error-*`, `--ngx-error-summary-*`, `--ngx-form-marking-legend-*`).
+- **Wrapper colors** set defaults for the field, its label and its markers. Inline messages use their own text colors. To match warnings as well as errors, pair `--ngx-form-field-color-warning` with `--ngx-signal-form-warning-color`.
+- **Shared feedback tokens** supply defaults for several components. For example, set `--ngx-signal-form-feedback-font-size` on the form and `--ngx-form-field-hint-font-size` on a hint that needs a different size.
+- **Component tokens** take precedence over their shared fallback. For example, `--ngx-form-field-invalid-color` wins over `--ngx-form-field-color-error`, even if the invalid color comes from `:root` and the error color comes from the field.
 
-Normal CSS cascade rules still apply to projected markup. An explicit `font` or `color` rule on your own `<label>` beats the toolkit's token-driven rule.
+A default such as `var(--ngx-form-field-color-error)` in a table describes the toolkit's fallback. The toolkit does not set that public property for you. When you reference it in your own CSS, define it first or supply a fallback, such as `var(--ngx-form-field-color-error, #be123c)`.
 
-## Browser support
-
-The toolkit ships native CSS without Sass. The effective browser floor is **Chrome 123, Edge 123, Safari 17.5, and Firefox 121**:
-
-| Feature                                                          | Chrome | Edge | Safari | Firefox |
-| :--------------------------------------------------------------- | :----- | :--- | :----- | :------ |
-| CSS custom properties                                            | 49     | 15   | 9.1    | 31      |
-| `:has(...)` (outline, labelless, focus, disabled, and row rules) | 105    | 105  | 15.4   | 121     |
-| `@container` size queries (narrow horizontal stacking)           | 105    | 105  | 16     | 110     |
-| `@container style(...)` (optional empty assistive row collapse)  | 111    | 111  | 18     | 139     |
-| `@property` (opacity tokens)                                     | 85     | 85   | 15.4   | 128     |
-| `color-mix()`                                                    | 111    | 111  | 16.2   | 113     |
-| Native CSS nesting (complete, including nested type selectors)   | 120    | 120  | 17.2   | 117     |
-| `light-dark()` (color defaults)                                  | 123    | 123  | 17.5   | 120     |
-
-Older browsers ignore `light-dark()`, so default colors resolve as unset. On Firefox 121–127 (before `@property` landed in 128), opacity custom properties remain untyped CSS variables and still resolve cleanly when valid `<percentage>` values are provided. `@container style(...)` only powers the opt-in `--ngx-form-field-assistive-empty-behavior: collapse` mode; browsers without it keep the default reserved height. Media queries for `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active` apply only where supported.
+If an override has no effect, inspect the component host in DevTools. Check for a more specific token, a value set directly on the host, or a rule on projected content such as a label. A custom property that references another variable resolves where you declare it. If you change the error color on a nested field, repeat the message mapping there too.
 
 ## Shared feedback tokens
 
-Set these to change typography, spacing, and list styling across errors, warnings, hints, character counts, and fieldset messages together:
+These defaults apply where the component has no override. [Panel messages](#grouped-panel-feedback) have their own font size and line height. A plain wrapper sets its own feedback font size, so use the individual hint, counter or error font size token inside it.
 
-| Property                                        | Default        | Description                                            |
-| :---------------------------------------------- | :------------- | :----------------------------------------------------- |
-| `--ngx-signal-form-feedback-font-size`          | `0.75rem`      | Font size for feedback text                            |
-| `--ngx-signal-form-feedback-line-height`        | `1rem`         | Line height for feedback text                          |
-| `--ngx-signal-form-feedback-margin-top`         | `0`            | Spacing between control and feedback                   |
-| `--ngx-signal-form-feedback-padding-horizontal` | `0.5rem`       | Horizontal padding for feedback text                   |
-| `--ngx-signal-form-feedback-list-style`         | `disc outside` | `list-style` shorthand for bulleted lists              |
-| `--ngx-signal-form-feedback-list-indent`        | `1.25rem`      | Start indent (`padding-inline-start`) for bullet lists |
+| Property                                        | Default        | Description                                                                      |
+| :---------------------------------------------- | :------------- | :------------------------------------------------------------------------------- |
+| `--ngx-signal-form-feedback-font-size`          | `0.75rem`      | Hints, character counts and inline messages                                      |
+| `--ngx-signal-form-feedback-line-height`        | `1rem`         | Hints, inline messages and default assistive row height                          |
+| `--ngx-signal-form-feedback-padding-horizontal` | `0.5rem`       | Plain fieldset messages and character counts where the wrapper supplies no value |
+| `--ngx-signal-form-feedback-list-style`         | `disc outside` | `list-style` shorthand for bulleted lists                                        |
+| `--ngx-signal-form-feedback-list-indent`        | `1.25rem`      | Start indent (`padding-inline-start`) for bullet lists                           |
 
 ## Form field wrapper
 
@@ -158,6 +158,8 @@ These tokens apply across all wrapper appearances:
 | `--ngx-form-field-color-disabled`       | `light-dark(#f3f4f6, #111827)`                                  | Disabled background                                   |
 
 ### Layout and spacing
+
+Use horizontal and vertical padding to change both standard and outline fields. Use `--ngx-form-field-input-padding` for a standard field that needs different padding. An outline field calculates its top padding from the label height, label gap and vertical padding.
 
 | Property                              | Default                                                                           | Applies to                  | Description                                         |
 | :------------------------------------ | :-------------------------------------------------------------------------------- | :-------------------------- | :-------------------------------------------------- |
@@ -230,14 +232,14 @@ Applies to `standard` and `outline` appearances:
 
 **Outline (`appearance="outline"`):**
 
-| Property                                     | Default                                      | Description                                                                  |
-| :------------------------------------------- | :------------------------------------------- | :--------------------------------------------------------------------------- |
-| `--ngx-form-field-outline-label-size`        | `0.75rem`                                    | Outlined label font size (alias: `--ngx-form-field-outline-label-font-size`) |
-| `--ngx-form-field-outline-label-gap`         | `0rem`                                       | Gap below the outlined label                                                 |
-| `--ngx-form-field-outline-label-weight`      | `400`                                        | Outlined label font weight                                                   |
-| `--ngx-form-field-outline-label-font-family` | `var(--ngx-form-field-label-font-family)`    | Outlined label font family (falls back to `inherit`)                         |
-| `--ngx-form-field-outline-label-color`       | `var(--ngx-form-field-color-text-secondary)` | Outlined label text color                                                    |
-| `--ngx-form-field-outline-label-line-height` | `1rem`                                       | Outlined label line height                                                   |
+| Property                                     | Default                                      | Description                                          |
+| :------------------------------------------- | :------------------------------------------- | :--------------------------------------------------- |
+| `--ngx-form-field-outline-label-size`        | `0.75rem`                                    | Outlined label font size                             |
+| `--ngx-form-field-outline-label-gap`         | `0rem`                                       | Gap below the outlined label                         |
+| `--ngx-form-field-outline-label-weight`      | `400`                                        | Outlined label font weight                           |
+| `--ngx-form-field-outline-label-font-family` | `var(--ngx-form-field-label-font-family)`    | Outlined label font family (falls back to `inherit`) |
+| `--ngx-form-field-outline-label-color`       | `var(--ngx-form-field-color-text-secondary)` | Outlined label text color                            |
+| `--ngx-form-field-outline-label-line-height` | `1rem`                                       | Outlined label line height                           |
 
 A projected `<legend>` does not match the wrapper's label slot (`label, [ngxFormFieldLabel]`), so label tokens do not apply to it unless you add `ngxFormFieldLabel` or style it in app CSS.
 
@@ -257,28 +259,26 @@ The light-mode optional marker uses `#1e293b` instead of `currentColor` so it st
 
 ### Input controls
 
-**Standard (and shared container/placeholder tokens):**
+**Standard typography and shared placeholder color**
 
-| Property                             | Default                                      | Applies to            | Description        |
-| :----------------------------------- | :------------------------------------------- | :-------------------- | :----------------- |
-| `--ngx-form-field-input-size`        | `0.875rem`                                   | `standard`            | Input font size    |
-| `--ngx-form-field-input-font-family` | `inherit`                                    | `standard`            | Input font family  |
-| `--ngx-form-field-input-line-height` | `1.25rem`                                    | `standard`            | Input line height  |
-| `--ngx-form-field-input-weight`      | `400`                                        | `standard`            | Input font weight  |
-| `--ngx-form-field-input-color`       | `var(--ngx-form-field-color-text)`           | `standard`            | Input text color   |
-| `--ngx-form-field-input-bg`          | `var(--ngx-form-field-color-surface)`        | `standard`, `outline` | Input background   |
-| `--ngx-form-field-border-color`      | `var(--ngx-form-field-color-border)`         | `standard`, `outline` | Field border color |
-| `--ngx-form-field-placeholder-color` | `var(--ngx-form-field-color-text-secondary)` | `standard`, `outline` | Placeholder color  |
+| Property                             | Default                                      | Applies to            | Description       |
+| :----------------------------------- | :------------------------------------------- | :-------------------- | :---------------- |
+| `--ngx-form-field-input-size`        | `0.875rem`                                   | `standard`            | Input font size   |
+| `--ngx-form-field-input-font-family` | `inherit`                                    | `standard`            | Input font family |
+| `--ngx-form-field-input-line-height` | `1.25rem`                                    | `standard`            | Input line height |
+| `--ngx-form-field-input-weight`      | `400`                                        | `standard`            | Input font weight |
+| `--ngx-form-field-input-color`       | `var(--ngx-form-field-color-text)`           | `standard`            | Input text color  |
+| `--ngx-form-field-placeholder-color` | `var(--ngx-form-field-color-text-secondary)` | `standard`, `outline` | Placeholder color |
 
 **Outline typography (`appearance="outline"`):**
 
-| Property                                     | Default                                   | Description                                                                  |
-| :------------------------------------------- | :---------------------------------------- | :--------------------------------------------------------------------------- |
-| `--ngx-form-field-outline-input-size`        | `0.875rem`                                | Outlined input font size (alias: `--ngx-form-field-outline-input-font-size`) |
-| `--ngx-form-field-outline-input-font-family` | `var(--ngx-form-field-input-font-family)` | Outlined input font family (falls back to `inherit`)                         |
-| `--ngx-form-field-outline-input-line-height` | `1.25rem`                                 | Outlined input line height                                                   |
-| `--ngx-form-field-outline-input-weight`      | `400`                                     | Outlined input font weight                                                   |
-| `--ngx-form-field-outline-input-color`       | `var(--ngx-form-field-color-text)`        | Outlined input text color                                                    |
+| Property                                     | Default                                   | Description                                          |
+| :------------------------------------------- | :---------------------------------------- | :--------------------------------------------------- |
+| `--ngx-form-field-outline-input-size`        | `0.875rem`                                | Outlined input font size                             |
+| `--ngx-form-field-outline-input-font-family` | `var(--ngx-form-field-input-font-family)` | Outlined input font family (falls back to `inherit`) |
+| `--ngx-form-field-outline-input-line-height` | `1.25rem`                                 | Outlined input line height                           |
+| `--ngx-form-field-outline-input-weight`      | `400`                                     | Outlined input font weight                           |
+| `--ngx-form-field-outline-input-color`       | `var(--ngx-form-field-color-text)`        | Outlined input text color                            |
 
 <a id="states--focus"></a>
 
@@ -286,25 +286,22 @@ The light-mode optional marker uses `#1e293b` instead of `currentColor` so it st
 
 Applies to `standard` and `outline` appearances. In `plain` appearance, the focus, invalid, and warning colors drive the input-level `:focus-visible` outline (fixed `2px` width and `2px` offset).
 
-A focused textual field in `standard` or `outline` draws a solid offset outline on the container when the control matches `:focus-visible`. Valid fields use `--ngx-form-field-focus-color`, invalid fields use `--ngx-form-field-invalid-color`, and warning fields use `--ngx-form-field-warning-color`. Keep custom focus, invalid, and warning colors at 3:1 contrast or higher against your page background (WCAG 2.2 SC 1.4.11).
+A focused textual field in `standard` or `outline` draws a solid offset outline on the container when the control matches `:focus-visible`. Valid fields use `--ngx-form-field-color-primary`, invalid fields use `--ngx-form-field-invalid-color`, and warning fields use `--ngx-form-field-warning-color`. Keep custom focus, invalid, and warning colors at 3:1 contrast or higher against your page background (WCAG 2.2 SC 1.4.11).
 
-| Property                                | Default                                                                            | Description                                                                          |
-| :-------------------------------------- | :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| `--ngx-form-field-focus-color`          | `var(--ngx-form-field-color-primary)`                                              | Focus border and outline color                                                       |
-| `--ngx-form-field-focus-box-shadow`     | `0 0 0 4px color-mix(in srgb, var(--ngx-form-field-focus-color) 25%, transparent)` | Focus ring in valid state                                                            |
-| `--ngx-form-field-focus-outline-width`  | `2px`                                                                              | Solid focus outline width (`standard` and `outline`)                                 |
-| `--ngx-form-field-focus-outline-offset` | `2px`                                                                              | Solid focus outline offset (`standard` and `outline`)                                |
-| `--ngx-form-field-hover-border-color`   | `var(--ngx-form-field-color-border-hover)`                                         | Hover border color                                                                   |
-| `--ngx-form-field-invalid-color`        | `var(--ngx-form-field-color-error)`                                                | Invalid border, focus outline, and invalid checkbox/switch label color               |
-| `--ngx-form-field-invalid-box-shadow`   | `none`                                                                             | Optional invalid ring (off by default to avoid doubling the solid outline)           |
-| `--ngx-form-field-warning-color`        | `var(--ngx-form-field-color-warning)`                                              | Warning border and focus outline color                                               |
-| `--ngx-form-field-warning-box-shadow`   | `none`                                                                             | Optional warning ring (off by default to avoid doubling the solid outline)           |
-| `--ngx-form-field-valid-border-color`   | unset                                                                              | Opt-in border for a touched, valid field without warnings; hidden on hover and focus |
-| `--ngx-form-field-disabled-bg`          | `var(--ngx-form-field-color-disabled)`                                             | Disabled background                                                                  |
-| `--ngx-form-field-disabled-opacity`     | `0.6`                                                                              | Disabled opacity                                                                     |
-| `--ngx-form-field-state-ring-opacity`   | `25%`                                                                              | Opacity for the default focus ring (`@property <percentage>`)                        |
-| `--ngx-form-field-hover-state-opacity`  | `6%`                                                                               | Hover tint on interactive prefix/suffix buttons (`@property <percentage>`)           |
-| `--ngx-form-field-active-state-opacity` | `10%`                                                                              | Pressed tint on interactive prefix/suffix buttons (`@property <percentage>`)         |
+| Property                                | Default                                                                              | Description                                                                          |
+| :-------------------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `--ngx-form-field-focus-box-shadow`     | `0 0 0 4px color-mix(in srgb, var(--ngx-form-field-color-primary) 25%, transparent)` | Soft ring on focus without errors or warnings                                        |
+| `--ngx-form-field-focus-outline-width`  | `2px`                                                                                | Solid focus outline width (`standard` and `outline`)                                 |
+| `--ngx-form-field-focus-outline-offset` | `2px`                                                                                | Solid focus outline offset (`standard` and `outline`)                                |
+| `--ngx-form-field-invalid-color`        | `var(--ngx-form-field-color-error)`                                                  | Invalid border, focus outline, and invalid checkbox/switch label color               |
+| `--ngx-form-field-invalid-box-shadow`   | `none`                                                                               | Optional invalid ring (off by default to avoid doubling the solid outline)           |
+| `--ngx-form-field-warning-color`        | `var(--ngx-form-field-color-warning)`                                                | Warning border, focus outline and checkbox or switch label color                     |
+| `--ngx-form-field-warning-box-shadow`   | `none`                                                                               | Optional warning ring (off by default to avoid doubling the solid outline)           |
+| `--ngx-form-field-valid-border-color`   | unset                                                                                | Opt-in border for a touched, valid field without warnings; hidden on hover and focus |
+| `--ngx-form-field-disabled-opacity`     | `0.6`                                                                                | Disabled opacity                                                                     |
+| `--ngx-form-field-state-ring-opacity`   | `25%`                                                                                | Opacity for the default focus ring (`@property <percentage>`)                        |
+| `--ngx-form-field-hover-state-opacity`  | `6%`                                                                                 | Hover tint on interactive prefix/suffix buttons (`@property <percentage>`)           |
+| `--ngx-form-field-active-state-opacity` | `10%`                                                                                | Pressed tint on interactive prefix/suffix buttons (`@property <percentage>`)         |
 
 ### Assistive row
 
@@ -377,20 +374,20 @@ The fieldset separates its host border, its inner tinted surface, and its `<lege
 
 ### Fieldset layout and surfaces
 
+For the default fieldset background, set `--ngx-signal-form-fieldset-bg`. For secondary text, style your own description directly or use `--ngx-form-field-hint-color` on a hint.
+
 | Property                                             | Default                                                         | Description                                           |
 | :--------------------------------------------------- | :-------------------------------------------------------------- | :---------------------------------------------------- |
 | `--ngx-signal-form-fieldset-direction`               | `column`                                                        | Flex direction of grouped children (`column` / `row`) |
 | `--ngx-signal-form-fieldset-gap`                     | `1rem`                                                          | Spacing between grouped children                      |
 | `--ngx-signal-form-fieldset-padding`                 | `1rem`                                                          | Inner padding around the fieldset surface             |
-| `--ngx-signal-form-fieldset-content-offset`          | `0`                                                             | Horizontal offset of the content area from the edge   |
+| `--ngx-signal-form-fieldset-content-offset`          | `0`                                                             | Top margin on content below top messages              |
 | `--ngx-signal-form-fieldset-border-width`            | `1px`                                                           | Outer fieldset border width                           |
-| `--ngx-signal-form-fieldset-border-color`            | `light-dark(#e5e7eb, #374151)`                                  | Outer fieldset border color                           |
+| `--ngx-signal-form-fieldset-border-color`            | `light-dark(rgba(50, 65, 85, 0.25), rgba(249, 250, 251, 0.25))` | Outer fieldset border color                           |
 | `--ngx-signal-form-fieldset-border-radius`           | `0.75rem`                                                       | Outer fieldset border radius                          |
-| `--ngx-signal-form-fieldset-surface-border-radius`   | `var(--ngx-signal-form-fieldset-border-radius)`                 | Inner surface border radius                           |
+| `--ngx-signal-form-fieldset-surface-border-radius`   | `var(--ngx-signal-form-fieldset-border-radius)`                 | Radius before subtracting the border width            |
 | `--ngx-signal-form-fieldset-bg`                      | `transparent`                                                   | Base fieldset background                              |
-| `--ngx-signal-form-fieldset-surface-bg`              | `var(--ngx-signal-form-fieldset-bg)`                            | Background behind grouped controls                    |
 | `--ngx-signal-form-fieldset-color`                   | `light-dark(#324155, #f9fafb)`                                  | Primary text color                                    |
-| `--ngx-signal-form-fieldset-muted-color`             | `light-dark(rgba(50, 65, 85, 0.75), rgba(249, 250, 251, 0.75))` | Secondary text color                                  |
 | `--ngx-signal-form-fieldset-neutral-surface-bg`      | subtle neutral tint                                             | Fill for `surfaceTone="neutral"`                      |
 | `--ngx-signal-form-fieldset-info-surface-bg`         | subtle info tint                                                | Fill for `surfaceTone="info"`                         |
 | `--ngx-signal-form-fieldset-success-surface-bg`      | subtle success tint                                             | Fill for `surfaceTone="success"`                      |
@@ -407,7 +404,7 @@ The fieldset separates its host border, its inner tinted surface, and its `<lege
 | `--ngx-signal-form-fieldset-legend-line-height`        | `1.25rem`                               | Legend line height                            |
 | `--ngx-signal-form-fieldset-legend-font-weight`        | `500`                                   | Legend font weight                            |
 | `--ngx-signal-form-fieldset-legend-letter-spacing`     | `0`                                     | Legend letter spacing                         |
-| `--ngx-signal-form-fieldset-legend-padding`            | `0.125rem 0.375rem`                     | Padding around the projected `<legend>`       |
+| `--ngx-signal-form-fieldset-legend-padding`            | `0 0.375rem`                            | Padding around the projected `<legend>`       |
 | `--ngx-signal-form-fieldset-legend-bg`                 | `transparent`                           | Legend background                             |
 | `--ngx-signal-form-fieldset-legend-border-radius`      | `0.25rem`                               | Legend background radius                      |
 | `--ngx-signal-form-fieldset-legend-inset-inline-start` | `0.5rem`                                | Start-edge inset for the projected `<legend>` |
@@ -416,51 +413,51 @@ The fieldset separates its host border, its inner tinted surface, and its `<lege
 
 Validation tinting is opt-in via `validationSurface="always"` (default is `'never'`). On a tinted danger surface in light mode, the fieldset automatically switches its fallback text tones darker so labels and messages stay above 4.5:1 contrast; explicit public color tokens still win.
 
-| Property                                          | Default                                                   | Description                                             |
-| :------------------------------------------------ | :-------------------------------------------------------- | :------------------------------------------------------ |
-| `--ngx-signal-form-fieldset-invalid-border-color` | `light-dark(#db1818, #fca5a5)`                            | Border color when errors show                           |
-| `--ngx-signal-form-fieldset-warning-border-color` | `light-dark(#a16207, #fcd34d)`                            | Border color when warnings show                         |
-| `--ngx-signal-form-fieldset-invalid-bg`           | `light-dark(#fbdddd, rgb(127 29 29 / 0.32))`              | Invalid host background fill                            |
-| `--ngx-signal-form-fieldset-invalid-surface-bg`   | `var(--ngx-signal-form-fieldset-invalid-bg)`              | Invalid inner surface background                        |
-| `--ngx-signal-form-fieldset-warning-bg`           | unset (uses per-layer warning default)                    | Overrides both warning surface and message background   |
-| `--ngx-signal-form-fieldset-warning-surface-bg`   | `var(--ngx-signal-form-fieldset-notification-warning-bg)` | Warning inner surface background                        |
-| `--ngx-signal-form-fieldset-invalid-legend-color` | `var(--ngx-signal-form-fieldset-invalid-border-color)`    | Legend color in error state (darker on tinted danger)   |
-| `--ngx-signal-form-fieldset-warning-legend-color` | `var(--ngx-signal-form-fieldset-warning-border-color)`    | Legend color in warning state (darker on tinted danger) |
-| `--ngx-signal-form-fieldset-invalid-legend-bg`    | `var(--ngx-signal-form-fieldset-legend-bg)`               | Optional legend background in error state               |
-| `--ngx-signal-form-fieldset-warning-legend-bg`    | `var(--ngx-signal-form-fieldset-legend-bg)`               | Optional legend background in warning state             |
+| Property                                          | Default                                                | Description                                             |
+| :------------------------------------------------ | :----------------------------------------------------- | :------------------------------------------------------ |
+| `--ngx-signal-form-fieldset-invalid-border-color` | `light-dark(#db1818, #fca5a5)`                         | Border color when errors show                           |
+| `--ngx-signal-form-fieldset-warning-border-color` | `light-dark(#a16207, #fcd34d)`                         | Border color when warnings show                         |
+| `--ngx-signal-form-fieldset-invalid-bg`           | `light-dark(#fbdddd, rgb(127 29 29 / 0.45))`           | Background when the invalid tint is active              |
+| `--ngx-signal-form-fieldset-warning-bg`           | unset (uses per-layer warning default)                 | Overrides both warning surface and message background   |
+| `--ngx-signal-form-fieldset-warning-surface-bg`   | `var(--ngx-signal-form-fieldset-warning-bg)`           | Background when the warning tint is active              |
+| `--ngx-signal-form-fieldset-invalid-legend-color` | `var(--ngx-signal-form-fieldset-invalid-border-color)` | Legend color in error state (darker on tinted danger)   |
+| `--ngx-signal-form-fieldset-warning-legend-color` | `var(--ngx-signal-form-fieldset-warning-border-color)` | Legend color in warning state (darker on tinted danger) |
+| `--ngx-signal-form-fieldset-invalid-legend-bg`    | `var(--ngx-signal-form-fieldset-legend-bg)`            | Optional legend background in error state               |
+| `--ngx-signal-form-fieldset-warning-legend-bg`    | `var(--ngx-signal-form-fieldset-legend-bg)`            | Optional legend background in warning state             |
 
 ### Fieldset messages and notification cards
 
-Grouped messages inherit from `ngx-form-field-error` by default. Use these tokens to style fieldset messages separately from per-field errors:
+The warning border and background tokens affect both the fieldset and its plain warning message. The warning surface falls back to the notification background when neither warning background token is set. If you leave `--ngx-signal-form-fieldset-warning-border-color` unset, the fieldset uses its warning palette and the message uses `--ngx-signal-form-warning-border-color` (transparent by default). Set `--ngx-signal-form-fieldset-message-border-width` above zero to show message borders.
 
-| Property                                                            | Default                                                                           | Description                                    |
-| :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- | :--------------------------------------------- |
-| `--ngx-signal-form-fieldset-message-margin-top`                     | `var(--ngx-signal-form-fieldset-gap)`                                             | Top margin above the message slot              |
-| `--ngx-signal-form-fieldset-message-margin-bottom`                  | `var(--ngx-signal-form-fieldset-gap)`                                             | Bottom margin below the message slot           |
-| `--ngx-signal-form-fieldset-message-inset-inline-start`             | `0`                                                                               | Start inset for plain grouped messages         |
-| `--ngx-signal-form-fieldset-message-inset-inline-end`               | `0`                                                                               | End inset for plain grouped messages           |
-| `--ngx-signal-form-fieldset-message-padding`                        | `0`                                                                               | Padding for plain grouped messages             |
-| `--ngx-signal-form-fieldset-message-padding-inline-start`           | `var(--ngx-signal-form-feedback-padding-horizontal)`                              | Start padding for plain grouped messages       |
-| `--ngx-signal-form-fieldset-message-padding-inline-end`             | `var(--ngx-signal-form-feedback-padding-horizontal)`                              | End padding for plain grouped messages         |
-| `--ngx-signal-form-fieldset-message-border-width`                   | `0`                                                                               | Border width for plain grouped messages        |
-| `--ngx-signal-form-fieldset-message-border-radius`                  | `0`                                                                               | Border radius for plain grouped messages       |
-| `--ngx-signal-form-fieldset-message-spacing`                        | `0.25rem`                                                                         | Gap between grouped messages                   |
-| `--ngx-signal-form-fieldset-message-list-style`                     | `var(--ngx-signal-form-feedback-list-style)`                                      | `list-style` shorthand for plain grouped lists |
-| `--ngx-signal-form-fieldset-message-list-padding-inline-start`      | `var(--ngx-signal-form-feedback-list-indent)`                                     | List indent for plain grouped lists            |
-| `--ngx-signal-form-fieldset-message-animation`                      | unset (built-in 180ms slide-in)                                                   | Custom global `animation` shorthand, or `none` |
-| `--ngx-signal-form-fieldset-error-color`                            | `var(--ngx-signal-form-error-color)`                                              | Plain grouped error text color                 |
-| `--ngx-signal-form-fieldset-error-bg`                               | `var(--ngx-signal-form-error-bg)`                                                 | Plain grouped error background                 |
-| `--ngx-signal-form-fieldset-error-border-color`                     | `var(--ngx-signal-form-error-border-color)`                                       | Plain grouped error border color               |
-| `--ngx-signal-form-fieldset-warning-color`                          | `var(--ngx-signal-form-warning-color)`                                            | Plain grouped warning text color               |
-| `--ngx-signal-form-fieldset-warning-border-color`                   | `var(--ngx-signal-form-warning-border-color)`                                     | Plain grouped warning border color             |
-| `--ngx-signal-form-fieldset-notification-inset-inline-start`        | `0`                                                                               | Start inset for notification cards             |
-| `--ngx-signal-form-fieldset-notification-inset-inline-end`          | `0`                                                                               | End inset for notification cards               |
-| `--ngx-signal-form-fieldset-notification-list-style`                | `var(--ngx-signal-form-feedback-list-style)`                                      | `list-style` shorthand for notification cards  |
-| `--ngx-signal-form-fieldset-notification-list-padding-inline-start` | `var(--ngx-signal-form-feedback-list-indent)`                                     | List indent for notification cards             |
-| `--ngx-signal-form-fieldset-notification-error-bg`                  | `light-dark(#fdebeb, rgb(127 29 29 / 0.32))`                                      | Notification card error background             |
-| `--ngx-signal-form-fieldset-notification-error-border-color`        | `color-mix(in srgb, var(--ngx-signal-form-error-panel-color) 50%, transparent)`   | Notification card error border color           |
-| `--ngx-signal-form-fieldset-notification-warning-bg`                | `light-dark(color-mix(in srgb, #a16207 10%, white), rgb(120 53 15 / 0.28))`       | Notification card warning background           |
-| `--ngx-signal-form-fieldset-notification-warning-border-color`      | `color-mix(in srgb, var(--ngx-signal-form-warning-panel-color) 50%, transparent)` | Notification card warning border color         |
+Use these tokens to style grouped messages separately from per-field errors. Notification backgrounds and borders use the matching error or warning panel token if you set it and leave the fieldset notification token unset. The table shows the defaults when neither is set.
+
+| Property                                                            | Default                                                     | Description                                    |
+| :------------------------------------------------------------------ | :---------------------------------------------------------- | :--------------------------------------------- |
+| `--ngx-signal-form-fieldset-message-margin-top`                     | `var(--ngx-signal-form-fieldset-gap)`                       | Top margin above the message slot              |
+| `--ngx-signal-form-fieldset-message-margin-bottom`                  | `var(--ngx-signal-form-fieldset-gap)`                       | Bottom margin below the message slot           |
+| `--ngx-signal-form-fieldset-message-inset-inline-start`             | `0`                                                         | Start inset for plain grouped messages         |
+| `--ngx-signal-form-fieldset-message-inset-inline-end`               | `0`                                                         | End inset for plain grouped messages           |
+| `--ngx-signal-form-fieldset-message-padding`                        | `0`                                                         | Padding for plain grouped messages             |
+| `--ngx-signal-form-fieldset-message-padding-inline-start`           | `var(--ngx-signal-form-feedback-padding-horizontal)`        | Start padding for plain grouped messages       |
+| `--ngx-signal-form-fieldset-message-padding-inline-end`             | `var(--ngx-signal-form-feedback-padding-horizontal)`        | End padding for plain grouped messages         |
+| `--ngx-signal-form-fieldset-message-border-width`                   | `0`                                                         | Border width for plain grouped messages        |
+| `--ngx-signal-form-fieldset-message-border-radius`                  | `0`                                                         | Border radius for plain grouped messages       |
+| `--ngx-signal-form-fieldset-message-spacing`                        | `0.25rem`                                                   | Gap between grouped messages                   |
+| `--ngx-signal-form-fieldset-message-list-style`                     | `var(--ngx-signal-form-feedback-list-style)`                | `list-style` shorthand for plain grouped lists |
+| `--ngx-signal-form-fieldset-message-list-padding-inline-start`      | `var(--ngx-signal-form-feedback-list-indent)`               | List indent for plain grouped lists            |
+| `--ngx-signal-form-fieldset-message-animation`                      | unset (built-in 180ms slide-in)                             | Custom global `animation` shorthand, or `none` |
+| `--ngx-signal-form-fieldset-error-color`                            | `var(--ngx-signal-form-error-color)`                        | Plain grouped error text color                 |
+| `--ngx-signal-form-fieldset-error-bg`                               | `var(--ngx-signal-form-error-bg)`                           | Plain grouped error background                 |
+| `--ngx-signal-form-fieldset-error-border-color`                     | `var(--ngx-signal-form-error-border-color)`                 | Plain grouped error border color               |
+| `--ngx-signal-form-fieldset-warning-color`                          | `var(--ngx-signal-form-warning-color)`                      | Plain grouped warning text color               |
+| `--ngx-signal-form-fieldset-notification-inset-inline-start`        | `0`                                                         | Start inset for notification cards             |
+| `--ngx-signal-form-fieldset-notification-inset-inline-end`          | `0`                                                         | End inset for notification cards               |
+| `--ngx-signal-form-fieldset-notification-list-style`                | `var(--ngx-signal-form-feedback-list-style)`                | `list-style` shorthand for notification cards  |
+| `--ngx-signal-form-fieldset-notification-list-padding-inline-start` | `var(--ngx-signal-form-feedback-list-indent)`               | List indent for notification cards             |
+| `--ngx-signal-form-fieldset-notification-error-bg`                  | `light-dark(#fdebeb, rgb(127 29 29 / 0.32))`                | Notification card error background             |
+| `--ngx-signal-form-fieldset-notification-error-border-color`        | `light-dark(rgb(219 24 24 / 0.18), rgb(252 165 165 / 0.3))` | Notification card error border color           |
+| `--ngx-signal-form-fieldset-notification-warning-bg`                | `light-dark(#fff6e8, rgb(120 53 15 / 0.28))`                | Notification card warning background           |
+| `--ngx-signal-form-fieldset-notification-warning-border-color`      | `light-dark(rgb(161 98 7 / 0.2), rgb(252 211 77 / 0.3))`    | Notification card warning border color         |
 
 Notification card text colors follow `--ngx-signal-form-error-panel-color` and `--ngx-signal-form-warning-panel-color`.
 
@@ -482,11 +479,13 @@ These components live in `@ngx-signal-forms/toolkit/assistive` and inherit from 
 | `--ngx-signal-form-warning-border-color`            | `transparent`                                 | Warning border color                           |
 | `--ngx-signal-form-error-font-size`                 | `var(--ngx-signal-form-feedback-font-size)`   | Text size                                      |
 | `--ngx-signal-form-error-line-height`               | `var(--ngx-signal-form-feedback-line-height)` | Line height                                    |
-| `--ngx-signal-form-error-margin-top`                | `var(--ngx-signal-form-feedback-margin-top)`  | Space above the message block                  |
+| `--ngx-signal-form-error-margin-top`                | `0`                                           | Space above the message block                  |
 | `--ngx-signal-form-error-message-spacing`           | `0.25rem`                                     | Space between multiple messages                |
 | `--ngx-signal-form-error-border-width`              | `0`                                           | Border width                                   |
 | `--ngx-signal-form-error-border-radius`             | `0`                                           | Border radius                                  |
 | `--ngx-signal-form-error-padding`                   | `0`                                           | Vertical padding in inline mode                |
+| `--ngx-signal-form-error-padding-inline-start`      | `0`                                           | Start padding for inline errors and warnings   |
+| `--ngx-signal-form-error-padding-inline-end`        | `0`                                           | End padding for inline errors and warnings     |
 | `--ngx-signal-form-error-animation`                 | unset (built-in 180ms slide-in)               | Custom global `animation` shorthand, or `none` |
 | `--ngx-signal-form-error-list-style`                | `var(--ngx-signal-form-feedback-list-style)`  | `list-style` shorthand for bulleted lists      |
 | `--ngx-signal-form-error-list-padding-inline-start` | `var(--ngx-signal-form-feedback-list-indent)` | Indent for bulleted lists                      |
@@ -497,7 +496,7 @@ Notes:
 
 - **Custom entry animation.** Because the built-in keyframes are encapsulated in the component, a custom `--ngx-signal-form-error-animation` value must reference keyframes defined in a global stylesheet. Set `none` to disable entry motion. Under `prefers-reduced-motion: reduce`, messages fade in without moving.
 - **Non-color cues.** Screen readers receive a visually hidden "Error:" or "Warning:" prefix (`errorPrefixText` / `warningPrefixText` in config). To add a decorative visual icon without doubling the announcement, include empty alt text in your value: `--ngx-signal-form-error-icon: '!' / '';`. See [Errors and warnings without color](../assistive/README.md#errors-and-warnings-without-color).
-- **Inline horizontal padding.** `presentation="inline"` uses contextual start and end padding. These values default to `0` outside a selection row or fieldset. `--ngx-signal-form-error-padding` adds vertical padding in inline mode.
+- **Inline horizontal padding.** `presentation="inline"` uses contextual start and end padding. Selection rows and fieldsets set their own values. To override them, set the two inline padding tokens on `ngx-form-field-error` itself. `--ngx-signal-form-error-padding` adds vertical padding in inline mode.
 
 ### Grouped panel feedback
 
@@ -528,6 +527,16 @@ List style and list indent come from `--ngx-signal-form-error-list-style` and `-
 
 ### Hints
 
+Hints stay visible alongside errors by default (WCAG 2.2 SC 3.3.2). Set `hideHintOnError` on the wrapper or in `provideNgxSignalFormsConfig()` to hide the hint while an error or warning is visible. Screen readers still hear the hint through `aria-describedby`.
+
+The wrapper sets `--ngx-form-field-hint-display` to `none` while it hides the hint. Custom content inside the wrapper but outside the hint slot can read this value to follow the same timing.
+
+```css
+.checkout .custom-hint {
+  display: var(--ngx-form-field-hint-display, block);
+}
+```
+
 **Component:** `ngx-form-field-hint`
 
 | Property                                     | Default                                                         | Description                     |
@@ -538,8 +547,6 @@ List style and list indent come from `--ngx-signal-form-error-list-style` and `-
 | `--ngx-form-field-hint-align`                | `left`                                                          | Text alignment (`left`/`right`) |
 | `--ngx-form-field-hint-padding-inline-start` | `0`                                                             | Start-edge padding              |
 | `--ngx-form-field-hint-padding-inline-end`   | `0`                                                             | End-edge padding                |
-
-Hints stay visible alongside errors by default (WCAG 2.2 SC 3.3.2). Pass `hideHintOnError` on `ngx-form-field-wrapper` or in `provideNgxSignalFormsConfig()` to hide the hint visually while a message shows. Screen readers still hear the hint through `aria-describedby`.
 
 ### Error summary
 
@@ -591,6 +598,8 @@ Configure which marker text shows through `showMarkerWhen`, `requiredMarker`, an
 
 ### Map Bootstrap or Tailwind tokens
 
+For Bootstrap, use the body palette on the wrapper.
+
 ```css
 ngx-form-field-wrapper {
   --ngx-form-field-color-primary: var(--bs-primary, #0d6efd);
@@ -600,7 +609,16 @@ ngx-form-field-wrapper {
   --ngx-form-field-color-surface: var(--bs-body-bg, #ffffff);
 
   --ngx-signal-form-feedback-font-size: 0.875rem;
-  --ngx-signal-form-feedback-margin-top: 0.25rem;
+  --ngx-signal-form-error-margin-top: 0.25rem;
+}
+```
+
+For Tailwind CSS 4, map the theme variables your app includes. The fallback values also work when Tailwind omits an unused variable.
+
+```css
+ngx-form-field-wrapper {
+  --ngx-form-field-radius: var(--radius-md, 0.375rem);
+  --ngx-signal-form-feedback-font-size: var(--text-sm, 0.875rem);
 }
 ```
 
@@ -635,3 +653,20 @@ A custom control with `role="combobox"` or `ngxSignalFormControl="input-like"` g
 5. **Widget-shaped controls.** Controls that draw their own chrome (sliders, calendars, star ratings) should use `appearance="plain"` instead.
 
 See the [custom controls guide](../../../docs/CUSTOM_CONTROLS.md#field-shaped-vs-widget-shaped-custom-controls) and the [custom controls demo](../../../apps/demo/src/app/04-form-field-wrapper/custom-controls/README.md).
+
+## Browser support
+
+The toolkit ships native CSS without Sass. The effective browser floor is **Chrome 123, Edge 123, Safari 17.5, and Firefox 121**:
+
+| Feature                                                          | Chrome | Edge | Safari | Firefox |
+| :--------------------------------------------------------------- | :----- | :--- | :----- | :------ |
+| CSS custom properties                                            | 49     | 15   | 9.1    | 31      |
+| `:has(...)` (outline, labelless, focus, disabled, and row rules) | 105    | 105  | 15.4   | 121     |
+| `@container` size queries (narrow horizontal stacking)           | 105    | 105  | 16     | 110     |
+| `@container style(...)` (optional empty assistive row collapse)  | 111    | 111  | 18     | 151     |
+| `@property` (opacity tokens)                                     | 85     | 85   | 15.4   | 128     |
+| `color-mix()`                                                    | 111    | 111  | 16.2   | 113     |
+| Native CSS nesting (complete, including nested type selectors)   | 120    | 120  | 17.2   | 117     |
+| `light-dark()` (color defaults)                                  | 123    | 123  | 17.5   | 120     |
+
+Older browsers ignore `light-dark()`, so default colors resolve as unset. On Firefox 121–127 (before `@property` landed in 128), opacity custom properties remain untyped CSS variables and still resolve cleanly when valid `<percentage>` values are provided. `@container style(...)` only powers the opt-in `--ngx-form-field-assistive-empty-behavior: collapse` mode; browsers without it keep the default reserved height. Media queries for `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active` apply only where supported.

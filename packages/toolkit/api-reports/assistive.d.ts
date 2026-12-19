@@ -127,16 +127,10 @@ type NgxCharacterCountAnnouncementFormatter = (state: NgxCharacterCountAnnouncem
  * }
  * ```
  *
- * `-warning-threshold` / `-danger-threshold` are the two public, CSS-only
- * configuration knobs — plain numbers (percent of `maxLength`, no `%`
- * unit). The component publishes the live
- * `--ngx-form-field-char-count-percent-used` custom property (an internal
- * coordination hook, not a theming knob — same status as
- * `--ngx-form-field-hint-display`, see THEMING.md — set by the component,
- * not meant to be overridden), and a pure-CSS `color-mix()`/`clamp()`
- * expression compares it against the two threshold knobs to pick the
- * rendered color. No component input, no JS re-render on override — restyle
- * a wrapper (Material, PrimeNG, …) purely in CSS.
+ * Set the warning and danger thresholds as percentages of `maxLength`.
+ * Use numbers without a percent sign. For example, set
+ * `--ngx-form-field-char-count-warning-threshold: 70` to show the warning
+ * color at 70%. CSS compares each threshold with the current percentage.
  *
  * Accessibility:
  * - Ensure color is not the only indicator (text content also changes)
@@ -343,13 +337,8 @@ export declare class NgxFormFieldCharacterCount {
   protected readonly limitText: import("@angular/core").Signal<string>;
   protected readonly currentLength: import("@angular/core").Signal<number>;
   /**
-   * Percentage of `maxLength` used (0-100+), published as the
-   * `--ngx-form-field-char-count-percent-used` custom property (see the
-   * `host` binding) so the pure-CSS threshold comparison in `styles` above
-   * can pick a color. `0` when no limit is resolved — the `disabled`
-   * `data-limit-state` attribute selector takes over the color in that
-   * case, so this value never actually feeds the color-mix() expression
-   * for "no limit configured" fields.
+   * Percentage of the limit used. CSS ignores this value when the field
+   * has no limit.
    */
   protected readonly percentUsed: import("@angular/core").Signal<number>;
   /**

@@ -1,5 +1,5 @@
 .demo-section {
-  border: 1px solid var(--ngx-border-color, #e5e7eb);
+  border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   padding: 1rem;
   margin-block-start: 1rem;
@@ -9,7 +9,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--ngx-muted-color, var(--color-text-muted));
+    color: var(--color-text-muted);
     margin-block-end: 0.5rem;
   }
 }

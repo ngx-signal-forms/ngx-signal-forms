@@ -45,6 +45,28 @@ describe('NgxFormFieldset — theme defaults', () => {
     return element;
   };
 
+  it('uses the inherited background for each validation surface', async () => {
+    const { container } = await render(
+      `<div style="--ngx-signal-form-fieldset-bg: #123456; --ngx-signal-form-fieldset-invalid-bg: #654321">
+        <ngx-form-fieldset [field]="fieldset" fieldsetId="base">Base</ngx-form-fieldset>
+        <ngx-form-fieldset [field]="fieldset" fieldsetId="tinted" validationSurface="always">Tinted</ngx-form-fieldset>
+      </div>`,
+      {
+        imports: [NgxFormFieldset],
+        componentProperties: { fieldset: invalidFieldset() },
+      },
+    );
+
+    const base = requireElement(container, 'ngx-form-fieldset:first-of-type');
+    const tinted = requireElement(container, 'ngx-form-fieldset:last-of-type');
+    await expect
+      .poll(() => getComputedStyle(base).backgroundColor)
+      .toBe('rgb(18, 52, 86)');
+    await expect
+      .poll(() => getComputedStyle(tinted).backgroundColor)
+      .toBe('rgb(101, 67, 33)');
+  });
+
   it('draws an invalid fieldset border in the danger color by default', async () => {
     const { container } = await renderFieldset();
 

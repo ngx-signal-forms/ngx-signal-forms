@@ -30,13 +30,9 @@
   /* Colors are light-dark(<light>, <dark>) pairs that follow the element's */
   /* used `color-scheme` (see THEMING.md, "Scenario C: Dark Mode"). Dark text values */
   /* meet WCAG 1.4.3 on the dark surface (#1f2937): text 14.05:1, */
-  /* secondary 8.54:1, danger 7.73:1 (7.02:1 on the dark danger surface), */
+  /* danger 7.73:1 (7.02:1 on the dark danger surface), */
   /* warning 10.18:1 (9.28:1 on the dark warning tint). */
   --_fieldset-clr-text: light-dark(#324155, #f9fafb);
-  --_fieldset-clr-text-secondary: light-dark(
-    rgba(50, 65, 85, 0.75),
-    rgba(249, 250, 251, 0.75)
-  );
   --_fieldset-clr-border: light-dark(
     rgba(50, 65, 85, 0.25),
     rgba(249, 250, 251, 0.25)
@@ -185,12 +181,7 @@
     --ngx-signal-form-fieldset-border-color,
     var(--_fieldset-clr-border)
   );
-  --_fieldset-bg: var(--ngx-signal-form-fieldset-bg, transparent);
-  --_fieldset-surface-base-bg: var(
-    --ngx-signal-form-fieldset-surface-bg,
-    var(--_fieldset-bg)
-  );
-  --_fieldset-surface-bg: var(--_fieldset-surface-base-bg);
+  --_fieldset-surface-bg: var(--ngx-signal-form-fieldset-bg, transparent);
   --_fieldset-neutral-surface-bg: var(
     --ngx-signal-form-fieldset-neutral-surface-bg,
     color-mix(in srgb, var(--_fieldset-color) 4%, transparent)
@@ -214,10 +205,6 @@
   --_fieldset-color: var(
     --ngx-signal-form-fieldset-color,
     var(--_fieldset-clr-text)
-  );
-  --_fieldset-muted-color: var(
-    --ngx-signal-form-fieldset-muted-color,
-    var(--_fieldset-clr-text-secondary)
   );
   --_fieldset-legend-size: var(
     --ngx-signal-form-fieldset-legend-font-size,
@@ -267,10 +254,6 @@
   --_fieldset-invalid-bg: var(
     --ngx-signal-form-fieldset-invalid-bg,
     var(--_fieldset-bg-danger-surface)
-  );
-  --_fieldset-invalid-surface-bg: var(
-    --ngx-signal-form-fieldset-invalid-surface-bg,
-    var(--_fieldset-invalid-bg)
   );
   --_fieldset-invalid-legend-color: var(
     --ngx-signal-form-fieldset-invalid-legend-color,
@@ -458,7 +441,7 @@
 }
 
 :host(.ngx-signal-form-fieldset--surface-invalid) {
-  background: var(--_fieldset-invalid-surface-bg);
+  background: var(--_fieldset-invalid-bg);
 }
 
 :host(.ngx-signal-form-fieldset--surface-warning) {
@@ -610,7 +593,6 @@
   :host {
     --_fieldset-border-width: var(--ngx-signal-form-fieldset-border-width, 2px);
     --_fieldset-clr-border: light-dark(#1e293b, #f9fafb);
-    --_fieldset-clr-text-secondary: light-dark(#1e293b, #f9fafb);
   }
 }
 

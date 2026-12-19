@@ -151,6 +151,11 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     // The host class both mechanisms are gated behind in the template.
     const wrapper = container.querySelector('ngx-form-field-wrapper');
     expect(wrapper).toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
+    expect(
+      getComputedStyle(wrapper as HTMLElement)
+        .getPropertyValue('--ngx-form-field-hint-display')
+        .trim(),
+    ).toBe('none');
 
     await finishRunningAnimations();
     await expectNoA11yViolations(container);
