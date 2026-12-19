@@ -23,8 +23,8 @@ A strategy decides when feedback shows:
 | `on-submit` | After the first submit attempt                                                     |
 
 With `on-touch`, typing into an already-touched field hides its errors (and
-`on-touch` warnings) until focus moves or the form submits. Screen readers then
-announce errors once after editing stops instead of on every keystroke. Errors
+`on-touch` warnings) until focus moves or the form submits. This reduces repeated
+screen reader announcements during editing. Errors
 and warnings each have their own strategy. They resolve separately, so a form
 can hold errors until submit and still show warnings early.
 

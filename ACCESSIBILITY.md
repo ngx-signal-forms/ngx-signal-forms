@@ -42,8 +42,8 @@ you:
   ([auto-ARIA eligibility](docs/CUSTOM_CONTROLS.md#inferred-kind-vs-auto-aria-eligibility)).
 - Under the default `on-touch` strategy, message timing keeps an error or
   warning hidden while the user types in a touched field. The toolkit checks
-  the field again when focus moves or the form submits, so a screen reader
-  announces the message once, not on each keystroke. (`immediate` and
+  the field again when focus moves or the form submits, to reduce repeated
+  announcements. Test with your target screen readers and browsers. (`immediate` and
   `on-submit` do not hide messages while typing.)
 - Errors render in a `role="alert"` region and warnings in a `role="status"`
   region. The default `NgxFormFieldError` regions stay mounted while empty

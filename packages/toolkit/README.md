@@ -7,7 +7,8 @@ API reference for the root entry point, `@ngx-signal-forms/toolkit`.
 
 The root entry point holds the parts every form uses: configuration, error
 timing, automatic ARIA, focus on invalid submit, and warning helpers. It
-renders no UI. You always import it, and you add a UI entry point on top.
+renders no UI. Import the helpers you use. The [styled field bundle](./form-field/README.md)
+already includes auto-ARIA and the control directive.
 
 To pick a UI entry point, read
 [Choose your level](../../README.md#choose-your-level) in the root README.
@@ -40,12 +41,12 @@ export class ProfileFormComponent {}
 
 The bundle contains four standalone directives:
 
-| Directive               | Selector                        | Does                                                         |
-| ----------------------- | ------------------------------- | ------------------------------------------------------------ |
-| `FormRoot`              | `form[formRoot]`                | Angular's form directive. Handles `submit()`                 |
-| `NgxSignalForm`         | `form[formRoot][ngxSignalForm]` | Shares error timing and submit status with the form's fields |
-| `NgxSignalFormAutoAria` | `[formField]` controls          | Writes `aria-invalid`, `aria-required`, `aria-describedby`   |
-| `NgxSignalFormControl`  | `[ngxSignalFormControl]`        | Declares the kind of a custom control                        |
+| Directive               | Selector                        | Does                                                                |
+| ----------------------- | ------------------------------- | ------------------------------------------------------------------- |
+| `FormRoot`              | `form[formRoot]`                | Angular's directive. Calls `submit()` when submission is configured |
+| `NgxSignalForm`         | `form[formRoot][ngxSignalForm]` | Shares error timing and submit status with the form's fields        |
+| `NgxSignalFormAutoAria` | `[formField]` controls          | Writes `aria-invalid`, `aria-required`, `aria-describedby`          |
+| `NgxSignalFormControl`  | `[ngxSignalFormControl]`        | Declares the kind of a custom control                               |
 
 You can also import each directive on its own.
 
