@@ -93,7 +93,11 @@ ngx-form-field-wrapper {
   /* Use a warning color with >= 3:1 contrast for focus outlines (Bootstrap's --bs-warning is ~1.63:1 on white) */
   --ngx-form-field-color-warning: var(--bs-warning-text-emphasis, #664d03);
 
-  --ngx-form-field-input-padding: 0.375rem 0.75rem;
+  --ngx-signal-form-error-color: var(--ngx-form-field-color-error);
+  --ngx-signal-form-warning-color: var(--ngx-form-field-color-warning);
+
+  --ngx-form-field-padding-vertical: 0.375rem;
+  --ngx-form-field-padding-horizontal: 0.75rem;
   --ngx-form-field-radius: var(--bs-border-radius, 0.375rem);
   --ngx-signal-form-error-font-size: 0.875rem;
   --ngx-signal-form-error-margin-top: 0.25rem;

@@ -93,14 +93,14 @@ with Angular 22 and their package manager/tooling stack.
 
 The toolkit targets the **last 2 major versions of the four main evergreen browsers**, matching Angular's own browser support policy. This is codified in [`.browserslistrc`](../.browserslistrc) at the repo root and consumed by ng-packagr (autoprefixer) during library builds.
 
-| Browser | Support policy  | Runtime minimum for full visual fidelity                   |
+| Browser | Support policy  | Minimum for default styles                                 |
 | ------- | --------------- | ---------------------------------------------------------- |
 | Chrome  | Last 2 versions | 123+ (`light-dark()` landed in Chrome 123)                 |
 | Edge    | Last 2 versions | 123+ (same Chromium engine as Chrome)                      |
 | Firefox | Last 2 versions | 121+ (`:has()` in 121; `@property` opacity tokens in 128+) |
 | Safari  | Last 2 versions | 17.5+ (`light-dark()` landed in Safari 17.5)               |
 
-The **runtime minimum** is the oldest version where all CSS features used by the toolkit resolve correctly. Older evergreen builds may render a flattened approximation: default colors resolve as if unset without `light-dark()`, and nested selectors, hover/invalid overrides, and the outline appearance degrade. See the [theming guide](../packages/toolkit/form-field/THEMING.md#browser-support) for the per-feature breakdown.
+These minimum versions cover the default styles. The optional `--ngx-form-field-assistive-empty-behavior: collapse` setting requires container style queries. Browsers without them keep the reserved space below the field. Older evergreen builds may render a flattened approximation: default colors resolve as if unset without `light-dark()`, and nested selectors, hover/invalid overrides, and the outline appearance degrade. See the [theming guide](../packages/toolkit/form-field/THEMING.md#browser-support) for the per-feature breakdown.
 
 Toolkit browser specs validate behavior in Playwright's Chromium project, and demo end-to-end and accessibility scans run on Chromium and Firefox in CI (see [Accessibility](../ACCESSIBILITY.md#supported-environments)). Run `npx browserslist` in the repo root to see the current resolved browser list.
 
