@@ -185,6 +185,25 @@ These checks run against the built package in `dist/packages/toolkit`, after
    pnpm run check:toolkit-published-package -- --update
    ```
 
+   The same check compares the public CSS tokens of the built styles with
+   `css-tokens.json`. A token name and its default are public API, so a
+   renamed, removed or added token and a changed default fail the check.
+   - A `--ngx-*` custom property is a public token. A `--_*` property is
+     private and is not in the report. The check fails on any other prefix,
+     also with `--update`.
+   - A coordination hook has the public prefix, but the toolkit sets it to
+     report its state, such as `--ngx-form-field-hint-display`. The report
+     records its name in `hooks`, without a value. `COORDINATION_HOOKS` in
+     [`css-tokens.mjs`](../packages/toolkit/scripts/css-tokens.mjs) lists
+     the hooks.
+   - `default` holds each distinct fallback of a `var()` read, `null` for a
+     read without a fallback. `initial` holds an `@property` initial value.
+     `set` holds each value the toolkit declares for the token, by component
+     and selector.
+   - A `var(--_*)` reference shows the value of the private token from the
+     component's `:host` rule, so a default kept in a private token still
+     shows in the diff.
+
 2. **Package shape.** `pnpm nx run toolkit:check-package-shape` runs
    [publint](https://publint.dev) and
    [Are the Types Wrong](https://arethetypeswrong.github.io) (ESM only).

@@ -1,0 +1,779 @@
+{
+  "tokens": {
+    "--ngx-error-summary-bg": {
+      "default": "light-dark(#fef2f2, #450a0a)"
+    },
+    "--ngx-error-summary-border-color": {
+      "default": "light-dark(#dc2626, #f87171)"
+    },
+    "--ngx-error-summary-focus-color": {
+      "default": "light-dark(#2563eb, #60a5fa)"
+    },
+    "--ngx-error-summary-label-color": {
+      "default": "light-dark(#991b1b, #fecaca)"
+    },
+    "--ngx-error-summary-link-color": {
+      "default": "light-dark(#b91c1c, #fca5a5)"
+    },
+    "--ngx-error-summary-link-hover-color": {
+      "default": "light-dark(#991b1b, #fecaca)"
+    },
+    "--ngx-error-summary-link-min-target-size": {
+      "default": [
+        "1.5rem",
+        "2.75rem"
+      ]
+    },
+    "--ngx-error-summary-link-padding-inline": {
+      "default": ".25rem"
+    },
+    "--ngx-form-field-active-state-opacity": {
+      "default": "10%",
+      "initial": "10%"
+    },
+    "--ngx-form-field-assistive-empty-behavior": {
+      "default": "reserve"
+    },
+    "--ngx-form-field-assistive-gap": {
+      "default": ".5rem"
+    },
+    "--ngx-form-field-assistive-margin-bottom": {
+      "default": "0",
+      "set": {
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox), :host(.ngx-signal-form-field-wrapper--switch)": "0"
+      }
+    },
+    "--ngx-form-field-assistive-margin-top": {
+      "default": "0",
+      "set": {
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox), :host(.ngx-signal-form-field-wrapper--switch)": "0"
+      }
+    },
+    "--ngx-form-field-assistive-min-height": {
+      "default": "var(--ngx-signal-form-feedback-line-height, 1rem)",
+      "set": {
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox), :host(.ngx-signal-form-field-wrapper--switch)": "0"
+      }
+    },
+    "--ngx-form-field-assistive-transition": {
+      "default": "min-height .15s ease-out, margin-block .15s ease-out"
+    },
+    "--ngx-form-field-char-count-color-danger": {
+      "default": "var(--_tinted-surface-clr-danger, light-dark(#db1818, #fca5a5))"
+    },
+    "--ngx-form-field-char-count-color-exceeded": {
+      "default": "light-dark(#991b1b, #f87171)"
+    },
+    "--ngx-form-field-char-count-color-ok": {
+      "default": "var(--_tinted-surface-clr-text-secondary, light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75)))"
+    },
+    "--ngx-form-field-char-count-color-warning": {
+      "default": "var(--_tinted-surface-clr-warning, light-dark(#a16207, #fcd34d))"
+    },
+    "--ngx-form-field-char-count-danger-threshold": {
+      "default": "95"
+    },
+    "--ngx-form-field-char-count-font-size": {
+      "default": "var(--ngx-signal-form-feedback-font-size, .75rem)"
+    },
+    "--ngx-form-field-char-count-line-height": {
+      "default": "1.25"
+    },
+    "--ngx-form-field-char-count-padding-inline-end": {
+      "default": "var(--ngx-signal-form-feedback-padding-horizontal, .5rem)"
+    },
+    "--ngx-form-field-char-count-padding-inline-start": {
+      "default": "var(--ngx-signal-form-feedback-padding-horizontal, 0)"
+    },
+    "--ngx-form-field-char-count-warning-threshold": {
+      "default": "80"
+    },
+    "--ngx-form-field-char-count-weight-exceeded": {
+      "default": "600"
+    },
+    "--ngx-form-field-color-border": {
+      "default": "light-dark(rgba(50, 65, 85, .7), rgba(249, 250, 251, .4))"
+    },
+    "--ngx-form-field-color-border-hover": {
+      "default": "light-dark(#324155, #f9fafb)"
+    },
+    "--ngx-form-field-color-disabled": {
+      "default": "light-dark(#f3f4f6, #111827)"
+    },
+    "--ngx-form-field-color-error": {
+      "default": [
+        "light-dark(#db1818, #fca5a5)",
+        "var(--_tinted-surface-clr-danger, light-dark(#db1818, #fca5a5))"
+      ]
+    },
+    "--ngx-form-field-color-primary": {
+      "default": "light-dark(#007bc7, #60a5fa)"
+    },
+    "--ngx-form-field-color-surface": {
+      "default": "light-dark(#ffffff, #1f2937)"
+    },
+    "--ngx-form-field-color-text": {
+      "default": "light-dark(#324155, #f9fafb)"
+    },
+    "--ngx-form-field-color-text-secondary": {
+      "default": [
+        "light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75))",
+        "var(--_tinted-surface-clr-text-secondary, light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75)))"
+      ]
+    },
+    "--ngx-form-field-color-warning": {
+      "default": [
+        "light-dark(#a16207, #fcd34d)",
+        "var(--_tinted-surface-clr-warning, light-dark(#a16207, #fcd34d))"
+      ]
+    },
+    "--ngx-form-field-disabled-opacity": {
+      "default": ".6"
+    },
+    "--ngx-form-field-focus-box-shadow": {
+      "default": "0 0 0 4px color-mix(in srgb, var(--ngx-form-field-color-primary, light-dark(#007bc7, #60a5fa)) var(--ngx-form-field-state-ring-opacity, 25%), transparent)"
+    },
+    "--ngx-form-field-focus-outline-offset": {
+      "default": "2px"
+    },
+    "--ngx-form-field-focus-outline-width": {
+      "default": "2px"
+    },
+    "--ngx-form-field-gap": {
+      "default": ".125rem"
+    },
+    "--ngx-form-field-hint-align": {
+      "default": "left",
+      "set": {
+        "ngx-form-field-wrapper .ngx-signal-form-field-wrapper__assistive:has(.ngx-signal-form-field-wrapper__assistive-right:not(:empty))": "left"
+      }
+    },
+    "--ngx-form-field-hint-color": {
+      "default": "var(--_field-hint-color, var(--_tinted-surface-clr-text-secondary, light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75))))"
+    },
+    "--ngx-form-field-hint-font-size": {
+      "default": "var(--ngx-signal-form-feedback-font-size, .75rem)"
+    },
+    "--ngx-form-field-hint-line-height": {
+      "default": "var(--ngx-signal-form-feedback-line-height, 1rem)"
+    },
+    "--ngx-form-field-hint-padding-inline-end": {
+      "default": "0",
+      "set": {
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox)": "var(--ngx-form-field-padding-horizontal, .5rem)",
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--switch)": "0"
+      }
+    },
+    "--ngx-form-field-hint-padding-inline-start": {
+      "default": "0",
+      "set": {
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox)": "var(--ngx-form-field-padding-horizontal, .5rem)",
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--switch)": "var(--ngx-form-field-padding-horizontal, .5rem)"
+      }
+    },
+    "--ngx-form-field-horizontal-gap": {
+      "default": ".75rem"
+    },
+    "--ngx-form-field-horizontal-label-align": {
+      "default": "start"
+    },
+    "--ngx-form-field-horizontal-label-valign": {
+      "default": "center"
+    },
+    "--ngx-form-field-hover-state-opacity": {
+      "default": "6%",
+      "initial": "6%"
+    },
+    "--ngx-form-field-input-color": {
+      "default": "var(--ngx-form-field-color-text, light-dark(#324155, #f9fafb))"
+    },
+    "--ngx-form-field-input-font-family": {
+      "default": "inherit"
+    },
+    "--ngx-form-field-input-line-height": {
+      "default": "1.25rem"
+    },
+    "--ngx-form-field-input-padding": {
+      "default": "var(--ngx-form-field-padding-vertical, .25rem) var(--ngx-form-field-padding-horizontal, .5rem)"
+    },
+    "--ngx-form-field-input-size": {
+      "default": ".875rem"
+    },
+    "--ngx-form-field-input-weight": {
+      "default": "400"
+    },
+    "--ngx-form-field-invalid-box-shadow": {
+      "default": "none"
+    },
+    "--ngx-form-field-invalid-color": {
+      "default": [
+        "var(--ngx-form-field-color-error, light-dark(#db1818, #fca5a5))",
+        "var(--ngx-form-field-color-error, var(--_tinted-surface-clr-danger, light-dark(#db1818, #fca5a5)))"
+      ]
+    },
+    "--ngx-form-field-label-color": {
+      "default": "var(--ngx-form-field-color-text-secondary, var(--_tinted-surface-clr-text-secondary, light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75))))"
+    },
+    "--ngx-form-field-label-font-family": {
+      "default": "inherit"
+    },
+    "--ngx-form-field-label-line-height": {
+      "default": "1rem"
+    },
+    "--ngx-form-field-label-padding-start": {
+      "default": ".125rem"
+    },
+    "--ngx-form-field-label-size": {
+      "default": ".75rem"
+    },
+    "--ngx-form-field-label-weight": {
+      "default": "400"
+    },
+    "--ngx-form-field-label-width": {
+      "default": "8rem"
+    },
+    "--ngx-form-field-margin": {
+      "default": "0"
+    },
+    "--ngx-form-field-min-height": {
+      "default": [
+        "calc(calc(var(--ngx-form-field-outline-label-line-height, 1rem) + var(--ngx-form-field-outline-label-gap, 0rem)) + var(--ngx-form-field-input-line-height, 1.25rem) + (var(--ngx-form-field-padding-vertical, .25rem) * 2))",
+        "calc(var(--ngx-form-field-input-line-height, 1.25rem) + var(--ngx-form-field-padding-vertical, .25rem) * 2)"
+      ]
+    },
+    "--ngx-form-field-optional-marker-color": {
+      "default": "light-dark(#1e293b, currentColor)"
+    },
+    "--ngx-form-field-optional-marker-opacity": {
+      "default": ".7"
+    },
+    "--ngx-form-field-optional-marker-weight": {
+      "default": "400"
+    },
+    "--ngx-form-field-outline-input-color": {
+      "default": "var(--ngx-form-field-color-text, light-dark(#324155, #f9fafb))"
+    },
+    "--ngx-form-field-outline-input-font-family": {
+      "default": "var(--ngx-form-field-input-font-family, inherit)"
+    },
+    "--ngx-form-field-outline-input-line-height": {
+      "default": "1.25rem"
+    },
+    "--ngx-form-field-outline-input-size": {
+      "default": ".875rem"
+    },
+    "--ngx-form-field-outline-input-weight": {
+      "default": "400"
+    },
+    "--ngx-form-field-outline-label-color": {
+      "default": "var(--ngx-form-field-color-text-secondary, light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75)))"
+    },
+    "--ngx-form-field-outline-label-font-family": {
+      "default": "var(--ngx-form-field-label-font-family, inherit)"
+    },
+    "--ngx-form-field-outline-label-gap": {
+      "default": "0rem"
+    },
+    "--ngx-form-field-outline-label-line-height": {
+      "default": "1rem"
+    },
+    "--ngx-form-field-outline-label-size": {
+      "default": ".75rem"
+    },
+    "--ngx-form-field-outline-label-weight": {
+      "default": "400"
+    },
+    "--ngx-form-field-padding-horizontal": {
+      "default": ".5rem"
+    },
+    "--ngx-form-field-padding-vertical": {
+      "default": ".25rem"
+    },
+    "--ngx-form-field-placeholder-color": {
+      "default": "var(--ngx-form-field-color-text-secondary, light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75)))"
+    },
+    "--ngx-form-field-prefix-color": {
+      "default": "var(--ngx-form-field-color-text-secondary, light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75)))"
+    },
+    "--ngx-form-field-prefix-gap": {
+      "default": ".5rem"
+    },
+    "--ngx-form-field-radius": {
+      "default": ".25rem"
+    },
+    "--ngx-form-field-required-marker-color": {
+      "default": "var(--ngx-form-field-color-error, var(--_tinted-surface-clr-danger, light-dark(#db1818, #fca5a5)))"
+    },
+    "--ngx-form-field-required-marker-weight": {
+      "default": "600"
+    },
+    "--ngx-form-field-selection-group-bg": {
+      "default": "transparent"
+    },
+    "--ngx-form-field-selection-group-gap": {
+      "default": ".75rem"
+    },
+    "--ngx-form-field-selection-group-invalid-bg": {
+      "default": "color-mix(in srgb, var(--ngx-form-field-invalid-color, var(--ngx-form-field-color-error, light-dark(#db1818, #fca5a5))) 12%, transparent)"
+    },
+    "--ngx-form-field-selection-group-padding": {
+      "default": ".75rem"
+    },
+    "--ngx-form-field-selection-group-radius": {
+      "default": ".25rem"
+    },
+    "--ngx-form-field-selection-group-warning-bg": {
+      "default": "color-mix(in srgb, var(--ngx-form-field-warning-color, var(--ngx-form-field-color-warning, light-dark(#a16207, #fcd34d))) 12%, transparent)"
+    },
+    "--ngx-form-field-selection-row-gap": {
+      "default": ".75rem"
+    },
+    "--ngx-form-field-state-ring-opacity": {
+      "default": "25%",
+      "initial": "25%"
+    },
+    "--ngx-form-field-suffix-color": {
+      "default": "var(--ngx-form-field-color-text-secondary, light-dark(rgba(50, 65, 85, .75), rgba(249, 250, 251, .75)))"
+    },
+    "--ngx-form-field-suffix-gap": {
+      "default": ".5rem"
+    },
+    "--ngx-form-field-touch-target": {
+      "default": [
+        "2.75rem",
+        "2rem"
+      ]
+    },
+    "--ngx-form-field-valid-border-color": {
+      "default": "var(--ngx-form-field-color-border, light-dark(rgba(50, 65, 85, .7), rgba(249, 250, 251, .4)))"
+    },
+    "--ngx-form-field-warning-box-shadow": {
+      "default": "none"
+    },
+    "--ngx-form-field-warning-color": {
+      "default": [
+        "var(--ngx-form-field-color-warning, light-dark(#a16207, #fcd34d))",
+        "var(--ngx-form-field-color-warning, var(--_tinted-surface-clr-warning, light-dark(#a16207, #fcd34d)))"
+      ]
+    },
+    "--ngx-form-marking-legend-color": {
+      "default": "light-dark(rgba(50, 65, 85, .85), rgba(249, 250, 251, .85))"
+    },
+    "--ngx-form-marking-legend-font-size": {
+      "default": ".875rem"
+    },
+    "--ngx-signal-form-error-animation": {
+      "default": [
+        "ngx-status-fade-in .18s cubic-bezier(.23, 1, .32, 1) both",
+        "ngx-status-slide-in .18s cubic-bezier(.23, 1, .32, 1) both"
+      ],
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-animation)"
+      }
+    },
+    "--ngx-signal-form-error-bg": {
+      "default": "transparent",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-error-bg, var(--ngx-signal-form-error-bg, transparent))"
+      }
+    },
+    "--ngx-signal-form-error-border-color": {
+      "default": "transparent",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-error-border-color, var(--ngx-signal-form-error-border-color, transparent))"
+      }
+    },
+    "--ngx-signal-form-error-border-radius": {
+      "default": "0",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-border-radius, 0)"
+      }
+    },
+    "--ngx-signal-form-error-border-width": {
+      "default": "0",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-border-width, 0)"
+      }
+    },
+    "--ngx-signal-form-error-color": {
+      "default": [
+        "light-dark(#b91c1c, #fca5a5)",
+        "var(--_tinted-surface-clr-danger, light-dark(#db1818, #fca5a5))"
+      ],
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-error-color, var(--ngx-signal-form-error-color, light-dark(#b91c1c, #fca5a5)))"
+      }
+    },
+    "--ngx-signal-form-error-font-size": {
+      "default": "var(--ngx-signal-form-feedback-font-size, .75rem)"
+    },
+    "--ngx-signal-form-error-icon": {
+      "default": "none"
+    },
+    "--ngx-signal-form-error-line-height": {
+      "default": "var(--ngx-signal-form-feedback-line-height, 1rem)"
+    },
+    "--ngx-signal-form-error-list-padding-inline-start": {
+      "default": "var(--ngx-signal-form-feedback-list-indent, 1.25rem)",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-list-padding-inline-start, var(--ngx-signal-form-feedback-list-indent, 1.25rem))",
+        "ngx-form-fieldset, [ngxFormFieldset] :host([data-feedback-appearance=\"notification\"]) .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-notification-list-padding-inline-start, var(--ngx-signal-form-feedback-list-indent, 1.25rem))"
+      }
+    },
+    "--ngx-signal-form-error-list-style": {
+      "default": "var(--ngx-signal-form-feedback-list-style, disc outside)",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-list-style, var(--ngx-signal-form-feedback-list-style, disc outside))",
+        "ngx-form-fieldset, [ngxFormFieldset] :host([data-feedback-appearance=\"notification\"]) .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-notification-list-style, var(--ngx-signal-form-feedback-list-style, disc outside))"
+      }
+    },
+    "--ngx-signal-form-error-margin-top": {
+      "default": "0"
+    },
+    "--ngx-signal-form-error-message-spacing": {
+      "default": ".25rem",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-spacing, .25rem)",
+        "ngx-form-fieldset, [ngxFormFieldset] :host([data-feedback-appearance=\"notification\"]) .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-spacing, .25rem)"
+      }
+    },
+    "--ngx-signal-form-error-padding": {
+      "default": "0",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-padding, 0)"
+      }
+    },
+    "--ngx-signal-form-error-padding-inline-end": {
+      "default": "0",
+      "set": {
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox)": "var(--ngx-form-field-padding-horizontal, .5rem)",
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--switch)": "0",
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-padding-inline-end, var(--ngx-signal-form-feedback-padding-horizontal, .5rem))"
+      }
+    },
+    "--ngx-signal-form-error-padding-inline-start": {
+      "default": "0",
+      "set": {
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox)": "var(--ngx-form-field-padding-horizontal, .5rem)",
+        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--switch)": "var(--ngx-form-field-padding-horizontal, .5rem)",
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-padding-inline-start, var(--ngx-signal-form-feedback-padding-horizontal, .5rem))"
+      }
+    },
+    "--ngx-signal-form-error-panel-bg": {
+      "default": "light-dark(#fdebeb, rgb(127 29 29 / .32))",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-notification-error-bg, var(--ngx-signal-form-error-panel-bg, light-dark(#fdebeb, rgb(127 29 29 / .32))))"
+      }
+    },
+    "--ngx-signal-form-error-panel-border-color": {
+      "default": [
+        "color-mix(in srgb, var(--ngx-signal-form-error-color, var(--_tinted-surface-clr-danger, light-dark(#db1818, #fca5a5))) 50%, transparent)",
+        "light-dark(rgb(219 24 24 / .18), rgb(252 165 165 / .3))"
+      ],
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-notification-error-border-color, var(--ngx-signal-form-error-panel-border-color, light-dark(rgb(219 24 24 / .18), rgb(252 165 165 / .3))))"
+      }
+    },
+    "--ngx-signal-form-error-panel-border-radius": {
+      "default": ".5rem"
+    },
+    "--ngx-signal-form-error-panel-border-width": {
+      "default": "1px"
+    },
+    "--ngx-signal-form-error-panel-color": {
+      "default": "light-dark(#b91c1c, #fca5a5)"
+    },
+    "--ngx-signal-form-error-panel-font-size": {
+      "default": ".875rem"
+    },
+    "--ngx-signal-form-error-panel-line-height": {
+      "default": "1.25rem"
+    },
+    "--ngx-signal-form-error-panel-message-spacing": {
+      "default": ".25rem",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] :host([data-feedback-appearance=\"notification\"]) .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-spacing, .25rem)"
+      }
+    },
+    "--ngx-signal-form-error-panel-padding": {
+      "default": "1rem"
+    },
+    "--ngx-signal-form-error-title-color": {
+      "default": "currentcolor"
+    },
+    "--ngx-signal-form-error-title-font-size": {
+      "default": "1rem"
+    },
+    "--ngx-signal-form-error-title-font-weight": {
+      "default": "500"
+    },
+    "--ngx-signal-form-error-title-line-height": {
+      "default": "1.5rem"
+    },
+    "--ngx-signal-form-feedback-font-size": {
+      "default": ".75rem",
+      "set": {
+        "ngx-form-field-wrapper :host(.ngx-signal-forms-plain)": ".75rem"
+      }
+    },
+    "--ngx-signal-form-feedback-line-height": {
+      "default": "1rem"
+    },
+    "--ngx-signal-form-feedback-list-indent": {
+      "default": "1.25rem"
+    },
+    "--ngx-signal-form-feedback-list-style": {
+      "default": "disc outside"
+    },
+    "--ngx-signal-form-feedback-padding-horizontal": {
+      "default": [
+        ".5rem",
+        "0"
+      ],
+      "set": {
+        "ngx-form-field-wrapper :host": ".5rem",
+        "ngx-form-field-wrapper :host(.ngx-signal-forms-outline)": ".5rem",
+        "ngx-form-field-wrapper :host(.ngx-signal-forms-plain)": "0",
+        "ngx-form-field-wrapper :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--selection-group), :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--padded-control), :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--switch)": "var(--ngx-form-field-padding-horizontal, .5rem)"
+      }
+    },
+    "--ngx-signal-form-fieldset-bg": {
+      "default": "transparent"
+    },
+    "--ngx-signal-form-fieldset-border-color": {
+      "default": "light-dark(rgba(50, 65, 85, .25), rgba(249, 250, 251, .25))"
+    },
+    "--ngx-signal-form-fieldset-border-radius": {
+      "default": ".75rem"
+    },
+    "--ngx-signal-form-fieldset-border-width": {
+      "default": [
+        "1px",
+        "2px"
+      ]
+    },
+    "--ngx-signal-form-fieldset-color": {
+      "default": "light-dark(#324155, #f9fafb)"
+    },
+    "--ngx-signal-form-fieldset-content-offset": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-danger-surface-bg": {
+      "default": "var(--ngx-signal-form-fieldset-notification-error-bg, var(--ngx-signal-form-error-panel-bg, light-dark(#fdebeb, rgb(127 29 29 / .32))))"
+    },
+    "--ngx-signal-form-fieldset-direction": {
+      "default": "column"
+    },
+    "--ngx-signal-form-fieldset-error-bg": {
+      "default": "var(--ngx-signal-form-error-bg, transparent)"
+    },
+    "--ngx-signal-form-fieldset-error-border-color": {
+      "default": "var(--ngx-signal-form-error-border-color, transparent)"
+    },
+    "--ngx-signal-form-fieldset-error-color": {
+      "default": "var(--ngx-signal-form-error-color, light-dark(#b91c1c, #fca5a5))"
+    },
+    "--ngx-signal-form-fieldset-gap": {
+      "default": "1rem"
+    },
+    "--ngx-signal-form-fieldset-info-surface-bg": {
+      "default": "color-mix(in srgb, light-dark(#007bc7, #60a5fa) 10%, transparent)"
+    },
+    "--ngx-signal-form-fieldset-invalid-bg": {
+      "default": "light-dark(#fbdddd, rgb(127 29 29 / .45))"
+    },
+    "--ngx-signal-form-fieldset-invalid-border-color": {
+      "default": [
+        "light-dark(#b91c1c, #fca5a5)",
+        "light-dark(#db1818, #fca5a5)"
+      ]
+    },
+    "--ngx-signal-form-fieldset-invalid-legend-bg": {
+      "default": "var(--ngx-signal-form-fieldset-legend-bg, transparent)"
+    },
+    "--ngx-signal-form-fieldset-invalid-legend-color": {
+      "default": "var(--ngx-signal-form-fieldset-invalid-border-color, light-dark(#b91c1c, #fca5a5))"
+    },
+    "--ngx-signal-form-fieldset-legend-bg": {
+      "default": "transparent"
+    },
+    "--ngx-signal-form-fieldset-legend-border-radius": {
+      "default": ".25rem"
+    },
+    "--ngx-signal-form-fieldset-legend-color": {
+      "default": "var(--ngx-signal-form-fieldset-color, light-dark(#324155, #f9fafb))"
+    },
+    "--ngx-signal-form-fieldset-legend-font-family": {
+      "default": "inherit"
+    },
+    "--ngx-signal-form-fieldset-legend-font-size": {
+      "default": ".875rem"
+    },
+    "--ngx-signal-form-fieldset-legend-font-weight": {
+      "default": "500"
+    },
+    "--ngx-signal-form-fieldset-legend-inset-inline-start": {
+      "default": ".5rem"
+    },
+    "--ngx-signal-form-fieldset-legend-letter-spacing": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-legend-line-height": {
+      "default": "1.25rem"
+    },
+    "--ngx-signal-form-fieldset-legend-padding": {
+      "default": "0 .375rem"
+    },
+    "--ngx-signal-form-fieldset-message-animation": {
+      "default": null
+    },
+    "--ngx-signal-form-fieldset-message-border-radius": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-message-border-width": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-message-inset-inline-end": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-message-inset-inline-start": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-message-list-padding-inline-start": {
+      "default": "var(--ngx-signal-form-feedback-list-indent, 1.25rem)"
+    },
+    "--ngx-signal-form-fieldset-message-list-style": {
+      "default": "var(--ngx-signal-form-feedback-list-style, disc outside)"
+    },
+    "--ngx-signal-form-fieldset-message-margin-bottom": {
+      "default": "var(--ngx-signal-form-fieldset-gap, 1rem)"
+    },
+    "--ngx-signal-form-fieldset-message-margin-top": {
+      "default": "var(--ngx-signal-form-fieldset-gap, 1rem)"
+    },
+    "--ngx-signal-form-fieldset-message-padding": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-message-padding-inline-end": {
+      "default": "var(--ngx-signal-form-feedback-padding-horizontal, .5rem)"
+    },
+    "--ngx-signal-form-fieldset-message-padding-inline-start": {
+      "default": "var(--ngx-signal-form-feedback-padding-horizontal, .5rem)"
+    },
+    "--ngx-signal-form-fieldset-message-spacing": {
+      "default": ".25rem"
+    },
+    "--ngx-signal-form-fieldset-neutral-surface-bg": {
+      "default": "color-mix(in srgb, var(--ngx-signal-form-fieldset-color, light-dark(#324155, #f9fafb)) 4%, transparent)"
+    },
+    "--ngx-signal-form-fieldset-notification-error-bg": {
+      "default": "var(--ngx-signal-form-error-panel-bg, light-dark(#fdebeb, rgb(127 29 29 / .32)))"
+    },
+    "--ngx-signal-form-fieldset-notification-error-border-color": {
+      "default": "var(--ngx-signal-form-error-panel-border-color, light-dark(rgb(219 24 24 / .18), rgb(252 165 165 / .3)))"
+    },
+    "--ngx-signal-form-fieldset-notification-inset-inline-end": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-notification-inset-inline-start": {
+      "default": "0"
+    },
+    "--ngx-signal-form-fieldset-notification-list-padding-inline-start": {
+      "default": "var(--ngx-signal-form-feedback-list-indent, 1.25rem)"
+    },
+    "--ngx-signal-form-fieldset-notification-list-style": {
+      "default": "var(--ngx-signal-form-feedback-list-style, disc outside)"
+    },
+    "--ngx-signal-form-fieldset-notification-warning-bg": {
+      "default": "var(--ngx-signal-form-warning-panel-bg, light-dark(#fff6e8, rgb(120 53 15 / .28)))"
+    },
+    "--ngx-signal-form-fieldset-notification-warning-border-color": {
+      "default": "var(--ngx-signal-form-warning-panel-border-color, light-dark(rgb(161 98 7 / .2), rgb(252 211 77 / .3)))"
+    },
+    "--ngx-signal-form-fieldset-padding": {
+      "default": "1rem"
+    },
+    "--ngx-signal-form-fieldset-success-surface-bg": {
+      "default": "color-mix(in srgb, light-dark(#3f8f4f, #4ade80) 10%, transparent)"
+    },
+    "--ngx-signal-form-fieldset-surface-border-radius": {
+      "default": "var(--ngx-signal-form-fieldset-border-radius, .75rem)"
+    },
+    "--ngx-signal-form-fieldset-warning-bg": {
+      "default": [
+        "var(--ngx-signal-form-fieldset-notification-warning-bg, var(--ngx-signal-form-warning-panel-bg, light-dark(#fff6e8, rgb(120 53 15 / .28))))",
+        "var(--ngx-signal-form-warning-bg, transparent)"
+      ]
+    },
+    "--ngx-signal-form-fieldset-warning-border-color": {
+      "default": [
+        "light-dark(#92400e, #fcd34d)",
+        "light-dark(#a16207, #fcd34d)",
+        "var(--ngx-signal-form-warning-border-color, transparent)"
+      ]
+    },
+    "--ngx-signal-form-fieldset-warning-color": {
+      "default": "var(--ngx-signal-form-warning-color, light-dark(#92400e, #fcd34d))"
+    },
+    "--ngx-signal-form-fieldset-warning-legend-bg": {
+      "default": "var(--ngx-signal-form-fieldset-legend-bg, transparent)"
+    },
+    "--ngx-signal-form-fieldset-warning-legend-color": {
+      "default": "var(--ngx-signal-form-fieldset-warning-border-color, light-dark(#92400e, #fcd34d))"
+    },
+    "--ngx-signal-form-fieldset-warning-surface-base-bg": {
+      "default": "var(--ngx-signal-form-fieldset-notification-warning-bg, var(--ngx-signal-form-warning-panel-bg, light-dark(#fff6e8, rgb(120 53 15 / .28))))"
+    },
+    "--ngx-signal-form-fieldset-warning-surface-bg": {
+      "default": "var(--ngx-signal-form-fieldset-warning-bg, var(--ngx-signal-form-fieldset-notification-warning-bg, var(--ngx-signal-form-warning-panel-bg, light-dark(#fff6e8, rgb(120 53 15 / .28)))))"
+    },
+    "--ngx-signal-form-warning-bg": {
+      "default": "transparent",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-warning-bg, var(--ngx-signal-form-warning-bg, transparent))"
+      }
+    },
+    "--ngx-signal-form-warning-border-color": {
+      "default": "transparent",
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-warning-border-color, var(--ngx-signal-form-warning-border-color, transparent))"
+      }
+    },
+    "--ngx-signal-form-warning-color": {
+      "default": [
+        "light-dark(#92400e, #fcd34d)",
+        "var(--_tinted-surface-clr-warning, light-dark(#a16207, #fcd34d))"
+      ],
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-warning-color, var(--ngx-signal-form-warning-color, light-dark(#92400e, #fcd34d)))"
+      }
+    },
+    "--ngx-signal-form-warning-icon": {
+      "default": "none"
+    },
+    "--ngx-signal-form-warning-panel-bg": {
+      "default": [
+        "light-dark(#fff6e8, rgb(120 53 15 / .28))",
+        "light-dark(color-mix(in srgb, #a16207 10%, white), rgb(120 53 15 / .28))"
+      ],
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-notification-warning-bg, var(--ngx-signal-form-warning-panel-bg, light-dark(#fff6e8, rgb(120 53 15 / .28))))"
+      }
+    },
+    "--ngx-signal-form-warning-panel-border-color": {
+      "default": [
+        "color-mix(in srgb, var(--ngx-signal-form-warning-color, var(--_tinted-surface-clr-warning, light-dark(#a16207, #fcd34d))) 50%, transparent)",
+        "light-dark(rgb(161 98 7 / .2), rgb(252 211 77 / .3))"
+      ],
+      "set": {
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-notification-warning-border-color, var(--ngx-signal-form-warning-panel-border-color, light-dark(rgb(161 98 7 / .2), rgb(252 211 77 / .3))))"
+      }
+    },
+    "--ngx-signal-form-warning-panel-color": {
+      "default": "light-dark(#92400e, #fcd34d)"
+    }
+  },
+  "hooks": [
+    "--ngx-form-field-hint-display"
+  ]
+}

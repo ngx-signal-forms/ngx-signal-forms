@@ -20,6 +20,7 @@ import {
   normalizeLiteralUnions,
   publishedEntries,
   readBaselineSurface,
+  readBaselineCssTokens,
   readBaselineTarballManifest,
   renderCappedDiff,
   writeBaseline,
@@ -451,6 +452,27 @@ describe('writeBaseline + reading it back', () => {
   });
 });
 
+function runCli(env: Record<string, string>, args: string[] = []) {
+  try {
+    const stdout = execFileSync(process.execPath, [scriptPath, ...args], {
+      encoding: 'utf8',
+      env: { ...process.env, ...env },
+    });
+    return { status: 0, stdout, stderr: '' };
+  } catch (error) {
+    const execError = error as {
+      status: number | null;
+      stdout: string;
+      stderr: string;
+    };
+    return {
+      status: execError.status ?? 1,
+      stdout: execError.stdout,
+      stderr: execError.stderr,
+    };
+  }
+}
+
 describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {
   let distRoot: string | undefined;
   let baselineDir: string | undefined;
@@ -481,27 +503,6 @@ describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {
       }),
     );
     return dir;
-  }
-
-  function runCli(env: Record<string, string>) {
-    try {
-      const stdout = execFileSync(process.execPath, [scriptPath], {
-        encoding: 'utf8',
-        env: { ...process.env, ...env },
-      });
-      return { status: 0, stdout, stderr: '' };
-    } catch (error) {
-      const execError = error as {
-        status: number | null;
-        stdout: string;
-        stderr: string;
-      };
-      return {
-        status: execError.status ?? 1,
-        stdout: execError.stdout,
-        stderr: execError.stderr,
-      };
-    }
   }
 
   /** The fixture dist ships only these files, so its tarball manifest is fixed. */
@@ -559,3 +560,152 @@ describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {
     expect(result.stderr).toContain('pnpm nx build toolkit');
   });
 });
+
+describe(
+  'main() CSS token report, end to end on a fixture dist',
+  SPAWNS_NPM,
+  () => {
+    let distRoot: string | undefined;
+    let baselineDir: string | undefined;
+
+    afterEach(() => {
+      if (distRoot !== undefined)
+        rmSync(distRoot, { recursive: true, force: true });
+      if (baselineDir !== undefined)
+        rmSync(baselineDir, { recursive: true, force: true });
+    });
+
+    /**
+     * A fixture dist whose one component ships `css` the way ng-packagr does:
+     * as a string in the `styles` of its `ɵɵngDeclareComponent` call.
+     */
+    async function makeFixtureDist(css: string) {
+      const dir = mkdtempSync(join(tmpdir(), 'check-published-package-css-'));
+      await mkdir(join(dir, 'types'), { recursive: true });
+      await mkdir(join(dir, 'fesm2022'), { recursive: true });
+      writeFileSync(
+        join(dir, 'types/index.d.ts'),
+        'export declare const a: 1;\n',
+      );
+      writeFileSync(
+        join(dir, 'fesm2022/index.mjs'),
+        `A.ɵcmp = i0.ɵɵngDeclareComponent({ selector: 'ngx-a', styles: [${JSON.stringify(css)}] });\n`,
+      );
+      writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({
+          name: 'fixture-pkg',
+          version: '0.0.0',
+          exports: {
+            '.': {
+              types: './types/index.d.ts',
+              default: './fesm2022/index.mjs',
+            },
+          },
+        }),
+      );
+      return dir;
+    }
+
+    const BASE_CSS =
+      ':host{--_radius: .25rem}.a{border-radius: var(--ngx-form-field-radius, var(--_radius));gap: var(--ngx-form-field-gap, 1rem);padding: var(--_private-only, 0)}';
+
+    /** Records `BASE_CSS` as the baseline, then builds the dist under test. */
+    async function checkAgainstBaseline(builtCss: string, args: string[] = []) {
+      const baselineDist = await makeFixtureDist(BASE_CSS);
+      const baseline = mkdtempSync(
+        join(tmpdir(), 'check-published-package-baseline-'),
+      );
+      baselineDir = baseline;
+      try {
+        expect(
+          runCli(
+            {
+              CHECK_PUBLISHED_PACKAGE_DIST_ROOT: baselineDist,
+              CHECK_PUBLISHED_PACKAGE_BASELINE_DIR: baseline,
+            },
+            ['--update'],
+          ).status,
+        ).toBe(0);
+      } finally {
+        rmSync(baselineDist, { recursive: true, force: true });
+      }
+      const dist = await makeFixtureDist(builtCss);
+      distRoot = dist;
+      const env = {
+        CHECK_PUBLISHED_PACKAGE_DIST_ROOT: dist,
+        CHECK_PUBLISHED_PACKAGE_BASELINE_DIR: baseline,
+      };
+      return { ...runCli(env, args), baseline, env };
+    }
+
+    it('passes when the built CSS matches the baseline, and keeps private tokens out of it', async () => {
+      const result = await checkAgainstBaseline(BASE_CSS);
+
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('match the baseline');
+      expect(readBaselineCssTokens(result.baseline)).toEqual({
+        tokens: {
+          '--ngx-form-field-gap': { default: '1rem' },
+          '--ngx-form-field-radius': { default: '.25rem' },
+        },
+        hooks: [],
+      });
+    });
+
+    it('fails with a diff when a default changes, also one kept in a private token', async () => {
+      const result = await checkAgainstBaseline(
+        BASE_CSS.replace('--_radius: .25rem', '--_radius: .5rem'),
+      );
+
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('Public CSS token changes:');
+      expect(result.stderr).toContain('changed: --ngx-form-field-radius');
+      expect(result.stderr).toContain('-      "default": ".25rem"');
+      expect(result.stderr).toContain('+      "default": ".5rem"');
+      expect(result.stderr).toContain(
+        'pnpm run check:toolkit-published-package -- --update',
+      );
+    });
+
+    it('fails when a token is added', async () => {
+      const result = await checkAgainstBaseline(
+        `${BASE_CSS}.b{color: var(--ngx-form-field-color-text, black)}`,
+      );
+
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('added: --ngx-form-field-color-text');
+    });
+
+    it('fails when a token is removed', async () => {
+      const result = await checkAgainstBaseline(
+        BASE_CSS.replace('gap: var(--ngx-form-field-gap, 1rem);', ''),
+      );
+
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('removed: --ngx-form-field-gap');
+    });
+
+    it('records the new default with --update, after which the check passes', async () => {
+      const changed = BASE_CSS.replace('1rem', '2rem');
+      const update = await checkAgainstBaseline(changed, ['--update']);
+
+      expect(update.status).toBe(0);
+      expect(
+        readBaselineCssTokens(update.baseline).tokens['--ngx-form-field-gap'],
+      ).toEqual({ default: '2rem' });
+      expect(runCli(update.env).status).toBe(0);
+    });
+
+    it('fails on a custom property without a known prefix, also with --update', async () => {
+      const result = await checkAgainstBaseline(
+        `${BASE_CSS}.b{color: var(--brand-color, red)}`,
+        ['--update'],
+      );
+
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('--brand-color');
+      expect(result.stderr).toContain("neither public ('--ngx-') nor private");
+    });
+  },
+);
