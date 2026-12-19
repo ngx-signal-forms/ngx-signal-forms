@@ -112,14 +112,15 @@ packages/toolkit/
 │   ├── ng-package.json
 │   └── README.md
 ├── scripts/
-│   ├── check-published-package.mjs     # guards the public API + tarball against api-reports/
+│   ├── check-published-package.mjs     # guards the public API, CSS tokens + tarball against api-reports/
+│   ├── css-tokens.mjs                  # reads public CSS tokens and defaults from the built styles
 │   ├── documentation-starter.mjs       # extracts the README's marked TypeScript starter so
 │   │                                   # check-documentation-starter.mjs can typecheck it
 │   ├── generate-readme.mjs             # rewrites the relative links of every shipped README for npm
 │   ├── size-report.mjs                 # reports brotli bundle size per entry against budgets
 │   ├── strip-internal-exports.mjs      # post-build: hides /core from the exports map
 │   └── strip-internal-members.mjs      # post-build: strips @internal class/interface members
-├── api-reports/                        # committed baseline .d.ts + tarball-manifest.json (#514)
+├── api-reports/                        # committed baseline .d.ts, tarball-manifest.json (#514), css-tokens.json (#841)
 ├── testing/
 │   ├── a11y.ts                         # axe-core a11y test helpers
 │   ├── a11y-internal.ts                # internal-only defaults (e.g. incomplete: 'warn')
