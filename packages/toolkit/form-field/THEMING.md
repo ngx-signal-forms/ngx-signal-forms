@@ -487,6 +487,8 @@ These components live in `@ngx-signal-forms/toolkit/assistive` and inherit from 
 | `--ngx-signal-form-error-border-width`              | `0`                                           | Border width                                   |
 | `--ngx-signal-form-error-border-radius`             | `0`                                           | Border radius                                  |
 | `--ngx-signal-form-error-padding`                   | `0`                                           | Vertical padding in inline mode                |
+| `--ngx-signal-form-error-padding-inline-start`      | `0`                                           | Start padding for inline errors and warnings   |
+| `--ngx-signal-form-error-padding-inline-end`        | `0`                                           | End padding for inline errors and warnings     |
 | `--ngx-signal-form-error-animation`                 | unset (built-in 180ms slide-in)               | Custom global `animation` shorthand, or `none` |
 | `--ngx-signal-form-error-list-style`                | `var(--ngx-signal-form-feedback-list-style)`  | `list-style` shorthand for bulleted lists      |
 | `--ngx-signal-form-error-list-padding-inline-start` | `var(--ngx-signal-form-feedback-list-indent)` | Indent for bulleted lists                      |
@@ -497,7 +499,7 @@ Notes:
 
 - **Custom entry animation.** Because the built-in keyframes are encapsulated in the component, a custom `--ngx-signal-form-error-animation` value must reference keyframes defined in a global stylesheet. Set `none` to disable entry motion. Under `prefers-reduced-motion: reduce`, messages fade in without moving.
 - **Non-color cues.** Screen readers receive a visually hidden "Error:" or "Warning:" prefix (`errorPrefixText` / `warningPrefixText` in config). To add a decorative visual icon without doubling the announcement, include empty alt text in your value: `--ngx-signal-form-error-icon: '!' / '';`. See [Errors and warnings without color](../assistive/README.md#errors-and-warnings-without-color).
-- **Inline horizontal padding.** `presentation="inline"` uses contextual start and end padding. These values default to `0` outside a selection row or fieldset. `--ngx-signal-form-error-padding` adds vertical padding in inline mode.
+- **Inline horizontal padding.** `presentation="inline"` uses contextual start and end padding. Selection rows and fieldsets set their own values. To override them, set the two inline padding tokens on `ngx-form-field-error` itself. `--ngx-signal-form-error-padding` adds vertical padding in inline mode.
 
 ### Grouped panel feedback
 

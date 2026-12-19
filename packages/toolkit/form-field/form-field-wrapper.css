@@ -876,7 +876,7 @@
   > :where(.ngx-signal-form-field-wrapper__layout)
   > .ngx-signal-form-field-wrapper__label {
   padding-inline-start: calc(
-    var(--_border-width, 1px) + var(--_padding-horizontal) +
+    var(--_state-border-width) + var(--_padding-horizontal) +
       var(--_prefix-suffix-button-min-size) + var(--_field-space-sm)
   );
 }
@@ -1236,11 +1236,8 @@
  * has no timing gate), narrowed to the actually-visible case by the AND
  * with the host class above.
  *
- * Implementation uses CSS custom properties (no ::ng-deep) so that
- * ngx-form-field-hint reads --ngx-form-field-hint-display from its host
- * context. This respects Angular's view encapsulation boundary. The
- * wrapper's template additionally collapses the hint's own projection slot
- * the same way, for consumers who never touch this CSS variable at all.
+ * The projected hint inherits --_field-hint-display from the wrapper.
+ * The wrapper also collapses the hint slot to remove its spacing.
  */
 
 /* Hide hints when field has blocking errors or warnings, opt-in only */
@@ -1250,7 +1247,7 @@
     .ngx-signal-form-field-wrapper--warning
   )
 ) {
-  --ngx-form-field-hint-display: none;
+  --_field-hint-display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1314,7 +1311,6 @@
 
 @media (prefers-contrast: more) {
   :host {
-    --_border-width: var(--ngx-form-field-border-width, 2px);
     --_field-clr-border: light-dark(#1e293b, #f9fafb);
     --_field-clr-text-secondary: light-dark(#1e293b, #f9fafb);
   }

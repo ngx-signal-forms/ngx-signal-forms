@@ -151,16 +151,10 @@ export type NgxCharacterCountAnnouncementFormatter = (
  * }
  * ```
  *
- * `-warning-threshold` / `-danger-threshold` are the two public, CSS-only
- * configuration knobs — plain numbers (percent of `maxLength`, no `%`
- * unit). The component publishes the live
- * `--ngx-form-field-char-count-percent-used` custom property (an internal
- * coordination hook, not a theming knob — same status as
- * `--ngx-form-field-hint-display`, see THEMING.md — set by the component,
- * not meant to be overridden), and a pure-CSS `color-mix()`/`clamp()`
- * expression compares it against the two threshold knobs to pick the
- * rendered color. No component input, no JS re-render on override — restyle
- * a wrapper (Material, PrimeNG, …) purely in CSS.
+ * Set the warning and danger thresholds as percentages of `maxLength`.
+ * Use numbers without a percent sign. For example, set
+ * `--ngx-form-field-char-count-warning-threshold: 70` to show the warning
+ * color at 70%. CSS compares each threshold with the current percentage.
  *
  * Accessibility:
  * - Ensure color is not the only indicator (text content also changes)
@@ -315,7 +309,7 @@ export type NgxCharacterCountAnnouncementFormatter = (
       --_char-count-is-warning: clamp(
         0,
         (
-            var(--ngx-form-field-char-count-percent-used, 0) -
+            var(--_char-count-percent-used, 0) -
               var(--_char-count-warning-threshold) + 0.0001
           ) *
           1000000,
@@ -324,7 +318,7 @@ export type NgxCharacterCountAnnouncementFormatter = (
       --_char-count-is-danger: clamp(
         0,
         (
-            var(--ngx-form-field-char-count-percent-used, 0) -
+            var(--_char-count-percent-used, 0) -
               var(--_char-count-danger-threshold) + 0.0001
           ) *
           1000000,
@@ -419,7 +413,7 @@ export type NgxCharacterCountAnnouncementFormatter = (
   host: {
     '[attr.position]': 'position()',
     '[attr.data-limit-state]': 'displayLimitState()',
-    '[style.--ngx-form-field-char-count-percent-used]': 'percentUsed()',
+    '[style.--_char-count-percent-used]': 'percentUsed()',
   },
 })
 export class NgxFormFieldCharacterCount {
@@ -692,13 +686,8 @@ export class NgxFormFieldCharacterCount {
   protected readonly currentLength = this.#charCountState.currentLength;
 
   /**
-   * Percentage of `maxLength` used (0-100+), published as the
-   * `--ngx-form-field-char-count-percent-used` custom property (see the
-   * `host` binding) so the pure-CSS threshold comparison in `styles` above
-   * can pick a color. `0` when no limit is resolved — the `disabled`
-   * `data-limit-state` attribute selector takes over the color in that
-   * case, so this value never actually feeds the color-mix() expression
-   * for "no limit configured" fields.
+   * Percentage of the limit used. CSS ignores this value when the field
+   * has no limit.
    */
   protected readonly percentUsed = this.#charCountState.percentUsed;
 

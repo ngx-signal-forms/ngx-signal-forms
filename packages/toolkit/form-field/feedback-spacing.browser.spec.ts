@@ -12,7 +12,7 @@ import {
   warningError,
 } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { NgxFormFieldHint } from '@ngx-signal-forms/toolkit/assistive';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 import { NgxFormFieldset } from './form-fieldset';
@@ -154,6 +154,39 @@ describe('feedback spacing', () => {
       );
     },
   );
+
+  it('lets a theme override selection row padding on the warning host', async () => {
+    const rendered = await render(FeedbackHost, {
+      inputs: { selection: 'switch' },
+    });
+    const warning = rendered.getByRole('status');
+    const host = warning.closest('ngx-form-field-error');
+    assert.instanceOf(host, HTMLElement);
+    host.style.setProperty(
+      '--ngx-signal-form-error-padding-inline-start',
+      '12px',
+    );
+    expect(getComputedStyle(warning).paddingInlineStart).toBe('12px');
+  });
+
+  it('inherits inline error padding from the form in RTL', async () => {
+    const rendered = await render(FeedbackHost);
+    const formElement = rendered.container.querySelector('form');
+    assert.isNotNull(formElement);
+    formElement.dir = 'rtl';
+    formElement.style.setProperty(
+      '--ngx-signal-form-error-padding-inline-start',
+      '11px',
+    );
+    formElement.style.setProperty(
+      '--ngx-signal-form-error-padding-inline-end',
+      '7px',
+    );
+
+    const style = getComputedStyle(rendered.getByRole('alert'));
+    expect(style.paddingRight).toBe('11px');
+    expect(style.paddingLeft).toBe('7px');
+  });
 
   it.each(['standard', 'outline', 'plain'] as const)(
     'keeps inline errors flush in a %s text field',

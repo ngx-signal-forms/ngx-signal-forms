@@ -326,7 +326,7 @@ describe('NgxFormFieldCharacterCount', () => {
   });
 
   describe('CSS custom property contract', () => {
-    it('publishes --ngx-form-field-char-count-percent-used as an inline custom property', async () => {
+    it('publishes --_char-count-percent-used as an inline custom property', async () => {
       const { container } = await render(TestWrapperComponent, {
         inputs: { textModel: 'a'.repeat(42), maxLength: 100 },
       });
@@ -334,9 +334,9 @@ describe('NgxFormFieldCharacterCount', () => {
       const host = container.querySelector(
         'ngx-form-field-character-count',
       ) as HTMLElement;
-      expect(
-        host.style.getPropertyValue('--ngx-form-field-char-count-percent-used'),
-      ).toBe('42');
+      expect(host.style.getPropertyValue('--_char-count-percent-used')).toBe(
+        '42',
+      );
     });
 
     it('updates the published percent-used as the field value changes', async () => {
@@ -347,18 +347,18 @@ describe('NgxFormFieldCharacterCount', () => {
       const host = container.querySelector(
         'ngx-form-field-character-count',
       ) as HTMLElement;
-      expect(
-        host.style.getPropertyValue('--ngx-form-field-char-count-percent-used'),
-      ).toBe('10');
+      expect(host.style.getPropertyValue('--_char-count-percent-used')).toBe(
+        '10',
+      );
 
       await rerender({
         inputs: { textModel: 'a'.repeat(150), maxLength: 100 },
       });
       await TestBed.inject(ApplicationRef).whenStable();
 
-      expect(
-        host.style.getPropertyValue('--ngx-form-field-char-count-percent-used'),
-      ).toBe('150');
+      expect(host.style.getPropertyValue('--_char-count-percent-used')).toBe(
+        '150',
+      );
     });
 
     it('publishes 0 when no maxLength is resolved (no configured or auto-detected limit)', async () => {
@@ -369,9 +369,9 @@ describe('NgxFormFieldCharacterCount', () => {
       const host = container.querySelector(
         'ngx-form-field-character-count',
       ) as HTMLElement;
-      expect(
-        host.style.getPropertyValue('--ngx-form-field-char-count-percent-used'),
-      ).toBe('0');
+      expect(host.style.getPropertyValue('--_char-count-percent-used')).toBe(
+        '0',
+      );
       expect(host).toHaveAttribute('data-limit-state', 'disabled');
     });
   });
