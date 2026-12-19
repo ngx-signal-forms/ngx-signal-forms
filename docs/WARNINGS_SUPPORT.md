@@ -3,8 +3,9 @@ title: 'Warnings'
 sidebarTitle: 'Warnings'
 ---
 
-Warnings are non-blocking validation results that give advice without blocking
-submission. Read this guide when you add an advisory rule (such as "weak
+Warnings give advice. Angular blocks submission by default even if the only
+validation results are warnings. Use one of the two submission patterns below
+to allow warnings through. Read this guide when you add an advisory rule (such as "weak
 password" or "use a company email") or configure warning-aware submission.
 
 For error and warning display timing, message resolution, i18n, and field
@@ -63,14 +64,14 @@ errors at the start of the action:
 
 ```typescript
 import { Component, signal } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
+import { form, FormField, required, validate } from '@angular/forms/signals';
 import {
   createOnInvalidHandler,
   hasOnlyWarnings,
   NgxSignalFormToolkit,
+  warningError,
 } from '@ngx-signal-forms/toolkit';
 import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
-import { signupSchema } from './signup.validations';
 
 @Component({
   selector: 'app-signup',
@@ -78,21 +79,32 @@ import { signupSchema } from './signup.validations';
   templateUrl: './signup.html',
 })
 export class SignupComponent {
-  readonly #model = signal({ email: '', password: '' });
+  readonly #model = signal({ password: '' });
   readonly #onInvalid = createOnInvalidHandler();
 
-  readonly signupForm = form(this.#model, signupSchema, {
-    submission: {
-      ignoreValidators: 'all',
-      action: async (tree) => {
-        if (!hasOnlyWarnings(tree().errorSummary())) {
-          this.#onInvalid(tree);
-          return;
-        }
-        // Save tree().value() here.
+  readonly signupForm = form(
+    this.#model,
+    (path) => {
+      required(path.password, { message: 'Enter a password' });
+      validate(path.password, ({ value }) =>
+        value().length < 12
+          ? warningError('short-password', 'Use 12 or more characters')
+          : undefined,
+      );
+    },
+    {
+      submission: {
+        ignoreValidators: 'all',
+        action: async (tree) => {
+          if (!hasOnlyWarnings(tree().errorSummary())) {
+            this.#onInvalid(tree);
+            return;
+          }
+          // Save tree().value() here.
+        },
       },
     },
-  });
+  );
 }
 ```
 
@@ -140,10 +152,9 @@ code before submit. Write one native `(submit)` handler, and do not add
 
 ```typescript
 import { Component, signal } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
-import { submitWithWarnings } from '@ngx-signal-forms/toolkit';
+import { form, FormField, required, validate } from '@angular/forms/signals';
+import { submitWithWarnings, warningError } from '@ngx-signal-forms/toolkit';
 import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
-import { profileSchema } from './profile.validations';
 
 @Component({
   selector: 'app-profile',
@@ -152,7 +163,14 @@ import { profileSchema } from './profile.validations';
 })
 export class ProfileComponent {
   readonly #model = signal({ displayName: '' });
-  readonly profileForm = form(this.#model, profileSchema);
+  readonly profileForm = form(this.#model, (path) => {
+    required(path.displayName, { message: 'Enter a display name' });
+    validate(path.displayName, ({ value }) =>
+      value().trim().length < 3
+        ? warningError('short-name', 'Consider a longer display name')
+        : undefined,
+    );
+  });
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();

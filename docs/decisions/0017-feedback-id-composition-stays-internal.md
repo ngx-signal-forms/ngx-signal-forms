@@ -32,7 +32,7 @@ Do not unify the two orders. Each is a public behavior that consumers rely on.
 
 - One internal place enforces the auto-ARIA order, and the bridge stays a thin, separately tested adapter.
 - A third-party surface that needs to add a description uses the existing public seams, not a new registration API.
-- Adding a new ID channel still means deciding its place in the auto-ARIA order (see [domain invariants](../agents/domain-invariants.md)).
+- Adding a new ID channel still means deciding its place in the auto-ARIA order (see [ARIA composition](../../packages/toolkit/headless/README.md#aria-composition)).
 
 ## Alternatives Considered
 

@@ -190,3 +190,22 @@ void test('docs.json lists the dash routes so the sidebar matches the files', as
   assert.deepEqual(navigation.groups[0].pages, ['README', 'docs/v1-0-0-rc-16']);
   assert.equal(await read('docs/v1-0-0-rc-16.md'), '# rc.16\n');
 });
+
+void test('preserves literal links and rewrites reference destinations and links with code labels', () => {
+  const { markdown, errors } = rewrite(
+    [
+      'Use `[home](../README.md)` or [`home`](../README.md).',
+      '[home]: <../README.md#install> "Install"',
+      '[guide]: ./GUIDE.md',
+    ].join('\n'),
+  );
+  assert.deepEqual(errors, []);
+  assert.equal(
+    markdown,
+    [
+      'Use `[home](../README.md)` or [`home`](/README).',
+      '[home]: </README#install> "Install"',
+      '[guide]: /docs/GUIDE',
+    ].join('\n'),
+  );
+});

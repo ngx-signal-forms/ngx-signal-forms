@@ -14,7 +14,7 @@ Use this entry point when one of these is true:
 - You already have Vest suites and want to reuse them.
 - You share business rules with code outside Angular.
 - A large set of business rules reads better as grouped Vest tests.
-- You want Vest `warn()` results to show as non-blocking toolkit warnings.
+- You want to show Vest `warn()` results as advice and use [warning-aware submission](#using-angular-submit-with-warnings) to let them through.
 
 You do not need Vest for async or cross-field rules. Angular validators
 handle field, cross-field, conditional, and async validation. Start with
