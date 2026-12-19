@@ -543,14 +543,6 @@
     background: var(--color-bg-elevated);
   }
 
-  .fieldset-legend {
-    padding-inline: var(
-      --ngx-signal-form-fieldset-legend-padding-inline,
-      0.5rem
-    );
-    color: var(--ngx-signal-form-fieldset-legend-color, var(--color-text));
-  }
-
   .fieldset-description {
     @apply -mt-2 mb-4 text-sm;
     color: var(--color-text-muted);

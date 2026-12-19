@@ -84,13 +84,10 @@ const DEFAULT_OPTIONS: readonly AriaSelectOption[] = [
     }
     .select__value--placeholder {
       color: var(
-        --_placeholder-color,
+        --ngx-form-field-placeholder-color,
         var(
-          --ngx-form-field-placeholder-color,
-          var(
-            --ngx-form-field-color-text-secondary,
-            light-dark(rgba(50, 65, 85, 0.75), rgba(249, 250, 251, 0.75))
-          )
+          --ngx-form-field-color-text-secondary,
+          light-dark(rgba(50, 65, 85, 0.75), rgba(249, 250, 251, 0.75))
         )
       );
     }

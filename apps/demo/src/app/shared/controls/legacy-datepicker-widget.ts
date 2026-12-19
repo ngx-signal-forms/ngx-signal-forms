@@ -115,7 +115,7 @@ import type { FormFieldAppearance } from '@ngx-signal-forms/toolkit';
       position: absolute;
       inset-inline-start: calc(
         100% + var(--legacy-datepicker-trigger-gap) +
-          var(--_padding-horizontal, 0.5rem) + 1px
+          var(--ngx-form-field-padding-horizontal, 0.5rem) + 1px
       );
       inset-block-start: 50%;
       translate: 0 -50%;
@@ -134,7 +134,8 @@ import type { FormFieldAppearance } from '@ngx-signal-forms/toolkit';
 
     :host([data-appearance='outline'])
       .legacy-datepicker__trigger:focus-visible {
-      outline: 2px solid var(--_focus-color, #007bc7);
+      outline: 2px solid
+        var(--ngx-form-field-color-primary, light-dark(#007bc7, #60a5fa));
       outline-offset: 1px;
     }
 

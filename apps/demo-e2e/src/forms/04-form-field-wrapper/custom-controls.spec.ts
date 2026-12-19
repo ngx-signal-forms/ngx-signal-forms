@@ -687,6 +687,14 @@ test.describe('Custom Signal Forms Controls', () => {
       await page.showOutlineAppearance();
 
       await test.step('Verify custom controls inherit wrapper input tokens', async () => {
+        await page.page.addStyleTag({
+          content: `form {
+            --ngx-form-field-outline-input-size: 18px;
+            --ngx-form-field-outline-input-line-height: 26px;
+            --ngx-form-field-outline-input-weight: 600;
+            --ngx-form-field-placeholder-color: rgb(88, 42, 123);
+          }`,
+        });
         const metrics = await page.productNameInput.evaluate((nativeEl) => {
           const read = (el: Element | null) => {
             if (!el) {
@@ -701,22 +709,7 @@ test.describe('Custom Signal Forms Controls', () => {
             };
           };
 
-          const wrapper = nativeEl.closest('ngx-form-field-wrapper');
-          const probe = document.createElement('span');
-          probe.style.fontSize = 'var(--_input-outline-size)';
-          probe.style.lineHeight = 'var(--_input-outline-line-height)';
-          probe.style.color = 'var(--_placeholder-color)';
-          (wrapper ?? document.body).append(probe);
-          const probeStyle = getComputedStyle(probe);
-          const tokenFontSize = probeStyle.fontSize;
-          const tokenLineHeight = probeStyle.lineHeight;
-          const tokenPlaceholderColor = probeStyle.color;
-          probe.remove();
-
           return {
-            tokenFontSize,
-            tokenLineHeight,
-            tokenPlaceholderColor,
             productName: read(nativeEl),
             productNamePlaceholder: getComputedStyle(nativeEl, '::placeholder')
               .color,
@@ -734,20 +727,16 @@ test.describe('Custom Signal Forms Controls', () => {
           };
         });
 
-        expect(metrics.productName).not.toBeNull();
-        expect(metrics.productName?.fontSize).toBe(metrics.tokenFontSize);
-        expect(metrics.productName?.lineHeight).toBe(metrics.tokenLineHeight);
+        expect(metrics.productName).toMatchObject({
+          fontSize: '18px',
+          lineHeight: '26px',
+          fontWeight: '600',
+        });
         expect(metrics.framework).toEqual(metrics.productName);
         expect(metrics.frameworkSelect).toEqual(metrics.productName);
-        expect(metrics.productNamePlaceholder).toBe(
-          metrics.tokenPlaceholderColor,
-        );
-        expect(metrics.frameworkPlaceholder).toBe(
-          metrics.tokenPlaceholderColor,
-        );
-        expect(metrics.frameworkSelectPlaceholder).toBe(
-          metrics.tokenPlaceholderColor,
-        );
+        expect(metrics.productNamePlaceholder).toBe('rgb(88, 42, 123)');
+        expect(metrics.frameworkPlaceholder).toBe('rgb(88, 42, 123)');
+        expect(metrics.frameworkSelectPlaceholder).toBe('rgb(88, 42, 123)');
       });
 
       await test.step('Verify outline field shells share the same content height', async () => {
