@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   contentChildren,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -42,6 +43,7 @@ import {
   NGX_SIGNAL_FORM_HINT_REGISTRY,
   NgxFieldIdentity,
   NgxFieldIdentityProvider,
+  isFieldStateDisabled,
   isFieldStateRequired,
   type WarnOnceRef,
 } from '@ngx-signal-forms/toolkit/core';
@@ -55,6 +57,7 @@ import {
   applyWrapperDomSnapshot,
   type WrapperDomState,
 } from './form-field-dom-sync';
+import { FormFieldTrigger } from './form-field-trigger';
 import { capabilitiesFor } from './form-field.utils';
 import { resolveClusterAriaAttrs } from './form-field-cluster-aria';
 import type { NgxFormFieldErrorPlacement } from './form-field-error-placement';
@@ -280,6 +283,7 @@ const FIELD_BOX_INTERACTIVE_SELECTOR = [
     '../core/motion-tokens.css',
     './form-field-wrapper.css',
     './form-field-wrapper.selection.css',
+    './form-field-wrapper.state.css',
   ],
   host: {
     '[attr.outline]': 'isOutline() ? "" : null',
@@ -297,6 +301,7 @@ const FIELD_BOX_INTERACTIVE_SELECTOR = [
       'presentation.showErrors()',
     '[class.ngx-signal-form-field-wrapper--warning]': 'showWarningState()',
     '[class.ngx-signal-form-field-wrapper--valid]': 'showValidState()',
+    '[class.ngx-signal-form-field-wrapper--disabled]': 'isDisabled()',
     '[class.ngx-signal-form-field-wrapper--hide-hint-on-error]':
       'resolvedHideHintOnError() && (presentation.showErrors() || presentation.showWarnings())',
     '[class.ngx-signal-form-field-wrapper--messages-top]': 'isTopPlacement()',
@@ -715,6 +720,18 @@ export class NgxFormFieldWrapper<TValue = unknown> {
    */
   readonly #fieldState = computed(() => this.formField()());
 
+  /** Set after render from the projected controls' `disabled` and `aria-disabled`. */
+  readonly #controlsDisabled = signal(false);
+
+  /**
+   * The field's own `disabled()` comes first, so the server-rendered HTML
+   * already carries the class. The DOM check adds disabled custom buttons
+   * and `aria-disabled` controls, which only the browser can read.
+   */
+  protected readonly isDisabled = computed(
+    () => isFieldStateDisabled(this.#fieldState()) || this.#controlsDisabled(),
+  );
+
   /**
    * State the render write phase derives from the projected control. See
    * `applyWrapperDomSnapshot` for what each signal holds and when it
@@ -962,15 +979,33 @@ export class NgxFormFieldWrapper<TValue = unknown> {
       return;
     }
 
-    if (target.closest(FIELD_BOX_INTERACTIVE_SELECTOR)) return;
+    if (
+      target.closest('ngx-form-field-wrapper') !==
+        this.#elementRef.nativeElement ||
+      target.closest(FIELD_BOX_INTERACTIVE_SELECTOR)
+    )
+      return;
 
     // Not `focusBoundControl()`: that focuses the field's first binding in
     // DOM order, which is another wrapper's control when two wrappers bind
     // the same field. `binding.focus()` keeps custom-control focus behavior.
-    this.#fieldState()
-      .formFieldBindings?.()
-      .find((binding) => fieldBox.contains(binding.element))
-      ?.focus();
+    // A binding inside a nested wrapper belongs to that wrapper. An id-less
+    // control has no `boundControl()`, so its own binding is the fallback.
+    const host = this.#elementRef.nativeElement;
+    const control = this.dom.boundControl();
+    const ownBindings =
+      this.#fieldState()
+        .formFieldBindings?.()
+        .filter(
+          ({ element }) =>
+            fieldBox.contains(element) &&
+            element.closest('ngx-form-field-wrapper') === host,
+        ) ?? [];
+    const binding =
+      ownBindings.find(({ element }) => control && element.contains(control)) ??
+      ownBindings[0];
+    if (binding) binding.focus();
+    else control?.focus();
   }
 
   protected readonly isCheckboxControl = computed(() => {
@@ -1209,6 +1244,15 @@ export class NgxFormFieldWrapper<TValue = unknown> {
   );
 
   constructor() {
+    const trigger = new FormFieldTrigger(
+      this.#elementRef.nativeElement,
+      (disabled) => {
+        this.#controlsDisabled.set(disabled);
+      },
+    );
+    inject(DestroyRef).onDestroy(() => {
+      trigger.destroy();
+    });
     // One `afterEveryRender` with phased callbacks:
     // - earlyRead: read the projected control's metadata before any writes
     // - write: turn that snapshot into state (`applyWrapperDomSnapshot`)
@@ -1217,7 +1261,7 @@ export class NgxFormFieldWrapper<TValue = unknown> {
     // `[formField]` control can be swapped at any render. An `@if` branch
     // flip, an `@for` reorder, or a dynamic component swap all need a
     // re-resolve. The cache checks in `readFormFieldWrapperDomSnapshot` skip
-    // `findBoundControl` when nothing changed. A real swap still falls
+    // the bound-control probe when nothing changed. A real swap still falls
     // through to it. The steady-state render still runs one
     // `querySelectorAll` for the selection-control count, because an `@for`
     // can add or remove radios without swapping the control itself.
@@ -1236,6 +1280,7 @@ export class NgxFormFieldWrapper<TValue = unknown> {
           this.#cachedLabel,
         ),
       write: (snapshot) => {
+        trigger.update(snapshot, this.resolvedAppearance());
         this.#cachedMainSlot = snapshot.mainSlot;
         this.#cachedLabel = snapshot.label;
         const identity = this.#fieldIdentity;

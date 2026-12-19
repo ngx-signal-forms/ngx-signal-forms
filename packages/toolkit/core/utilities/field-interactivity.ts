@@ -85,3 +85,20 @@ export function isFieldStateRequired(
   const required = (fieldState as { required?: () => boolean }).required;
   return typeof required === 'function' && required();
 }
+
+/**
+ * Reads `disabled()` from a real `FieldState`.
+ *
+ * The form-field wrapper binds its disabled class to this, so a field
+ * disabled through its schema is styled in the server-rendered HTML too.
+ * The body stays duck-typed for the same reason as
+ * {@link isFieldStateHidden}.
+ *
+ * @internal
+ */
+export function isFieldStateDisabled(
+  fieldState: Pick<FieldState<unknown>, 'disabled'>,
+): boolean {
+  const disabled = (fieldState as { disabled?: () => boolean }).disabled;
+  return typeof disabled === 'function' && disabled();
+}

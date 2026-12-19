@@ -1,0 +1,192 @@
+/* Each wrapper resolves its own colors, including wrappers projected into another field. */
+:host {
+  --_state-rest-border: var(--_input-border-color);
+  --_state-hover-border: var(--_hover-border-color);
+  --_state-focus-color: var(--_focus-color);
+  --_state-invalid-color: var(--_invalid-color);
+  --_state-warning-color: var(--_warning-color);
+  --_state-valid-border: var(
+    --ngx-form-field-valid-border-color,
+    var(--_input-border-color)
+  );
+  /* `initial` is the guaranteed-invalid value, so `var()` takes its fallback */
+  /* until a feedback class sets a color. */
+  --_state-feedback-color: initial;
+  --_state-interaction-border: var(--_state-rest-border);
+  --_state-border-color: var(
+    --_state-feedback-color,
+    var(--_state-interaction-border)
+  );
+  --_state-border-width: 1px;
+  --_state-background: var(--_input-bg);
+  --_state-disabled-background: var(--_disabled-bg);
+  --_state-focus-shadow: var(--_focus-box-shadow);
+  --_state-shadow: none;
+  --_state-outline: none;
+  --_state-outline-color: var(
+    --_state-feedback-color,
+    var(--_state-focus-color)
+  );
+  --_state-outline-width: var(--_focus-outline-width);
+  --_state-outline-offset: var(--_focus-outline-offset);
+  --_state-label-color: var(--_label-color);
+  --_state-cluster-background: var(--_selection-cluster-bg);
+  --_state-cluster-border: none;
+  --_state-cluster-adjust: auto;
+  --_state-opacity: 1;
+  --_state-cursor: text;
+}
+
+:host(.ngx-signal-form-field-wrapper--valid) {
+  --_state-rest-border: var(--_state-valid-border);
+}
+
+:host(.ngx-signal-form-field-wrapper--warning) {
+  --_state-feedback-color: var(--_state-warning-color);
+  --_state-focus-shadow: var(--_warning-box-shadow);
+  --_state-label-color: var(--_warning-text-color);
+  --_state-cluster-background: var(--_selection-cluster-warning-bg);
+}
+
+:host(.ngx-signal-form-field-wrapper--invalid) {
+  --_state-feedback-color: var(--_state-invalid-color);
+  --_state-focus-shadow: var(--_invalid-box-shadow);
+  --_state-label-color: var(--_invalid-text-color);
+  --_state-cluster-background: var(--_selection-cluster-invalid-bg);
+}
+
+/* Set color on the projected label itself when feedback is visible. The */
+/* label is consumer content, so only `::ng-deep` reaches it (#552). */
+:host(
+    :is(
+      .ngx-signal-form-field-wrapper--checkbox,
+      .ngx-signal-form-field-wrapper--switch
+    ):is(
+      .ngx-signal-form-field-wrapper--invalid,
+      .ngx-signal-form-field-wrapper--warning
+    )
+  )
+  ::ng-deep
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label
+  label {
+  color: var(--_state-label-color);
+}
+
+:host:where(
+  :has(
+      > .ngx-signal-form-field-wrapper__layout
+        > .ngx-signal-form-field-wrapper__content:hover
+    ):not(:focus-within):not(:has(ngx-form-field-wrapper:hover))
+) {
+  --_state-interaction-border: var(--_state-hover-border);
+}
+
+:host:where(.ngx-signal-form-field-wrapper--disabled) {
+  --_state-interaction-border: var(--_state-rest-border);
+  --_state-background: var(--_state-disabled-background);
+  --_state-opacity: var(--_disabled-opacity);
+  --_state-cursor: not-allowed;
+}
+
+/* Only one element has focus. A nested wrapper draws its own indicator. */
+/* Keep `:has()` inside `:where()` after `:host`: Angular's emulated */
+/* encapsulation leaves it unscoped there, so it matches projected content. */
+/* `:focus` sets the border, `:focus-visible` adds the outline, so a mouse */
+/* click on a select draws no outline. */
+/* The trigger covers a focusable element inside an input-like host. The */
+/* `__main` branch covers every input of a composite field, such as a range. */
+:host:where(
+  :has([data-ngx-field-trigger]:focus):not(:has(ngx-form-field-wrapper :focus)),
+  .ngx-signal-form-field-wrapper--textual:has(
+      > .ngx-signal-form-field-wrapper__layout
+        > .ngx-signal-form-field-wrapper__content
+        > .ngx-signal-form-field-wrapper__main
+        :focus
+    ):not(:has(ngx-form-field-wrapper :focus))
+) {
+  --_state-interaction-border: var(--_state-focus-color);
+  --_state-shadow: var(--_state-focus-shadow);
+}
+
+:host:where(
+  :has([data-ngx-field-trigger]:focus-visible):not(
+    :has(ngx-form-field-wrapper :focus-visible)
+  ),
+  .ngx-signal-form-field-wrapper--textual:has(
+      > .ngx-signal-form-field-wrapper__layout
+        > .ngx-signal-form-field-wrapper__content
+        > .ngx-signal-form-field-wrapper__main
+        :focus-visible
+    ):not(:has(ngx-form-field-wrapper :focus-visible))
+) {
+  --_state-outline: var(--_state-outline-width) solid
+    var(--_state-outline-color);
+  /* Keep the indicator at full contrast for a focusable aria-disabled trigger. */
+  --_state-opacity: 1;
+}
+
+/* A plain field has no box, so its trigger draws the outline itself */
+/* (WCAG 2.4.7). */
+:host ::ng-deep [data-ngx-field-trigger='plain']:focus-visible {
+  outline: 2px solid var(--_state-outline-color);
+  outline-offset: 2px;
+}
+
+/* Forced colors flatten `color-mix()` tints. A dashed CanvasText border for */
+/* warnings and a solid Mark border for errors keep the two apart. */
+@media (forced-colors: active) {
+  :host {
+    forced-color-adjust: auto;
+    --_state-rest-border: FieldText;
+    --_state-valid-border: FieldText;
+    --_state-hover-border: FieldText;
+    --_state-border-width: 2px;
+    --_state-focus-color: Highlight;
+    --_state-invalid-color: Mark;
+    --_state-warning-color: CanvasText;
+    --_state-outline-color: Highlight;
+    --_state-outline-width: 2px;
+    --_state-outline-offset: 2px;
+    --_state-background: Field;
+    --_state-disabled-background: Field;
+    --_focus-box-shadow: none;
+    --_warning-box-shadow: none;
+    --_invalid-box-shadow: none;
+    --_warning-text-color: CanvasText;
+    --_invalid-text-color: CanvasText;
+    --_selection-cluster-warning-bg: Canvas;
+    --_selection-cluster-invalid-bg: Canvas;
+  }
+
+  :host(.ngx-signal-form-field-wrapper--warning) {
+    --_state-cluster-border: 2px dashed CanvasText;
+    --_state-cluster-adjust: none;
+  }
+
+  :host(.ngx-signal-form-field-wrapper--invalid) {
+    --_state-cluster-border: 2px solid Mark;
+    --_state-cluster-adjust: none;
+  }
+
+  :host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__content {
+    forced-color-adjust: none;
+    color: FieldText;
+  }
+
+  :host(.ngx-signal-form-field-wrapper--selection-cluster)
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__content {
+    forced-color-adjust: var(--_state-cluster-adjust);
+    color: CanvasText;
+  }
+
+  :host(.ngx-signal-form-field-wrapper--selection-cluster)
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > :where(.ngx-signal-form-field-wrapper__content)
+    > .ngx-signal-form-field-wrapper__main {
+    forced-color-adjust: auto;
+  }
+}

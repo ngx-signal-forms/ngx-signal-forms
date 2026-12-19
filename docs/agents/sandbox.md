@@ -50,11 +50,20 @@ Request escalation per command:
 | Remove a worktree           | `git worktree remove <path>`, then `git branch -D <branch>`               |
 | Install or add a dependency | `pnpm install --frozen-lockfile`, `pnpm add -w <pkg>` (`-w` for the root) |
 | Start or stop the Nx Daemon | `pnpm nx daemon --start`, `pnpm nx daemon --stop`                         |
-| Browser specs, e2e and a11y | `browser-tests <project> <test-browser\|e2e\|e2e-ci\|a11y> [-- <spec>]`   |
 
 `new-worktree.sh` creates `ngx-signal-forms.worktrees/<branch>` (override with `WORKTREE_ROOT` and `WORKTREE_TOOL`). Commits fail without `node_modules` (`lint-staged` not found). Because `pnpm-workspace.yaml` sets `virtualStoreType: global`, worktree installs symlink the shared store in seconds; after pulling a change to that setting, delete `node_modules` and reinstall.
 
-Chromium cannot start inside the sandbox. Use `browser-tests` or run the Nx browser target outside the sandbox.
+## Browser specs, e2e and a11y
+
+Chromium cannot start inside the sandbox. It aborts with `Failed to create a ProcessSingleton`, because the sandbox blocks the Unix socket it creates in `$TMPDIR`. `.claude/settings.json` lists these commands in `sandbox.excludedCommands`, so Claude Code runs them outside the sandbox:
+
+```sh
+pnpm nx run toolkit:test-browser --skip-nx-cache
+pnpm nx run demo-e2e:e2e-toolkit
+pnpm nx run demo-material-e2e:a11y
+```
+
+The patterns are `pnpm nx run *:test-browser*`, `pnpm nx run *:e2e*` and `pnpm nx run *:a11y*`. Run each command as written, in its own Bash call. A `cd`, an environment prefix such as `NX_NO_CLOUD=true`, a pipe or a redirect keeps the command in the sandbox. Other agents need the same commands run outside their sandbox.
 
 ## Push and `gh`
 

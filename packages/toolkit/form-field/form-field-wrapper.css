@@ -20,19 +20,6 @@
 /* - Spacing: 2px (gap), 4px (padding-y), 8px (padding-x) */
 /* - Radius: 4px */
 
-/* ============================================================================ */
-/* PREFIX/SUFFIX ARCHITECTURE */
-/* ============================================================================ */
-/* Modern CSS pattern using :has(), :empty, and :focus-within selectors: */
-/* - :has([prefix]) - Detects prefix slot content and adds left padding to input */
-/* - :has([suffix]) - Detects suffix slot content and adds right padding to input */
-/* - :empty - Automatically hides empty prefix/suffix slots (no JavaScript needed) */
-/* - :focus-within - Container-based focus styling eliminates double focus rings */
-/* - Flexbox layout - Ensures proper alignment and spacing */
-/* - Interactive suffix support - Buttons in suffix inherit container focus state */
-/* Browser Support: Chrome 105+, Firefox 121+, Safari 15.4+, Edge 105+ (95%+ coverage) */
-/* ============================================================================ */
-
 @property --ngx-form-field-state-ring-opacity {
   syntax: '<percentage>';
   inherits: true;
@@ -355,6 +342,13 @@
   );
   --_invalid-box-shadow: var(--ngx-form-field-invalid-box-shadow, none);
   --_warning-color: var(--ngx-form-field-warning-color, var(--_color-warning));
+  --_warning-text-color: var(
+    --ngx-form-field-warning-color,
+    var(
+      --ngx-form-field-color-warning,
+      var(--_tinted-surface-clr-warning, var(--_field-clr-warning))
+    )
+  );
   --_warning-box-shadow: var(--ngx-form-field-warning-box-shadow, none);
   /* Solid focus outline: the sole guaranteed-contrast focus signal for
      valid, invalid and warning textual fields. Invalid and warning fields
@@ -431,8 +425,6 @@
 
   /* Outline-layout pseudo-privates (derived from the core --_input-* and */
   /* --_focus-* tokens above — no public outline-specific API). */
-  --_outline-bg: var(--_input-bg);
-  --_outline-border: 1px solid var(--_input-border-color);
   --_outline-radius: var(--_input-radius);
   --_outline-label-offset: calc(
     var(--_label-outline-line-height) + var(--_label-outline-gap)
@@ -444,8 +436,6 @@
         (var(--_padding-vertical) * 2)
     )
   );
-  --_outline-focus-color: var(--_focus-color);
-  --_outline-focus-box-shadow: var(--_focus-box-shadow);
   --_prefix-suffix-button-min-size: 1.75rem;
 
   /* Horizontal layout */
@@ -538,6 +528,7 @@
   gap: 0; /* No gap - prefix/suffix integrated into input */
   inline-size: 100%;
   position: relative;
+  opacity: var(--_state-opacity);
   transition: var(--_transition-chrome);
 }
 
@@ -545,55 +536,21 @@
 /* Checkbox, switch, slider, radio-group and composite rows manage their own */
 /* visual treatment and should not inherit the default bordered container. */
 :host(.ngx-signal-form-field-wrapper--textual)
-  .ngx-signal-form-field-wrapper__content {
-  border: 1px solid var(--_input-border-color);
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
+  border: var(--_state-border-width) solid var(--_state-border-color);
   border-radius: var(--_input-radius);
-  background-color: var(--_input-bg);
+  background-color: var(--_state-background);
   padding: var(--_input-padding);
-  /* A click anywhere in the box focuses the control (#567), so the pointer */
-  /* shows a text cursor over the padding too. */
-  cursor: text;
-
-  &:hover:not(:focus-within) {
-    border-color: var(--_hover-border-color);
-  }
-
-  &:has(:is(input, textarea, select):disabled) {
-    background-color: var(--_disabled-bg);
-    opacity: var(--_disabled-opacity);
-    cursor: not-allowed;
-  }
+  cursor: var(--_state-cursor);
+  box-shadow: var(--_state-shadow);
 }
 
-/* Keep this focus rule flat. Angular 22.2 adds a scoping attribute to */
-/* nested `&` rules, which raises their specificity. The forced-colors focus */
-/* rule near the end of this file has the same specificity as this flat rule */
-/* and wins by source order. A nested copy of this rule would beat it (#556). */
-:host(.ngx-signal-form-field-wrapper--textual)
-  .ngx-signal-form-field-wrapper__content:focus-within {
-  border-color: var(--_focus-color);
-  box-shadow: var(--_focus-box-shadow);
-}
-
-/* Solid outline: the state-color border (invalid/warning) stays */
-/* unfocused-looking on its own, so the outline is what actually shows the */
-/* field is focused. It applies to every state. The invalid and warning */
-/* rules below re-point `--_focus-color` to the state color, so the outline */
-/* matches the border. */
-/* `:has(... :focus-visible)` follows the browser's focus-visible heuristic, */
-/* so a mouse click on a `<select>` or custom control draws no outline. It */
-/* only looks inside `__main`, so a focused prefix/suffix button keeps its */
-/* own outline and the container does not add a second one. */
-/* The plain appearance overrides `outline` back to `none` in */
-/* `form-field-wrapper.selection.css` and relies on its own input-level */
-/* outline instead (see `#493`). Keep this rule flat for the same reason as */
-/* the rule above (#556). */
-:host(.ngx-signal-form-field-wrapper--textual)
-  .ngx-signal-form-field-wrapper__content:has(
-    .ngx-signal-form-field-wrapper__main :focus-visible
-  ) {
-  outline: var(--_focus-outline-width) solid var(--_focus-color);
-  outline-offset: var(--_focus-outline-offset);
+:host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
+  outline: var(--_state-outline);
+  outline-offset: var(--_state-outline-offset);
 }
 
 .ngx-signal-form-field-wrapper__main {
@@ -710,7 +667,9 @@
       .ngx-signal-forms-plain
     )
   )
-  :is(
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > :is(
     .ngx-signal-form-field-wrapper__prefix,
     .ngx-signal-form-field-wrapper__suffix
   ):has(:where(button, a)) {
@@ -722,6 +681,10 @@
 /* `::ng-deep` reaches into projected form controls (also `<ng-content>`); the */
 /* consumer's `<input>`/`<textarea>`/`<select>` are scoped to their template, */
 /* not ours. */
+/* The selector list styles the control in server-rendered HTML and in */
+/* composite fields with several inputs. The marker adds the focusable element */
+/* inside a declared input-like host, which the wrapper sets after rendering. */
+/* A plain wrapper nested in this one keeps its own trigger's focus outline. */
 :host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
   ::ng-deep
   .ngx-signal-form-field-wrapper__main
@@ -730,8 +693,10 @@
     textarea,
     select,
     [role='combobox'],
-    [data-ngx-signal-form-control-kind='input-like']
-  ) {
+    [data-ngx-signal-form-control-kind='input-like'],
+    [data-ngx-field-trigger='standard'],
+    [data-ngx-field-trigger='outline']
+  ):not([data-ngx-field-trigger='plain']) {
   font-size: var(--_input-size);
   font-family: var(--_input-font-family);
   font-weight: var(--_input-weight);
@@ -749,7 +714,7 @@
 
   &:focus {
     outline: none;
-    /* Focus styling handled by container :focus-within */
+    /* The bordered wrapper draws the focus indicator. */
   }
 
   &:focus-visible {
@@ -758,39 +723,12 @@
   }
 
   &:disabled {
-    /* Disabled styling handled by container :has() */
     cursor: not-allowed;
   }
 
   &::placeholder {
     color: var(--_placeholder-color);
   }
-}
-
-:host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__main
-  input:not([type='radio']):not([type='checkbox']):not(
-    [role='switch']
-  ):focus-visible,
-:host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__main
-  textarea:focus-visible,
-:host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__main
-  select:focus-visible,
-:host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__main
-  [role='combobox']:focus-visible,
-:host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain))
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__main
-  [data-ngx-signal-form-control-kind='input-like']:focus-visible {
-  outline: none;
-  box-shadow: none;
 }
 
 /* ============================================================================ */
@@ -812,7 +750,8 @@
   row-gap: 0;
 
   /* Label wrapper positioned inside the content area (caption style) */
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+    > .ngx-signal-form-field-wrapper__label {
     grid-area: content;
     z-index: 1;
     position: relative; /* Required so z-index creates a stacking context above __content (which has position: relative) */
@@ -832,7 +771,8 @@
 /* leaves it as literal text). */
 :host(.ngx-signal-forms-outline)
   ::ng-deep
-  .ngx-signal-form-field-wrapper__label
+  > .ngx-signal-form-field-wrapper__layout
+  > .ngx-signal-form-field-wrapper__label
   :is(label, [ngxFormFieldLabel]) {
   /* Caption typography: smaller, lighter for inline labels */
   font-size: var(--_label-outline-size);
@@ -853,12 +793,14 @@
 }
 
 :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--messages-top)
-  .ngx-signal-form-field-wrapper__messages {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__messages {
   grid-area: message;
 }
 
 :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
-  .ngx-signal-form-field-wrapper__content {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
   grid-area: content;
   display: flex;
   flex-direction: row;
@@ -867,27 +809,24 @@
   /* Top padding = label line-height + gap (default 0) + base padding */
   padding: calc(var(--_outline-label-offset) + var(--_padding-vertical))
     var(--_padding-horizontal) var(--_padding-vertical);
-  background-color: var(--_outline-bg);
-  border: var(--_outline-border);
   border-radius: var(--_outline-radius);
-  cursor: text;
   transition:
     border-color var(--_motion-duration-state) var(--_motion-easing-state),
     box-shadow var(--_motion-duration-state) var(--_motion-easing-state);
   min-height: var(--_outline-min-height);
 }
 
-:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
-  .ngx-signal-form-field-wrapper__content:focus-within {
-  border-color: var(--_outline-focus-color);
-  box-shadow: var(--_outline-focus-box-shadow);
-}
-
 /* Prefix/suffix in outlined forms - use :has() for conditional borders */
 /* Prefix/suffix inherit the base flex centering; only normalize spacing here */
 /* to avoid redundant declarations. */
-:host(.ngx-signal-forms-outline) .ngx-signal-form-field-wrapper__prefix,
-:host(.ngx-signal-forms-outline) .ngx-signal-form-field-wrapper__suffix {
+:host(.ngx-signal-forms-outline)
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__prefix,
+:host(.ngx-signal-forms-outline)
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__suffix {
   align-self: center;
   min-block-size: var(--_input-outline-line-height);
   padding: 0;
@@ -896,20 +835,22 @@
 
 /* Prefix spacing when present (no border divider) */
 :host(.ngx-signal-forms-outline)
-  .ngx-signal-form-field-wrapper__content:has(
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content:has(
     .ngx-signal-form-field-wrapper__prefix:not(:empty)
   ) {
-  .ngx-signal-form-field-wrapper__prefix {
+  > .ngx-signal-form-field-wrapper__prefix {
     padding-inline-end: var(--_field-space-sm);
   }
 }
 
 /* Suffix spacing when present (no border divider) */
 :host(.ngx-signal-forms-outline)
-  .ngx-signal-form-field-wrapper__content:has(
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content:has(
     .ngx-signal-form-field-wrapper__suffix:not(:empty)
   ) {
-  .ngx-signal-form-field-wrapper__suffix {
+  > .ngx-signal-form-field-wrapper__suffix {
     padding-inline-start: var(--_field-space-sm);
   }
 }
@@ -918,7 +859,9 @@
    instead of sitting below the label caption band, so buttons do not push the
    field taller or shift its input text below sibling outline fields. */
 :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
-  :is(
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > :is(
     .ngx-signal-form-field-wrapper__prefix,
     .ngx-signal-form-field-wrapper__suffix
   ):has(:where(button, a)) {
@@ -930,7 +873,8 @@
 :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):has(
     .ngx-signal-form-field-wrapper__prefix :where(button, a)
   )
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
   padding-inline-start: calc(
     var(--_border-width, 1px) + var(--_padding-horizontal) +
       var(--_prefix-suffix-button-min-size) + var(--_field-space-sm)
@@ -938,7 +882,10 @@
 }
 
 /* Main content wrapper for outlined (vertical layout for label + input) */
-:host(.ngx-signal-forms-outline) .ngx-signal-form-field-wrapper__main {
+:host(.ngx-signal-forms-outline)
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -949,7 +896,9 @@
 
 :host(.ngx-signal-forms-outline)
   ::ng-deep
-  .ngx-signal-form-field-wrapper__main
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > .ngx-signal-form-field-wrapper__main
   [data-ngx-signal-form-control] {
   align-self: flex-start;
   max-inline-size: 100%;
@@ -992,7 +941,7 @@
   border: 0;
 }
 
-/* Remove input default styling (container provides all visual feedback) */
+/* The base rule removes native chrome on both bordered appearances. */
 :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
   ::ng-deep
   .ngx-signal-form-field-wrapper__main
@@ -1001,87 +950,16 @@
     textarea,
     select,
     [role='combobox'],
-    [data-ngx-signal-form-control-kind='input-like']
+    [data-ngx-signal-form-control-kind='input-like'],
+    [data-ngx-field-trigger='outline']
   ) {
-  border: none;
-  background-color: transparent;
-  padding: 0;
   margin: 0;
-  inline-size: 100%;
   font-size: var(--_input-outline-size);
   font-family: var(--_input-outline-font-family);
   line-height: var(--_input-outline-line-height);
   font-weight: var(--_input-outline-weight);
   min-block-size: var(--_input-outline-line-height);
   color: var(--_input-outline-color);
-  outline: none;
-  box-shadow: none;
-
-  /* Ensure no focus ring on the input itself */
-  &:focus {
-    outline: none;
-    box-shadow: none;
-    border: none;
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: none;
-  }
-}
-
-/* Placeholder (slightly more subtle in outlined) */
-:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
-  ::ng-deep
-  .ngx-signal-form-field-wrapper__main
-  :is(input:not([role='switch']), textarea, [role='combobox'])::placeholder {
-  color: var(--_placeholder-color);
-}
-
-/* States using :has()/focus-within are already defined in the base container */
-/* above (to avoid duplicate CSS). They apply to outlined layout as well */
-/* because the container element is the same. */
-
-:host(
-    .ngx-signal-form-field-wrapper--invalid.ngx-signal-form-field-wrapper--textual
-  )
-  .ngx-signal-form-field-wrapper__content {
-  border-color: var(--_invalid-color);
-  /* Focus takes the state color, so the outline repeats the error signal. */
-  /* Re-pointing the token (not `outline-color`) keeps the flat forced-colors */
-  /* focus rule winning (#556). */
-  --_focus-color: var(--_invalid-color);
-
-  &:focus-within {
-    border-color: var(--_invalid-color);
-    box-shadow: var(--_invalid-box-shadow);
-  }
-}
-
-/* Opt-in valid cue: unset `--ngx-form-field-valid-border-color` keeps the */
-/* regular border, so nothing changes until a consumer sets the token. */
-:host(
-    .ngx-signal-form-field-wrapper--valid.ngx-signal-form-field-wrapper--textual
-  )
-  .ngx-signal-form-field-wrapper__content:not(:hover, :focus-within) {
-  border-color: var(
-    --ngx-form-field-valid-border-color,
-    var(--_input-border-color)
-  );
-}
-
-/* Warning state styling (applied via host class when field has warnings but no errors) */
-:host(
-    .ngx-signal-form-field-wrapper--warning.ngx-signal-form-field-wrapper--textual
-  )
-  .ngx-signal-form-field-wrapper__content {
-  border-color: var(--_warning-color);
-  --_focus-color: var(--_warning-color);
-
-  &:focus-within {
-    border-color: var(--_warning-color);
-    box-shadow: var(--_warning-box-shadow);
-  }
 }
 
 /* ============================================================================ */
@@ -1128,7 +1006,8 @@
 :host(.ngx-signal-form-field-wrapper--textual:not(.ngx-signal-forms-plain)):not(
     :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
   )
-  .ngx-signal-form-field-wrapper__label {
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
   display: none;
 }
 
@@ -1147,21 +1026,36 @@
     --ngx-form-field-min-height,
     calc(var(--_input-outline-line-height) + var(--_padding-vertical) * 2)
   );
+}
 
-  .ngx-signal-form-field-wrapper__label {
-    display: none;
-  }
+/* Top-level rules, not nested ones: Angular 22.0.0 does not scope nested */
+/* selectors, so a nested rule would lose to the labelled affix offset. */
+:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
+    :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
+  )
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__label {
+  display: none;
+}
 
-  .ngx-signal-form-field-wrapper__content {
-    padding-top: var(--_padding-vertical);
-  }
+:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
+    :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
+  )
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > .ngx-signal-form-field-wrapper__content {
+  padding-top: var(--_padding-vertical);
+}
 
-  :is(
+:host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
+    :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
+  )
+  > :where(.ngx-signal-form-field-wrapper__layout)
+  > :where(.ngx-signal-form-field-wrapper__content)
+  > :is(
     .ngx-signal-form-field-wrapper__prefix,
     .ngx-signal-form-field-wrapper__suffix
   ):has(:where(button, a)) {
-    margin-block: calc(-1 * var(--_padding-vertical));
-  }
+  margin-block: calc(-1 * var(--_padding-vertical));
 }
 
 /* Horizontal: collapse the grid to a single content column. Scope to */
@@ -1178,7 +1072,7 @@
   ):not(
     :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
   )
-  .ngx-signal-form-field-wrapper__layout {
+  > .ngx-signal-form-field-wrapper__layout {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     'content'
@@ -1192,7 +1086,7 @@
   ):not(
     :has(.ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel]))
   )
-  .ngx-signal-form-field-wrapper__layout {
+  > .ngx-signal-form-field-wrapper__layout {
   grid-template-areas:
     'messages'
     'content'
@@ -1381,13 +1275,17 @@
         .ngx-signal-forms-plain
       )
     )
-    .ngx-signal-form-field-wrapper__main,
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > :where(.ngx-signal-form-field-wrapper__content)
+    > .ngx-signal-form-field-wrapper__main,
   :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual):not(
       :has(
         .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])
       )
     )
-    .ngx-signal-form-field-wrapper__main {
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > :where(.ngx-signal-form-field-wrapper__content)
+    > .ngx-signal-form-field-wrapper__main {
     min-block-size: calc(
       var(--_field-touch-target) - (var(--_padding-vertical) * 2)
     );
@@ -1401,7 +1299,9 @@
           .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])
         )
     )
-    :is(
+    > :where(.ngx-signal-form-field-wrapper__layout)
+    > :where(.ngx-signal-form-field-wrapper__content)
+    > :is(
       .ngx-signal-form-field-wrapper__prefix,
       .ngx-signal-form-field-wrapper__suffix
     ):has(:where(button, a)) {
@@ -1417,91 +1317,5 @@
     --_border-width: var(--ngx-form-field-border-width, 2px);
     --_field-clr-border: light-dark(#1e293b, #f9fafb);
     --_field-clr-text-secondary: light-dark(#1e293b, #f9fafb);
-  }
-}
-
-/* Windows High Contrast (`forced-colors: active`): color-mix() borders and */
-/* soft state backgrounds flatten to system colors, erasing the invalid/ */
-/* warning distinction. Map states to explicit system colors instead. */
-@media (forced-colors: active) {
-  /* A media query adds no specificity. The outline appearance's rules carry */
-  /* a two-class `:host()` compound, so they outrank these one-class rules */
-  /* in any source order. The resting and focus rules below list the outline */
-  /* selector too, at equal specificity, and win by source order (#550). */
-  /* The nested hover and `:has(:disabled)` rules outrank the rules here, by */
-  /* a margin that differs per Angular version. So these rules set the */
-  /* tokens that hover and disabled read, not the properties. Hover and */
-  /* disabled then paint system colors on every Angular version (#558). */
-  :host(.ngx-signal-form-field-wrapper--textual):where(
-      :not(.ngx-signal-forms-plain)
-    )
-    .ngx-signal-form-field-wrapper__content,
-  :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
-    .ngx-signal-form-field-wrapper__content {
-    forced-color-adjust: none;
-    background: Field;
-    color: FieldText;
-    border: 2px solid FieldText;
-    --_hover-border-color: FieldText;
-    --_disabled-bg: Field;
-  }
-
-  /* Neutralize color-mix() box-shadow and border-color overrides from the */
-  /* normal focus rules — the outline: Highlight below is the sole focus */
-  /* signal in forced-colors mode. This rule sits above the invalid and */
-  /* warning rules: its outline selector has the same specificity as their */
-  /* `:focus-within` rules before Angular 22.2, so source order keeps their */
-  /* state border color. */
-  :host(.ngx-signal-form-field-wrapper--textual):where(
-      :not(.ngx-signal-forms-plain)
-    )
-    .ngx-signal-form-field-wrapper__content:focus-within,
-  :host(.ngx-signal-forms-outline.ngx-signal-form-field-wrapper--textual)
-    .ngx-signal-form-field-wrapper__content:focus-within {
-    box-shadow: none;
-    border-color: Highlight;
-  }
-
-  :host(
-      .ngx-signal-form-field-wrapper--invalid.ngx-signal-form-field-wrapper--textual
-    )
-    .ngx-signal-form-field-wrapper__content {
-    border-color: Mark;
-    --_hover-border-color: Mark;
-
-    &:focus-within {
-      border-color: Mark;
-      box-shadow: none;
-    }
-  }
-
-  :host(
-      .ngx-signal-form-field-wrapper--warning.ngx-signal-form-field-wrapper--textual
-    )
-    .ngx-signal-form-field-wrapper__content {
-    border-color: CanvasText;
-    --_hover-border-color: CanvasText;
-
-    &:focus-within {
-      border-color: CanvasText;
-      box-shadow: none;
-    }
-  }
-
-  :host(
-      .ngx-signal-form-field-wrapper--valid.ngx-signal-form-field-wrapper--textual
-    ):not(.ngx-signal-forms-plain)
-    .ngx-signal-form-field-wrapper__content:not(:hover, :focus-within) {
-    border-color: FieldText;
-  }
-
-  :host(.ngx-signal-form-field-wrapper--textual):where(
-      :not(.ngx-signal-forms-plain)
-    )
-    .ngx-signal-form-field-wrapper__content:has(
-      .ngx-signal-form-field-wrapper__main :focus-visible
-    ) {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
   }
 }

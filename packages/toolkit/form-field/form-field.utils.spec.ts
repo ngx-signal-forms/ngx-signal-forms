@@ -118,12 +118,12 @@ describe('readFormFieldWrapperDomSnapshot — native-vs-fallback precedence', ()
   /**
    * Builds the projected-control region the snapshot's selection-control and
    * label scans expect, then appends `controls` into the `__main` slot. Returns
-   * the host so callers can position a competing `findBoundControl` match.
+   * the host so callers can position a competing DOM-probe match.
    */
   function hostWithProjectedControls(
     ...controls: readonly HTMLElement[]
   ): HTMLElement {
-    const host = document.createElement('div');
+    const host = document.createElement('ngx-form-field-wrapper');
     // Mirrors the real template's structural `__layout` wrapper (#523) — see
     // form-field-wrapper.ts and form-field-dom-snapshot.ts's
     // `:scope > … > …` selectors.
@@ -140,9 +140,9 @@ describe('readFormFieldWrapperDomSnapshot — native-vs-fallback precedence', ()
     return host;
   }
 
-  it('prefers the native binding element (with an id) over a competing findBoundControl match', () => {
-    // Two id-bearing controls in the host: `findBoundControl` would match the
-    // first `<input id>` via the CSS selector, but a non-null `nativeControl`
+  it('prefers the native binding element (with an id) over a competing DOM-probe match', () => {
+    // Two id-bearing controls in the host: the DOM probe would match the
+    // first `<input id>` via the CSS selector, but the owned binding
     // must win — the native binding registry is the source of truth.
     const probeMatch = document.createElement('input');
     probeMatch.id = 'probe-match';
@@ -154,14 +154,14 @@ describe('readFormFieldWrapperDomSnapshot — native-vs-fallback precedence', ()
       host,
       null,
       DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS,
-      native,
+      [{ element: native }],
     );
 
     expect(snapshot.inputEl).toBe(native);
     expect(snapshot.inputId).toBe('native-control');
   });
 
-  it('falls back to findBoundControl when nativeControl is null', () => {
+  it('falls back to the DOM probe when no binding is registered', () => {
     // No native binding (id-less host filtered upstream, mock state, or
     // pre-init window): the snapshot must run the DOM probe and find the
     // inner `<input id>`.
@@ -173,7 +173,7 @@ describe('readFormFieldWrapperDomSnapshot — native-vs-fallback precedence', ()
       host,
       null,
       DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS,
-      null,
+      [],
     );
 
     expect(snapshot.inputEl).toBe(probeMatch);
@@ -181,14 +181,14 @@ describe('readFormFieldWrapperDomSnapshot — native-vs-fallback precedence', ()
   });
 
   it('does not let an id-bearing [prefix]/label-slot element outrank the real control in __main', () => {
-    // Regression guard: `findBoundControl`'s selector is one comma-separated
+    // Regression guard: `BOUND_CONTROL_SELECTOR` is one comma-separated
     // `querySelector`, which returns the first match in *document order*
     // across the whole host, not "the real control" specifically. An
     // `id`-bearing element projected before `__main` (label slot, [prefix]
     // slot) used to win the fallback probe purely by being earlier in the
     // DOM — even though it isn't a form control at all. The probe must be
     // scoped to `__main` so only the real control can match.
-    const host = document.createElement('div');
+    const host = document.createElement('ngx-form-field-wrapper');
 
     // The real template nests label/content one level deeper, inside the
     // structural `__layout` wrapper (#523) — see form-field-wrapper.ts and
@@ -227,7 +227,7 @@ describe('readFormFieldWrapperDomSnapshot — native-vs-fallback precedence', ()
       host,
       null,
       DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS,
-      null,
+      [],
     );
 
     expect(snapshot.inputEl).toBe(realControl);
@@ -250,7 +250,7 @@ describe('readFormFieldWrapperDomSnapshot — native-vs-fallback precedence', ()
       host,
       null,
       DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS,
-      null,
+      [],
     );
 
     expect(snapshot.inputEl).toBe(internalInput);
@@ -276,7 +276,7 @@ describe('readFormFieldWrapperDomSnapshot — native-vs-fallback precedence', ()
       host,
       null,
       DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS,
-      null,
+      [],
     );
 
     expect(snapshot.inputEl).toBe(trigger);

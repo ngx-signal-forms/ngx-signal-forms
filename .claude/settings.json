@@ -6,7 +6,10 @@
     "excludedCommands": [
       "npx playwright cli *",
       "pnpm exec playwright cli *",
-      "playwright-cli *"
+      "playwright-cli *",
+      "pnpm nx run *:test-browser*",
+      "pnpm nx run *:e2e*",
+      "pnpm nx run *:a11y*"
     ],
     "filesystem": {
       "allowRead": ["/tmp/.nx", "~/.nx"],

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import {
+  isFieldStateDisabled,
   isFieldStateHidden,
   isFieldStateInteractive,
 } from './field-interactivity';
@@ -98,5 +99,19 @@ describe('isFieldStateHidden', () => {
       typeof isFieldStateHidden
     >[0];
     expect(isFieldStateHidden(fieldState)).toBe(false);
+  });
+});
+
+describe('isFieldStateDisabled', () => {
+  it('reads disabled()', () => {
+    expect(isFieldStateDisabled({ disabled: signal(true) })).toBe(true);
+    expect(isFieldStateDisabled({ disabled: signal(false) })).toBe(false);
+  });
+
+  it('returns false for a partial shape without a disabled() function', () => {
+    const fieldState = {} as unknown as Parameters<
+      typeof isFieldStateDisabled
+    >[0];
+    expect(isFieldStateDisabled(fieldState)).toBe(false);
   });
 });
