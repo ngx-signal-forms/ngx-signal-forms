@@ -137,7 +137,7 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     // Mechanism 1: the CSS variable read by `ngx-form-field-hint` itself.
     // `getComputedStyle` on the hint reports its OWN display, unaffected
     // by an ancestor's `display: none` — so this only passes if the host
-    // still sets `--_field-hint-display: none`.
+    // still sets `--ngx-form-field-hint-display: none`.
     const hintEl = container.querySelector('#email-hint') as HTMLElement;
     expect(getComputedStyle(hintEl).display).toBe('none');
 
@@ -151,6 +151,11 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     // The host class both mechanisms are gated behind in the template.
     const wrapper = container.querySelector('ngx-form-field-wrapper');
     expect(wrapper).toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
+    expect(
+      getComputedStyle(wrapper as HTMLElement)
+        .getPropertyValue('--ngx-form-field-hint-display')
+        .trim(),
+    ).toBe('none');
 
     await finishRunningAnimations();
     await expectNoA11yViolations(container);

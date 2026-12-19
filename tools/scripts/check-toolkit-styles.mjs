@@ -112,7 +112,8 @@ function wrapperStateViolations(css, wrapperFile) {
       // Other stylesheets are checked only where they reach into a wrapper.
       if (!wrapperFile && !wrapper.test(selector) && !writesOutput) continue;
       const decidesFeedback =
-        feedback.test(selector) && decl.prop !== '--_field-hint-display';
+        feedback.test(selector) &&
+        decl.prop !== '--ngx-form-field-hint-display';
       const overridesSystemColor =
         forcedColors &&
         selector.includes('__content') &&

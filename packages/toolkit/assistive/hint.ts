@@ -96,7 +96,7 @@ import { sanitizeFieldNameForId } from '@ngx-signal-forms/toolkit/core';
   template: `<ng-content />`,
   styles: `
     :host {
-      display: var(--_field-hint-display, block);
+      display: var(--ngx-form-field-hint-display, block);
       font-size: var(
         --ngx-form-field-hint-font-size,
         var(--ngx-signal-form-feedback-font-size, 0.75rem)

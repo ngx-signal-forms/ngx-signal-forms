@@ -1236,7 +1236,7 @@
  * has no timing gate), narrowed to the actually-visible case by the AND
  * with the host class above.
  *
- * The projected hint inherits --_field-hint-display from the wrapper.
+ * The projected hint inherits --ngx-form-field-hint-display from the wrapper.
  * The wrapper also collapses the hint slot to remove its spacing.
  */
 
@@ -1247,7 +1247,7 @@
     .ngx-signal-form-field-wrapper--warning
   )
 ) {
-  --_field-hint-display: none;
+  --ngx-form-field-hint-display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
