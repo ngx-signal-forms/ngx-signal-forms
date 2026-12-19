@@ -33,6 +33,11 @@
 //     would publish (paths only, not sizes - `.size-limit.cjs` already
 //     guards size, and pinning exact byte counts here would fail on every
 //     source change instead of only on a structural one).
+//   - `css-tokens.json` - every public CSS custom property in the built
+//     styles with its defaults (#841). A token name and its default are
+//     public API, so a rename, a removal or a changed default is a breaking
+//     change. `css-tokens.mjs` explains which names are public and how a
+//     token declared more than once is recorded.
 //
 // Run after `toolkit:build` (`nx run toolkit:check-published-package`).
 // `--update` regenerates the baseline; the default `--check` mode compares
@@ -53,6 +58,12 @@ import { tmpdir } from 'node:os';
 import { join, posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import {
+  buildCssTokenSnapshot,
+  diffCssTokens,
+  parseCssTokens,
+  serializeCssTokens,
+} from './css-tokens.mjs';
 import { isRelativeLink, mapReadmeLinks } from './generate-readme.mjs';
 
 const TOOLKIT_ENTRY_PREFIX = 'ngx-signal-forms-toolkit';
@@ -412,6 +423,22 @@ export function readBaselineTarballManifest(baselineDir) {
   return JSON.parse(readFileSync(manifestPath, 'utf8'));
 }
 
+const CSS_TOKENS_FILE = 'css-tokens.json';
+const NO_CSS_TOKENS = Object.freeze({ tokens: {}, hooks: [] });
+
+/**
+ * Reads the committed CSS token report. A missing file reads as an empty
+ * report, as a missing tarball manifest reads as an empty list.
+ *
+ * @param {string} baselineDir
+ * @returns {ReturnType<typeof parseCssTokens>}
+ */
+export function readBaselineCssTokens(baselineDir) {
+  const path = join(baselineDir, CSS_TOKENS_FILE);
+  if (!existsSync(path)) return NO_CSS_TOKENS;
+  return parseCssTokens(readFileSync(path, 'utf8'));
+}
+
 /**
  * @typedef {{ kind: 'added' | 'removed' | 'changed', name: string }} SurfaceDiff
  */
@@ -525,8 +552,14 @@ function internalEntryHeader(name) {
  * @param {string} baselineDir
  * @param {Map<string, string>} surface
  * @param {string[]} manifest
+ * @param {ReturnType<typeof parseCssTokens>} [cssTokens]
  */
-export function writeBaseline(baselineDir, surface, manifest) {
+export function writeBaseline(
+  baselineDir,
+  surface,
+  manifest,
+  cssTokens = NO_CSS_TOKENS,
+) {
   rmSync(baselineDir, { recursive: true, force: true });
   mkdirSync(baselineDir, { recursive: true });
   for (const [name, content] of surface) {
@@ -538,6 +571,10 @@ export function writeBaseline(baselineDir, surface, manifest) {
   writeFileSync(
     join(baselineDir, 'tarball-manifest.json'),
     `${JSON.stringify(manifest, null, 2)}\n`,
+  );
+  writeFileSync(
+    join(baselineDir, CSS_TOKENS_FILE),
+    serializeCssTokens(cssTokens),
   );
 }
 
@@ -567,6 +604,17 @@ function main() {
 
   const surface = buildApiSurfaceSnapshot(distRoot);
   const manifest = buildTarballManifest(distRoot);
+  const cssTokens = buildCssTokenSnapshot(distRoot);
+
+  // Like a broken link, a custom property without a known prefix fails in
+  // `--update` mode too: nobody has decided whether it is public.
+  if (cssTokens.unclassified.length > 0) {
+    console.error(
+      "[toolkit] ERROR: the built CSS uses custom properties that are neither public ('--ngx-') nor private ('--_'). Rename them, or classify the prefix in 'scripts/css-tokens.mjs':\n",
+    );
+    for (const name of cssTokens.unclassified) console.error(`  ${name}`);
+    process.exit(1);
+  }
 
   // Not a baseline diff: a broken link is wrong whatever the baseline says,
   // so this fails in `--update` mode too.
@@ -581,9 +629,9 @@ function main() {
   }
 
   if (update) {
-    writeBaseline(baselineDir, surface, manifest);
+    writeBaseline(baselineDir, surface, manifest, cssTokens);
     console.log(
-      `[toolkit] updated the public API + tarball baseline in ${baselineDir}. Review the diff and commit it.`,
+      `[toolkit] updated the public API, CSS token and tarball baseline in ${baselineDir}. Review the diff and commit it.`,
     );
     return;
   }
@@ -596,10 +644,16 @@ function main() {
   );
   const hasManifestDiff =
     manifestDiff.added.length > 0 || manifestDiff.removed.length > 0;
+  const baselineCssTokens = readBaselineCssTokens(baselineDir);
+  const cssTokenDiff = diffCssTokens(cssTokens, baselineCssTokens);
+  const hasCssTokenDiff =
+    cssTokenDiff.added.length > 0 ||
+    cssTokenDiff.removed.length > 0 ||
+    cssTokenDiff.changed.length > 0;
 
-  if (surfaceDiffs.length === 0 && !hasManifestDiff) {
+  if (surfaceDiffs.length === 0 && !hasManifestDiff && !hasCssTokenDiff) {
     console.log(
-      '[toolkit] published API surface and tarball contents match the baseline.',
+      '[toolkit] published API surface, CSS tokens and tarball contents match the baseline.',
     );
     return;
   }
@@ -624,6 +678,20 @@ function main() {
         );
       }
     }
+    console.error('');
+  }
+  if (hasCssTokenDiff) {
+    console.error('Public CSS token changes:');
+    for (const kind of /** @type {const} */ (['added', 'removed', 'changed']))
+      for (const name of cssTokenDiff[kind])
+        console.error(`  - ${kind}: ${name}`);
+    console.error(
+      renderCappedDiff(
+        serializeCssTokens(baselineCssTokens),
+        serializeCssTokens(cssTokens),
+        CSS_TOKENS_FILE,
+      ),
+    );
     console.error('');
   }
   if (hasManifestDiff) {
