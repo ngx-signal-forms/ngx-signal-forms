@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { completeExamples, pointToPages } from './check-examples.mjs';
+import {
+  checkPages,
+  completeExamples,
+  pointToPages,
+} from './check-examples.mjs';
 
 const component = (imports, template = "  template: '',") =>
   `${imports}\n\n@Component({\n  selector: 'app-a',\n${template}\n})\nexport class A {}`;
@@ -22,7 +26,6 @@ void test('a block that a reader cannot copy as a whole is a fragment', () => {
     component("import { input } from '@ngx-signal-forms/toolkit';"),
     component(`${CORE}\nimport { schema } from './schema';`),
     component(`${CORE}\nimport { vestForms } from 'ngx-vest-forms';`),
-    component(CORE, "  templateUrl: './a.html',"),
     component(CORE, '  /* ... */'),
     `${CORE}\nexport class A {}`,
   ];
@@ -42,4 +45,46 @@ void test('an error points to the line in the page', () => {
     ]),
     'docs/b.md:47:3 - error NG1053: No.',
   );
+});
+
+void test('ts fences and named template files compile together', () => {
+  const block = page(component(CORE, "  templateUrl: './email.html',")).replace(
+    'typescript',
+    'ts',
+  );
+  const html = '<!-- email.html -->\n<input type="email" />';
+  const source = block + '\n```html\n' + html + '\n```\n';
+  const [example] = completeExamples('example.md', source);
+  assert.ok(example.code.includes('template: ' + JSON.stringify(html)));
+  assert.equal(example.line, 3);
+  assert.throws(
+    () =>
+      completeExamples(
+        'example.md',
+        source.replace('<!-- email.html', '<!-- other.html'),
+      ),
+    /missing HTML block for email/u,
+  );
+});
+
+void test('links resolve across pages and ignore code fences', () => {
+  const pages = new Map([
+    [
+      'docs/a.md',
+      '# Guide\n[home](#guide) [other](../b.md#subject) [file](../LICENSE)\n```ts\n[ignore](bad.md)\n```',
+    ],
+    ['b.md', '# Subject\n[bad](docs/a.md#gone) [missing](missing.md)'],
+  ]);
+  assert.deepEqual(
+    checkPages(pages, (path) => path === 'LICENSE'),
+    [
+      'b.md: link to a missing file: missing.md',
+      'b.md: missing anchor: docs/a.md#gone',
+    ],
+  );
+});
+
+void test('HTML fragments report Angular parser errors on the source line', () => {
+  const pages = new Map([['demo.md', '# Example\n\n```html\n</span>\n```']]);
+  assert.match(checkPages(pages, () => false)[0], /^demo\.md:4:/u);
 });
