@@ -435,7 +435,7 @@ The warning border and background tokens affect both the fieldset and its plain 
 
 Use these tokens to style grouped messages separately from per-field errors. The fieldset passes them to its own `ngx-form-field-error`. Notification backgrounds and borders use the matching error or warning panel token if you set it and leave the fieldset notification token unset. The table shows the defaults when neither is set.
 
-The error and warning color, background, border color and animation tokens also reach a fieldset message when you leave the fieldset token unset. The error padding, border width, border radius, inline and panel message spacing, and list tokens do not. A fieldset message uses the fieldset value for them, so set the matching `--ngx-signal-form-fieldset-message-*` token.
+The error and warning color, background, border color and animation tokens also reach a fieldset message when you leave the fieldset token unset. The error padding, border width, border radius, inline and panel message spacing, and list tokens do not. A fieldset message uses the fieldset value for them. Set the matching `--ngx-signal-form-fieldset-message-*` token. For the list style and indent of notification cards, set `--ngx-signal-form-fieldset-notification-list-style` and `--ngx-signal-form-fieldset-notification-list-padding-inline-start`.
 
 | Property                                                            | Default                                                     | Description                                    |
 | :------------------------------------------------------------------ | :---------------------------------------------------------- | :--------------------------------------------- |
@@ -554,7 +554,7 @@ The wrapper sets `--ngx-form-field-hint-display` to `none` while it hides the hi
 | `--ngx-form-field-hint-padding-inline-start` | `0`                                                             | Start-edge padding              |
 | `--ngx-form-field-hint-padding-inline-end`   | `0`                                                             | End-edge padding                |
 
-In checkbox and switch rows, the hint padding defaults to the row padding. A value that you set on the wrapper or an ancestor wins. While a character count shares the row, the wrapper sets `--ngx-form-field-hint-align` to `left`, so the hint and the count do not both sit at the end. Set `position="right"` on a hint to align it to the end anyway.
+In a checkbox row, both hint paddings default to the row padding. In a switch row, the start padding defaults to the row padding and the end padding stays `0`. A value that you set on the wrapper or an ancestor wins. While a character count shares the row, the wrapper sets `--ngx-form-field-hint-align` to `left`, so the hint and the count do not both sit at the end. Set `position="right"` on a hint to align it to the end anyway.
 
 ### Error summary
 
@@ -678,3 +678,22 @@ The toolkit ships native CSS without Sass. The effective browser floor is **Chro
 | `light-dark()` (color defaults)                                  | 123    | 123  | 17.5   | 120     |
 
 Older browsers ignore `light-dark()`, so default colors resolve as unset. On Firefox 121–127 (before `@property` landed in 128), opacity custom properties remain untyped CSS variables and still resolve cleanly when valid `<percentage>` values are provided. `@container style(...)` only powers the opt-in `--ngx-form-field-assistive-empty-behavior: collapse` mode; browsers without it keep the default reserved height. Media queries for `prefers-reduced-motion`, `prefers-contrast: more`, and `forced-colors: active` apply only where supported.
+
+## For maintainers
+
+Some private tokens cross entry points: a `form-field/` stylesheet sets them on an ancestor, and an `assistive/` component reads them through inheritance. Each reader checks its public token first, so a consumer value still wins. Keep the names stable across these files, or the default is lost without an error.
+
+| Private token                          | Set in                                                       | Read in                                                                                    |
+| :------------------------------------- | :----------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| `--_field-feedback-padding-horizontal` | `form-field-wrapper.css`, `form-field-wrapper.selection.css` | `assistive/character-count.ts`                                                             |
+| `--_field-hint-padding-inline-start`   | `form-field-wrapper.selection.css`                           | `assistive/hint.ts`                                                                        |
+| `--_field-hint-padding-inline-end`     | `form-field-wrapper.selection.css`                           | `assistive/hint.ts`                                                                        |
+| `--_field-error-padding-inline-start`  | `form-field-wrapper.selection.css`                           | `assistive/form-field-error.css`                                                           |
+| `--_field-error-padding-inline-end`    | `form-field-wrapper.selection.css`                           | `assistive/form-field-error.css`                                                           |
+| `--_field-hint-color`                  | `form-field-wrapper.selection.css`                           | `assistive/hint.ts`                                                                        |
+| `--_fieldset-message-animation`        | `form-fieldset.css`, on the message slot only                | `assistive/form-field-error.css`                                                           |
+| `--_tinted-surface-clr-danger`         | `form-fieldset.css`                                          | `assistive/form-field-error.css`, `assistive/character-count.ts`, `form-field-wrapper.css` |
+| `--_tinted-surface-clr-warning`        | `form-fieldset.css`                                          | `assistive/form-field-error.css`, `assistive/character-count.ts`, `form-field-wrapper.css` |
+| `--_tinted-surface-clr-text-secondary` | `form-fieldset.css`                                          | `assistive/hint.ts`, `assistive/character-count.ts`, `form-field-wrapper.css`              |
+
+`css-tokens.json` shows a reference to one of these tokens as `var(--_name, fallback)`, because the reading component does not declare it.

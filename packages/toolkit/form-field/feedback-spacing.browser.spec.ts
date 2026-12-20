@@ -12,13 +12,22 @@ import {
   warningError,
 } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
-import { assert, describe, expect, it } from 'vitest';
+import { commands } from 'vitest/browser';
+import { afterEach, assert, describe, expect, it } from 'vitest';
 import {
   NgxFormFieldCharacterCount,
   NgxFormFieldHint,
 } from '@ngx-signal-forms/toolkit/assistive';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 import { NgxFormFieldset } from './form-fieldset';
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    emulateReducedMotion: (
+      reducedMotion: 'reduce' | 'no-preference' | null,
+    ) => Promise<void>;
+  }
+}
 
 const fieldState = (invalid: boolean) => ({
   invalid: () => invalid,
@@ -38,6 +47,7 @@ const fieldState = (invalid: boolean) => ({
     NgxSignalFormToolkit,
     NgxFormFieldWrapper,
     NgxFormFieldHint,
+    NgxFormFieldCharacterCount,
   ],
   template: `
     <form
@@ -49,7 +59,7 @@ const fieldState = (invalid: boolean) => ({
       @if (selection(); as kind) {
         <ngx-form-field-wrapper
           [formField]="testForm.choice"
-          appearance="outline"
+          [appearance]="selectionAppearance()"
         >
           <label for="choice">Choice</label>
           <input
@@ -59,6 +69,12 @@ const fieldState = (invalid: boolean) => ({
             [formField]="testForm.choice"
           />
           <ngx-form-field-hint>Hint</ngx-form-field-hint>
+          @if (showCount()) {
+            <ngx-form-field-character-count
+              [formField]="testForm.text"
+              [maxLength]="20"
+            />
+          }
         </ngx-form-field-wrapper>
       } @else {
         <ngx-form-field-wrapper
@@ -68,6 +84,12 @@ const fieldState = (invalid: boolean) => ({
           <label for="text">Text</label>
           <input id="text" [formField]="testForm.text" />
           <ngx-form-field-hint>Hint</ngx-form-field-hint>
+          @if (showCount()) {
+            <ngx-form-field-character-count
+              [formField]="testForm.text"
+              [maxLength]="20"
+            />
+          }
         </ngx-form-field-wrapper>
       }
     </form>
@@ -76,6 +98,8 @@ const fieldState = (invalid: boolean) => ({
 class FeedbackHost {
   readonly selection = input<'checkbox' | 'switch'>();
   readonly appearance = input<FormFieldAppearance>('standard');
+  readonly selectionAppearance = input<FormFieldAppearance>('outline');
+  readonly showCount = input(false);
   readonly testForm = form(signal({ choice: false, text: '' }), (path) => {
     validate(path.choice, () =>
       this.selection() === 'switch'
@@ -205,39 +229,6 @@ describe('feedback spacing', () => {
   );
 });
 
-@Component({
-  imports: [
-    FormField,
-    FormRoot,
-    NgxSignalFormToolkit,
-    NgxFormFieldWrapper,
-    NgxFormFieldHint,
-    NgxFormFieldCharacterCount,
-  ],
-  template: `
-    <form [formRoot]="testForm" ngxSignalForm errorStrategy="immediate">
-      <ngx-form-field-wrapper
-        [formField]="testForm.text"
-        [appearance]="appearance()"
-      >
-        <label for="counted">Counted</label>
-        <input id="counted" [formField]="testForm.text" />
-        <ngx-form-field-hint>Hint</ngx-form-field-hint>
-        <ngx-form-field-character-count
-          [formField]="testForm.text"
-          [maxLength]="20"
-        />
-      </ngx-form-field-wrapper>
-    </form>
-  `,
-})
-class CountHost {
-  readonly appearance = input<FormFieldAppearance>('standard');
-  readonly testForm = form(signal({ text: '' }), (path) => {
-    required(path.text, { message: 'Required' });
-  });
-}
-
 /** Sets public tokens on the form, an ancestor of every wrapper. */
 const setOnForm = (container: Element, tokens: Record<string, string>) => {
   const formElement = container.querySelector('form');
@@ -257,7 +248,9 @@ describe('wrapper variant defaults yield to ancestor tokens', () => {
   ] as const)(
     'keeps the default feedback padding and font size in a $appearance wrapper',
     async ({ appearance, countPadding }) => {
-      const rendered = await render(CountHost, { inputs: { appearance } });
+      const rendered = await render(FeedbackHost, {
+        inputs: { appearance, showCount: true },
+      });
       const hint = rendered.container.querySelector('ngx-form-field-hint');
       const count = rendered.container.querySelector(
         'ngx-form-field-character-count',
@@ -284,7 +277,9 @@ describe('wrapper variant defaults yield to ancestor tokens', () => {
   it.each(['standard', 'outline', 'plain'] as const)(
     'applies the feedback padding from the form to the character count in a %s wrapper',
     async (appearance) => {
-      const { container } = await render(CountHost, { inputs: { appearance } });
+      const { container } = await render(FeedbackHost, {
+        inputs: { appearance, showCount: true },
+      });
       setOnForm(container, {
         '--ngx-signal-form-feedback-padding-horizontal': '3px',
       });
@@ -294,6 +289,26 @@ describe('wrapper variant defaults yield to ancestor tokens', () => {
       expect(getComputedStyle(count).paddingInlineEnd).toBe('3px');
     },
   );
+
+  it('pads the character count like the control in a plain switch row', async () => {
+    const { container } = await render(FeedbackHost, {
+      inputs: {
+        selection: 'switch',
+        selectionAppearance: 'plain',
+        showCount: true,
+      },
+    });
+    const count = container.querySelector('ngx-form-field-character-count');
+    assert.instanceOf(count, HTMLElement);
+    expect(getComputedStyle(count).paddingInlineStart).toBe('8px');
+    expect(getComputedStyle(count).paddingInlineEnd).toBe('8px');
+
+    setOnForm(container, {
+      '--ngx-signal-form-feedback-padding-horizontal': '3px',
+    });
+    expect(getComputedStyle(count).paddingInlineStart).toBe('3px');
+    expect(getComputedStyle(count).paddingInlineEnd).toBe('3px');
+  });
 
   it('applies the feedback font size from the form in a plain wrapper', async () => {
     const rendered = await render(FeedbackHost, {
@@ -348,18 +363,25 @@ describe('wrapper variant defaults yield to ancestor tokens', () => {
       assert.instanceOf(row, HTMLElement);
       expect(getComputedStyle(row).minHeight).toBe('0px');
       expect(getComputedStyle(row).marginTop).toBe('0px');
+      expect(getComputedStyle(row).marginBottom).toBe('0px');
 
       setOnForm(rendered.container, {
         '--ngx-form-field-assistive-min-height': '20px',
         '--ngx-form-field-assistive-margin-top': '4px',
+        '--ngx-form-field-assistive-margin-bottom': '6px',
       });
       expect(getComputedStyle(row).minHeight).toBe('20px');
       expect(getComputedStyle(row).marginTop).toBe('4px');
+      expect(getComputedStyle(row).marginBottom).toBe('6px');
     },
   );
 });
 
 describe('fieldset message animation', () => {
+  afterEach(async () => {
+    await commands.emulateReducedMotion(null);
+  });
+
   const renderFieldset = async (style: string) => {
     const field = signal(fieldState(true));
     const { container } = await render(
@@ -389,5 +411,21 @@ describe('fieldset message animation', () => {
       '--ngx-signal-form-error-animation: none; --ngx-signal-form-fieldset-message-animation: test-fade 1s',
     );
     expect(getComputedStyle(error).animationName).toBe('test-fade');
+  });
+
+  it('fades in under reduced motion when no token is set', async () => {
+    await commands.emulateReducedMotion('reduce');
+    const error = await renderFieldset('');
+    expect(getComputedStyle(error).animationName).toContain(
+      'ngx-status-fade-in',
+    );
+  });
+
+  it('applies the error animation from an ancestor under reduced motion', async () => {
+    await commands.emulateReducedMotion('reduce');
+    const error = await renderFieldset(
+      '--ngx-signal-form-error-animation: none',
+    );
+    expect(getComputedStyle(error).animationName).toBe('none');
   });
 });
