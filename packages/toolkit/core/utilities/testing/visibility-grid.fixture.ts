@@ -52,7 +52,12 @@ const statuses = ['unsubmitted', 'submitting', 'submitted'] as const;
       <input id="standalone" [formField]="form.name" />
       <ngx-form-field-error [formField]="form.name" fieldName="standalone" />
     </section>
-    <div ngxHeadlessErrorState [field]="form.name" fieldName="headless"></div>
+    <div
+      #explicitHeadless
+      ngxHeadlessErrorState
+      [field]="form.name"
+      fieldName="headless"
+    ></div>
     <fieldset ngxHeadlessFieldset [field]="form.name"></fieldset>
   `,
 })
@@ -64,7 +69,9 @@ class VisibilityGrid implements NgxSignalFormContext {
   readonly form = form(signal({ name: '' }), (path) => {
     validate(path.name, () => messages[this.mix()]);
   });
-  readonly headless = viewChild.required(NgxHeadlessErrorState);
+  readonly headless = viewChild.required('explicitHeadless', {
+    read: NgxHeadlessErrorState,
+  });
   readonly fieldset = viewChild.required(NgxHeadlessFieldset);
 }
 
