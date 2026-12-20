@@ -127,9 +127,17 @@ import { sanitizeFieldNameForId } from '@ngx-signal-forms/toolkit/core';
        * (Gestalt proximity + LTR reading order). The assistive row still flips
        * this to start-aligned when a right-slot (e.g. character count) is
        * present; position="right" opts a single hint back to end-aligned.
+       * A checkbox or switch row hands in its row padding through the
+       * private --_field-hint-padding-* tokens, so a public value wins.
        */
-      padding-inline-start: var(--ngx-form-field-hint-padding-inline-start, 0);
-      padding-inline-end: var(--ngx-form-field-hint-padding-inline-end, 0);
+      padding-inline-start: var(
+        --ngx-form-field-hint-padding-inline-start,
+        var(--_field-hint-padding-inline-start, 0)
+      );
+      padding-inline-end: var(
+        --ngx-form-field-hint-padding-inline-end,
+        var(--_field-hint-padding-inline-end, 0)
+      );
       text-align: var(--ngx-form-field-hint-align, left);
     }
 
