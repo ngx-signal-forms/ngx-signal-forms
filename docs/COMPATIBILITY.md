@@ -102,7 +102,7 @@ The toolkit targets the **last 2 major versions of the four main evergreen brows
 
 These minimum versions cover the default styles. The optional `--ngx-form-field-assistive-empty-behavior: collapse` setting requires container style queries. Browsers without them keep the reserved space below the field. Older evergreen builds may render a flattened approximation: default colors resolve as if unset without `light-dark()`, and nested selectors, hover/invalid overrides, and the outline appearance degrade. See the [theming guide](../packages/toolkit/form-field/THEMING.md#browser-support) for the per-feature breakdown.
 
-Toolkit browser specs validate behavior in Playwright's Chromium project, and demo end-to-end and accessibility scans run on Chromium and Firefox in CI (see [Accessibility](../ACCESSIBILITY.md#supported-environments)). Run `npx browserslist` in the repo root to see the current resolved browser list.
+Toolkit browser specs and the main demo's functional end-to-end tests run in Chromium. CI runs demo accessibility scans in Chromium and Firefox (see [Accessibility](../ACCESSIBILITY.md#supported-environments)). Run `npx browserslist` in the repo root to see the current resolved browser list.
 
 ## For maintainers
 

@@ -27,6 +27,12 @@ const REPO_URL = 'https://github.com/ngx-signal-forms/ngx-signal-forms';
 // [`[formField]` guide](./x.md).
 const LINK = /(!?\[(?:[^[\]\n]|\[[^\]\n]*\])*\]\()([^\s)]+)([^)]*\))/gu;
 
+// Consume escaped punctuation before looking for a code opener. Inside a
+// span, only a backtick run of the same length closes it. An unmatched run
+// consumes only itself so links later in the paragraph remain visible.
+const INLINE = /\\[\\`]|(`+)(?!`)(?:(.*?)(?<!`)\1(?!`))?/gsu;
+const REFERENCE = /^( {0,3}\[[^\]]+\]:[ \t]*)(?:<([^>]*)>|(\S+))/u;
+
 /** Every page path in a docs.json navigation tree, in order. */
 export function collectPages(node, pages = []) {
   if (Array.isArray(node)) {
@@ -84,7 +90,11 @@ function forEachProseLine(lines, visit) {
     const marker = line.match(/^\s*(`{3,}|~{3,})/u);
     if (marker) {
       if (!fence) fence = marker[1];
-      else if (marker[1][0] === fence[0] && marker[1].length >= fence.length)
+      else if (
+        marker[1][0] === fence[0] &&
+        marker[1].length >= fence.length &&
+        !line.slice(marker[0].length).trim()
+      )
         fence = null;
       return;
     }
@@ -180,12 +190,45 @@ export function rewriteLinks(markdown, { file, routes, ref, kind }) {
   };
 
   const lines = markdown.split('\n');
+  // Keep the original offsets until every link in the paragraph is resolved.
+  // Blank lines and fenced blocks separate independent runs of prose.
+  const paragraphs = [];
   forEachProseLine(lines, (line, index) => {
-    lines[index] = line.replaceAll(
-      LINK,
-      (_, start, target, end) => start + rewrite(target) + end,
-    );
+    if (!line.trim()) return;
+    if (paragraphs.at(-1)?.end !== index) paragraphs.push({ start: index });
+    paragraphs.at(-1).end = index + 1;
   });
+  for (const { start, end } of paragraphs) {
+    const paragraph = lines.slice(start, end).join('\n');
+    const spans = [...paragraph.matchAll(INLINE)].filter(
+      (match) => match[2] !== undefined,
+    );
+    const inCode = (offset) =>
+      spans.some(
+        (span) => offset >= span.index && offset < span.index + span[0].length,
+      );
+    let nextOffset = 0;
+    for (let i = start; i < end; i++) {
+      const line = lines[i];
+      const base = nextOffset;
+      nextOffset += line.length + 1;
+      if (!inCode(base) && REFERENCE.test(line)) {
+        lines[i] = line.replace(REFERENCE, (match, prefix, angle, bare) => {
+          if (angle === '') return match;
+          return (
+            prefix +
+            (angle === undefined ? rewrite(bare) : '<' + rewrite(angle) + '>')
+          );
+        });
+      } else {
+        lines[i] = line.replaceAll(
+          LINK,
+          (match, label, target, suffix, offset) =>
+            inCode(base + offset) ? match : label + rewrite(target) + suffix,
+        );
+      }
+    }
+  }
   return { markdown: lines.join('\n'), errors, anchorLinks };
 }
 

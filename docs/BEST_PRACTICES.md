@@ -91,8 +91,8 @@ With no extra attributes, the toolkit takes the field name from the control's
 - Leave out the `id`. The form still works, but the control loses its
   `aria-describedby` link to the error, without a visible failure.
 
-**Why**: an attribute you do not write cannot be set wrong. The explicit APIs
-are for custom controls.
+**Why**: an attribute you do not write cannot be set wrong. For an individual native checkbox, opt in to auto-ARIA with
+`ngxSignalFormControl="checkbox"`. A switch with `role="switch"` already opts in.
 
 See [custom controls](./CUSTOM_CONTROLS.md#when-to-read-this-guide).
 

@@ -61,7 +61,16 @@ compiles that block and runs its submission action:
 pnpm nx run toolkit:check-documentation-starter
 ```
 
-Run it after you change the quick start.
+Run the starter check after you change the quick start.
+
+Run `pnpm nx run workspace:check-examples` to check local Markdown links,
+parse Angular HTML snippets and compile complete examples against the built
+toolkit. This includes demo READMEs and blog posts. Use a `ts` or `typescript`
+fence and import the dependencies that the example needs. For a separate
+`templateUrl: './contact.html'`, start an `html` block on the same page with
+`<!-- contact.html -->`. Use a unique filename for each template on the page.
+The checker skips components that import local application files. Standalone
+HTML snippets get syntax checks only.
 
 ## Where docs live
 
