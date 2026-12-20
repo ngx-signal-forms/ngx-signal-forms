@@ -106,15 +106,15 @@ If an override has no effect, inspect the component host in DevTools. Check for 
 
 ## Shared feedback tokens
 
-These defaults apply where the component has no override. [Panel messages](#grouped-panel-feedback) have their own font size and line height. A plain wrapper sets its own feedback font size, so use the individual hint, counter or error font size token inside it.
+These defaults apply where the component has no override. [Panel messages](#grouped-panel-feedback) have their own font size and line height. A value that you set on the form or on `:root` also applies inside plain wrappers and checkbox and switch rows.
 
-| Property                                        | Default        | Description                                                                      |
-| :---------------------------------------------- | :------------- | :------------------------------------------------------------------------------- |
-| `--ngx-signal-form-feedback-font-size`          | `0.75rem`      | Hints, character counts and inline messages                                      |
-| `--ngx-signal-form-feedback-line-height`        | `1rem`         | Hints, inline messages and default assistive row height                          |
-| `--ngx-signal-form-feedback-padding-horizontal` | `0.5rem`       | Plain fieldset messages and character counts where the wrapper supplies no value |
-| `--ngx-signal-form-feedback-list-style`         | `disc outside` | `list-style` shorthand for bulleted lists                                        |
-| `--ngx-signal-form-feedback-list-indent`        | `1.25rem`      | Start indent (`padding-inline-start`) for bullet lists                           |
+| Property                                        | Default        | Description                                             |
+| :---------------------------------------------- | :------------- | :------------------------------------------------------ |
+| `--ngx-signal-form-feedback-font-size`          | `0.75rem`      | Hints, character counts and inline messages             |
+| `--ngx-signal-form-feedback-line-height`        | `1rem`         | Hints, inline messages and default assistive row height |
+| `--ngx-signal-form-feedback-padding-horizontal` | `0.5rem`       | Plain fieldset messages and character counts            |
+| `--ngx-signal-form-feedback-list-style`         | `disc outside` | `list-style` shorthand for bulleted lists               |
+| `--ngx-signal-form-feedback-list-indent`        | `1.25rem`      | Start indent (`padding-inline-start`) for bullet lists  |
 
 ## Form field wrapper
 
@@ -320,6 +320,8 @@ The wrapper reserves one line below the control by default so showing an error o
 
 Set `--ngx-form-field-assistive-min-height: 0` to remove reserved space on every field, or `--ngx-form-field-assistive-empty-behavior: collapse` to collapse only fields that have no hint, message, or counter.
 
+Checkbox and switch rows reserve no height by default. A `--ngx-form-field-assistive-min-height` value that you set on the wrapper or an ancestor applies to them too.
+
 ### Horizontal layout
 
 Set `orientation="horizontal"` on a wrapper (or `defaultFormFieldOrientation: 'horizontal'` in config) to place the label to the left of the control. Applies to `standard` and `plain` appearances. `outline` and selection controls keep their own layout.
@@ -431,7 +433,9 @@ Validation tinting is opt-in via `validationSurface="always"` (default is `'neve
 
 The warning border and background tokens affect both the fieldset and its plain warning message. The warning surface falls back to the notification background when neither warning background token is set. If you leave `--ngx-signal-form-fieldset-warning-border-color` unset, the fieldset uses its warning palette and the message uses `--ngx-signal-form-warning-border-color` (transparent by default). Set `--ngx-signal-form-fieldset-message-border-width` above zero to show message borders.
 
-Use these tokens to style grouped messages separately from per-field errors. Notification backgrounds and borders use the matching error or warning panel token if you set it and leave the fieldset notification token unset. The table shows the defaults when neither is set.
+Use these tokens to style grouped messages separately from per-field errors. The fieldset passes them to its own `ngx-form-field-error`. Notification backgrounds and borders use the matching error or warning panel token if you set it and leave the fieldset notification token unset. The table shows the defaults when neither is set.
+
+The error and warning color, background, border color and animation tokens also reach a fieldset message when you leave the fieldset token unset. The error padding, border width, border radius, inline and panel message spacing, and list tokens do not. A fieldset message uses the fieldset value for them, so set the matching `--ngx-signal-form-fieldset-message-*` token.
 
 | Property                                                            | Default                                                     | Description                                    |
 | :------------------------------------------------------------------ | :---------------------------------------------------------- | :--------------------------------------------- |
@@ -447,7 +451,7 @@ Use these tokens to style grouped messages separately from per-field errors. Not
 | `--ngx-signal-form-fieldset-message-spacing`                        | `0.25rem`                                                   | Gap between grouped messages                   |
 | `--ngx-signal-form-fieldset-message-list-style`                     | `var(--ngx-signal-form-feedback-list-style)`                | `list-style` shorthand for plain grouped lists |
 | `--ngx-signal-form-fieldset-message-list-padding-inline-start`      | `var(--ngx-signal-form-feedback-list-indent)`               | List indent for plain grouped lists            |
-| `--ngx-signal-form-fieldset-message-animation`                      | unset (built-in 180ms slide-in)                             | Custom global `animation` shorthand, or `none` |
+| `--ngx-signal-form-fieldset-message-animation`                      | `var(--ngx-signal-form-error-animation)`                    | Custom global `animation` shorthand, or `none` |
 | `--ngx-signal-form-fieldset-error-color`                            | `var(--ngx-signal-form-error-color)`                        | Plain grouped error text color                 |
 | `--ngx-signal-form-fieldset-error-bg`                               | `var(--ngx-signal-form-error-bg)`                           | Plain grouped error background                 |
 | `--ngx-signal-form-fieldset-error-border-color`                     | `var(--ngx-signal-form-error-border-color)`                 | Plain grouped error border color               |
@@ -498,7 +502,7 @@ Notes:
 
 - **Custom entry animation.** Because the built-in keyframes are encapsulated in the component, a custom `--ngx-signal-form-error-animation` value must reference keyframes defined in a global stylesheet. Set `none` to disable entry motion. Under `prefers-reduced-motion: reduce`, messages fade in without moving.
 - **Non-color cues.** Screen readers receive a visually hidden "Error:" or "Warning:" prefix (`errorPrefixText` / `warningPrefixText` in config). To add a decorative visual icon without doubling the announcement, include empty alt text in your value: `--ngx-signal-form-error-icon: '!' / '';`. See [Errors and warnings without color](../assistive/README.md#errors-and-warnings-without-color).
-- **Inline horizontal padding.** `presentation="inline"` uses contextual start and end padding. Selection rows and fieldsets set their own values. To override them, set the two inline padding tokens on `ngx-form-field-error` itself. `--ngx-signal-form-error-padding` adds vertical padding in inline mode.
+- **Inline horizontal padding.** `presentation="inline"` uses contextual start and end padding. Checkbox and switch rows align messages with their label by default. The two inline padding tokens override that default when you set them on the form, the wrapper or `ngx-form-field-error`. A fieldset message uses the [fieldset message tokens](#fieldset-messages-and-notification-cards) instead. `--ngx-signal-form-error-padding` adds vertical padding in inline mode.
 
 ### Grouped panel feedback
 
@@ -549,6 +553,8 @@ The wrapper sets `--ngx-form-field-hint-display` to `none` while it hides the hi
 | `--ngx-form-field-hint-align`                | `left`                                                          | Text alignment (`left`/`right`) |
 | `--ngx-form-field-hint-padding-inline-start` | `0`                                                             | Start-edge padding              |
 | `--ngx-form-field-hint-padding-inline-end`   | `0`                                                             | End-edge padding                |
+
+In checkbox and switch rows, the hint padding defaults to the row padding. A value that you set on the wrapper or an ancestor wins. While a character count shares the row, the wrapper sets `--ngx-form-field-hint-align` to `left`, so the hint and the count do not both sit at the end. Set `position="right"` on a hint to align it to the end anyway.
 
 ### Error summary
 

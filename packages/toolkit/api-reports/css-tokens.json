@@ -38,22 +38,16 @@
       "default": ".5rem"
     },
     "--ngx-form-field-assistive-margin-bottom": {
-      "default": "0",
-      "set": {
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox), :host(.ngx-signal-form-field-wrapper--switch)": "0"
-      }
+      "default": "0"
     },
     "--ngx-form-field-assistive-margin-top": {
-      "default": "0",
-      "set": {
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox), :host(.ngx-signal-form-field-wrapper--switch)": "0"
-      }
+      "default": "0"
     },
     "--ngx-form-field-assistive-min-height": {
-      "default": "var(--ngx-signal-form-feedback-line-height, 1rem)",
-      "set": {
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox), :host(.ngx-signal-form-field-wrapper--switch)": "0"
-      }
+      "default": [
+        "0",
+        "var(--ngx-signal-form-feedback-line-height, 1rem)"
+      ]
     },
     "--ngx-form-field-assistive-transition": {
       "default": "min-height .15s ease-out, margin-block .15s ease-out"
@@ -80,10 +74,10 @@
       "default": "1.25"
     },
     "--ngx-form-field-char-count-padding-inline-end": {
-      "default": "var(--ngx-signal-form-feedback-padding-horizontal, .5rem)"
+      "default": "var(--ngx-signal-form-feedback-padding-horizontal, var(--_field-feedback-padding-horizontal, .5rem))"
     },
     "--ngx-form-field-char-count-padding-inline-start": {
-      "default": "var(--ngx-signal-form-feedback-padding-horizontal, 0)"
+      "default": "var(--ngx-signal-form-feedback-padding-horizontal, var(--_field-feedback-padding-horizontal, 0))"
     },
     "--ngx-form-field-char-count-warning-threshold": {
       "default": "80"
@@ -158,18 +152,10 @@
       "default": "var(--ngx-signal-form-feedback-line-height, 1rem)"
     },
     "--ngx-form-field-hint-padding-inline-end": {
-      "default": "0",
-      "set": {
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox)": "var(--ngx-form-field-padding-horizontal, .5rem)",
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--switch)": "0"
-      }
+      "default": "var(--_field-hint-padding-inline-end, 0)"
     },
     "--ngx-form-field-hint-padding-inline-start": {
-      "default": "0",
-      "set": {
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox)": "var(--ngx-form-field-padding-horizontal, .5rem)",
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--switch)": "var(--ngx-form-field-padding-horizontal, .5rem)"
-      }
+      "default": "var(--_field-hint-padding-inline-start, 0)"
     },
     "--ngx-form-field-horizontal-gap": {
       "default": ".75rem"
@@ -366,10 +352,7 @@
       "default": [
         "ngx-status-fade-in .18s cubic-bezier(.23, 1, .32, 1) both",
         "ngx-status-slide-in .18s cubic-bezier(.23, 1, .32, 1) both"
-      ],
-      "set": {
-        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-animation)"
-      }
+      ]
     },
     "--ngx-signal-form-error-bg": {
       "default": "transparent",
@@ -433,8 +416,7 @@
     "--ngx-signal-form-error-message-spacing": {
       "default": ".25rem",
       "set": {
-        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-spacing, .25rem)",
-        "ngx-form-fieldset, [ngxFormFieldset] :host([data-feedback-appearance=\"notification\"]) .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-spacing, .25rem)"
+        "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-spacing, .25rem)"
       }
     },
     "--ngx-signal-form-error-padding": {
@@ -444,18 +426,14 @@
       }
     },
     "--ngx-signal-form-error-padding-inline-end": {
-      "default": "0",
+      "default": "var(--_field-error-padding-inline-end, 0)",
       "set": {
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox)": "var(--ngx-form-field-padding-horizontal, .5rem)",
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--switch)": "0",
         "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-padding-inline-end, var(--ngx-signal-form-feedback-padding-horizontal, .5rem))"
       }
     },
     "--ngx-signal-form-error-padding-inline-start": {
-      "default": "0",
+      "default": "var(--_field-error-padding-inline-start, 0)",
       "set": {
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--checkbox)": "var(--ngx-form-field-padding-horizontal, .5rem)",
-        "ngx-form-field-wrapper :host(.ngx-signal-form-field-wrapper--switch)": "var(--ngx-form-field-padding-horizontal, .5rem)",
         "ngx-form-fieldset, [ngxFormFieldset] .ngx-signal-form-fieldset__messages": "var(--ngx-signal-form-fieldset-message-padding-inline-start, var(--ngx-signal-form-feedback-padding-horizontal, .5rem))"
       }
     },
@@ -511,10 +489,7 @@
       "default": "1.5rem"
     },
     "--ngx-signal-form-feedback-font-size": {
-      "default": ".75rem",
-      "set": {
-        "ngx-form-field-wrapper :host(.ngx-signal-forms-plain)": ".75rem"
-      }
+      "default": ".75rem"
     },
     "--ngx-signal-form-feedback-line-height": {
       "default": "1rem"
@@ -528,14 +503,9 @@
     "--ngx-signal-form-feedback-padding-horizontal": {
       "default": [
         ".5rem",
-        "0"
-      ],
-      "set": {
-        "ngx-form-field-wrapper :host": ".5rem",
-        "ngx-form-field-wrapper :host(.ngx-signal-forms-outline)": ".5rem",
-        "ngx-form-field-wrapper :host(.ngx-signal-forms-plain)": "0",
-        "ngx-form-field-wrapper :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--selection-group), :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--padded-control), :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--switch)": "var(--ngx-form-field-padding-horizontal, .5rem)"
-      }
+        "var(--_field-feedback-padding-horizontal, .5rem)",
+        "var(--_field-feedback-padding-horizontal, 0)"
+      ]
     },
     "--ngx-signal-form-fieldset-bg": {
       "default": "transparent"

@@ -133,9 +133,9 @@
 
 :host(.ngx-signal-form-field-wrapper--checkbox),
 :host(.ngx-signal-form-field-wrapper--switch) {
-  --ngx-form-field-assistive-min-height: 0;
-  --ngx-form-field-assistive-margin-top: 0;
-  --ngx-form-field-assistive-margin-bottom: 0;
+  /* Rows reserve no assistive height by default. Private, so a public */
+  /* --ngx-form-field-assistive-min-height on any ancestor still wins. */
+  --_assistive-min-height: var(--ngx-form-field-assistive-min-height, 0);
   position: relative;
   display: grid;
   align-items: center;
@@ -143,18 +143,13 @@
 }
 
 :host(.ngx-signal-form-field-wrapper--checkbox) {
-  --ngx-form-field-hint-padding-inline-start: var(
-    --_selection-row-padding-inline
-  );
-  --ngx-form-field-hint-padding-inline-end: var(
-    --_selection-row-padding-inline
-  );
-  --ngx-signal-form-error-padding-inline-start: var(
-    --_selection-row-padding-inline
-  );
-  --ngx-signal-form-error-padding-inline-end: var(
-    --_selection-row-padding-inline
-  );
+  /* The hint and the inline messages align with the row padding by default. */
+  /* They read these private defaults after their public padding tokens, so */
+  /* a public value on any ancestor still wins. */
+  --_field-hint-padding-inline-start: var(--_selection-row-padding-inline);
+  --_field-hint-padding-inline-end: var(--_selection-row-padding-inline);
+  --_field-error-padding-inline-start: var(--_selection-row-padding-inline);
+  --_field-error-padding-inline-end: var(--_selection-row-padding-inline);
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
     'control label'
@@ -286,14 +281,11 @@
 /* checkbox-based switches (e.g. input[type='checkbox'][role='switch']) */
 /* These should render as a compact label + control row instead of a stacked field. */
 :host(.ngx-signal-form-field-wrapper--switch) {
-  --ngx-form-field-hint-padding-inline-start: var(
-    --_selection-row-padding-inline
-  );
-  --ngx-form-field-hint-padding-inline-end: 0;
-  --ngx-signal-form-error-padding-inline-start: var(
-    --_selection-row-padding-inline
-  );
-  --ngx-signal-form-error-padding-inline-end: 0;
+  /* Private defaults, as in the checkbox row above. */
+  --_field-hint-padding-inline-start: var(--_selection-row-padding-inline);
+  --_field-hint-padding-inline-end: 0;
+  --_field-error-padding-inline-start: var(--_selection-row-padding-inline);
+  --_field-error-padding-inline-end: 0;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     'label control'
@@ -341,10 +333,9 @@
 /* Case 3: Plain appearance */
 /* Removes text-field-like styling (border, background, padding) from the wrapper. */
 :host(.ngx-signal-forms-plain) {
-  /* Remove horizontal padding in plain appearances */
-  /* so they align perfectly with the flush-left content. */
-  --ngx-signal-form-feedback-padding-horizontal: 0;
-  --ngx-signal-form-feedback-font-size: var(--_field-text-caption);
+  /* The character count sits flush with the content by default. Private, */
+  /* so an ancestor's public feedback padding token still wins. */
+  --_field-feedback-padding-horizontal: 0;
   /* Private, so an ancestor's public `--ngx-form-field-hint-color` still wins. */
   --_field-hint-color: var(--_color-label);
 }
@@ -363,7 +354,7 @@
 :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--selection-group),
 :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--padded-control),
 :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--switch) {
-  --ngx-signal-form-feedback-padding-horizontal: var(--_padding-horizontal);
+  --_field-feedback-padding-horizontal: var(--_padding-horizontal);
 }
 
 :host(.ngx-signal-forms-plain.ngx-signal-form-field-wrapper--selection-group)

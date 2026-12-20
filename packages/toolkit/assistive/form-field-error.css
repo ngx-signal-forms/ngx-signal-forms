@@ -115,21 +115,34 @@
   /* The keyframe name must appear in the `animation` declaration itself:
      emulated encapsulation renames `@keyframes` and only rewrites names it
      finds there, not in custom-property values. Panel mode sets
-     `--_error-animation: none`. */
+     `--_error-animation: none`. A fieldset message slot hands in its
+     fieldset token through `--_fieldset-message-animation`, which is
+     unset when that token is unset. */
   animation: var(
     --_error-animation,
     var(
-      --ngx-signal-form-error-animation,
-      ngx-status-slide-in var(--_motion-duration-enter)
-        var(--_motion-easing-enter) both
+      --_fieldset-message-animation,
+      var(
+        --ngx-signal-form-error-animation,
+        ngx-status-slide-in var(--_motion-duration-enter)
+          var(--_motion-easing-enter) both
+      )
     )
   );
 }
 
+/* A checkbox or switch row hands in its row padding through the private */
+/* --_field-error-padding-* tokens, so a public value on any ancestor wins. */
 :host([data-presentation='inline'])
   .ngx-form-field-error:not(.ngx-form-field-error--empty) {
-  padding-inline-start: var(--ngx-signal-form-error-padding-inline-start, 0);
-  padding-inline-end: var(--ngx-signal-form-error-padding-inline-end, 0);
+  padding-inline-start: var(
+    --ngx-signal-form-error-padding-inline-start,
+    var(--_field-error-padding-inline-start, 0)
+  );
+  padding-inline-end: var(
+    --ngx-signal-form-error-padding-inline-end,
+    var(--_field-error-padding-inline-end, 0)
+  );
 }
 
 .ngx-form-field-error--error {
@@ -395,9 +408,12 @@
     animation: var(
       --_error-animation,
       var(
-        --ngx-signal-form-error-animation,
-        ngx-status-fade-in var(--_motion-duration-enter)
-          var(--_motion-easing-enter) both
+        --_fieldset-message-animation,
+        var(
+          --ngx-signal-form-error-animation,
+          ngx-status-fade-in var(--_motion-duration-enter)
+            var(--_motion-easing-enter) both
+        )
       )
     );
   }

@@ -229,13 +229,21 @@ export type NgxCharacterCountAnnouncementFormatter = (
       font-variant-numeric: tabular-nums;
       transition: color 0.2s ease;
       white-space: nowrap;
+      /* A wrapper hands in its default through the private */
+      /* --_field-feedback-padding-horizontal, so a public value wins. */
       padding-inline-start: var(
         --ngx-form-field-char-count-padding-inline-start,
-        var(--ngx-signal-form-feedback-padding-horizontal, 0)
+        var(
+          --ngx-signal-form-feedback-padding-horizontal,
+          var(--_field-feedback-padding-horizontal, 0)
+        )
       );
       padding-inline-end: var(
         --ngx-form-field-char-count-padding-inline-end,
-        var(--ngx-signal-form-feedback-padding-horizontal, 0.5rem)
+        var(
+          --ngx-signal-form-feedback-padding-horizontal,
+          var(--_field-feedback-padding-horizontal, 0.5rem)
+        )
       );
 
       /*
