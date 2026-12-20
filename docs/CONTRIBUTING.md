@@ -182,6 +182,11 @@ These checks run against the built package in `dist/packages/toolkit`, after
    - A `--ngx-*` custom property is a public token. A `--_*` property is
      private and is not in the report. The check fails on any other prefix,
      also with `--update`.
+   - The demo apps must not read or set a private property of the toolkit.
+     `pnpm nx run workspace:check-demo-private-tokens` fails when a demo
+     stylesheet, inline style or template uses a `--_*` name that the toolkit
+     declares or reads. A demo component can declare its own `--_*`
+     properties.
    - A coordination hook has the public prefix, but the toolkit sets it to
      report its state, such as `--ngx-form-field-hint-display`. The report
      records its name in `hooks`, without a value. `COORDINATION_HOOKS` in

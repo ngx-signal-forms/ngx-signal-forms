@@ -72,6 +72,12 @@
         "command": "node --test tools/scripts/check-toolkit-styles.spec.mjs && node tools/scripts/check-toolkit-styles.mjs"
       }
     },
+    "check-demo-private-tokens": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/scripts/check-demo-private-tokens.spec.mjs && node tools/scripts/check-demo-private-tokens.mjs"
+      }
+    },
     "verify": {
       "executor": "nx:run-commands",
       "cache": false,
@@ -88,6 +94,7 @@
         { "projects": ["workspace"], "target": "check-agent-evals" },
         { "projects": ["workspace"], "target": "check-domain-invariants-lint" },
         { "projects": ["workspace"], "target": "check-toolkit-styles" },
+        { "projects": ["workspace"], "target": "check-demo-private-tokens" },
         { "projects": ["toolkit"], "target": "check-documentation-starter" },
         { "projects": ["toolkit"], "target": "check-published-package" },
         { "projects": ["toolkit"], "target": "check-package-shape" },
