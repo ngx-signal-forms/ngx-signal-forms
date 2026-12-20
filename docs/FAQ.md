@@ -94,8 +94,13 @@ for the full precedence rules, and the
 - **Checkbox group:** in Angular Signal Forms, each `<input type="checkbox">`
   binds to a `boolean` field, so model each option as its own boolean field
   (for example `form.extras.wifi` and `form.extras.gym`) rather than binding
-  every checkbox to one field. Put the checkboxes in one wrapper with
-  `<span ngxFormFieldLabel>` when the group shares one message. Use a fieldset to group independent fields that each have their own label and feedback.
+  every checkbox to one field. A wrapper tracks one `[formField]` for its
+  error and ARIA state. Put two or more checkboxes in one wrapper with
+  `<span ngxFormFieldLabel>` when that bound field drives the group's shared
+  message. The wrapper sets `role="group"` and, when required, adds a visually
+  hidden hint to `aria-describedby` because `role="group"` does not support
+  `aria-required`. Use a fieldset to group independent checkboxes that each
+  have their own label and feedback.
 - **One boolean checkbox:** add `ngxSignalFormControl="checkbox"` so auto-ARIA
   writes to it. A native `input[type=checkbox][role=switch]` needs no extra
   attribute.

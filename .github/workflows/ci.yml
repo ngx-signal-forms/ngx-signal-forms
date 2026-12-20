@@ -142,6 +142,9 @@ jobs:
       - name: Check toolkit styles
         run: pnpm exec nx run workspace:check-toolkit-styles --outputStyle=static
 
+      - name: Check demo apps for toolkit private tokens
+        run: pnpm exec nx run workspace:check-demo-private-tokens --outputStyle=static
+
       # Same reasoning as the checks above. Building the Docs7 site fails on
       # a docs link to a missing file or anchor, so a broken link fails the
       # PR instead of shipping to the site.
