@@ -246,9 +246,10 @@ While a field shows blocking errors, the wrapper hides its warnings. Warnings ha
 
 ## Grouped radio and checkbox controls
 
-Use the wrapper, not the fieldset, for a radio group or checkbox group that
-acts as one field. The wrapper gives the group `role="radiogroup"` or
-`role="group"`, labels it, and shows the messages below it.
+Use the wrapper, not the fieldset, for a radio group or for checkboxes that
+share one label and one message. The wrapper sets `role="radiogroup"` for
+radios or `role="group"` for two or more checkboxes, labels the container, and
+shows the messages below it.
 
 ```html
 <ngx-form-field-wrapper
@@ -284,6 +285,18 @@ names one control, but here the wrapper names the whole group. Do not type a
 `ngx-form-field-hint` is linked to the group, unless you turn off auto-ARIA
 on the wrapper.
 
+For checkboxes, Angular Signal Forms binds each `<input type="checkbox">` to
+its own boolean field. A wrapper tracks only one `[formField]` for its error
+and ARIA state. Put checkboxes in one wrapper when that single bound field
+drives the group's message. Because `role="group"` does not support
+`aria-required`, a required checkbox group exposes a visually hidden required
+hint through `aria-describedby` instead.
+
+If each checkbox is an independent field with its own label and message, use
+`ngx-form-fieldset` with `<legend>` around separate wrappers. Add
+`ngxSignalFormControl="checkbox"` to each native checkbox so auto-ARIA writes
+to it.
+
 ## Fieldset
 
 `ngx-form-fieldset` groups related fields under a `<legend>` and shows
@@ -296,8 +309,10 @@ messages that belong to the group. Use it for:
 Each nested `ngx-form-field-wrapper` still shows its own field errors. The
 fieldset shows only the group's own errors by default. To collect all nested
 errors in the fieldset, add `includeNestedErrors`. Use that when the nested
-fields have no wrapper. For radio and checkbox groups, use the
-[wrapper](#grouped-radio-and-checkbox-controls).
+fields have no wrapper. For radio groups and checkboxes that share one
+message, use the [wrapper](#grouped-radio-and-checkbox-controls). Use a
+fieldset for independent checkboxes that each have their own label and
+feedback.
 
 ```html
 <ngx-form-fieldset [field]="signupForm.passwords" fieldsetId="passwords">
