@@ -566,6 +566,17 @@ When a message shows, `aria-describedby` points to `<fieldName>-error` or
 - Check the references in a browser test. Axe alone does not catch every
   broken link.
 
+In dev mode, auto-ARIA warns once per control when an error, warning or hint ID
+that it wrote names no element:
+
+```text
+[ngx-signal-forms] NgxSignalFormAutoAria: aria-describedby names an id, but no element has that id. Render the message or hint with that id, for example with <ngx-form-field-error>. The id, the field name and the control: email-error email <input id="email">
+```
+
+It also warns for a plain control when nothing renders the message under that
+ID, and for a message that loads later, for example inside `@defer`. It does
+not check IDs that you write yourself, or a control in manual ARIA mode.
+
 `NgxFormFieldError` is the reference implementation.
 
 ## Design systems that write `aria-describedby`
