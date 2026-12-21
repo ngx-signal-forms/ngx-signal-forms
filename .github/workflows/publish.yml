@@ -144,6 +144,7 @@ jobs:
       dist_tag: ${{ steps.release_info.outputs.dist_tag }}
       node_version: ${{ steps.node_version.outputs.version }}
     # A release builds and tests from source, without the shared remote cache.
+    # For the same reason no job in this workflow uses a GitHub Actions cache.
     env:
       NX_NO_CLOUD: 'true'
     steps:
@@ -257,7 +258,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: '.node-version'
-          cache: 'pnpm'
+          package-manager-cache: false
 
       - name: Set up Socket Firewall
         uses: socketdev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
@@ -301,20 +302,8 @@ jobs:
             exit "$STATUS"
           fi
 
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-
-      - name: Install Playwright system dependencies
-        run: pnpm exec playwright install-deps
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
 
       - name: Check formatting
         env:
@@ -577,7 +566,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: '.node-version'
-          cache: 'pnpm'
+          package-manager-cache: false
 
       - name: Set up Socket Firewall
         uses: socketdev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
