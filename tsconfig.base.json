@@ -44,6 +44,7 @@
         "./packages/demo/shared/src/lib/ui/index.ts"
       ],
       "@ngx-signal-forms/a11y-testing": ["./tools/a11y/scan.ts"],
+      "@ngx-signal-forms/e2e-testing": ["./tools/e2e/test.ts"],
       "@ngx-signal-forms/debugger": ["./packages/demo/debugger/src/index.ts"],
       "@spartan-ng/helm": ["./packages/demo/spartan-ui/src/index.ts"],
       "@spartan-ng/helm/input": [

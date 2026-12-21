@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import { testNoAxeViolationsAfterInvalidSubmit } from '../../fixtures/axe-after-submit';
 
 /**

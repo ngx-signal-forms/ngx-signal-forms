@@ -1,5 +1,5 @@
 import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 test.describe('Demo Application UI - Narrow viewport (< 900px)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

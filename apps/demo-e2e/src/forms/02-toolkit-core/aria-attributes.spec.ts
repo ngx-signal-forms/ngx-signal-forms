@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 /**
  * ARIA Attributes Accessibility Tests
  * WCAG 2.2 Level AA - Programmatic Relationships

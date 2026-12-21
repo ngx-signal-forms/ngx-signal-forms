@@ -1,5 +1,5 @@
 import { DEMO_PATHS, getRouteTitle } from '@ngx-signal-forms/demo-shared';
-import { test } from '@playwright/test';
+import { test } from '@ngx-signal-forms/e2e-testing';
 
 import { scanRoute } from '@ngx-signal-forms/a11y-testing';
 

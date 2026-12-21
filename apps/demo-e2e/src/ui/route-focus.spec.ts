@@ -1,5 +1,6 @@
 import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
+import type { Page } from '@playwright/test';
 
 /**
  * Demo Application UI Tests - Focus after a route change (#571)

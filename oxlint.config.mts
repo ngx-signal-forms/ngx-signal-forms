@@ -132,6 +132,12 @@ const toolkitTestFiles = [
   'packages/toolkit/scripts/**',
 ];
 
+const consumerCoreImport = {
+  name: '@ngx-signal-forms/toolkit/core',
+  message:
+    "Use '@ngx-signal-forms/toolkit'. The /core entry point is a build-time-only secondary entry, stripped from the published exports map and unavailable to consumers.",
+};
+
 export default defineConfig({
   plugins: [
     'typescript',
@@ -405,10 +411,10 @@ export default defineConfig({
             enforceBuildableLibDependency: true,
             allow: [
               '^@ngx-signal-forms/toolkit/.*$',
-              // Shared Playwright a11y scan helper (tools/a11y), imported by
-              // every e2e project's accessibility.spec.ts. Not an Nx project,
-              // so allow it explicitly rather than tagging it.
-              '^@ngx-signal-forms/a11y-testing$',
+              // Shared Playwright helpers (tools/a11y and tools/e2e), imported
+              // by every e2e project. They are not Nx projects, so allow them
+              // explicitly rather than tagging them.
+              '^@ngx-signal-forms/(a11y|e2e)-testing$',
             ],
             depConstraints: [
               // The published toolkit must never reach into demo-only code.
@@ -535,11 +541,24 @@ export default defineConfig({
         'no-restricted-imports': [
           'error',
           {
+            paths: [consumerCoreImport],
+          },
+        ],
+      },
+    },
+    {
+      // The shared `test` fails on console errors and toolkit dev warnings.
+      files: ['apps/*-e2e/**/*.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
             paths: [
+              consumerCoreImport,
               {
-                name: '@ngx-signal-forms/toolkit/core',
-                message:
-                  "Use '@ngx-signal-forms/toolkit'. The /core entry point is a build-time-only secondary entry, stripped from the published exports map and unavailable to consumers.",
+                name: '@playwright/test',
+                importNames: ['test'],
+                message: "Import it from '@ngx-signal-forms/e2e-testing'.",
               },
             ],
           },

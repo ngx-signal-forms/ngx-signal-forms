@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 /**
  * Regression cover for #406 and #409 — `aria-invalid` going stale on a

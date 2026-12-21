@@ -1,8 +1,7 @@
-import {
-  expect,
-  test,
-  type Request as PlaywrightRequest,
-  type Response as PlaywrightResponse,
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
+import type {
+  Request as PlaywrightRequest,
+  Response as PlaywrightResponse,
 } from '@playwright/test';
 import { AutosavePage } from '../../page-objects/autosave.page';
 

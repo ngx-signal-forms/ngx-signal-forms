@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import { WCAG_22_AA_TAGS } from '@ngx-signal-forms/toolkit/testing';
 
 /**
