@@ -86,25 +86,22 @@ jobs:
         with:
           node-version-file: '.node-version'
 
+      # pnpm/update calls `pnpm` from PATH and gives no way to prefix it. This
+      # action puts a `pnpm` that runs `sfw pnpm` first on PATH. Its post step
+      # fails the job if a later step puts another `pnpm` before it, so keep
+      # every setup step above this one.
       - name: Set up Socket Firewall
         uses: socketdev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
         with:
           mode: firewall
 
-      # pnpm/update calls `pnpm` from PATH and gives no way to prefix it. This
-      # `pnpm` comes first on PATH and runs `sfw pnpm`, with the real pnpm's
-      # directory put first so that `sfw` finds the real pnpm, not this one.
-      - name: Route pnpm through Socket Firewall
+      - name: Require that pnpm runs through Socket Firewall
         run: |
-          real="$(dirname "$(command -v pnpm)")"
-          shim="$RUNNER_TEMP/sfw-pnpm"
-          mkdir -p "$shim"
-          cat > "$shim/pnpm" <<EOF
-          #!/usr/bin/env bash
-          PATH="$real:\$PATH" exec sfw pnpm "\$@"
-          EOF
-          chmod +x "$shim/pnpm"
-          echo "$shim" >> "$GITHUB_PATH"
+          PNPM_PATH=$(command -v pnpm || true)
+          if [ ! "$PNPM_PATH" -ef "${SFW_SHIM_DIR:-}/pnpm" ]; then
+            echo "❌ pnpm resolves to '$PNPM_PATH', not to '${SFW_SHIM_DIR:-}/pnpm'." >&2
+            exit 1
+          fi
 
       - name: Create the pull request token
         id: app-token
