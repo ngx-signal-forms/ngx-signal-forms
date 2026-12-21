@@ -192,14 +192,6 @@ class DocsAriaHostComponent {
 }
 
 describe('docs/CUSTOM_WRAPPERS.md — Composing ARIA primitives example', () => {
-  it('compiles against the public toolkit + headless surfaces', () => {
-    // The act of importing this module without TypeScript errors is the
-    // primary assertion. The runtime smoke test below adds a sanity check
-    // that the wired factories also drive the DOM correctly under the
-    // documented `afterEveryRender` phasing.
-    expect(MyDesignSystemAriaDirective).toBeDefined();
-  });
-
   it('writes the managed ARIA attributes through the documented afterEveryRender phasing', async () => {
     const { container, detectChanges } = await render(DocsAriaHostComponent);
 
