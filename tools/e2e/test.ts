@@ -27,8 +27,11 @@ export const test = base.extend<{ expectConsole: ExpectConsole }>({
       const messages: string[] = [];
 
       context.on('console', (message) => {
-        if (message.location().url.includes(LIVE_RELOAD_PATH)) return;
         const text = message.text();
+        // Chromium gives the address as the location, Firefox in the text.
+        if (`${message.location().url} ${text}`.includes(LIVE_RELOAD_PATH)) {
+          return;
+        }
         if (
           message.type() === 'error' ||
           (message.type() === 'warning' && text.includes('[ngx-signal-forms]'))
