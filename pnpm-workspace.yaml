@@ -191,7 +191,7 @@ catalogs:
     publint: '^0.3.25'
     simple-git-hooks: '^2.14.0'
     size-limit: '14.3.0'
-    tsrs: '7.1.0-rc.3'
+    tsrs: '7.1.0-rc.4'
     typescript: 'npm:@typescript/typescript6@~6.0.2'
     # 7.x requires Node.js 24 or newer; used only by the local-registry target.
     verdaccio: '^7.1.3'
