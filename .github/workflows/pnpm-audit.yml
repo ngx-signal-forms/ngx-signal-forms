@@ -97,8 +97,9 @@ jobs:
 
       - name: Require that pnpm runs through Socket Firewall
         run: |
-          if [ "$(command -v pnpm)" != "$SFW_SHIM_DIR/pnpm" ]; then
-            echo "❌ pnpm resolves to $(command -v pnpm), not to the firewall shim." >&2
+          PNPM_PATH=$(command -v pnpm || true)
+          if [ ! "$PNPM_PATH" -ef "${SFW_SHIM_DIR:-}/pnpm" ]; then
+            echo "❌ pnpm resolves to '$PNPM_PATH', not to '${SFW_SHIM_DIR:-}/pnpm'." >&2
             exit 1
           fi
 
