@@ -118,7 +118,9 @@ test.describe('Advanced - Autosave', () => {
   // 4. FAIL_SAVE in bio -> assertive failure region + Retry save button.
   test('FAIL_SAVE in Bio triggers the assertive failure region with a Retry save button', async ({
     page,
+    expectConsole,
   }) => {
+    expectConsole('status of 500');
     const patchRequest = page.waitForRequest(isAutosavePatch);
 
     await autosave.bioTextarea.fill('This save should FAIL_SAVE.');
@@ -136,7 +138,9 @@ test.describe('Advanced - Autosave', () => {
   // returning to the saved state.
   test('Retry save reissues the current value; correcting the value afterwards saves successfully', async ({
     page,
+    expectConsole,
   }) => {
+    expectConsole('status of 500');
     const failedPatch = page.waitForRequest(isAutosavePatch);
     await autosave.bioTextarea.fill('This save should FAIL_SAVE.');
     await failedPatch;
