@@ -832,13 +832,12 @@ export class NgxSignalFormAutoAria {
    */
   #warnMissingDescription(): void {
     if (!isDevMode() || this.#missingDescriptionWarned.current) return;
-
-    const { fieldName } = this.#domSnapshot();
-    if (fieldName === null || this.#managedDescribedByIds().length === 0) {
-      return;
-    }
+    if (this.#managedDescribedByIds().length === 0) return;
 
     queueMicrotask(() => {
+      const { fieldName } = this.#domSnapshot();
+      if (fieldName === null) return;
+
       const target = this.#ariaTarget();
       // A leave animation keeps the element of a destroyed control on the
       // page after its message is gone.
@@ -854,10 +853,12 @@ export class NgxSignalFormAutoAria {
       devWarnOnce(
         this.#missingDescriptionWarned,
         'warn',
-        `[ngx-signal-forms] NgxSignalFormAutoAria: aria-describedby of field ` +
-          `"${fieldName}" names "${missing}", but no element has that id. ` +
-          'Render the message or hint with that id, for example with ' +
-          '<ngx-form-field-error>.',
+        '[ngx-signal-forms] NgxSignalFormAutoAria: aria-describedby names an ' +
+          'id, but no element has that id. Render the message or hint with ' +
+          'that id, for example with <ngx-form-field-error>. The id, the ' +
+          'field name and the control:',
+        missing,
+        fieldName,
         target,
       );
     });
