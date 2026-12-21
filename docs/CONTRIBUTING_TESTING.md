@@ -66,6 +66,30 @@ await expect
   .toBe('rgb(161, 98, 7)');
 ```
 
+## Console messages fail a toolkit spec
+
+A toolkit spec fails when it logs a `console.error` or `console.warn` that it
+does not expect. First look for a mistake in the spec, such as a missing
+`FormField` import. If the message belongs to the case, expect it inside the
+test:
+
+```typescript
+import { expectConsole } from '../core/utilities/testing/console-guard';
+
+it('renders a control of an unknown kind', async () => {
+  expectConsole('warn', 'could not infer a control kind');
+  // …
+});
+```
+
+The text matches any part of the message, and the message may come more than
+once. The test fails when it never comes. For a warning that the toolkit logs
+once per page load, use `allowConsole()`.
+
+To assert on the arguments or the number of calls, use
+`vi.spyOn(console, 'warn')`. The guard does not see what a mocked spy takes, so
+do not use a spy only to hide output.
+
 ## Run one spec
 
 Put the file filter after `--`. Vitest does not know `--testFile`.

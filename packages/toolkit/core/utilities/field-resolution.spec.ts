@@ -10,6 +10,7 @@ import {
   resolveFieldNameFromCandidates,
   sanitizeFieldNameForId,
 } from './field-resolution';
+import { allowConsole } from './testing/console-guard';
 
 describe('field-resolution', () => {
   describe('resolveFieldName', () => {
@@ -236,11 +237,8 @@ describe('field-resolution', () => {
     });
 
     it('sanitizes inner whitespace in fieldName so the id stays one token', () => {
-      const consoleWarnSpy = vi
-        .spyOn(console, 'warn')
-        .mockImplementation(() => {});
+      allowConsole('warn', 'field name contains inner whitespace');
       expect(generateErrorId('x other-id')).toBe('x-other-id-error');
-      consoleWarnSpy.mockRestore();
     });
   });
 
@@ -250,11 +248,8 @@ describe('field-resolution', () => {
     });
 
     it('sanitizes inner whitespace in fieldName so the id stays one token', () => {
-      const consoleWarnSpy = vi
-        .spyOn(console, 'warn')
-        .mockImplementation(() => {});
+      allowConsole('warn', 'field name contains inner whitespace');
       expect(generateWarningId('x other-id')).toBe('x-other-id-warning');
-      consoleWarnSpy.mockRestore();
     });
   });
 

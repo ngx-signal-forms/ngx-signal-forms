@@ -230,10 +230,8 @@ describe('createVestAdapter', () => {
   it('shows a generic vest:internal-error message in production mode', async () => {
     // The thrown message can carry internal URLs or query data.
     vestFieldResolutionDevMode.value = false;
-    let consoleErrorSpy: { mockRestore: () => void } | undefined;
     try {
       const adapter = createVestAdapter();
-      consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       const crashingSuite = {
         ...create((_data: { email: string }) => {
@@ -283,7 +281,6 @@ describe('createVestAdapter', () => {
       );
       expect(internalError?.message).toBe('Validation could not be completed.');
     } finally {
-      consoleErrorSpy?.mockRestore();
       vestFieldResolutionDevMode.value = true;
     }
   });

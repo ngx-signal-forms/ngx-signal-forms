@@ -310,12 +310,14 @@ describe('createErrorMessageSignal — warning cascade', () => {
       createErrorMessageSignal(() => field, {
         fieldName: 'password',
         strategy: 'on-submit',
+        submittedStatus: 'unsubmitted',
       }),
     );
     const warnings = runInInjectionContext(injector, () =>
       createErrorMessageSignal(() => field, {
         fieldName: 'password',
         strategy: 'on-submit',
+        submittedStatus: 'unsubmitted',
         includeWarnings: 'only',
       }),
     );

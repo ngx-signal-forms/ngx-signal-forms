@@ -28,6 +28,10 @@ import {
   vi,
 } from 'vitest';
 import { NgxFormFieldCharacterCount } from './character-count';
+import {
+  allowConsole,
+  expectConsole,
+} from '../core/utilities/testing/console-guard';
 
 /**
  * Test suite for NgxFormFieldCharacterCount.
@@ -721,6 +725,7 @@ describe('NgxFormFieldCharacterCount', () => {
     });
 
     it('renders no hidden limit element when no limit is resolved, even with a field name', async () => {
+      expectConsole('warn', 'unsupported value type');
       const { container } = await render(
         UnsupportedValueNoMaxLengthWrapperComponent,
         {
@@ -886,7 +891,7 @@ describe('NgxFormFieldCharacterCount', () => {
     it('trims the fieldName and turns inner whitespace into "-" in the id', async () => {
       // Authors write the id into aria-describedby by hand, so the documented
       // normalization must match what the count renders.
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      allowConsole('warn', 'field name contains inner whitespace');
       const { container, rerender } = await render(FieldNameWrapperComponent, {
         inputs: { fieldName: '  bio  ' },
       });
@@ -896,7 +901,6 @@ describe('NgxFormFieldCharacterCount', () => {
       expect(
         container.querySelector('#shipping-notes-char-count-limit'),
       ).not.toBeNull();
-      warnSpy.mockRestore();
     });
 
     it('renders no limit element for a blank fieldName', async () => {

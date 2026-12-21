@@ -33,6 +33,7 @@ import {
   findAlertContaining,
   finishRunningAnimations,
 } from '../testing/a11y-internal';
+import { expectConsole } from '../core/utilities/testing/console-guard';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -405,6 +406,8 @@ describe('form-field wrapper — WCAG 2.2 AA conformance', () => {
     });
 
     it('two unnamed clusters skip label wiring instead of colliding on the same fallback id, and still have no violations', async () => {
+      expectConsole('error', 'Could not resolve a deterministic field name');
+      expectConsole('warn', 'no field name was published');
       const TestComponent = defineFixtureComponent(
         'ngx-test-a11y-unnamed-clusters',
         `
@@ -650,6 +653,7 @@ describe('form-field wrapper — WCAG 2.2 AA conformance', () => {
     });
 
     it('appearance="outline" in its invalid state has no violations', async () => {
+      expectConsole('warn', 'color-contrast');
       const TestComponent = defineFixtureComponent(
         'ngx-test-a11y-outline',
         `
@@ -692,6 +696,7 @@ describe('form-field wrapper — WCAG 2.2 AA conformance', () => {
     });
 
     it('a field hidden via schema hidden() has no violations', async () => {
+      expectConsole('warn', "NG01916: Field 'secret' is hidden");
       const TestComponent = defineFixtureComponent(
         'ngx-test-a11y-hidden',
         `
@@ -1012,7 +1017,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
             [formField]="testForm.amount"
             fieldName="amount"
           >
-            <button prefix type="button" aria-label="Choose currency">$</button>
+            <button prefix type="button" aria-label="EUR, choose currency">EUR</button>
             <label for="amount">Amount</label>
             <input
               id="amount"
@@ -1077,6 +1082,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
    * automatically, exactly as it would for a native input.
    */
   it('a role-less custom FormValueControl in its invalid state has no violations', async () => {
+    expectConsole('warn', 'could not infer a control kind');
     @Component({
       selector: 'ngx-test-rating-control',
       template: `{{ value() }} of 5 stars`,
