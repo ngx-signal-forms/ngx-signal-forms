@@ -79,10 +79,11 @@ class MockFormFieldDirective {
  */
 describe('NgxSignalFormAutoAria', () => {
   // These specs render bare controls, so nothing on the page has the error
-  // ids. A missing hint still fails the spec. The warning has its own specs in
+  // ids. The text matches the end of the logged id, so a missing hint still
+  // fails the spec. The warning has its own specs in
   // auto-aria.missing-description.spec.ts.
   beforeEach(() => {
-    allowConsole('warn', '-error", but no element has that id');
+    allowConsole('warn', '-error ');
   });
 
   /**

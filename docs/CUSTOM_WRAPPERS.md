@@ -570,7 +570,7 @@ In dev mode, auto-ARIA warns once per control when an error, warning or hint ID
 that it wrote names no element:
 
 ```text
-[ngx-signal-forms] NgxSignalFormAutoAria: aria-describedby of field "email" names "email-error", but no element has that id. Render the message or hint with that id, for example with <ngx-form-field-error>.
+[ngx-signal-forms] NgxSignalFormAutoAria: aria-describedby names an id, but no element has that id. Render the message or hint with that id, for example with <ngx-form-field-error>. The id, the field name and the control: email-error email <input id="email">
 ```
 
 It also warns for a plain control when nothing renders the message under that

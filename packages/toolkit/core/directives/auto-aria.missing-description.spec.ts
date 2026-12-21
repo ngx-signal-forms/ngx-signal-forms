@@ -12,6 +12,7 @@ import { render } from '@testing-library/angular';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 interface TestForm {
+  readonly name: { set(value: string): void };
   readonly showHint: { set(value: boolean): void };
   touch(): void;
   type(value: string): void;
@@ -32,6 +33,7 @@ function host(template: string): Type<TestForm> {
     template,
   })
   class TestComponent implements TestForm {
+    readonly name = signal('email');
     readonly showHint = signal(true);
     readonly testForm = form(signal({ email: '' }), (path) => {
       required(path.email, { message: 'Email is required' });
@@ -76,8 +78,32 @@ describe('auto-ARIA warns when aria-describedby names a missing element', () => 
     await fixture.whenStable();
 
     expect(warn).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining('field "email" names "email-error"'),
+      expect.stringContaining('no element has that id'),
+      'email-error',
+      'email',
       container.querySelector('#email'),
+    );
+  });
+
+  it('names the current field when the name changes before the check runs', async () => {
+    const warn = spyOnWarn();
+    const { container, fixture } = await render(
+      host('<input [id]="name()" [formField]="testForm.email" />'),
+    );
+    const app = TestBed.inject(ApplicationRef);
+
+    fixture.componentInstance.touch();
+    app.tick();
+    fixture.componentInstance.name.set('contactEmail');
+    app.tick();
+    app.tick();
+    await fixture.whenStable();
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('no element has that id'),
+      'contactEmail-error',
+      'contactEmail',
+      container.querySelector('input'),
     );
   });
 
@@ -89,7 +115,9 @@ describe('auto-ARIA warns when aria-describedby names a missing element', () => 
     await fixture.whenStable();
 
     expect(warn).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining('names "email-warning"'),
+      expect.stringContaining('no element has that id'),
+      'email-warning',
+      'email',
       expect.anything(),
     );
   });
