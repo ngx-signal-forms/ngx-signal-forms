@@ -6,9 +6,15 @@ import {
   signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { form, maxLength as signalMaxLength } from '@angular/forms/signals';
+import {
+  form,
+  FormField,
+  maxLength as signalMaxLength,
+  required,
+} from '@angular/forms/signals';
 import {
   NGX_SIGNAL_FORM_FIELD_CONTEXT,
+  NgxSignalFormToolkit,
   provideNgxSignalFormsConfig,
 } from '@ngx-signal-forms/toolkit';
 import { render, screen } from '@testing-library/angular';
@@ -908,6 +914,43 @@ describe('NgxFormFieldCharacterCount', () => {
   });
 
   describe('Component structure', () => {
+    it('gets no control ARIA and no missing-role warning next to a required control', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      @Component({
+        selector: 'ngx-test-character-count-auto-aria',
+        imports: [FormField, NgxSignalFormToolkit, NgxFormFieldCharacterCount],
+        template: `
+          <label for="bio">Bio</label>
+          <textarea id="bio" [formField]="testForm.bio"></textarea>
+          <ngx-form-field-character-count
+            [formField]="testForm.bio"
+            [maxLength]="10"
+          />
+        `,
+      })
+      class TestComponent {
+        readonly testForm = form(signal({ bio: '' }), (path) => {
+          required(path.bio);
+        });
+      }
+
+      const { container, fixture } = await render(TestComponent);
+      fixture.componentInstance.testForm.bio().markAsTouched();
+      await fixture.whenStable();
+
+      expect(container.querySelector('#bio')).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      );
+      const host = container.querySelector('ngx-form-field-character-count');
+      expect(host).toBeInTheDocument();
+      expect(host).not.toHaveAttribute('aria-invalid');
+      expect(host).not.toHaveAttribute('aria-describedby');
+      expect(warnSpy).not.toHaveBeenCalled();
+      warnSpy.mockRestore();
+    });
+
     it('should have correct element tag', async () => {
       const { container } = await render(TestWrapperComponent, {
         inputs: { textModel: '' },
