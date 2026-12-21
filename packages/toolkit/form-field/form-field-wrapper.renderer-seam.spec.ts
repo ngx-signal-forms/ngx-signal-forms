@@ -1,5 +1,11 @@
 import { Component, computed, input, signal } from '@angular/core';
-import { form, required, schema, type FieldTree } from '@angular/forms/signals';
+import {
+  form,
+  FormField,
+  required,
+  schema,
+  type FieldTree,
+} from '@angular/forms/signals';
 import { render, screen } from '@testing-library/angular';
 import type { ValidationError } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
@@ -70,7 +76,7 @@ describe('form-field wrapper renderer seam', () => {
     @Component({
       selector: 'host-component',
       standalone: true,
-      imports: [NgxFormFieldWrapper],
+      imports: [FormField, NgxFormFieldWrapper],
       template: `
         <ngx-form-field-wrapper
           [formField]="contactForm.email"
@@ -114,7 +120,7 @@ describe('form-field wrapper renderer seam', () => {
     @Component({
       selector: 'host-component-fieldname-passthrough',
       standalone: true,
-      imports: [NgxFormFieldWrapper],
+      imports: [FormField, NgxFormFieldWrapper],
       template: `
         <ngx-form-field-wrapper
           [formField]="contactForm.email"
@@ -155,7 +161,7 @@ describe('form-fieldset renderer seam', () => {
     @Component({
       selector: 'fieldset-host',
       standalone: true,
-      imports: [NgxFormFieldset, NgxFormFieldWrapper],
+      imports: [FormField, NgxFormFieldset, NgxFormFieldWrapper],
       template: `
         <ngx-form-fieldset
           [field]="addressForm"

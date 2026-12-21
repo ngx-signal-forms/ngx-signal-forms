@@ -15,6 +15,7 @@ import {
 } from './a11y';
 import { finishRunningAnimations } from './a11y-internal';
 import type { WCAG_22_AA_TAG } from './a11y';
+import { expectConsole } from '../core/utilities/testing/console-guard';
 
 /**
  * Self-test / negative control for `expectNoA11yViolations`.
@@ -535,13 +536,13 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
   });
 
   it('with incomplete: "fail", throws on an incomplete color-contrast result', async () => {
+    expectConsole('warn', 'color-contrast');
     const runSpy = vi
       .spyOn(axeCore, 'run')
       .mockImplementationOnce(axeRunResolving([], []))
       .mockImplementationOnce(
         axeRunResolving([], [mockResult('color-contrast')]),
       );
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     try {
       await expect(
@@ -549,7 +550,6 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
       ).rejects.toThrow(/color-contrast/u);
     } finally {
       runSpy.mockRestore();
-      warnSpy.mockRestore();
     }
   });
 

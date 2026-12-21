@@ -4,6 +4,7 @@ import {
   devWarnOnce,
   type WarnOnceRef,
 } from './dev-warn-once';
+import { expectConsole } from './testing/console-guard';
 
 /**
  * Unit tests run in Angular dev mode (`isDevMode() === true`), so every
@@ -38,7 +39,7 @@ describe('devWarnOnce', () => {
   });
 
   it('flips the ref to true on the first call', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expectConsole('warn', 'message');
     const warned: WarnOnceRef = { current: false };
 
     devWarnOnce(warned, 'warn', 'message');

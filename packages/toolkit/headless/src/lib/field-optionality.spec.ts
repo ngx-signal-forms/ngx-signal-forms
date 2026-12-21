@@ -15,23 +15,14 @@ import {
   summarizeFieldOptionality,
 } from './field-optionality';
 
-/**
- * Builds a form inside an injection context and returns its tree. `form()`
- * must run in DI, so we create a throwaway host component and read the field.
- */
+/** Builds a form in TestBed's injection context, which `form()` needs. */
 function makeForm<T extends object>(
   model: T,
   build?: Parameters<typeof schema<T>>[0],
 ): FieldTree<T> {
-  @Component({ template: '' })
-  class Host {
-    readonly tree = build
-      ? form(signal(model), schema(build))
-      : form(signal(model));
-  }
-
-  const fixture = TestBed.createComponent(Host);
-  return fixture.componentInstance.tree;
+  return TestBed.runInInjectionContext(() =>
+    build ? form(signal(model), schema(build)) : form(signal(model)),
+  );
 }
 
 describe('summarizeFieldOptionality', () => {

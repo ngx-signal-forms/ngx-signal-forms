@@ -296,7 +296,7 @@ describe('NgxFormFieldWrapper — label token coverage (#476)', () => {
 
   it('radio-group legend: label tokens do NOT reach a bare <legend> (consumer-owned ownership boundary)', async () => {
     const { container } = await render(
-      `<ngx-form-field-wrapper [formField]="field">
+      `<ngx-form-field-wrapper [formField]="field" fieldName="delivery">
         <legend>Choose delivery method</legend>
         <label>
           <input type="radio" value="standard" /> Standard

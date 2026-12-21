@@ -15,6 +15,7 @@ import {
 } from '@ngx-signal-forms/toolkit';
 import { createControlVisibilitySignal } from './control-visibility-signal';
 import { isElementCssVisible, NgxFieldIdentity } from './field-identity';
+import { expectConsole } from '../utilities/testing/console-guard';
 
 describe('NgxFieldIdentity', () => {
   afterEach(() => {
@@ -129,6 +130,7 @@ describe('NgxFieldIdentity', () => {
       });
 
       it('controlId is null when element has no id', () => {
+        expectConsole('warn', 'the bound control has no `id` attribute');
         const svc = createService();
         const el = document.createElement('input');
         svc.setControlElement(el);

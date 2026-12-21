@@ -6,14 +6,32 @@ import {
   signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { form, maxLength as signalMaxLength } from '@angular/forms/signals';
+import {
+  form,
+  FormField,
+  maxLength as signalMaxLength,
+  required,
+} from '@angular/forms/signals';
 import {
   NGX_SIGNAL_FORM_FIELD_CONTEXT,
+  NgxSignalFormToolkit,
   provideNgxSignalFormsConfig,
 } from '@ngx-signal-forms/toolkit';
 import { render, screen } from '@testing-library/angular';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { NgxFormFieldCharacterCount } from './character-count';
+import {
+  allowConsole,
+  expectConsole,
+} from '../core/utilities/testing/console-guard';
 
 /**
  * Test suite for NgxFormFieldCharacterCount.
@@ -707,6 +725,7 @@ describe('NgxFormFieldCharacterCount', () => {
     });
 
     it('renders no hidden limit element when no limit is resolved, even with a field name', async () => {
+      expectConsole('warn', 'unsupported value type');
       const { container } = await render(
         UnsupportedValueNoMaxLengthWrapperComponent,
         {
@@ -872,7 +891,7 @@ describe('NgxFormFieldCharacterCount', () => {
     it('trims the fieldName and turns inner whitespace into "-" in the id', async () => {
       // Authors write the id into aria-describedby by hand, so the documented
       // normalization must match what the count renders.
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      allowConsole('warn', 'field name contains inner whitespace');
       const { container, rerender } = await render(FieldNameWrapperComponent, {
         inputs: { fieldName: '  bio  ' },
       });
@@ -882,7 +901,6 @@ describe('NgxFormFieldCharacterCount', () => {
       expect(
         container.querySelector('#shipping-notes-char-count-limit'),
       ).not.toBeNull();
-      warnSpy.mockRestore();
     });
 
     it('renders no limit element for a blank fieldName', async () => {
@@ -908,6 +926,44 @@ describe('NgxFormFieldCharacterCount', () => {
   });
 
   describe('Component structure', () => {
+    it('gets no control ARIA and no missing-role warning next to a required control', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onTestFinished(() => {
+        warnSpy.mockRestore();
+      });
+
+      @Component({
+        selector: 'ngx-test-character-count-auto-aria',
+        imports: [FormField, NgxSignalFormToolkit, NgxFormFieldCharacterCount],
+        template: `
+          <label for="bio">Bio</label>
+          <textarea id="bio" [formField]="testForm.bio"></textarea>
+          <ngx-form-field-character-count
+            [formField]="testForm.bio"
+            [maxLength]="10"
+          />
+        `,
+      })
+      class TestComponent {
+        readonly testForm = form(signal({ bio: '' }), (path) => {
+          required(path.bio);
+        });
+      }
+
+      const { container, fixture } = await render(TestComponent);
+      fixture.componentInstance.testForm.bio().markAsTouched();
+      await fixture.whenStable();
+
+      expect(container.querySelector('#bio')).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      );
+      const host = container.querySelector('ngx-form-field-character-count');
+      expect(host).toBeInTheDocument();
+      expect(host).not.toHaveAttribute('aria-invalid');
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
     it('should have correct element tag', async () => {
       const { container } = await render(TestWrapperComponent, {
         inputs: { textModel: '' },

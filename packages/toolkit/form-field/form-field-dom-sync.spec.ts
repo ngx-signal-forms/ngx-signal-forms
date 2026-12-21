@@ -7,6 +7,10 @@ import {
   type WrapperDomIdentity,
   type WrapperDomState,
 } from './form-field-dom-sync';
+import {
+  allowConsole,
+  expectConsole,
+} from '../core/utilities/testing/console-guard';
 
 /*
  * These specs call the write phase directly, with plain signals and
@@ -167,7 +171,7 @@ describe('applyWrapperDomSnapshot — data-signal-field', () => {
   });
 
   it('never writes the string "null" when no name resolves', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expectConsole('error', 'Could not resolve a deterministic field name');
     const el = document.createElement('input');
     el.setAttribute('data-signal-field', 'stale');
 
@@ -237,7 +241,7 @@ describe('applyWrapperDomSnapshot — required marker', () => {
 
   it('is never required without a bound control', () => {
     // No marker may flash before the control is known.
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expectConsole('error', 'Could not resolve a deterministic field name');
     const state = createState({ fieldRequired: true });
 
     applyWrapperDomSnapshot(
@@ -292,7 +296,7 @@ describe('applyWrapperDomSnapshot — selection clusters', () => {
 
   it('sanitizes a field name with inner whitespace into one id token', () => {
     // aria-labelledby is a token list; a space would split the reference.
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    allowConsole('warn', 'field name contains inner whitespace');
     const state = createState({ explicitName: 'delivery method' });
     const label = document.createElement('span');
 
@@ -325,7 +329,7 @@ describe('applyWrapperDomSnapshot — selection clusters', () => {
 
   it('skips the label id when no field name resolves', () => {
     // Two unnamed clusters would otherwise share one fallback id.
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expectConsole('error', 'Could not resolve a deterministic field name');
     const state = createState();
     const label = document.createElement('span');
 

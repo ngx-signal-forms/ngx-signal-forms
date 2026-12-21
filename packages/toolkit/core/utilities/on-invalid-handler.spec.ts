@@ -2,6 +2,7 @@ import type { FieldTree, ValidationError } from '@angular/forms/signals';
 import { describe, expect, it, vi } from 'vitest';
 import { createOnInvalidHandler } from './on-invalid-handler';
 import { createMockFieldTree as createMockFieldTreeShared } from './testing/mock-field-tree';
+import { expectConsole } from './testing/console-guard';
 
 function createMockFieldTree(
   errors: readonly ValidationError.WithFieldTree[] = [],
@@ -50,6 +51,7 @@ describe('createOnInvalidHandler', () => {
   });
 
   it('should call focusFirstInvalid by default', () => {
+    expectConsole('warn', 'could not focus any of them');
     const focusSpy = vi.fn();
     const mockFieldTree = createMockFieldTree([createMockError(focusSpy)]);
 
@@ -57,16 +59,6 @@ describe('createOnInvalidHandler', () => {
     handler(mockFieldTree);
 
     expect(focusSpy).toHaveBeenCalledOnce();
-  });
-
-  it('should not throw when focusFirstInvalid is disabled', () => {
-    const mockFieldTree = createMockFieldTree();
-
-    const handler = createOnInvalidHandler({ focusFirstInvalid: false });
-
-    expect(() => {
-      handler(mockFieldTree);
-    }).not.toThrow();
   });
 
   it('should call afterInvalid callback when provided', () => {
@@ -84,6 +76,7 @@ describe('createOnInvalidHandler', () => {
   });
 
   it('should call afterInvalid after focus when both are enabled', () => {
+    expectConsole('warn', 'could not focus any of them');
     const callOrder: string[] = [];
     const focusFn = vi.fn(() => {
       callOrder.push('focus');
@@ -106,7 +99,8 @@ describe('createOnInvalidHandler', () => {
       afterInvalid(_field: FieldTree<unknown>): void {},
     };
     const afterInvalid = vi.spyOn(callbacks, 'afterInvalid');
-    const mockFieldTree = createMockFieldTree();
+    const focusSpy = vi.fn();
+    const mockFieldTree = createMockFieldTree([createMockError(focusSpy)]);
 
     const handler = createOnInvalidHandler({
       focusFirstInvalid: false,
@@ -114,15 +108,7 @@ describe('createOnInvalidHandler', () => {
     });
     handler(mockFieldTree);
 
+    expect(focusSpy).not.toHaveBeenCalled();
     expect(afterInvalid).toHaveBeenCalledOnce();
-  });
-
-  it('should handle empty options', () => {
-    const handler = createOnInvalidHandler({});
-    const mockFieldTree = createMockFieldTree();
-
-    expect(() => {
-      handler(mockFieldTree);
-    }).not.toThrow();
   });
 });

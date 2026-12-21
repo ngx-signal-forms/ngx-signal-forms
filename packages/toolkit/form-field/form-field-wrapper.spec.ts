@@ -33,6 +33,10 @@ import {
   type MockInstance,
 } from 'vitest';
 import { NgxFormFieldWrapper as NgxSignalFormWrapperComponent } from './form-field-wrapper';
+import {
+  allowConsole,
+  expectConsole,
+} from '../core/utilities/testing/console-guard';
 
 type MockValidationError = {
   kind?: string;
@@ -133,6 +137,7 @@ describe('NgxSignalFormWrapperComponent', () => {
     });
 
     it('should return null and log a dev-mode error when neither fieldName nor bound control id is provided', async () => {
+      expectConsole('warn', 'no field name was published');
       const invalidField = signal({
         invalid: () => true,
         touched: () => true,
@@ -374,6 +379,7 @@ describe('NgxSignalFormWrapperComponent', () => {
 
   describe('Field-name hardening (#505): inner whitespace stays a single id token', () => {
     it('keeps every aria-describedby token on a hinted control whitespace-free and resolvable', async () => {
+      allowConsole('warn', 'field name contains inner whitespace');
       // Regression: `fieldName="x other-id"` used to leak raw into
       // `NgxFormFieldHint.resolvedFieldName()`, producing `x other-id-hint` —
       // two tokens in `aria-describedby`, the second one pointing at nothing.
@@ -1376,6 +1382,8 @@ describe('NgxSignalFormWrapperComponent', () => {
     });
 
     it("renders no marker before a control is projected, even in 'optional' mode (no flash)", async () => {
+      expectConsole('error', 'Could not resolve a deterministic field name');
+      expectConsole('warn', 'no field name was published');
       // resolvedMarker short-circuits to null while dom.boundControl() is
       // null, so the optional marker never flashes before required-ness is
       // known. With no projected control the guard is the only thing keeping
@@ -2960,6 +2968,10 @@ describe('NgxSignalFormWrapperComponent', () => {
     });
 
     it('respects an explicit strategy="on-submit" for a touched warnings-only field', async () => {
+      expectConsole(
+        'warn',
+        "'on-submit' strategy requires an explicit submittedStatus",
+      );
       const unsubmittedWarningField = signal({
         invalid: () => true,
         touched: () => true,
@@ -3350,6 +3362,7 @@ describe('NgxSignalFormWrapperComponent', () => {
     });
 
     it('should return null and log a dev-mode error when custom control has no id', async () => {
+      expectConsole('warn', 'no field name was published');
       const invalidField = signal({
         invalid: () => true,
         touched: () => true,
@@ -3459,6 +3472,7 @@ describe('NgxSignalFormWrapperComponent', () => {
     });
 
     it('should return null and log a dev-mode error when no input has id attribute and no fieldName is provided', async () => {
+      expectConsole('warn', 'no field name was published');
       const invalidField = signal({
         invalid: () => true,
         touched: () => true,
@@ -4246,6 +4260,8 @@ describe('NgxSignalFormWrapperComponent', () => {
       // reading either of those instead of the config.
 
       it('reports the configured default, never the requested orientation, before a control is projected (no flash)', async () => {
+        expectConsole('error', 'Could not resolve a deterministic field name');
+        expectConsole('warn', 'no field name was published');
         const { container } = await render(
           `<ngx-form-field-wrapper [formField]="field" orientation="vertical">
             <label for="agree">Agree</label>
@@ -4540,6 +4556,7 @@ describe('NgxSignalFormWrapperComponent', () => {
     });
 
     it('still logs exactly once when the field genuinely has no id and no fieldName', async () => {
+      expectConsole('warn', 'no field name was published');
       const field = createMockFieldState();
 
       const { fixture } = await render(
@@ -4665,6 +4682,7 @@ describe('NgxSignalFormWrapperComponent', () => {
       @Component({
         selector: 'ngx-test-assistive-projection',
         imports: [
+          FormField,
           NgxSignalFormWrapperComponent,
           NgxFormFieldHint,
           NgxFormFieldCharacterCount,
@@ -4709,7 +4727,7 @@ describe('NgxSignalFormWrapperComponent', () => {
     it('projects [characterCount] attribute into the right slot (not just the dedicated component)', async () => {
       @Component({
         selector: 'ngx-test-assistive-attr-slot',
-        imports: [NgxSignalFormWrapperComponent, NgxFormFieldHint],
+        imports: [FormField, NgxSignalFormWrapperComponent, NgxFormFieldHint],
         template: `
           <ngx-form-field-wrapper [formField]="testForm.bio">
             <label for="bio">Bio</label>
@@ -4825,6 +4843,9 @@ describe('NgxSignalFormWrapperComponent', () => {
       const textarea = container.querySelector('#bio');
       const describedBy = textarea?.getAttribute('aria-describedby');
       expect(describedBy).toBe('bio-hint bio-char-count-limit bio-error');
+      expect(
+        container.querySelector('ngx-form-field-character-count'),
+      ).not.toHaveAttribute('aria-describedby');
 
       const limitEl = container.querySelector('#bio-char-count-limit');
       expect(limitEl).toHaveTextContent('Up to 200 characters');

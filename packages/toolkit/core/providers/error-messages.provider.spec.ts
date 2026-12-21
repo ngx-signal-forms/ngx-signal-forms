@@ -1,4 +1,4 @@
-import { LOCALE_ID } from '@angular/core';
+import { inject, InjectionToken, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type {
   MaxLengthValidationError,
@@ -174,32 +174,28 @@ describe('provideErrorMessages', () => {
       expect(maxFn({ max: 100 })).toBe('Maximum value is 100');
     });
 
-    it('should support environment-based error messages', () => {
-      const mockEnv = 'production';
+    it.each([
+      { production: true, required: 'Required' },
+      { production: false, required: '[DEV] This field is required' },
+    ])(
+      'builds the messages from an injected value (production: $production)',
+      ({ production, required }) => {
+        const IS_PRODUCTION = new InjectionToken<boolean>('IS_PRODUCTION');
 
-      TestBed.configureTestingModule({
-        providers: [
-          provideErrorMessages(() => {
-            if (mockEnv === 'production') {
-              return {
-                required: 'Required',
-                email: 'Invalid email',
-              };
-            }
+        TestBed.configureTestingModule({
+          providers: [
+            { provide: IS_PRODUCTION, useValue: production },
+            provideErrorMessages(() =>
+              inject(IS_PRODUCTION)
+                ? { required: 'Required' }
+                : { required: '[DEV] This field is required' },
+            ),
+          ],
+        });
 
-            return {
-              required: '[DEV] This field is required',
-              email: '[DEV] Please enter a valid email address',
-            };
-          }),
-        ],
-      });
-
-      const registry = TestBed.inject(NGX_ERROR_MESSAGES);
-
-      expect(registry['required']).toBe('Required');
-      expect(registry['email']).toBe('Invalid email');
-    });
+        expect(TestBed.inject(NGX_ERROR_MESSAGES)['required']).toBe(required);
+      },
+    );
   });
 
   describe('Zero-Config (No Provider)', () => {

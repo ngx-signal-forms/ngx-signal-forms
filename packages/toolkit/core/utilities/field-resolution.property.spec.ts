@@ -1,10 +1,11 @@
 import * as fc from 'fast-check';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   generateErrorId,
   generateWarningId,
   sanitizeFieldNameForId,
 } from './field-resolution';
+import { allowConsole } from './testing/console-guard';
 
 // `aria-describedby` is a space-separated list, so an id with whitespace in
 // it becomes two wrong ids. These names mix text with every kind of space.
@@ -16,12 +17,7 @@ const fieldName = fc
 
 describe('field id properties', () => {
   beforeEach(() => {
-    // A name with whitespace logs a dev warning once. It is not under test.
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
+    allowConsole('warn', 'field name contains inner whitespace');
   });
 
   it('a sanitized name has no whitespace, and a second pass changes nothing', () => {
