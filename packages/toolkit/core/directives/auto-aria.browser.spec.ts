@@ -49,7 +49,7 @@ describe('NgxSignalFormAutoAria browser mode', () => {
       imports: [MockFormFieldDirective, NgxSignalFormAutoAria, NgxFormField],
 
       template: `
-        <ngx-form-field-wrapper [formField]="emailControl">
+        <ngx-form-field-wrapper [formField]="emailControl()">
           <label for="email">Email</label>
           <input id="email" [formField]="emailControl()" />
           <ngx-form-field-hint id="email-hint"> Help text </ngx-form-field-hint>
@@ -182,7 +182,7 @@ describe('NgxSignalFormAutoAria browser mode', () => {
       imports: [MockFormFieldDirective, NgxSignalFormAutoAria, NgxFormField],
 
       template: `
-        <ngx-form-field-wrapper [formField]="emailControl">
+        <ngx-form-field-wrapper [formField]="emailControl()">
           <label for="email">Email</label>
           <input id="email" [formField]="emailControl()" [hidden]="hidden()" />
         </ngx-form-field-wrapper>

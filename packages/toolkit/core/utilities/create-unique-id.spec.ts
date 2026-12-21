@@ -6,6 +6,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { createUniqueId, NgxSignalFormIdCounter } from './create-unique-id';
+import { allowConsole } from './testing/console-guard';
 
 /**
  * These specs lock the SSR-safety contract for `createUniqueId`:
@@ -80,6 +81,10 @@ describe('createUniqueId', () => {
   });
 
   it('falls back to a module-scoped counter when called outside injection context', () => {
+    allowConsole(
+      'warn',
+      'createUniqueId() called outside an injection context',
+    );
     // Outside any injection context — the try/catch branch kicks in. Ids
     // still come back unique, just not SSR-safe. This exists for utility
     // usage / tests (see headless utilities.spec.ts).

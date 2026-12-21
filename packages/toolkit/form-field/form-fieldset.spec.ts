@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
+import { allowConsole } from '../core/utilities/testing/console-guard';
 import { NgxFormFieldset } from './form-fieldset';
 
 type MockState = {
@@ -211,7 +212,7 @@ describe('NgxFormFieldset', () => {
       });
 
       await render(
-        `<ngx-form-fieldset [field]="fieldset" strategy="on-submit">
+        `<ngx-form-fieldset [field]="fieldset" strategy="on-submit" submittedStatus="unsubmitted">
           <div>Content without nested form field</div>
         </ngx-form-fieldset>`,
         {
@@ -694,6 +695,7 @@ describe('NgxFormFieldset', () => {
   ])(
     'keeps every aria-describedby / aria-labelledby token whitespace-free and resolvable when fieldsetId has inner whitespace ($shape) (#505)',
     async ({ errors, expectedSuffix }) => {
+      allowConsole('warn', 'field name contains inner whitespace');
       // Regression: `${fieldsetId}-error` / `-warning` and `${fieldsetId}-legend`
       // were built by hand from the raw `resolvedFieldsetId()`, while the
       // fieldset's own `<ngx-form-field-error [fieldName]="…">` renders a

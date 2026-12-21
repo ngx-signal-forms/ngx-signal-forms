@@ -6,6 +6,7 @@ import { NgxFormFieldHint } from '@ngx-signal-forms/toolkit/assistive';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { expectConsole } from '../core/utilities/testing/console-guard';
 
 /**
  * #922: a control rendered inside `@if`, `@switch` or `@for` in a wrapper sits
@@ -126,6 +127,8 @@ describe('NgxFormFieldWrapper — hint ids for a control in an embedded view (#9
   });
 
   it('links the hint when the control is inside @defer', async () => {
+    expectConsole('error', 'Could not resolve a deterministic field name');
+    expectConsole('warn', 'no field name was published');
     const view = await renderSettled(
       wrapped(`@defer (on immediate) { ${STATIC_CONTROL} }`),
     );

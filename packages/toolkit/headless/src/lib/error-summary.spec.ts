@@ -397,6 +397,7 @@ describe('NgxHeadlessErrorSummary', () => {
               #summary="errorSummary"
               [formTree]="addressForm"
               strategy="on-submit"
+              submittedStatus="unsubmitted"
             >
               <span data-testid="should-show">{{ summary.shouldShow() }}</span>
               <span data-testid="should-show-warnings">{{
@@ -495,7 +496,6 @@ describe('NgxHeadlessErrorSummary', () => {
         template: `
           <div>
             <input id="email" [formField]="contactForm.email" />
-            <input id="secret" [formField]="contactForm.secret" />
             <div
               ngxHeadlessErrorSummary
               #summary="errorSummary"

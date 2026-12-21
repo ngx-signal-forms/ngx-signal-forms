@@ -31,7 +31,6 @@ describe('devWarnOnce (production mode)', () => {
 
   it('does not flip the warned ref in production mode', async () => {
     const { devWarnOnce } = await import('./dev-warn-once');
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const warned = { current: false };
 
     devWarnOnce(warned, 'warn', 'message');

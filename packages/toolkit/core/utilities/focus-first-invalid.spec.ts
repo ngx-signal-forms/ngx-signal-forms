@@ -2,6 +2,7 @@ import type { FieldTree, ValidationError } from '@angular/forms/signals';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { focusFirstInvalid } from './focus-first-invalid';
 import { createMockFieldTree } from './testing/mock-field-tree';
+import { expectConsole } from './testing/console-guard';
 
 /**
  * Test suite for focus-first-invalid utility.
@@ -89,6 +90,7 @@ describe('focusFirstInvalid', () => {
 
   describe('Edge Cases - Missing fieldTree', () => {
     it('should return false when first error has no fieldTree', () => {
+      expectConsole('warn', 'could not focus any of them');
       const errorWithoutFieldTree = {
         kind: 'required',
         message: 'Required',
@@ -124,6 +126,7 @@ describe('focusFirstInvalid', () => {
     });
 
     it('should return false when fieldTree returns invalid state', () => {
+      expectConsole('warn', 'could not focus any of them');
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- This test intentionally simulates a malformed runtime error payload.
       const errorWithNullFieldTree = {
         kind: 'required',
@@ -189,6 +192,7 @@ describe('focusFirstInvalid', () => {
     });
 
     it('should return false when every error is on a hidden or disabled field', () => {
+      expectConsole('warn', 'could not focus any of them');
       const hiddenSpy = vi.fn();
       const disabledSpy = vi.fn();
 
@@ -252,6 +256,7 @@ describe('focusFirstInvalid', () => {
     });
 
     it('should return false when the only error has no focusBoundControl method', () => {
+      expectConsole('warn', 'could not focus any of them');
       const mockField = createMockFieldWithErrors([
         createMockErrorWithoutFocusBoundControl(),
       ]);

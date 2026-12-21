@@ -2,6 +2,7 @@ import type { FieldTree, ValidationError } from '@angular/forms/signals';
 import { describe, expect, it, vi } from 'vitest';
 import { createOnInvalidHandler } from './on-invalid-handler';
 import { createMockFieldTree as createMockFieldTreeShared } from './testing/mock-field-tree';
+import { expectConsole } from './testing/console-guard';
 
 function createMockFieldTree(
   errors: readonly ValidationError.WithFieldTree[] = [],
@@ -50,6 +51,7 @@ describe('createOnInvalidHandler', () => {
   });
 
   it('should call focusFirstInvalid by default', () => {
+    expectConsole('warn', 'could not focus any of them');
     const focusSpy = vi.fn();
     const mockFieldTree = createMockFieldTree([createMockError(focusSpy)]);
 
@@ -74,6 +76,7 @@ describe('createOnInvalidHandler', () => {
   });
 
   it('should call afterInvalid after focus when both are enabled', () => {
+    expectConsole('warn', 'could not focus any of them');
     const callOrder: string[] = [];
     const focusFn = vi.fn(() => {
       callOrder.push('focus');
