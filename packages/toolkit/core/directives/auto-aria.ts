@@ -792,8 +792,8 @@ export class NgxSignalFormAutoAria {
   }
 
   /**
-   * Skips equal writes: `setAttribute` mutates the DOM even for the same
-   * value, which wakes any `MutationObserver` on every render.
+   * Skips equal writes. `setAttribute` with the same value still queues a
+   * record for each `MutationObserver` that watches the attribute.
    */
   #writeManagedAttribute(
     target: HTMLElement,
