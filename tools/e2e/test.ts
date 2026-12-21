@@ -2,6 +2,12 @@ import { expect, test as base } from '@playwright/test';
 
 export { expect };
 
+/**
+ * The path of the module that a component asks for when the dev server has
+ * live reload on. The server answers 404 when the component did not change.
+ */
+const LIVE_RELOAD_PATH = '/@ng/component';
+
 /** Names a console message that the current test expects. */
 type ExpectConsole = (text: string) => void;
 
@@ -10,8 +16,9 @@ type ExpectConsole = (text: string) => void;
  * with an uncaught page error, a `console.error`, or a dev warning from the
  * toolkit that the test did not expect.
  *
- * Take the `expectConsole` fixture to expect a message. It matches any part of
- * the message. The message may come more than once. The test fails when it never comes.
+ * Take the `expectConsole` fixture to expect a message. The text matches any
+ * part of it, and it may come more than once. The test fails when it never
+ * comes.
  */
 export const test = base.extend<{ expectConsole: ExpectConsole }>({
   expectConsole: [
@@ -20,6 +27,7 @@ export const test = base.extend<{ expectConsole: ExpectConsole }>({
       const messages: string[] = [];
 
       context.on('console', (message) => {
+        if (message.location().url.includes(LIVE_RELOAD_PATH)) return;
         const text = message.text();
         if (
           message.type() === 'error' ||
@@ -29,7 +37,9 @@ export const test = base.extend<{ expectConsole: ExpectConsole }>({
         }
       });
       context.on('weberror', (webError) => {
-        messages.push(`page error: ${webError.error().message}`);
+        const { message } = webError.error();
+        if (message.includes(LIVE_RELOAD_PATH)) return;
+        messages.push(`page error: ${message}`);
       });
 
       await use((text) => {
