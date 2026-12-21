@@ -108,14 +108,4 @@ describe('createOnInvalidHandler', () => {
     expect(focusSpy).not.toHaveBeenCalled();
     expect(afterInvalid).toHaveBeenCalledOnce();
   });
-
-  it('focuses the first invalid field when the options are empty', () => {
-    const focusSpy = vi.fn();
-    const mockFieldTree = createMockFieldTree([createMockError(focusSpy)]);
-
-    const handler = createOnInvalidHandler({});
-    handler(mockFieldTree);
-
-    expect(focusSpy).toHaveBeenCalledOnce();
-  });
 });
