@@ -251,8 +251,8 @@ export class NgxSignalFormAutoAria {
    *
    * Used solely to detect the auto → manual transition tick (previous tick
    * was `false`, this tick is manual), so the toolkit-written
-   * `aria-invalid`/`aria-required` values — written unconditionally every
-   * tick in auto mode — can be cleared exactly once when ownership passes to
+   * `aria-invalid`/`aria-required` values — kept in sync every tick in
+   * auto mode — can be cleared exactly once when ownership passes to
    * the consumer, instead of being silently adopted as the new "manual"
    * snapshot value forever. Starting from `null` (rather than `false`)
    * avoids misfiring that clear on the very first tick when the control
@@ -666,7 +666,10 @@ export class NgxSignalFormAutoAria {
     return host.querySelector<HTMLElement>('[role="combobox"][id]') ?? host;
   }
 
-  #readPreservedDescribedBy(fieldName: string | null): string | null {
+  #readPreservedDescribedBy(
+    target: HTMLElement,
+    fieldName: string | null,
+  ): string | null {
     // First-render note: at construction time `#managedDescribedByIds()` is
     // still empty, so the preserved list returned here can momentarily
     // include IDs that the write phase will take ownership of on the same
@@ -675,7 +678,6 @@ export class NgxSignalFormAutoAria {
     // `write` callback — do not "simplify" by calling this once eagerly,
     // and do not assume the snapshot is authoritative until the first write
     // has run.
-    const target = this.#ariaTarget();
     const host = this.#element.nativeElement;
     const targetRaw = target.getAttribute('aria-describedby');
 
@@ -734,12 +736,17 @@ export class NgxSignalFormAutoAria {
   }
 
   /**
+   * @param ariaTarget The {@link #ariaTarget} of this render. The caller
+   *   resolves it once per phase, because each call is a DOM query.
    * @param isControlVisible The layout probe's result. Passed in rather than
    *   taken here so the constructor's pre-layout seed can assume `true`,
    *   while the `earlyRead` phase — the only point at which a layout read is
    *   both meaningful and cheap — supplies the real value.
    */
-  #readDomSnapshot(isControlVisible: boolean): AutoAriaDomSnapshot {
+  #readDomSnapshot(
+    ariaTarget: HTMLElement,
+    isControlVisible: boolean,
+  ): AutoAriaDomSnapshot {
     // When the identity service is present (wrapper context), prefer its
     // field name over the element's id attribute. This ensures auto-aria and
     // the wrapper always agree on which name drives ID generation.
@@ -762,7 +769,6 @@ export class NgxSignalFormAutoAria {
     // host as authoritative would silently drop the field name auto-aria
     // agrees on with the rest of that composition (demo-primeng's
     // `PrimeSelectControlComponent` shim relies on this).
-    const ariaTarget = this.#ariaTarget();
     const fieldName = this.#fieldIdentity
       ? this.#fieldIdentity.fieldName()
       : (resolveFieldName(this.#element.nativeElement) ??
@@ -770,7 +776,7 @@ export class NgxSignalFormAutoAria {
 
     return {
       fieldName,
-      describedBy: this.#readPreservedDescribedBy(fieldName),
+      describedBy: this.#readPreservedDescribedBy(ariaTarget, fieldName),
       ariaInvalid: ariaTarget.getAttribute('aria-invalid'),
       ariaRequired: ariaTarget.getAttribute('aria-required'),
       // Read fresh every tick (rather than cached) so the `group` gate in
@@ -785,12 +791,16 @@ export class NgxSignalFormAutoAria {
     };
   }
 
+  /**
+   * Skips equal writes. `setAttribute` with the same value still queues a
+   * record for each `MutationObserver` that watches the attribute.
+   */
   #writeManagedAttribute(
+    target: HTMLElement,
     name: 'aria-describedby' | 'aria-invalid' | 'aria-required',
     value: string | null,
   ): void {
     const host = this.#element.nativeElement;
-    const target = this.#ariaTarget();
 
     if (target !== host) {
       host.removeAttribute(name);
@@ -801,7 +811,9 @@ export class NgxSignalFormAutoAria {
       return;
     }
 
-    target.setAttribute(name, value);
+    if (target.getAttribute(name) !== value) {
+      target.setAttribute(name, value);
+    }
   }
 
   constructor() {
@@ -809,7 +821,7 @@ export class NgxSignalFormAutoAria {
     // not been through layout, and `checkVisibility()` on a not-yet-laid-out
     // element reports `false` — probing here would strip `aria-invalid` on
     // the first tick and put it back on the next.
-    this.#domSnapshot.set(this.#readDomSnapshot(true));
+    this.#domSnapshot.set(this.#readDomSnapshot(this.#ariaTarget(), true));
 
     // Single afterEveryRender with proper phased callbacks:
     // - earlyRead: read DOM attributes and probe layout before any writes
@@ -821,9 +833,11 @@ export class NgxSignalFormAutoAria {
           // The layout probe belongs here, not in an `effect()`. Effects
           // flush strictly before render hooks in the same change-detection
           // cycle, so an effect-based probe would read pre-layout geometry.
-          return this.#readDomSnapshot(isElementCssVisible(this.#ariaTarget()));
+          const target = this.#ariaTarget();
+          return this.#readDomSnapshot(target, isElementCssVisible(target));
         },
         write: (snapshot) => {
+          const target = this.#ariaTarget();
           const current = this.#domSnapshot();
           const previousManagedDescribedByIds = this.#managedDescribedByIds();
           const managedDescribedByIds =
@@ -851,8 +865,7 @@ export class NgxSignalFormAutoAria {
           }
 
           if (this.#isManualAriaMode()) {
-            const currentDescribedBy =
-              this.#ariaTarget().getAttribute('aria-describedby');
+            const currentDescribedBy = target.getAttribute('aria-describedby');
             const describedByParts = currentDescribedBy
               ? currentDescribedBy.split(' ').filter(Boolean)
               : [];
@@ -862,6 +875,7 @@ export class NgxSignalFormAutoAria {
 
             if (hasManagedDescribedByIds) {
               this.#writeManagedAttribute(
+                target,
                 'aria-describedby',
                 snapshot.describedBy,
               );
@@ -872,7 +886,7 @@ export class NgxSignalFormAutoAria {
             }
 
             // Auto → manual transition: aria-invalid/aria-required were
-            // toolkit-owned (written unconditionally every tick in auto
+            // toolkit-owned (kept in sync every tick in auto
             // mode) up through the previous tick, so the value just read
             // off the DOM in `earlyRead` is a stale toolkit write, not a
             // consumer-authored value. Clear both so the consumer starts
@@ -882,8 +896,8 @@ export class NgxSignalFormAutoAria {
             // === false`) — a control that starts life in manual mode, or
             // stays in manual mode across ticks, never hits this branch.
             if (this.#previousTickWasManualAriaMode === false) {
-              this.#writeManagedAttribute('aria-invalid', null);
-              this.#writeManagedAttribute('aria-required', null);
+              this.#writeManagedAttribute(target, 'aria-invalid', null);
+              this.#writeManagedAttribute(target, 'aria-required', null);
             }
 
             this.#previousTickWasManualAriaMode = true;
@@ -893,12 +907,21 @@ export class NgxSignalFormAutoAria {
 
           this.#previousTickWasManualAriaMode = false;
 
-          this.#writeManagedAttribute('aria-invalid', this.ariaInvalid());
           this.#writeManagedAttribute(
+            target,
+            'aria-invalid',
+            this.ariaInvalid(),
+          );
+          this.#writeManagedAttribute(
+            target,
             'aria-describedby',
             this.ariaDescribedBy(),
           );
-          this.#writeManagedAttribute('aria-required', this.ariaRequired());
+          this.#writeManagedAttribute(
+            target,
+            'aria-required',
+            this.ariaRequired(),
+          );
         },
       },
       { injector: this.#injector },
