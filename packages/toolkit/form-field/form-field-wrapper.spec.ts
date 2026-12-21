@@ -4825,6 +4825,9 @@ describe('NgxSignalFormWrapperComponent', () => {
       const textarea = container.querySelector('#bio');
       const describedBy = textarea?.getAttribute('aria-describedby');
       expect(describedBy).toBe('bio-hint bio-char-count-limit bio-error');
+      expect(
+        container.querySelector('ngx-form-field-character-count'),
+      ).not.toHaveAttribute('aria-describedby');
 
       const limitEl = container.querySelector('#bio-char-count-limit');
       expect(limitEl).toHaveTextContent('Up to 200 characters');

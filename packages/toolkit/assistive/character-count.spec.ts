@@ -18,7 +18,15 @@ import {
   provideNgxSignalFormsConfig,
 } from '@ngx-signal-forms/toolkit';
 import { render, screen } from '@testing-library/angular';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { NgxFormFieldCharacterCount } from './character-count';
 
 /**
@@ -916,6 +924,9 @@ describe('NgxFormFieldCharacterCount', () => {
   describe('Component structure', () => {
     it('gets no control ARIA and no missing-role warning next to a required control', async () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onTestFinished(() => {
+        warnSpy.mockRestore();
+      });
 
       @Component({
         selector: 'ngx-test-character-count-auto-aria',
@@ -946,9 +957,7 @@ describe('NgxFormFieldCharacterCount', () => {
       const host = container.querySelector('ngx-form-field-character-count');
       expect(host).toBeInTheDocument();
       expect(host).not.toHaveAttribute('aria-invalid');
-      expect(host).not.toHaveAttribute('aria-describedby');
       expect(warnSpy).not.toHaveBeenCalled();
-      warnSpy.mockRestore();
     });
 
     it('should have correct element tag', async () => {
