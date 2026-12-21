@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 import { ROLE_STATUS_SELECTOR } from '../../fixtures/aria-selectors';
 test.describe('Accessibility - Form Accessibility', () => {

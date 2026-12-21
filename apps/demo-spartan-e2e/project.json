@@ -9,7 +9,12 @@
     "a11y": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["default", "^production"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tools/a11y/**/*",
+        "{workspaceRoot}/tools/e2e/**/*"
+      ],
       "outputs": [
         "{workspaceRoot}/dist/.playwright/apps/demo-spartan-e2e-a11y",
         "{workspaceRoot}/dist/.a11y/demo-spartan-e2e"

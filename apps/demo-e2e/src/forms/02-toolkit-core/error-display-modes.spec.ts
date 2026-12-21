@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import { verifyNoErrorsOnInitialLoad } from '../../fixtures/form-validation.fixture';
 import { ErrorDisplayModesPage } from '../../page-objects/error-display-modes.page';
 

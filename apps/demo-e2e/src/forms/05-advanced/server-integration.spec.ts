@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import { ServerIntegrationPage } from '../../page-objects/server-integration.page';
 
 /**
@@ -149,16 +149,7 @@ test.describe('Advanced Scenarios - Server Integration (loaded)', () => {
     });
   });
 
-  test('a failed load shows an announced error and Retry, and Retry restores a pristine prefilled form', async ({
-    page,
-  }) => {
-    const consoleErrors: string[] = [];
-    page.on('console', (message) => {
-      if (message.type() === 'error') consoleErrors.push(message.text());
-    });
-    const pageErrors: Error[] = [];
-    page.on('pageerror', (error) => pageErrors.push(error));
-
+  test('a failed load shows an announced error and Retry, and Retry restores a pristine prefilled form', async () => {
     await test.step('a failing load replaces the form with an error and Retry', async () => {
       await serverIntegration.reloadWithFailure();
 
@@ -184,8 +175,5 @@ test.describe('Advanced Scenarios - Server Integration (loaded)', () => {
       await expect(serverIntegration.debugLine('dirty', false)).toBeVisible();
       await expect(serverIntegration.debugLine('touched', false)).toBeVisible();
     });
-
-    expect(pageErrors).toEqual([]);
-    expect(consoleErrors).toEqual([]);
   });
 });

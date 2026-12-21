@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 /**
  * Cross-Field Validation - E2E Tests
  * Route: /advanced-scenarios/cross-field-validation

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 
 import { requireValue } from './test-helpers';
@@ -187,10 +187,6 @@ test.describe('Focused fieldset examples', () => {
   test('reveals preview feedback on submit with padded panels and linked control errors', async ({
     page,
   }) => {
-    const warnings: string[] = [];
-    page.on('console', (message) => {
-      if (message.type() === 'warning') warnings.push(message.text());
-    });
     await page.goto(DEMO_PATHS.groupedFeedback);
     await page
       .getByRole('group', { name: 'Error display mode', exact: true })
@@ -216,9 +212,6 @@ test.describe('Focused fieldset examples', () => {
       maxDiffPixelRatio: 0.001,
     });
     await expect(street).toBeFocused();
-    expect(
-      warnings.filter((message) => message.includes('submittedStatus')),
-    ).toEqual([]);
 
     await page
       .getByRole('group', { name: 'Grouped message placement', exact: true })
