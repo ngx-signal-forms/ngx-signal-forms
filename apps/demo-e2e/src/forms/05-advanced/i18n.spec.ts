@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 import { ROLE_ALERT_SELECTOR } from '../../fixtures/aria-selectors';
 import { I18nDemoPage } from '../../page-objects/i18n.page';

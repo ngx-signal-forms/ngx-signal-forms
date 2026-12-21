@@ -13,6 +13,7 @@ import { page } from 'vitest/browser';
 import { NgxSignalFormAutoAria } from './auto-aria';
 import { NgxSignalFormControl } from './control-semantics';
 import { NgxFormField } from '../../form-field';
+import { expectConsole } from '../utilities/testing/console-guard';
 
 @Directive({
   selector: '[formField]',
@@ -71,6 +72,7 @@ describe('NgxSignalFormAutoAria browser mode', () => {
   });
 
   it('updates auto-managed aria attributes after a browser interaction changes control state', async () => {
+    expectConsole('warn', 'no element has that id');
     @Component({
       selector: 'ngx-test-auto-aria-browser-auto-update',
       imports: [MockFormFieldDirective, NgxSignalFormAutoAria],

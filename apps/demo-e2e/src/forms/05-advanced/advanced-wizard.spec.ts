@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 const tripYear = new Date().getUTCFullYear() + 1;
 const tripDates = {
@@ -604,7 +604,9 @@ test.describe('Advanced Wizard Demo', () => {
 
   test('a draft that fails to load shows an error and an empty, usable wizard', async ({
     page,
+    expectConsole,
   }) => {
+    expectConsole('status of 404');
     // Point the wizard at a draft the mock server does not have.
     await page.addInitScript(() => {
       sessionStorage.setItem(

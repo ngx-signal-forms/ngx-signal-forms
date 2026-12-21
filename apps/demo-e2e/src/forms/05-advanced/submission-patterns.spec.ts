@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import { SubmissionPatternsPage } from '../../page-objects/submission-patterns.page';
 
 test.describe('Advanced - Submission Patterns', () => {

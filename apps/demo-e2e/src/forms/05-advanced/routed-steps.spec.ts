@@ -1,5 +1,6 @@
 import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
+import type { Page } from '@playwright/test';
 
 /**
  * Routed Steps - E2E Tests
@@ -90,7 +91,9 @@ test.describe('Advanced Scenarios - Routed Steps', () => {
 
   test('limits a step failure to the step, and recovers with the entries', async ({
     page,
+    expectConsole,
   }) => {
+    expectConsole('caught by the router error boundary');
     const failTimeSlots = page.getByRole('checkbox', {
       name: 'Fail the time slot list',
     });

@@ -14,7 +14,8 @@ import { NgxSignalFormControl } from '../index';
 import { NGX_SIGNAL_FORM_HINT_REGISTRY } from '../tokens';
 import { NgxFormFieldHint } from '@ngx-signal-forms/toolkit/assistive';
 import { render } from '@testing-library/angular';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { allowConsole } from '../utilities/testing/console-guard';
 import { NgxSignalFormAutoAria } from './auto-aria';
 
 /**
@@ -77,6 +78,14 @@ class MockFormFieldDirective {
  * - Radio and checkbox exclusion from automatic ARIA
  */
 describe('NgxSignalFormAutoAria', () => {
+  // These specs render bare controls, so nothing on the page has the error
+  // ids. The text matches the end of the logged id, so a missing hint still
+  // fails the spec. The warning has its own specs in
+  // auto-aria.missing-description.spec.ts.
+  beforeEach(() => {
+    allowConsole('warn', '-error ');
+  });
+
   /**
    * Mock control state signal for testing.
    * Mimics the structure of a Signal Forms control.
@@ -673,6 +682,7 @@ describe('NgxSignalFormAutoAria', () => {
           >
             <input id="framework" role="combobox" />
           </div>
+          <p id="framework-host-error">Select a framework</p>
         `,
         imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
       })
@@ -747,7 +757,8 @@ describe('NgxSignalFormAutoAria', () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       @Component({
-        template: '<div id="cluster" [formField]="clusterControl()"></div>',
+        template:
+          '<div id="cluster" [formField]="clusterControl()"></div><p id="cluster-error">Field is required</p>',
         imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
       })
       class TestComponent {
@@ -779,7 +790,7 @@ describe('NgxSignalFormAutoAria', () => {
 
       @Component({
         template:
-          '<div id="cluster" [formField]="clusterControl()"><span role="img" aria-label="Warning"></span></div>',
+          '<div id="cluster" [formField]="clusterControl()"><span role="img" aria-label="Warning"></span></div><p id="cluster-error">Field is required</p>',
         imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
       })
       class TestComponent {
@@ -879,7 +890,7 @@ describe('NgxSignalFormAutoAria', () => {
 
       @Component({
         template:
-          '<div id="cluster" role="slider textbox" [formField]="clusterControl()"></div>',
+          '<div id="cluster" role="slider textbox" [formField]="clusterControl()"></div><p id="cluster-error">Field is required</p>',
         imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
       })
       class TestComponent {

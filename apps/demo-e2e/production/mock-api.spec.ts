@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 test('checks a taken username on the production site', async ({ page }) => {
   await page.goto('advanced-scenarios/async-validation');

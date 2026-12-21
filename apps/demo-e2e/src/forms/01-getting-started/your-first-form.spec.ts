@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import {
   switchErrorMode,
   verifyErrorsAfterBlur,
@@ -17,19 +17,6 @@ test.describe('Your First Form with Toolkit (POM Example)', () => {
   let formPage: YourFirstFormPage;
 
   test.beforeEach(async ({ page }) => {
-    /// Capture console messages
-    page.on('console', (msg) => {
-      const text = msg.text();
-      if (
-        text.includes('[FormProvider]') ||
-        text.includes('[FormError]') ||
-        text.includes('[computeShowErrors]') ||
-        text.includes('🐛')
-      ) {
-        console.log(`[BROWSER CONSOLE] ${msg.type()}: ${text}`);
-      }
-    });
-
     formPage = new YourFirstFormPage(page);
     await formPage.goto();
   });

@@ -1,5 +1,5 @@
 import { DEMO_CATEGORIES } from '@ngx-signal-forms/demo-shared';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 test.describe('Demo Application - Page Chrome & Content', () => {
   test('should keep app chrome visible across all routes', async ({ page }) => {

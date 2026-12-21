@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { WCAG_22_AA_TAGS } from '@ngx-signal-forms/toolkit/testing';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 test.describe('Spartan account preferences form', () => {
   test.beforeEach(async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import { LabellessFieldsPage } from '../../page-objects/labelless-fields.page';
 
 test.describe('Labelless Form Fields', () => {
