@@ -8,6 +8,7 @@ import {
   provideNgxSignalFormsConfig,
   provideNgxSignalFormsConfigForComponent,
 } from '../providers/config.provider';
+import { expectConsole } from '../utilities/testing/console-guard';
 
 /**
  * Issue #585: without `ngxSignalForm` there is no form context, so the
@@ -78,6 +79,7 @@ class WrappedFormRootOnlyHost {
 
 describe('auto-aria: config defaultErrorStrategy without ngxSignalForm', () => {
   it('follows an app-level defaultErrorStrategy before touch', async () => {
+    expectConsole('warn', 'no element has that id');
     const { container } = await render(FormRootOnlyHost, {
       providers: [
         provideNgxSignalFormsConfig({ defaultErrorStrategy: 'immediate' }),
@@ -92,6 +94,7 @@ describe('auto-aria: config defaultErrorStrategy without ngxSignalForm', () => {
   });
 
   it('lets a component-level provider override the app level', async () => {
+    expectConsole('warn', 'no element has that id');
     const { container } = await render(ComponentConfigHost, {
       providers: [
         provideNgxSignalFormsConfig({ defaultErrorStrategy: 'on-touch' }),

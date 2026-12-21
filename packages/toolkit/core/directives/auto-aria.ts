@@ -1,10 +1,12 @@
 import {
   afterEveryRender,
   computed,
+  DestroyRef,
   Directive,
   ElementRef,
   inject,
   Injector,
+  isDevMode,
   signal,
 } from '@angular/core';
 import { FORM_FIELD, type FieldState } from '@angular/forms/signals';
@@ -182,6 +184,7 @@ export class NgxSignalFormAutoAria {
 
   readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly #injector = inject(Injector);
+  readonly #destroyRef = inject(DestroyRef);
   // `NGX_SIGNAL_FORMS_CONFIG` has a root `factory` (see `../tokens.ts`), so
   // `inject()` always resolves a value here — no `{ optional: true }` needed.
   // Declared ahead of the visibility fields, which read it on init.
@@ -239,6 +242,9 @@ export class NgxSignalFormAutoAria {
    * supports `aria-required`.
    */
   readonly #ariaRequiredRoleWarned: WarnOnceRef = { current: false };
+
+  /** One-shot dev-mode diagnostic flag for {@link #warnMissingDescription}. */
+  readonly #missingDescriptionWarned: WarnOnceRef = { current: false };
 
   readonly #isManualAriaMode = computed(() => {
     return this.#ariaModeSignal?.() === 'manual';
@@ -817,6 +823,46 @@ export class NgxSignalFormAutoAria {
     }
   }
 
+  /**
+   * Warns when a managed `aria-describedby` id names no element, so a screen
+   * reader finds nothing to read. Skips ids that the author wrote.
+   *
+   * Runs in a microtask. A write here can make Angular render again in the
+   * same tick, and the message or hint may appear only in that pass.
+   */
+  #warnMissingDescription(): void {
+    if (!isDevMode() || this.#missingDescriptionWarned.current) return;
+
+    const { fieldName } = this.#domSnapshot();
+    if (fieldName === null || this.#managedDescribedByIds().length === 0) {
+      return;
+    }
+
+    queueMicrotask(() => {
+      const target = this.#ariaTarget();
+      // A leave animation keeps the element of a destroyed control on the
+      // page after its message is gone.
+      if (this.#destroyRef.destroyed || !target.isConnected) return;
+
+      const described = target.getAttribute('aria-describedby')?.split(/\s+/u);
+      const root = target.getRootNode() as Document | ShadowRoot;
+      const missing = this.#managedDescribedByIds().find(
+        (id) => described?.includes(id) && root.getElementById(id) === null,
+      );
+      if (missing === undefined) return;
+
+      devWarnOnce(
+        this.#missingDescriptionWarned,
+        'warn',
+        `[ngx-signal-forms] NgxSignalFormAutoAria: aria-describedby of field ` +
+          `"${fieldName}" names "${missing}", but no element has that id. ` +
+          'Render the message or hint with that id, for example with ' +
+          '<ngx-form-field-error>.',
+        target,
+      );
+    });
+  }
+
   constructor() {
     // Seed with `isControlVisible: true`. The element exists by now but has
     // not been through layout, and `checkVisibility()` on a not-yet-laid-out
@@ -923,6 +969,7 @@ export class NgxSignalFormAutoAria {
             'aria-required',
             this.ariaRequired(),
           );
+          this.#warnMissingDescription();
         },
       },
       { injector: this.#injector },

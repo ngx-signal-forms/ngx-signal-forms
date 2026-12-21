@@ -9,6 +9,7 @@ import { inferNgxSignalFormControlKind } from '@ngx-signal-forms/toolkit/core';
 import { render } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldWrapper } from '../../form-field/form-field-wrapper';
+import { expectConsole } from '../utilities/testing/console-guard';
 
 /** Fail fast with a clear message when a fixture element is missing. */
 function requireElement<T extends Element>(
@@ -76,6 +77,7 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
   });
 
   it('(b) a native checkbox-based switch infers kind "switch" and receives auto-ARIA attributes', async () => {
+    expectConsole('warn', 'no element has that id');
     @Component({
       selector: 'ngx-test-native-switch',
       imports: [FormField, NgxSignalFormToolkit],
@@ -180,6 +182,7 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
   });
 
   it('(d) an explicit ngxSignalFormControl="checkbox" single control opts in to auto-ARIA', async () => {
+    expectConsole('warn', 'no element has that id');
     @Component({
       selector: 'ngx-test-explicit-checkbox',
       imports: [FormField, NgxSignalFormToolkit],
