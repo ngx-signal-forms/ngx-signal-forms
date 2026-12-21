@@ -582,6 +582,79 @@ describe('NgxSignalFormAutoAria', () => {
       expect(host).not.toHaveAttribute('aria-describedby');
     });
 
+    it('writes nothing to the DOM on a render that changes no ARIA value', async () => {
+      const control = createMockControl(
+        true,
+        true,
+        [{ kind: 'required', message: 'Required' }],
+        true,
+      );
+
+      const unrelated = signal(0);
+
+      @Component({
+        template:
+          '<input id="email" [formField]="control()" /><p>{{ unrelated() }}</p>',
+        imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
+      })
+      class TestComponent {
+        readonly control = control;
+        readonly unrelated = unrelated;
+      }
+
+      const { container, fixture } = await render(TestComponent);
+      await fixture.whenStable();
+      const input = container.querySelector('input');
+      if (!input) throw new Error('Expected the input to render');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAttribute('aria-required', 'true');
+      expect(input).toHaveAttribute('aria-describedby', 'email-error');
+
+      const observer = new MutationObserver(() => undefined);
+      observer.observe(input, { attributes: true });
+      unrelated.set(1);
+      TestBed.inject(ApplicationRef).tick();
+      expect(container.querySelector('p')).toHaveTextContent('1');
+      expect(observer.takeRecords()).toEqual([]);
+
+      // A changed value is still written, and only that attribute changes.
+      control()().required.set(false);
+      unrelated.set(2);
+      TestBed.inject(ApplicationRef).tick();
+      expect(
+        observer.takeRecords().map(({ attributeName }) => attributeName),
+      ).toEqual(['aria-required']);
+      expect(input).not.toHaveAttribute('aria-required');
+      observer.disconnect();
+    });
+
+    it('restores a managed attribute that other code removed', async () => {
+      const control = createMockControl(true, true, [
+        { kind: 'required', message: 'Required' },
+      ]);
+
+      const unrelated = signal(0);
+
+      @Component({
+        template:
+          '<input id="email" [formField]="control()" /><p>{{ unrelated() }}</p>',
+        imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
+      })
+      class TestComponent {
+        readonly control = control;
+        readonly unrelated = unrelated;
+      }
+
+      const { container, fixture } = await render(TestComponent);
+      await fixture.whenStable();
+      const input = container.querySelector('input');
+      input?.removeAttribute('aria-invalid');
+      unrelated.set(1);
+      TestBed.inject(ApplicationRef).tick();
+
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    });
+
     it('preserves a host-authored aria-describedby on the relocated inner combobox and warns once in dev mode', async () => {
       // The host may carry its own author-written aria-describedby (a
       // description that has nothing to do with the toolkit's managed
