@@ -1,6 +1,13 @@
-import { ApplicationRef, Component, signal } from '@angular/core';
+import { ApplicationRef, Component, input, model, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormField, form, required, schema } from '@angular/forms/signals';
+import {
+  type FieldTree,
+  FormField,
+  type FormValueControl,
+  form,
+  required,
+  schema,
+} from '@angular/forms/signals';
 import {
   NgxSignalFormToolkit,
   generateErrorId,
@@ -424,6 +431,55 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
       expect(container.querySelector('input')).toHaveAttribute(
         'aria-invalid',
         'true',
+      );
+    });
+
+    it('does not warn about a custom container around a slider', async () => {
+      // The console guard fails this spec on a missing-role warning.
+      @Component({
+        selector: 'ngx-test-slider',
+        template: '',
+        host: { role: 'slider', tabindex: '0' },
+      })
+      class SliderControl implements FormValueControl<number> {
+        readonly value = model(0);
+      }
+
+      @Component({
+        selector: 'ngx-test-slider-container',
+        imports: [FormField, NgxSignalFormToolkit, SliderControl],
+        template: '<ngx-test-slider id="volume" [formField]="formField()" />',
+      })
+      class SliderContainer {
+        readonly formField = input.required<FieldTree<number>>();
+      }
+
+      @Component({
+        selector: 'ngx-test-slider-host',
+        imports: [
+          FormField,
+          NgxSignalFormToolkit,
+          NgxFormFieldWrapper,
+          SliderContainer,
+        ],
+        template: `
+          <ngx-form-field-wrapper [formField]="testForm.volume">
+            <ngx-test-slider-container [formField]="testForm.volume" />
+          </ngx-form-field-wrapper>
+        `,
+      })
+      class Host {
+        readonly testForm = form(signal({ volume: 0 }), (path) => {
+          required(path.volume);
+        });
+      }
+
+      const { container, fixture } = await render(Host);
+      await fixture.whenStable();
+
+      expect(container.querySelector('#volume')).toHaveAttribute(
+        'aria-invalid',
+        'false',
       );
     });
 

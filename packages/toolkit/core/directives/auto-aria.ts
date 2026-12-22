@@ -137,8 +137,9 @@ const DESCENDANT_CONTROL_SELECTOR = [
  * excludes them, so their hosts get no `aria-invalid` and no missing-role
  * warning.
  *
- * `<ngx-form-field-wrapper>` also matches. Its host gets ARIA only when it has
- * a role, which means that it wraps a radio or checkbox group.
+ * `<ngx-form-field-wrapper>` also matches. Auto-ARIA manages its host only when
+ * the host has a role, which means that it wraps a radio or checkbox group.
+ * Other wrapper hosts keep the `aria-describedby` ids that the author wrote.
  *
  * **Ownership model**:
  * - default: toolkit owns `aria-invalid`, `aria-required`, and `aria-describedby`
@@ -606,8 +607,17 @@ export class NgxSignalFormAutoAria {
    * role is not a mistake.
    */
   #hasDescendantControl(): boolean {
+    const target = this.#ariaTarget();
+    if (target.querySelector(DESCENDANT_CONTROL_SELECTOR) !== null) return true;
+
+    // The enclosing wrapper publishes the control it found. That control may
+    // have a role that does not support `aria-required` (`slider`, `button`),
+    // so the selector above misses it.
+    const boundControl = this.#fieldIdentity?.resolveControlElement() ?? null;
     return (
-      this.#ariaTarget().querySelector(DESCENDANT_CONTROL_SELECTOR) !== null
+      boundControl !== null &&
+      boundControl !== target &&
+      target.contains(boundControl)
     );
   }
 
