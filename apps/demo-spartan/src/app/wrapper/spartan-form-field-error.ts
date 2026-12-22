@@ -1,9 +1,10 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import type { FieldTree } from '@angular/forms/signals';
 import {
   generateErrorId,
   generateWarningId,
   NGX_SIGNAL_FORM_FIELD_CONTEXT,
+  NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY,
   type ResolvedErrorDisplayStrategy,
   type SubmittedStatus,
   type WarningDisplayStrategy,
@@ -111,6 +112,11 @@ export class NgxSpartanFormFieldError {
     optional: true,
   });
 
+  readonly #visibilityRegistry = inject(
+    NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY,
+    { optional: true },
+  );
+
   readonly #fieldStateAccessor = computed(() => this.formField()?.());
 
   /**
@@ -179,4 +185,25 @@ export class NgxSpartanFormFieldError {
     const name = this.#fieldContext?.fieldName() ?? null;
     return name !== null && name.length > 0 ? generateWarningId(name) : null;
   });
+
+  constructor() {
+    // Publish which messages show. Auto-ARIA reads this, so `aria-describedby`
+    // follows the wrapper's `warningStrategy`.
+    effect((onCleanup) => {
+      const fieldName = this.#fieldContext?.fieldName() ?? null;
+      if (!this.#visibilityRegistry || fieldName === null) return;
+
+      onCleanup(
+        this.#visibilityRegistry.register({
+          fieldName,
+          errorContainerVisible: computed(
+            () => this.#resolvedErrors().length > 0,
+          ),
+          warningContainerVisible: computed(
+            () => this.firstWarning() !== undefined,
+          ),
+        }),
+      );
+    });
+  }
 }

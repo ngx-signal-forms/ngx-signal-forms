@@ -168,10 +168,13 @@ describe('demo-primeng smoke spec', () => {
     // therefore be absent.
     expect(screen.queryByTestId('prime-error')).toBeNull();
 
-    // The toolkit fallback still emits a {fieldName}-error id linked through
-    // aria-describedby, so the seam stays correct without any renderer.
+    // The toolkit fallback renders the message under the id that
+    // aria-describedby names.
     const describedBy = input.getAttribute('aria-describedby');
     expect(describedBy?.split(/\s+/u)).toContain('profile-email-error');
+    const message = await screen.findByText('Email is required');
+    expect(message.closest('#profile-email-error')).not.toBeNull();
+    expect(message.closest('ngx-form-field-error')).not.toBeNull();
   });
 
   it('resolves field name from the bound control id (tier-3) when input is omitted', async () => {

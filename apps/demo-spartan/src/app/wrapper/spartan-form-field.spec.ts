@@ -22,7 +22,11 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
+import { NgxFormFieldHint } from '@ngx-signal-forms/toolkit/assistive';
 import { describe, expect, it } from 'vitest';
+// The guard is test-only and no toolkit entry point exports it.
+// oxlint-disable-next-line @nx/enforce-module-boundaries
+import { expectConsole } from '../../../../../packages/toolkit/core/utilities/testing/console-guard';
 import { provideNgxSpartanForms } from './index';
 import {
   NgxSpartanFormBundle,
@@ -126,6 +130,14 @@ describe('NgxSpartanFormField warning timing (#506)', () => {
     // A single `whenStable()` + direct assertion fails fast instead.
     await view.fixture.whenStable();
     expect(wrapper.warningVisible()).toBe(true);
+    // The rendered warning and the control's description agree with it.
+    expect(
+      view.getByText(/short nicknames are easy to confuse/iu),
+    ).toBeVisible();
+    expect(nicknameInput).toHaveAttribute(
+      'aria-describedby',
+      'nickname-warning',
+    );
   });
 });
 
@@ -200,11 +212,18 @@ describe('NgxSpartanFormFieldError follows the wrapper-resolved warningStrategy 
     expect(
       screen.queryByText(/short nicknames are easy to confuse/iu),
     ).toBeNull();
+    // The app default is 'immediate', so auto-ARIA would link the warning id
+    // here if the renderer did not publish what it shows.
+    expect(nicknameInput).not.toHaveAttribute('aria-describedby');
 
     await user.tab();
     expect(
       await screen.findByText(/short nicknames are easy to confuse/iu),
     ).toBeTruthy();
+    expect(nicknameInput).toHaveAttribute(
+      'aria-describedby',
+      'nickname-warning',
+    );
   });
 });
 
@@ -284,6 +303,13 @@ describe('NgxSpartanFormField does not suppress a warning-only field (#506 C2)',
     // + direct assertion fails fast instead.
     await view.fixture.whenStable();
     expect(wrapper.warningVisible()).toBe(true);
+    expect(
+      view.getByText(/short nicknames are easy to confuse/iu),
+    ).toBeVisible();
+    expect(nicknameInput).toHaveAttribute(
+      'aria-describedby',
+      'nickname-warning',
+    );
   });
 });
 
@@ -437,5 +463,152 @@ describe('NgxSpartanFormFieldError applies blocking-error precedence to the rend
       nicknameInput.getAttribute('aria-describedby') ?? '';
     expect(describedByWithWarning).not.toContain('nickname-error');
     expect(describedByWithWarning).toContain('nickname-warning');
+  });
+});
+
+@Component({
+  selector: 'ngx-hinted-host',
+  imports: [
+    FormField,
+    FormRoot,
+    NgxSignalForm,
+    NgxSignalFormAutoAria,
+    NgxSpartanFormBundle,
+    NgxFormFieldHint,
+    HlmInput,
+    HlmLabel,
+  ],
+  template: `
+    <form [formRoot]="nicknameForm" ngxSignalForm>
+      <spartan-form-field
+        [ngxSpartanFormField]="nicknameForm.nickname"
+        fieldName="nickname"
+      >
+        <label hlmLabel for="nickname">Nickname</label>
+        <input
+          hlmInput
+          id="nickname"
+          type="text"
+          [formField]="nicknameForm.nickname"
+          ngxSignalFormControl="input-like"
+        />
+        <ngx-form-field-hint>Shown on your profile.</ngx-form-field-hint>
+      </spartan-form-field>
+    </form>
+  `,
+})
+class HintedHostComponent {
+  protected readonly model = signal<ErrorAndWarningModel>({ nickname: '' });
+  readonly nicknameForm = form<ErrorAndWarningModel>(
+    this.model,
+    errorAndWarningSchema,
+  );
+}
+
+describe('NgxSpartanFormField hint and message wiring', () => {
+  it('lists the projected hint in aria-describedby, then the error once it shows', async () => {
+    const user = userEvent.setup();
+    const { fixture } = await render(HintedHostComponent, {
+      providers: [
+        provideZonelessChangeDetection(),
+        provideNgxSignalFormsConfig({ defaultErrorStrategy: 'on-touch' }),
+        ...provideNgxSpartanForms(),
+      ],
+    });
+    const nicknameInput = screen.getByLabelText(/nickname/iu);
+    const hint = screen.getByText('Shown on your profile.');
+    const hintId = hint.closest('ngx-form-field-hint')?.id;
+    expect(hintId).toBeTruthy();
+
+    await fixture.whenStable();
+    expect(nicknameInput).toHaveAttribute('aria-describedby', hintId);
+
+    await user.click(nicknameInput);
+    await user.tab();
+    await fixture.whenStable();
+
+    expect(await screen.findByText(/nickname is required/iu)).toBeTruthy();
+    expect(nicknameInput).toHaveAttribute(
+      'aria-describedby',
+      `${hintId} nickname-error`,
+    );
+  });
+
+  it('keeps the alert and status regions mounted and empty until a message shows', async () => {
+    const user = userEvent.setup();
+    const { fixture, container } = await render(ErrorAndWarningHostComponent, {
+      providers: [
+        provideZonelessChangeDetection(),
+        provideNgxSignalFormsConfig({ defaultErrorStrategy: 'on-touch' }),
+        ...provideNgxSpartanForms(),
+      ],
+    });
+    const alert = container.querySelector<HTMLElement>('[role="alert"]');
+    const status = container.querySelector<HTMLElement>('[role="status"]');
+    expect(alert).not.toBeNull();
+    expect(status).not.toBeNull();
+    expect(alert).toBeEmptyDOMElement();
+    expect(alert).not.toHaveAttribute('id');
+    expect(status).toBeEmptyDOMElement();
+
+    const nicknameInput = screen.getByLabelText(/nickname/iu);
+    await user.click(nicknameInput);
+    await user.tab();
+    await fixture.whenStable();
+
+    // The same element gets the content and the id, so a screen reader
+    // announces the change.
+    expect(container.querySelector('[role="alert"]')).toBe(alert);
+    expect(alert).toHaveTextContent('Nickname is required');
+    expect(alert).toHaveAttribute('id', 'nickname-error');
+    expect(container.querySelector('[role="status"]')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+  });
+});
+
+@Component({
+  selector: 'ngx-bare-control-host',
+  imports: [
+    FormField,
+    FormRoot,
+    NgxSignalForm,
+    NgxSignalFormAutoAria,
+    NgxSpartanFormBundle,
+    HlmInput,
+    HlmLabel,
+  ],
+  template: `
+    <form [formRoot]="nicknameForm" ngxSignalForm>
+      <spartan-form-field
+        [ngxSpartanFormField]="nicknameForm.nickname"
+        fieldName="nickname"
+      >
+        <label hlmLabel for="nickname">Nickname</label>
+        <input
+          hlmInput
+          id="nickname"
+          type="text"
+          [formField]="nicknameForm.nickname"
+        />
+      </spartan-form-field>
+    </form>
+  `,
+})
+class BareControlHostComponent {
+  protected readonly model = signal<WarningTimingModel>({ nickname: '' });
+  readonly nicknameForm = form<WarningTimingModel>(
+    this.model,
+    warningTimingSchema,
+  );
+}
+
+describe('NgxSpartanFormField dev-mode missing-control error', () => {
+  // expectConsole fails the test when the error never comes.
+  // oxlint-disable-next-line vitest/expect-expect
+  it('logs an error when no ngxSignalFormControl is projected', async () => {
+    expectConsole('error', 'No NgxSignalFormControl matched');
+    await render(BareControlHostComponent, {
+      providers: [provideZonelessChangeDetection()],
+    });
   });
 });
