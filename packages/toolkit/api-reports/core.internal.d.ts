@@ -1897,6 +1897,10 @@ export declare class NgxSubmitAnnouncements {
  * excludes them, so their hosts get no `aria-invalid` and no missing-role
  * warning.
  *
+ * `<ngx-form-field-wrapper>` also matches. Auto-ARIA manages its host only when
+ * the host has a role, which means that it wraps a radio or checkbox group.
+ * Other wrapper hosts keep the `aria-describedby` ids that the author wrote.
+ *
  * **Ownership model**:
  * - default: toolkit owns `aria-invalid`, `aria-required`, and `aria-describedby`
  * - `ngxSignalFormControlAria="manual"`: the control owns those ARIA attributes

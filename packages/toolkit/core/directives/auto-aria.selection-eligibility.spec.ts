@@ -1,6 +1,13 @@
-import { ApplicationRef, Component, signal } from '@angular/core';
+import { ApplicationRef, Component, input, model, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormField, form, required, schema } from '@angular/forms/signals';
+import {
+  type FieldTree,
+  FormField,
+  type FormValueControl,
+  form,
+  required,
+  schema,
+} from '@angular/forms/signals';
 import {
   NgxSignalFormToolkit,
   generateErrorId,
@@ -10,6 +17,7 @@ import { render } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldWrapper } from '../../form-field/form-field-wrapper';
 import { expectConsole } from '../utilities/testing/console-guard';
+import { NgxFormFieldHint } from '../../assistive';
 
 /** Fail fast with a clear message when a fixture element is missing. */
 function requireElement<T extends Element>(
@@ -331,5 +339,223 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
     expect(warnSpy).not.toHaveBeenCalled();
 
     warnSpy.mockRestore();
+  });
+
+  describe('(f) the host of a wrapper without a group role (#948)', () => {
+    async function renderWrapper(control: string) {
+      @Component({
+        selector: 'ngx-test-single-control-wrapper',
+        imports: [
+          FormField,
+          NgxSignalFormToolkit,
+          NgxFormFieldWrapper,
+          NgxFormFieldHint,
+        ],
+        template: `
+          <p id="intro">About this field</p>
+          <ngx-form-field-wrapper
+            [formField]="testForm.email"
+            fieldName="email"
+            aria-describedby="intro"
+          >
+            <label for="email">Email</label>
+            ${control}
+            <ngx-form-field-hint>Work email</ngx-form-field-hint>
+          </ngx-form-field-wrapper>
+        `,
+      })
+      class Host {
+        readonly shown = signal(true);
+        readonly testForm = form(signal({ email: '' }), (path) => {
+          required(path.email, { message: 'Email is required' });
+        });
+      }
+
+      const { container, fixture } = await render(Host);
+      await fixture.whenStable();
+      const wrapper = requireElement<HTMLElement>(
+        container,
+        'ngx-form-field-wrapper',
+      );
+      const expectOnlyAuthorAria = () => {
+        expect(wrapper).not.toHaveAttribute('aria-invalid');
+        expect(wrapper).not.toHaveAttribute('aria-required');
+        expect(wrapper).toHaveAttribute('aria-describedby', 'intro');
+      };
+      return { container, fixture, expectOnlyAuthorAria };
+    }
+
+    it.each([
+      {
+        shape: 'a native input',
+        control: '<input id="email" [formField]="testForm.email" />',
+      },
+      {
+        shape: 'an input inside @if',
+        control:
+          '@if (shown()) {<input id="email" [formField]="testForm.email" />}',
+      },
+    ])(
+      'keeps only the ids of the author around $shape',
+      async ({ control }) => {
+        const { container, fixture, expectOnlyAuthorAria } =
+          await renderWrapper(control);
+        expectOnlyAuthorAria();
+
+        fixture.componentInstance.testForm.email().markAsTouched();
+        await fixture.whenStable();
+
+        expectOnlyAuthorAria();
+        const input = requireElement<HTMLInputElement>(container, '#email');
+        expect(input).toHaveAttribute('aria-invalid', 'true');
+        expect(input).toHaveAttribute('aria-required', 'true');
+        expect(input).toHaveAttribute(
+          'aria-describedby',
+          'email-hint email-error',
+        );
+
+        fixture.componentInstance.shown.set(false);
+        await fixture.whenStable();
+        expectOnlyAuthorAria();
+      },
+    );
+
+    it('keeps only the ids of the author around a control without an id', async () => {
+      const { container, fixture, expectOnlyAuthorAria } = await renderWrapper(
+        '<input [formField]="testForm.email" />',
+      );
+      fixture.componentInstance.testForm.email().markAsTouched();
+      await fixture.whenStable();
+
+      expectOnlyAuthorAria();
+      expect(container.querySelector('input')).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      );
+    });
+
+    it.each([
+      { authored: 'email-error', groupIds: 'email-error email-hint' },
+      { authored: 'email-hint', groupIds: 'email-hint email-error' },
+      { authored: 'intro', groupIds: 'intro email-hint email-error' },
+    ])(
+      'keeps the authored id "$authored" when a radio group becomes one input',
+      async ({ authored, groupIds }) => {
+        @Component({
+          selector: 'ngx-test-group-to-single',
+          imports: [
+            FormField,
+            NgxSignalFormToolkit,
+            NgxFormFieldWrapper,
+            NgxFormFieldHint,
+          ],
+          template: `
+            <p id="intro">About this field</p>
+            <ngx-form-field-wrapper
+              [formField]="testForm.email"
+              fieldName="email"
+              aria-describedby="${authored}"
+            >
+              <span ngxFormFieldLabel>Email</span>
+              @if (asGroup()) {
+                <input type="radio" value="a" [formField]="testForm.email" />
+                <input type="radio" value="b" [formField]="testForm.email" />
+              } @else {
+                <input id="email" [formField]="testForm.email" />
+              }
+              <ngx-form-field-hint>Work email</ngx-form-field-hint>
+            </ngx-form-field-wrapper>
+          `,
+        })
+        class Host {
+          readonly asGroup = signal(true);
+          readonly testForm = form(signal({ email: '' }), (path) => {
+            required(path.email, { message: 'Email is required' });
+          });
+        }
+
+        const { container, fixture } = await render(Host);
+        fixture.componentInstance.testForm.email().markAsTouched();
+        await fixture.whenStable();
+        const wrapper = requireElement<HTMLElement>(
+          container,
+          'ngx-form-field-wrapper',
+        );
+        const describedBy = () =>
+          wrapper.getAttribute('aria-describedby')?.split(' ').toSorted();
+        expect(wrapper).toHaveAttribute('role', 'radiogroup');
+        expect(describedBy()).toEqual(groupIds.split(' ').toSorted());
+
+        fixture.componentInstance.asGroup.set(false);
+        await fixture.whenStable();
+
+        expect(wrapper).not.toHaveAttribute('role');
+        expect(wrapper).not.toHaveAttribute('aria-invalid');
+        expect(describedBy()).toEqual([authored]);
+      },
+    );
+
+    it('does not warn about a custom container around a slider', async () => {
+      // The console guard fails this spec on a missing-role warning.
+      @Component({
+        selector: 'ngx-test-slider',
+        template: '',
+        host: { role: 'slider', tabindex: '0' },
+      })
+      class SliderControl implements FormValueControl<number> {
+        readonly value = model(0);
+      }
+
+      @Component({
+        selector: 'ngx-test-slider-container',
+        imports: [FormField, NgxSignalFormToolkit, SliderControl],
+        template: '<ngx-test-slider id="volume" [formField]="formField()" />',
+      })
+      class SliderContainer {
+        readonly formField = input.required<FieldTree<number>>();
+      }
+
+      @Component({
+        selector: 'ngx-test-slider-host',
+        imports: [
+          FormField,
+          NgxSignalFormToolkit,
+          NgxFormFieldWrapper,
+          SliderContainer,
+        ],
+        template: `
+          <ngx-form-field-wrapper [formField]="testForm.volume">
+            <ngx-test-slider-container [formField]="testForm.volume" />
+          </ngx-form-field-wrapper>
+        `,
+      })
+      class Host {
+        readonly testForm = form(signal({ volume: 0 }), (path) => {
+          required(path.volume);
+        });
+      }
+
+      const { container, fixture } = await render(Host);
+      await fixture.whenStable();
+
+      expect(container.querySelector('#volume')).toHaveAttribute(
+        'aria-invalid',
+        'false',
+      );
+    });
+
+    it('does not write to a combobox that opts out of auto-ARIA', async () => {
+      const { container, fixture, expectOnlyAuthorAria } = await renderWrapper(
+        '<input id="email" role="combobox" [formField]="testForm.email" ngxSignalFormAutoAriaDisabled />',
+      );
+      fixture.componentInstance.testForm.email().markAsTouched();
+      await fixture.whenStable();
+
+      expectOnlyAuthorAria();
+      const combobox = requireElement<HTMLInputElement>(container, '#email');
+      expect(combobox).not.toHaveAttribute('aria-invalid');
+      expect(combobox).not.toHaveAttribute('aria-required');
+      expect(combobox).not.toHaveAttribute('aria-describedby');
+    });
   });
 });
