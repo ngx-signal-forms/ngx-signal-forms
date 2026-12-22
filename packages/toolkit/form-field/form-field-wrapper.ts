@@ -55,6 +55,7 @@ import {
 import { captureFormFieldWrapperDomSnapshot } from './form-field-dom-snapshot';
 import {
   applyWrapperDomSnapshot,
+  syncWrapperRequired,
   type WrapperDomState,
 } from './form-field-dom-sync';
 import { FormFieldTrigger } from './form-field-trigger';
@@ -1256,6 +1257,7 @@ export class NgxFormFieldWrapper<TValue = unknown> {
     // One `afterEveryRender` with phased callbacks:
     // - earlyRead: read the projected control's metadata before any writes
     // - write: turn that snapshot into state (`applyWrapperDomSnapshot`)
+    // - read: read the required state after auto-ARIA has written its own
     //
     // `afterEveryRender` (not `afterNextRender`) is deliberate: the projected
     // `[formField]` control can be swapped at any render. An `@if` branch
@@ -1303,6 +1305,9 @@ export class NgxFormFieldWrapper<TValue = unknown> {
         ) {
           this.#changeDetector.markForCheck();
         }
+      },
+      read: () => {
+        syncWrapperRequired(this.dom.boundControl(), this.dom);
       },
     });
   }
