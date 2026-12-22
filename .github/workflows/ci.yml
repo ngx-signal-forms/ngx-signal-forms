@@ -70,14 +70,6 @@ jobs:
             echo "Running without Nx Cloud."
           fi
 
-      # Groups the Nx commands of this job into one Nx Cloud run. This job uses
-      # Nx Cloud for the cache and Self-Healing CI, not to distribute tasks.
-      # Without credits this step can fail, and the job must still run.
-      - name: Start the Nx Cloud run
-        if: ${{ env.NX_CLOUD_ACCESS_TOKEN != '' }}
-        continue-on-error: true
-        run: pnpm exec nx-cloud start-ci-run --no-distribution
-
       # Set BASE/HEAD for affected commands.
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c
 
