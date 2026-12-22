@@ -129,7 +129,7 @@ You project these into the wrapper:
 | Prefix          | Any element with `prefix`                              | Shows before the control, inside the field border.                                               |
 | Suffix          | Any element with `suffix`                              | Shows after the control, inside the field border.                                                |
 | Hint            | `ngx-form-field-hint`                                  | Linked to the control with `aria-describedby`.                                                   |
-| Character count | `ngx-form-field-character-count` or `[characterCount]` | Shows on the right of the row below the control.                                                 |
+| Character count | `ngx-form-field-character-count` or `[characterCount]` | Shows at the end of the row below the control. In RTL text, the end is the left side.            |
 
 The wrapper renders these itself:
 

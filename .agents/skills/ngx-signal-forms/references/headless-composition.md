@@ -252,7 +252,7 @@ A shared error renderer must declare the union of both callers' inputs (keeping 
 
 - Plain fieldset passes already visibility-filtered `errors` and its resolved ID; render that array directly. Fieldset `auto` and `notification` modes use the built-in panel instead of this override.
 - Keep separate `role="alert"` and `role="status"` hosts mounted, and gate content and `${fieldName}-error` / `${fieldName}-warning` IDs together. Skip ID generation when `fieldName` is `null`.
-- Hint renderers declare optional `resolvedFieldName: string | null`, `resolvedId: string`, and `position: 'left' | 'right' | null`, plus a default `<ng-content />`. The `NgxFormFieldHint` host owns the DOM `id`; do not duplicate `resolvedId` onto an inner element.
+- Hint renderers declare optional `resolvedFieldName: string | null`, `resolvedId: string`, and `position: 'start' | 'end' | 'left' | 'right' | null`, plus a default `<ng-content />`. The `NgxFormFieldHint` host owns the DOM `id`; do not duplicate `resolvedId` onto an inner element.
 - Angular logs dev-mode `NG0303` for undeclared inputs passed via `setInput()` (throwing if `errorOnUnknownProperties` is enabled).
 
 See [CUSTOM_WRAPPERS.md#the-renderer-interface](https://github.com/ngx-signal-forms/ngx-signal-forms/blob/main/docs/CUSTOM_WRAPPERS.md#the-renderer-interface).
