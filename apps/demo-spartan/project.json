@@ -6,6 +6,19 @@
   "sourceRoot": "apps/demo-spartan/src",
   "tags": ["scope:demo", "type:app"],
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "options": {
+        "command": "pnpm exec tsc6 -p apps/demo-spartan/tsconfig.spec.json --noEmit",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "build": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/dist/apps/demo-spartan"],

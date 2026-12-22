@@ -6,6 +6,9 @@ import {
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// The guard is test-only and no toolkit entry point exports it.
+// oxlint-disable-next-line @nx/enforce-module-boundaries
+import { expectConsole } from '../../../../../../../packages/toolkit/core/utilities/testing/console-guard';
 
 import {
   createEmptyDestination,
@@ -218,6 +221,7 @@ describe('WizardStore draft resume', () => {
     });
 
     it('keeps the stored id when the booking fails, so the draft stays resumable', async () => {
+      expectConsole('error', 'Booking failed');
       const { store, httpMock } = setup('draft-1');
       httpMock.expectOne('/api/wizard/draft/draft-1').flush(savedDraft);
       await settle();

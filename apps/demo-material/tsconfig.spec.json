@@ -30,5 +30,6 @@
     "../../packages/toolkit/core/**/*.ts",
     "../../packages/toolkit/assistive/**/*.ts",
     "../../packages/toolkit/headless/src/**/*.ts"
-  ]
+  ],
+  "exclude": ["../../packages/toolkit/**/*.spec.ts"]
 }
