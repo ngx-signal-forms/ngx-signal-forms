@@ -43,6 +43,9 @@ export default defineConfig({
   // must not also match the existing forms/**/*-accessibility.spec.ts specs.
   testIgnore: /[\\/]accessibility\.spec\.ts$/u,
   updateSnapshots: isCI ? 'none' : 'missing',
+  // Stops a hung run before the CI job timeout does, so the reporters still
+  // write a report.
+  globalTimeout: isCI ? 15 * 60_000 : undefined,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   workers: isCI ? ciWorkers : undefined,

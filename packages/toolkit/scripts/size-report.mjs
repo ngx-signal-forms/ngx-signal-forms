@@ -3,14 +3,15 @@
 // `packages/toolkit/.size-limit.cjs`) and renders the result as a Markdown
 // table, so a size-budget change is visible directly in the PR instead of
 // only in a CI log (#514 asks for the size change to be reported in the
-// PR). Wired as the `pnpm nx run toolkit:check-size` command; `.github/workflows/ci.yml`
-// also appends this script's stdout to `$GITHUB_STEP_SUMMARY`.
+// PR). Wired as the `pnpm nx run toolkit:check-size` command. In GitHub Actions
+// it also appends the table to the job summary (`$GITHUB_STEP_SUMMARY`).
 //
 // Exits non-zero (after printing the table) when any entry exceeds its
 // budget, so this fully replaces running the plain `size-limit` CLI as the
 // enforcement mechanism - there is only one source of truth for pass/fail.
 
 import { spawnSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -77,7 +78,10 @@ function main() {
     process.exit(1);
   }
 
-  console.log(formatSizeLimitMarkdownTable(results));
+  const table = formatSizeLimitMarkdownTable(results);
+  console.log(table);
+  const summaryFile = process.env['GITHUB_STEP_SUMMARY'];
+  if (summaryFile) appendFileSync(summaryFile, `${table}\n`);
   if (results.some((result) => !result.passed)) process.exitCode = 1;
 }
 

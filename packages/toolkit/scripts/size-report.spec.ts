@@ -3,8 +3,8 @@ import { formatSizeLimitMarkdownTable } from './size-report.mjs';
 
 // #514 asks for a bundle-size change to be visible in the PR, not just
 // pass/fail in a CI log. This is the formatter that turns `size-limit
-// --json`'s raw byte counts into the Markdown table `ci.yml` appends to
-// `$GITHUB_STEP_SUMMARY`.
+// --json`'s raw byte counts into the Markdown table that the script prints and
+// appends to `$GITHUB_STEP_SUMMARY`.
 
 describe('formatSizeLimitMarkdownTable', () => {
   it('renders a passing and a failing entry with a 1000-based KB size', () => {

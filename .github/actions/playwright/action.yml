@@ -6,30 +6,31 @@ description: >-
 inputs:
   browsers:
     description: >-
-      Space-separated browsers, for example `chromium firefox`. Empty installs
-      every browser.
-    default: ''
+      Space-separated browsers to install, for example `chromium firefox`.
+    required: true
 
 runs:
   using: composite
   steps:
-    # One cache per browser set, keyed on the lockfile that pins Playwright:
-    # `playwright-all-…`, `playwright-chromium-…`, `playwright-chromium-firefox-…`.
-    - name: Name the browser set
+    # One cache per browser set, runner image and Playwright version, because
+    # each Playwright version pins its own browser builds. A key on the lockfile
+    # would store the same browsers again after every dependency update.
+    # Example: `playwright-chromium-firefox-ubuntu26-X64-1.65.2`.
+    - name: Make the cache key
       id: browsers
       shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}
       run: |
-        set=${BROWSERS:-all}
-        echo "set=${set// /-}" >> "$GITHUB_OUTPUT"
+        version=$(node -p "require('@playwright/test/package.json').version")
+        echo "key=playwright-${BROWSERS// /-}-${ImageOS:-$RUNNER_OS}-$RUNNER_ARCH-$version" >> "$GITHUB_OUTPUT"
 
     - name: Cache Playwright browsers
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ steps.browsers.outputs.set }}-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+        key: ${{ steps.browsers.outputs.key }}
 
     # The runner image ships Google's Chrome apt source. Playwright installs
     # its own browsers and only needs Ubuntu's archives for system libraries,

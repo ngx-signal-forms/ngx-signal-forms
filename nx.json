@@ -6,10 +6,11 @@
   },
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    // Exclude only `{projectRoot}` paths here. Nx reads a `!{workspaceRoot}/…`
+    // entry as "every other file in the repository", so a docs change would
+    // then select and rebuild almost every task.
     "production": [
       "default",
-      "!{workspaceRoot}/oxlint.config.mts",
-      "!{workspaceRoot}/.oxfmtrc.json",
       "!{projectRoot}/vitest*.{js,cjs,mjs,ts,cts,mts}",
       "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
       "!{projectRoot}/tsconfig.spec.json",
@@ -21,7 +22,15 @@
       "!{projectRoot}/api-reports/**",
       "!{projectRoot}/.size-limit.cjs"
     ],
-    "sharedGlobals": []
+    // Root files that tasks in many projects read: the Node version, the
+    // browser targets and PostCSS config of the builds, and the CI setup.
+    "sharedGlobals": [
+      "{workspaceRoot}/.node-version",
+      "{workspaceRoot}/.browserslistrc",
+      "{workspaceRoot}/.postcssrc.json",
+      "{workspaceRoot}/.github/workflows/ci.yml",
+      "{workspaceRoot}/.github/actions/**/*"
+    ]
   },
   "nxCloudId": "6b23ed4974550fb282a37ed7",
   "targetDefaults": {
@@ -32,7 +41,13 @@
     },
     "lint": {
       "cache": true,
-      "inputs": ["...", "^production", "{workspaceRoot}/oxlint.config.mts"]
+      "inputs": [
+        "...",
+        "^production",
+        "sharedGlobals",
+        "{workspaceRoot}/oxlint.config.mts",
+        "{workspaceRoot}/tools/oxlint/**/*"
+      ]
     },
     "test": {
       "cache": true,
@@ -53,6 +68,9 @@
         { "env": "PLAYWRIGHT_BROWSER_CHANNEL" }
       ],
       "outputs": ["{projectRoot}/.vitest/report-browser"]
+    },
+    "e2e": {
+      "inputs": ["...", "{workspaceRoot}/tools/e2e/**/*"]
     },
     "serve": {
       "continuous": true

@@ -68,6 +68,8 @@ jobs:
       - uses: ./.github/actions/setup
 
       - uses: ./.github/actions/playwright
+        with:
+          browsers: chromium
 
       - name: Update Playwright snapshots
         if: ${{ inputs.scope == 'all' || inputs.scope == 'playwright' }}
