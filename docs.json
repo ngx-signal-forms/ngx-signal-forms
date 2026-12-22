@@ -49,7 +49,8 @@
           "docs/MIGRATING_FROM_REACTIVE_FORMS",
           "docs/MIGRATING_FROM_NGX_VEST_FORMS",
           "docs/migrations/README",
-          "docs/migrations/v1.0.0"
+          "docs/migrations/v1.0.0",
+          "docs/migrations/v1.0.0-rc.17"
         ]
       },
       {

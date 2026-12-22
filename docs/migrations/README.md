@@ -10,6 +10,7 @@ or consumer-visible changes. Per-release changelogs live in
 ## Upgrading between toolkit versions
 
 - [Upgrade from v1.0.0-rc.16 to v1.0.0](./v1.0.0.md)
+- [Upgrade from v1.0.0-rc.16 to v1.0.0-rc.17](./v1.0.0-rc.17.md)
 
 ## Migrating from another form library
 
