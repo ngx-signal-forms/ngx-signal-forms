@@ -105,6 +105,11 @@ function resolveEffectiveRole(rawRole: string | null): string | null {
   return rawRole?.trim().split(/\s+/u)[0]?.toLowerCase() || null;
 }
 
+/** Splits an attribute that holds a space-separated list of ids. */
+function splitIds(value: string | null): string[] {
+  return value?.split(/\s+/u).filter(Boolean) ?? [];
+}
+
 /**
  * CSS selector matching a descendant that looks like its own bound control:
  * a native form control, or an element with a role that supports
@@ -189,6 +194,10 @@ export class NgxSignalFormAutoAria {
   readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly #isWrapperHost =
     this.#element.nativeElement.localName === 'ngx-form-field-wrapper';
+  /** The ids on the host before any binding ran, as the wrapper reads them. */
+  readonly #authoredDescribedByIds = splitIds(
+    this.#element.nativeElement.getAttribute('aria-describedby'),
+  );
   readonly #injector = inject(Injector);
   readonly #destroyRef = inject(DestroyRef);
   // `NGX_SIGNAL_FORMS_CONFIG` has a root `factory` (see `../tokens.ts`), so
@@ -632,9 +641,8 @@ export class NgxSignalFormAutoAria {
    * unconditional.
    */
   protected readonly ariaDescribedBy = computed(() => {
-    const { role, describedBy } = this.#domSnapshot();
-    if (this.#isManualAriaMode() || this.#isWrapperWithoutRole(role)) {
-      return describedBy;
+    if (this.#isManualAriaMode()) {
+      return this.#domSnapshot().describedBy;
     }
 
     return this.#factoryAriaDescribedBy();
@@ -841,6 +849,24 @@ export class NgxSignalFormAutoAria {
   }
 
   /**
+   * Takes the given ids out of `aria-describedby`, except those that the
+   * author wrote. A wrapper needs this when it stops being a group. While it
+   * has no role, it binds the attribute itself.
+   */
+  #removeDescribedByIds(target: HTMLElement, ids: readonly string[]): void {
+    if (ids.length === 0) return;
+
+    const kept = splitIds(target.getAttribute('aria-describedby')).filter(
+      (id) => !ids.includes(id) || this.#authoredDescribedByIds.includes(id),
+    );
+    this.#writeManagedAttribute(
+      target,
+      'aria-describedby',
+      kept.length > 0 ? kept.join(' ') : null,
+    );
+  }
+
+  /**
    * Warns when a managed `aria-describedby` id names no element, so a screen
    * reader finds nothing to read. Skips ids that the author wrote.
    *
@@ -977,11 +1003,15 @@ export class NgxSignalFormAutoAria {
             'aria-invalid',
             this.ariaInvalid(),
           );
-          this.#writeManagedAttribute(
-            target,
-            'aria-describedby',
-            this.ariaDescribedBy(),
-          );
+          if (this.#isWrapperWithoutRole(snapshot.role)) {
+            this.#removeDescribedByIds(target, previousManagedDescribedByIds);
+          } else {
+            this.#writeManagedAttribute(
+              target,
+              'aria-describedby',
+              this.ariaDescribedBy(),
+            );
+          }
           this.#writeManagedAttribute(
             target,
             'aria-required',

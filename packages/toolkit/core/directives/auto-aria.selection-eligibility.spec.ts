@@ -434,6 +434,67 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
       );
     });
 
+    it.each([
+      { authored: 'email-error', groupIds: 'email-error email-hint' },
+      { authored: 'email-hint', groupIds: 'email-hint email-error' },
+      { authored: 'intro', groupIds: 'intro email-hint email-error' },
+    ])(
+      'keeps the authored id "$authored" when a radio group becomes one input',
+      async ({ authored, groupIds }) => {
+        @Component({
+          selector: 'ngx-test-group-to-single',
+          imports: [
+            FormField,
+            NgxSignalFormToolkit,
+            NgxFormFieldWrapper,
+            NgxFormFieldHint,
+          ],
+          template: `
+            <p id="intro">About this field</p>
+            <ngx-form-field-wrapper
+              [formField]="testForm.email"
+              fieldName="email"
+              aria-describedby="${authored}"
+            >
+              <span ngxFormFieldLabel>Email</span>
+              @if (asGroup()) {
+                <input type="radio" value="a" [formField]="testForm.email" />
+                <input type="radio" value="b" [formField]="testForm.email" />
+              } @else {
+                <input id="email" [formField]="testForm.email" />
+              }
+              <ngx-form-field-hint>Work email</ngx-form-field-hint>
+            </ngx-form-field-wrapper>
+          `,
+        })
+        class Host {
+          readonly asGroup = signal(true);
+          readonly testForm = form(signal({ email: '' }), (path) => {
+            required(path.email, { message: 'Email is required' });
+          });
+        }
+
+        const { container, fixture } = await render(Host);
+        fixture.componentInstance.testForm.email().markAsTouched();
+        await fixture.whenStable();
+        const wrapper = requireElement<HTMLElement>(
+          container,
+          'ngx-form-field-wrapper',
+        );
+        const describedBy = () =>
+          wrapper.getAttribute('aria-describedby')?.split(' ').toSorted();
+        expect(wrapper).toHaveAttribute('role', 'radiogroup');
+        expect(describedBy()).toEqual(groupIds.split(' ').toSorted());
+
+        fixture.componentInstance.asGroup.set(false);
+        await fixture.whenStable();
+
+        expect(wrapper).not.toHaveAttribute('role');
+        expect(wrapper).not.toHaveAttribute('aria-invalid');
+        expect(describedBy()).toEqual([authored]);
+      },
+    );
+
     it('does not warn about a custom container around a slider', async () => {
       // The console guard fails this spec on a missing-role warning.
       @Component({
