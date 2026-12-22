@@ -10,6 +10,7 @@ import { render } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldWrapper } from '../../form-field/form-field-wrapper';
 import { expectConsole } from '../utilities/testing/console-guard';
+import { NgxFormFieldHint } from '../../assistive';
 
 /** Fail fast with a clear message when a fixture element is missing. */
 function requireElement<T extends Element>(
@@ -332,4 +333,69 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
 
     warnSpy.mockRestore();
   });
+
+  it.each([
+    {
+      shape: 'a native input',
+      control: '<input id="email" [formField]="testForm.email" />',
+    },
+    {
+      shape: 'an input inside @if',
+      control: '@if (true) {<input id="email" [formField]="testForm.email" />}',
+    },
+  ])(
+    '(f) a wrapper around $shape gets no control ARIA on its host (#948)',
+    async ({ control }) => {
+      @Component({
+        selector: 'ngx-test-single-control-wrapper',
+        imports: [
+          FormField,
+          NgxSignalFormToolkit,
+          NgxFormFieldWrapper,
+          NgxFormFieldHint,
+        ],
+        template: `
+          <p id="intro">About this field</p>
+          <ngx-form-field-wrapper
+            [formField]="testForm.email"
+            aria-describedby="intro"
+          >
+            <label for="email">Email</label>
+            ${control}
+            <ngx-form-field-hint>Work email</ngx-form-field-hint>
+          </ngx-form-field-wrapper>
+        `,
+      })
+      class Host {
+        readonly testForm = form(signal({ email: '' }), (path) => {
+          required(path.email, { message: 'Email is required' });
+        });
+      }
+
+      const { container, fixture } = await render(Host);
+      await fixture.whenStable();
+      const wrapper = requireElement<HTMLElement>(
+        container,
+        'ngx-form-field-wrapper',
+      );
+      const input = requireElement<HTMLInputElement>(container, '#email');
+      const expectOnlyAuthorAria = () => {
+        expect(wrapper).not.toHaveAttribute('aria-invalid');
+        expect(wrapper).not.toHaveAttribute('aria-required');
+        expect(wrapper).toHaveAttribute('aria-describedby', 'intro');
+      };
+      expectOnlyAuthorAria();
+
+      fixture.componentInstance.testForm.email().markAsTouched();
+      await fixture.whenStable();
+
+      expectOnlyAuthorAria();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAttribute('aria-required', 'true');
+      expect(input).toHaveAttribute(
+        'aria-describedby',
+        'email-hint email-error',
+      );
+    },
+  );
 });

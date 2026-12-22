@@ -137,6 +137,10 @@ const DESCENDANT_CONTROL_SELECTOR = [
  * excludes them, so their hosts get no `aria-invalid` and no missing-role
  * warning.
  *
+ * A wrapper around one control also matches. Its host has no role, so it gets
+ * no control ARIA. A wrapper around a radio or checkbox group has a role and
+ * carries the group's ARIA.
+ *
  * **Ownership model**:
  * - default: toolkit owns `aria-invalid`, `aria-required`, and `aria-describedby`
  * - `ngxSignalFormControlAria="manual"`: the control owns those ARIA attributes
@@ -219,6 +223,16 @@ export class NgxSignalFormAutoAria {
    * directive falls back to reading the element's `id` attribute directly.
    */
   readonly #fieldIdentity = inject(NgxFieldIdentity, { optional: true });
+
+  /**
+   * The identity that this host itself provides, which makes it a wrapper.
+   * A control inside a wrapper sees that identity only as
+   * {@link #fieldIdentity}.
+   */
+  readonly #ownIdentity = inject(NgxFieldIdentity, {
+    optional: true,
+    self: true,
+  });
 
   /// Inject Angular's FormField to avoid creating a duplicate `formField` input,
   /// which triggers the pass-through flag and disables FormField's blur/value binding.
@@ -445,6 +459,21 @@ export class NgxSignalFormAutoAria {
   });
 
   /**
+   * Whether this host is a wrapper around one control, which has its own
+   * auto-ARIA. Such a host has no role, so it must not carry control ARIA. A
+   * wrapper around a radio or checkbox group has a role and owns the group's
+   * ARIA.
+   */
+  readonly #isSingleControlWrapper = computed(() => {
+    const control = this.#ownIdentity?.resolveControlElement() ?? null;
+    return (
+      control !== null &&
+      control !== this.#element.nativeElement &&
+      resolveEffectiveRole(this.#domSnapshot().role) === null
+    );
+  });
+
+  /**
    * Whether this control is currently laid out, sourced from the directive's
    * own read phase.
    *
@@ -502,6 +531,8 @@ export class NgxSignalFormAutoAria {
     if (this.#isManualAriaMode()) {
       return this.#domSnapshot().ariaInvalid;
     }
+
+    if (this.#isSingleControlWrapper()) return null;
 
     return this.#factoryAriaInvalid();
   });
@@ -619,7 +650,7 @@ export class NgxSignalFormAutoAria {
    * unconditional.
    */
   protected readonly ariaDescribedBy = computed(() => {
-    if (this.#isManualAriaMode()) {
+    if (this.#isManualAriaMode() || this.#isSingleControlWrapper()) {
       return this.#domSnapshot().describedBy;
     }
 
@@ -636,7 +667,7 @@ export class NgxSignalFormAutoAria {
   #resolveManagedDescribedByIds(
     snapshot: AutoAriaDomSnapshot,
   ): readonly string[] {
-    if (this.#isManualAriaMode()) {
+    if (this.#isManualAriaMode() || this.#isSingleControlWrapper()) {
       return [];
     }
 
