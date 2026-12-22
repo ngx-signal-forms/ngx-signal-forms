@@ -19,6 +19,9 @@ export default defineConfig({
   // the functional e2e run. The slash anchor avoids matching any other
   // *-accessibility.spec.ts files.
   testIgnore: /[\\/]accessibility\.spec\.ts$/u,
+  // Stops a hung run before the CI job timeout does, so the reporters still
+  // write a report.
+  globalTimeout: isCI ? 5 * 60_000 : undefined,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: [

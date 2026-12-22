@@ -29,6 +29,8 @@ jobs:
       - uses: ./.github/actions/setup
 
       - uses: ./.github/actions/playwright
+        with:
+          browsers: chromium firefox
 
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c
 

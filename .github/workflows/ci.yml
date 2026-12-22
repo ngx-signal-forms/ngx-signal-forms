@@ -49,7 +49,10 @@ jobs:
       - name: Check peer dependencies
         run: pnpm peers check
 
+      # Every e2e and browser spec in this job runs in Chromium.
       - uses: ./.github/actions/playwright
+        with:
+          browsers: chromium
 
       # The only job that uses Nx Cloud: each connected workflow run costs 500 of
       # the 50,000 free credits a month. Without credits Nx prints a warning and
@@ -66,6 +69,14 @@ jobs:
             echo "NX_NO_CLOUD=true" >> "$GITHUB_ENV"
             echo "Running without Nx Cloud."
           fi
+
+      # Groups the Nx commands of this job into one Nx Cloud run. This job uses
+      # Nx Cloud for the cache and Self-Healing CI, not to distribute tasks.
+      # Without credits this step can fail, and the job must still run.
+      - name: Start the Nx Cloud run
+        if: ${{ env.NX_CLOUD_ACCESS_TOKEN != '' }}
+        continue-on-error: true
+        run: pnpm exec nx-cloud start-ci-run --no-distribution
 
       # Set BASE/HEAD for affected commands.
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c
@@ -85,100 +96,20 @@ jobs:
       # Do not distribute this graph. Use non-atomized e2e targets so it can
       # run without Nx Agents.
       # Task-based selection (Nx 24's default): a task runs only when one of
-      # its own inputs changed. Over the last nine `main` commits it matched
-      # project selection for every code change and selected nothing only for
-      # docs, workflow and Dependabot-config changes, which no target reads.
+      # its own inputs changed. A docs-only change selects nothing. A change to
+      # this workflow or to `.github/actions` selects every task, through
+      # `sharedGlobals` in nx.json.
       - name: Run affected tasks (excluding demo-e2e)
         run: pnpm exec nx affected -t lint typecheck test test-timezones test-browser build e2e --exclude=demo-e2e --parallel=2 --outputStyle=static
         timeout-minutes: 10
 
-      # Run outside affected selection so README/docs-only changes are checked.
-      # The build dependency can reuse the affected build's cache.
-      - name: Check README starter
-        run: pnpm exec nx run toolkit:check-documentation-starter --outputStyle=static
-
-      # Same reasoning as the README starter check above: this script is not
-      # a build/lint/test target, so `nx affected` never picks it up on its
-      # own. It exercises the `gh`-failure path of
-      # tools/scripts/a11y-report-violations.mjs (see ADR-0013).
-      - name: Check a11y report script
-        run: pnpm exec nx run workspace:check-a11y-report-violations --outputStyle=static
-
-      # Same reasoning as the checks above: this spec covers a release-time
-      # script, not a build/lint/test target, so `nx affected` never picks
-      # it up on its own.
-      - name: Check changelog renderer
-        run: pnpm exec nx run workspace:check-changelog-renderer --outputStyle=static
-
-      # Same reasoning as the checks above: this spec covers a commitlint
-      # rule, not a build/lint/test target, so `nx affected` never picks it
-      # up on its own.
-      - name: Check no-bare-mention rule
-        run: pnpm exec nx run workspace:check-no-bare-mention --outputStyle=static
-
-      # Same reasoning as the checks above. A docs-only change can leave a
-      # removed toolkit API in a guide or skill page, so run on every PR.
-      - name: Check docs for removed APIs
-        run: pnpm exec nx run workspace:check-removed-symbols --outputStyle=static
-
-      # Same reasoning as the checks above. A docs or skill change can break a
-      # local link, GitHub main anchor, or peer version range inside the skill,
-      # so run on every PR.
-      - name: Check skill package
-        run: pnpm exec nx run workspace:check-skill-package --outputStyle=static
-
-      # Same reasoning as the checks above. A docs or skill example can stop
-      # compiling, and readers and agents copy these examples. The toolkit
-      # build it needs can come from the cache.
-      - name: Compile the docs and skill examples
-        run: pnpm exec nx run workspace:check-examples --outputStyle=static
-
-      # Same reasoning as the checks above. Agent config files are not read by
-      # any build/lint/test target, so MCP server lists can drift apart or a
-      # CLAUDE.md can appear without `nx affected` noticing. Run on every PR.
-      - name: Check agent config
-        run: pnpm exec nx run workspace:check-agent-config --outputStyle=static
-
-      # Same reasoning as the checks above. A custom lint rule that stops
-      # reporting still passes `nx lint`, so only its spec can catch that.
-      - name: Check custom lint rules and agent evals
-        run: pnpm exec nx run-many -t check-domain-invariants-lint check-agent-evals -p workspace --outputStyle=static
-
-      - name: Check toolkit styles
-        run: pnpm exec nx run workspace:check-toolkit-styles --outputStyle=static
-
-      - name: Check demo apps for toolkit private tokens
-        run: pnpm exec nx run workspace:check-demo-private-tokens --outputStyle=static
-
-      # Same reasoning as the checks above. Building the Docs7 site fails on
-      # a docs link to a missing file or anchor, so a broken link fails the
-      # PR instead of shipping to the site.
-      - name: Check Docs7 site build
-        run: pnpm exec nx run workspace:check-docs7-site --outputStyle=static
-
-      # Same reasoning as the README starter check above: neither is a
-      # build/lint/test target, so `nx affected` never picks it up on its
-      # own. Each guards a different part of the published toolkit package
-      # (#514): the public `.d.ts` surface and tarball file list, and the
-      # `publint` + `attw` package-shape checks. Run together via
-      # `run-many` so `toolkit:build` (their shared dependency) runs
-      # once for both instead of once per `nx run`.
-      - name: Check published API surface, tarball contents, and package shape
-        run: pnpm exec nx run-many -t check-published-package check-package-shape -p toolkit --outputStyle=static
-
-      # Separate step: the bundle-size budget is the one guard #514 asks to
-      # report as a change on the PR, not just pass/fail in the log, so this
-      # also appends a Markdown table to the job summary.
-      - name: Check bundle size budget
-        run: |
-          pnpm exec nx build toolkit --outputStyle=static
-          set +e
-          node packages/toolkit/scripts/size-report.mjs > "$RUNNER_TEMP/size-limit-summary.md"
-          status=$?
-          set -e
-          cat "$RUNNER_TEMP/size-limit-summary.md"
-          cat "$RUNNER_TEMP/size-limit-summary.md" >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+      # Checks that no build, lint or test task covers, such as the docs, the
+      # skill, the agent config and the published package. `nx affected` cannot
+      # select them, so they run on every PR, in parallel in one Nx command.
+      # Add a new check to the `verify` target in project.json. `check-size`
+      # also writes the bundle-size table to the job summary.
+      - name: Run the checks outside affected
+        run: pnpm exec nx run workspace:verify --outputStyle=static
 
       - name: Generate lint report
         if: ${{ always() }}
@@ -247,10 +178,13 @@ jobs:
         with:
           browsers: chromium
 
+      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c
+
+      # Runs nothing when the change cannot affect the demo app or its specs.
       - name: Run demo-e2e shard
         env:
           SHARD_INDEX: ${{ matrix.shard-index }}
-        run: pnpm exec nx run demo-e2e:e2e-ci-shard --outputStyle=static
+        run: pnpm exec nx affected -t e2e-ci-shard --outputStyle=static
 
       - name: Upload demo-e2e shard artifacts
         if: ${{ always() && !cancelled() }}

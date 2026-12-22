@@ -118,9 +118,8 @@ jobs:
           node-version: ${{ matrix.node }}
           check-latest: ${{ matrix.name == 'node-lts-26' }}
 
-      # Playwright setup runs against the untouched lockfile, before any
-      # override, so its cache key stays stable across cells and isn't
-      # invalidated by a temporary version override.
+      # Playwright setup runs before any override, so every cell uses the
+      # Playwright version of the lockfile and shares one browser cache.
       - uses: ./.github/actions/playwright
         with:
           browsers: chromium
