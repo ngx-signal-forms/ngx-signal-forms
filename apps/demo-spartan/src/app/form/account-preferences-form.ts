@@ -122,7 +122,7 @@ const accountSchema = schema<AccountPreferences>((path) => {
           placeholder="e.g. Ada Lovelace"
           [formField]="form.displayName"
         />
-        <ngx-form-field-hint position="left">
+        <ngx-form-field-hint position="start">
           Public name shown on your profile
         </ngx-form-field-hint>
       </spartan-form-field>
@@ -203,7 +203,7 @@ const accountSchema = schema<AccountPreferences>((path) => {
           />
           <div class="flex flex-col gap-1">
             <label hlmLabel for="newsletter">Send me product updates</label>
-            <ngx-form-field-hint position="left">
+            <ngx-form-field-hint position="start">
               You can unsubscribe at any time
             </ngx-form-field-hint>
           </div>

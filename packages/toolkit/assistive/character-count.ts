@@ -82,7 +82,7 @@ export type NgxCharacterCountAnnouncementFormatter = (
  * - Progressive color states (configurable thresholds)
  * - Optional disable color progression
  * - Themeable via CSS custom properties
- * - Position control (left/right alignment)
+ * - Position control (`start`/`end`, or physical `left`/`right`)
  *
  * @example Basic character count
  * ```html
@@ -96,12 +96,12 @@ export type NgxCharacterCountAnnouncementFormatter = (
  * </ngx-form-field-wrapper>
  * ```
  *
- * @example Left-aligned
+ * @example Start-aligned
  * ```html
  * <ngx-form-field-character-count
  *   [formField]="form.tweet"
  *   [maxLength]="280"
- *   position="left"
+ *   position="start"
  * />
  * ```
  *
@@ -352,6 +352,14 @@ export type NgxCharacterCountAnnouncementFormatter = (
       );
     }
 
+    :host([position='start']) {
+      text-align: start;
+    }
+
+    :host([position='end']) {
+      text-align: end;
+    }
+
     :host([position='left']) {
       text-align: left;
     }
@@ -484,9 +492,12 @@ export class NgxFormFieldCharacterCount {
   /**
    * Text alignment position.
    *
-   * @default 'right'
+   * `start` and `end` follow the text direction. `left` and `right` are
+   * physical and stay on the same side under `dir="rtl"`.
+   *
+   * @default 'end'
    */
-  readonly position = input<'left' | 'right'>('right');
+  readonly position = input<'start' | 'end' | 'left' | 'right'>('end');
 
   /**
    * Enable/disable color progression based on character limit.

@@ -540,11 +540,11 @@ Render the error element while `errorsVisible()` is `true` and the warning
 element while `warningsVisible()` is `true`. A visible error hides the warning.
 
 A hint renderer declares `resolvedFieldName: string | null`,
-`resolvedId: string`, and `position: 'left' | 'right' | null` with `input()`,
-and has a default `<ng-content />` slot for the hint text. The
-`<ngx-form-field-hint>` element keeps `resolvedId` as its own `id` and stays
-the element that `aria-describedby` points to. Do not copy that ID to an inner
-element.
+`resolvedId: string`, and
+`position: 'start' | 'end' | 'left' | 'right' | null` with `input()`, and has a
+default `<ng-content />` slot for the hint text. The `<ngx-form-field-hint>`
+element keeps `resolvedId` as its own `id` and stays the element that
+`aria-describedby` points to. Do not copy that ID to an inner element.
 
 ### The id contract
 

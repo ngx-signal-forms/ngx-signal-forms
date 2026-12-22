@@ -58,7 +58,7 @@ type NgxCharacterCountAnnouncementFormatter = (state: NgxCharacterCountAnnouncem
  * - Progressive color states (configurable thresholds)
  * - Optional disable color progression
  * - Themeable via CSS custom properties
- * - Position control (left/right alignment)
+ * - Position control (`start`/`end`, or physical `left`/`right`)
  *
  * @example Basic character count
  * ```html
@@ -72,12 +72,12 @@ type NgxCharacterCountAnnouncementFormatter = (state: NgxCharacterCountAnnouncem
  * </ngx-form-field-wrapper>
  * ```
  *
- * @example Left-aligned
+ * @example Start-aligned
  * ```html
  * <ngx-form-field-character-count
  *   [formField]="form.tweet"
  *   [maxLength]="280"
- *   position="left"
+ *   position="start"
  * />
  * ```
  *
@@ -216,9 +216,12 @@ export declare class NgxFormFieldCharacterCount {
   /**
    * Text alignment position.
    *
-   * @default 'right'
+   * `start` and `end` follow the text direction. `left` and `right` are
+   * physical and stay on the same side under `dir="rtl"`.
+   *
+   * @default 'end'
    */
-  readonly position: import("@angular/core").InputSignal<'left' | 'right'>;
+  readonly position: import("@angular/core").InputSignal<'end' | 'left' | 'right' | 'start'>;
   /**
    * Enable/disable color progression based on character limit.
    *
@@ -930,10 +933,10 @@ export declare class NgxFormMarkingLegend {
  * lifted nodes into the renderer's default `<ng-content />` slot. The
  * dispatched renderer receives the metadata `<ngx-form-field-hint>` already
  * exposes as inputs: `{ resolvedFieldName: string | null, resolvedId:
- * string, position: 'left' | 'right' | null }` — renderers must declare all
- * three with `input()`. `componentRef.setInput` skips an undeclared input and,
- * in dev mode, logs an `NG0303` error (it throws when the app sets
- * `errorOnUnknownProperties`).
+ * string, position: 'start' | 'end' | 'left' | 'right' | null }` — renderers
+ * must declare all three with `input()`. `componentRef.setInput` skips an
+ * undeclared input and, in dev mode, logs an `NG0303` error (it throws when
+ * the app sets `errorOnUnknownProperties`).
  *
  * The dispatch only runs in browser contexts (`afterNextRender`); SSR keeps
  * the projected fallback content. When no renderer is registered, content
@@ -946,7 +949,7 @@ export declare class NgxFormMarkingLegend {
  * - Renderer-token dispatch for design-system-flavoured chrome
  * - Semantic HTML for accessibility
  * - Themeable via CSS custom properties
- * - Optional position control (left/right alignment)
+ * - Optional position control (`start`/`end`, or physical `left`/`right`)
  *
  * @example Basic hint text
  * ```html
@@ -961,7 +964,7 @@ export declare class NgxFormMarkingLegend {
  *
  * @example With position control
  * ```html
- * <ngx-form-field-hint position="left">
+ * <ngx-form-field-hint position="end">
  *   Use at least 8 characters
  * </ngx-form-field-hint>
  * ```
@@ -994,11 +997,14 @@ export declare class NgxFormFieldHint {
   /**
    * Text alignment position.
    *
-   * @default null (hint aligns to the start/left; pass `position="right"` to
+   * `start` and `end` follow the text direction. `left` and `right` are
+   * physical and stay on the same side under `dir="rtl"`.
+   *
+   * @default null (hint aligns to the start; pass `position="end"` to
    * opt into end alignment. The assistive row also forces start alignment when
    * a character count shares the row.)
    */
-  readonly position: import("@angular/core").InputSignal<"left" | "right" | null>;
+  readonly position: import("@angular/core").InputSignal<"start" | "end" | "left" | "right" | null>;
   /**
    * Explicit id, accepted as either a static `id="…"` attribute or a
    * property-bound `[id]="expr"`. Angular maps both forms onto this input

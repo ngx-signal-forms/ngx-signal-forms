@@ -931,8 +931,8 @@ export interface NgxFormFieldErrorRenderer {
  * default `<ng-content />` slot. The renderer receives the metadata
  * `NgxFormFieldHint` already exposes as inputs:
  * `{ resolvedFieldName: string | null, resolvedId: string, position:
- * 'left' | 'right' | null }`. Renderers must declare all three with
- * `input()`. `componentRef.setInput` skips an undeclared input and, in dev
+ * 'start' | 'end' | 'left' | 'right' | null }`. Renderers must declare all three
+ * with `input()`. `componentRef.setInput` skips an undeclared input and, in dev
  * mode, logs an `NG0303` error (it throws when the app sets
  * `errorOnUnknownProperties`).
  *

@@ -545,16 +545,16 @@ The wrapper sets `--ngx-form-field-hint-display` to `none` while it hides the hi
 
 **Component:** `ngx-form-field-hint`
 
-| Property                                     | Default                                                         | Description                     |
-| :------------------------------------------- | :-------------------------------------------------------------- | :------------------------------ |
-| `--ngx-form-field-hint-color`                | `light-dark(rgba(50, 65, 85, 0.75), rgba(249, 250, 251, 0.75))` | Hint text color                 |
-| `--ngx-form-field-hint-font-size`            | `var(--ngx-signal-form-feedback-font-size)`                     | Text size                       |
-| `--ngx-form-field-hint-line-height`          | `var(--ngx-signal-form-feedback-line-height)`                   | Line height                     |
-| `--ngx-form-field-hint-align`                | `left`                                                          | Text alignment (`left`/`right`) |
-| `--ngx-form-field-hint-padding-inline-start` | `0`                                                             | Start-edge padding              |
-| `--ngx-form-field-hint-padding-inline-end`   | `0`                                                             | End-edge padding                |
+| Property                                     | Default                                                         | Description                    |
+| :------------------------------------------- | :-------------------------------------------------------------- | :----------------------------- |
+| `--ngx-form-field-hint-color`                | `light-dark(rgba(50, 65, 85, 0.75), rgba(249, 250, 251, 0.75))` | Hint text color                |
+| `--ngx-form-field-hint-font-size`            | `var(--ngx-signal-form-feedback-font-size)`                     | Text size                      |
+| `--ngx-form-field-hint-line-height`          | `var(--ngx-signal-form-feedback-line-height)`                   | Line height                    |
+| `--ngx-form-field-hint-align`                | `start`                                                         | Text alignment (`start`/`end`) |
+| `--ngx-form-field-hint-padding-inline-start` | `0`                                                             | Start-edge padding             |
+| `--ngx-form-field-hint-padding-inline-end`   | `0`                                                             | End-edge padding               |
 
-In a checkbox row, both hint paddings default to the row padding. In a switch row, the start padding defaults to the row padding and the end padding stays `0`. A value that you set on the wrapper or an ancestor wins. While a character count shares the row, the wrapper sets `--ngx-form-field-hint-align` to `left`, so the hint and the count do not both sit at the end. Set `position="right"` on a hint to align it to the end anyway.
+In a checkbox row, both hint paddings default to the row padding. In a switch row, the start padding defaults to the row padding and the end padding stays `0`. A value that you set on the wrapper or an ancestor wins. While a character count shares the row, the wrapper sets `--ngx-form-field-hint-align` to `start`, so the hint and the count do not both sit at the end. Set `position="end"` on a hint to align it to the end anyway.
 
 ### Error summary
 

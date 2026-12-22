@@ -21,6 +21,14 @@ import { Component, input } from '@angular/core';
     class: 'block',
   },
   styles: `
+    :host([data-position='start']) {
+      text-align: start;
+    }
+
+    :host([data-position='end']) {
+      text-align: end;
+    }
+
     :host([data-position='left']) {
       text-align: left;
     }
@@ -41,5 +49,5 @@ export class NgxSpartanFormFieldHint {
   readonly resolvedId = input<string | null>(null);
 
   /** Alignment hint forwarded to the host element for parity. */
-  readonly position = input<'left' | 'right' | null>(null);
+  readonly position = input<'start' | 'end' | 'left' | 'right' | null>(null);
 }
