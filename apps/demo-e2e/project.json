@@ -36,6 +36,15 @@
     },
     "e2e-ci-shard": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tools/e2e/**/*",
+        { "externalDependencies": ["@playwright/test"] },
+        { "env": "CI" },
+        { "env": "SHARD_INDEX" },
+        { "env": "SHARD_TOTAL" }
+      ],
       "outputs": ["{workspaceRoot}/dist/.playwright/apps/demo-e2e"],
       "options": {
         "command": "bash -lc 'pnpm exec playwright test --config apps/demo-e2e/playwright.config.ts --project=chromium --shard=${SHARD_INDEX:-1}/${SHARD_TOTAL:-4}'"

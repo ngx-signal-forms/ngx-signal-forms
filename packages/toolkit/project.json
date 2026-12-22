@@ -103,6 +103,11 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "...",
+        "{workspaceRoot}/.github/workflows/publish.yml",
+        "{workspaceRoot}/docs/COMPATIBILITY.md"
+      ],
       "outputs": ["{projectRoot}/.vitest/report-jsdom"],
       "options": {
         "command": "vitest run --config vitest.jsdom.config.mts",
