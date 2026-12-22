@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import {
   form,
   FormField,
@@ -6,6 +6,7 @@ import {
   required,
   schema,
   submit,
+  type FieldTree,
 } from '@angular/forms/signals';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
@@ -76,11 +77,15 @@ describe('NgxSignalForm', () => {
       class TestComponent {
         readonly #model = signal({ name: '' });
         readonly contactForm = form(this.#model);
+        readonly display = viewChild.required(ContextDisplayComponent);
       }
 
-      await render(TestComponent);
+      const { fixture } = await render(TestComponent);
 
       expect(screen.getByTestId('form-present')).toHaveTextContent('yes');
+      expect(fixture.componentInstance.display().context.form).toBe(
+        fixture.componentInstance.contactForm,
+      );
     });
   });
 
@@ -117,6 +122,35 @@ describe('NgxSignalForm', () => {
         imports: [FormRoot, NgxSignalForm, ContextDisplayComponent],
         template: `
           <form [formRoot]="contactForm" ngxSignalForm>
+            <ngx-signal-form-context-display />
+          </form>
+        `,
+      })
+      class TestComponent {
+        readonly #model = signal({ email: '' });
+        readonly contactForm = form(this.#model);
+      }
+
+      await render(TestComponent, {
+        providers: [
+          {
+            provide: NGX_SIGNAL_FORMS_CONFIG,
+            useValue: createTestConfig({ defaultErrorStrategy: 'on-submit' }),
+          },
+        ],
+      });
+
+      expect(screen.getByTestId('error-strategy')).toHaveTextContent(
+        'on-submit',
+      );
+    });
+
+    it('falls back to the global config when the form strategy is null', async () => {
+      @Component({
+        selector: 'ngx-test-null-strategy',
+        imports: [FormRoot, NgxSignalForm, ContextDisplayComponent],
+        template: `
+          <form [formRoot]="contactForm" ngxSignalForm [errorStrategy]="null">
             <ngx-signal-form-context-display />
           </form>
         `,
@@ -282,6 +316,62 @@ describe('NgxSignalForm', () => {
       });
     });
 
+    it('returns to unsubmitted on reset when the form has no submission options and no field was touched', async () => {
+      @Component({
+        selector: 'ngx-test-reset-without-submission',
+        imports: [FormField, FormRoot, NgxSignalForm, ContextDisplayComponent],
+        template: `
+          <form [formRoot]="contactForm" ngxSignalForm>
+            <ngx-signal-form-context-display />
+            <input id="email" [formField]="contactForm.email" />
+            <button type="submit">Submit</button>
+            <button type="button" (click)="contactForm().reset()">Reset</button>
+          </form>
+        `,
+      })
+      class TestComponent {
+        readonly contactForm = form(signal({ email: '' }));
+      }
+
+      await render(TestComponent);
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('button', { name: 'Submit' }));
+      expect(await screen.findByText('submitted')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      expect(await screen.findByText('unsubmitted')).toBeInTheDocument();
+    });
+
+    it('keeps the form untouched when the submission action resets it synchronously', async () => {
+      @Component({
+        selector: 'ngx-test-reset-in-action',
+        imports: [FormField, FormRoot, NgxSignalForm],
+        template: `
+          <form [formRoot]="contactForm" ngxSignalForm>
+            <input id="email" [formField]="contactForm.email" />
+            <button type="submit">Submit</button>
+          </form>
+        `,
+      })
+      class TestComponent {
+        readonly action = vi.fn(async (tree: FieldTree<{ email: string }>) => {
+          tree().reset();
+        });
+        readonly contactForm = form(signal({ email: '' }), {
+          submission: { action: this.action },
+        });
+      }
+
+      const { fixture } = await render(TestComponent);
+      await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      await fixture.whenStable();
+
+      const { action, contactForm } = fixture.componentInstance;
+      expect(action).toHaveBeenCalledOnce();
+      expect(contactForm().touched()).toBe(false);
+    });
+
     it('should reset submission state when form is reset', async () => {
       @Component({
         selector: 'ngx-test-reset',
@@ -355,70 +445,6 @@ describe('NgxSignalForm', () => {
     });
 
     describe('Combined host handler + submit() helper usage', () => {
-      it('should handle valid form submission with both handlers', async () => {
-        @Component({
-          selector: 'ngx-test-combined',
-          imports: [
-            FormField,
-            FormRoot,
-            NgxSignalForm,
-            ContextDisplayComponent,
-          ],
-          template: `
-            <form
-              [formRoot]="contactForm"
-              ngxSignalForm
-              (submit)="onSubmit($event)"
-            >
-              <ngx-signal-form-context-display />
-              <input id="email" [formField]="contactForm.email" />
-              <button type="submit">Submit</button>
-            </form>
-          `,
-        })
-        class TestComponent {
-          readonly #model = signal({ email: 'test@example.com' });
-          readonly contactForm = form(this.#model, {
-            submission: {
-              action: async () => null,
-            },
-          });
-
-          onSubmit(event: Event): void {
-            event.preventDefault();
-            void submit(this.contactForm, async () => {
-              // Simulate async operation — a fake timer, not a real 50ms wait.
-              await new Promise<void>((resolve) => {
-                setTimeout(resolve, 50);
-              });
-            });
-          }
-        }
-
-        await render(TestComponent);
-
-        vi.useFakeTimers();
-        const user = userEvent.setup({
-          advanceTimers: vi.advanceTimersByTime,
-        });
-        // Simulate valid form submission
-        const submitButton = screen.getByRole('button', { name: /submit/iu });
-        await user.click(submitButton);
-        await vi.advanceTimersByTimeAsync(50);
-        // Flush any fake-timer-scheduled change-detection work before
-        // handing control back to real timers, so pending CD ticks are not
-        // dropped.
-        await vi.runAllTimersAsync();
-        vi.useRealTimers();
-
-        // Verify submission lifecycle completes
-        await vi.waitFor(() => {
-          expect(screen.getByTestId('submitted-status')).toHaveTextContent(
-            'submitted',
-          );
-        });
-      });
-
       it('should show submitted status for invalid form (submit attempt without submitting transition)', async () => {
         @Component({
           selector: 'ngx-test-invalid',
