@@ -35,6 +35,14 @@ import { Component, input } from '@angular/core';
       color: rgba(0, 0, 0, 0.6);
     }
 
+    :host([data-position='start']) {
+      text-align: start;
+    }
+
+    :host([data-position='end']) {
+      text-align: end;
+    }
+
     :host([data-position='left']) {
       text-align: left;
     }
@@ -56,5 +64,5 @@ export class MaterialHintRenderer {
   readonly resolvedId = input<string | null>(null);
 
   /** Alignment hint forwarded to the host element for parity with Material chrome. */
-  readonly position = input<'left' | 'right' | null>(null);
+  readonly position = input<'start' | 'end' | 'left' | 'right' | null>(null);
 }

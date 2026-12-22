@@ -73,7 +73,7 @@ import {
 class TestWrapperComponent {
   readonly textModel = input('');
   readonly maxLength = input(100);
-  readonly position = input<'left' | 'right'>('right');
+  readonly position = input<'start' | 'end' | 'left' | 'right'>('end');
   readonly showLimitColors = input(true);
   readonly liveAnnounce = input(false);
 
@@ -225,13 +225,13 @@ describe('NgxFormFieldCharacterCount', () => {
   });
 
   describe('Position attribute', () => {
-    it('should default to right position', async () => {
+    it('should default to end position', async () => {
       const { container } = await render(TestWrapperComponent, {
         inputs: { textModel: '' },
       });
 
       const host = container.querySelector('ngx-form-field-character-count');
-      expect(host).toHaveAttribute('position', 'right');
+      expect(host).toHaveAttribute('position', 'end');
     });
 
     it('should accept left position via input', async () => {

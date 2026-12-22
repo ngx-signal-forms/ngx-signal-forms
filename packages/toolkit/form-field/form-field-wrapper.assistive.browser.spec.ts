@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
 import { assert, describe, expect, it } from 'vitest';
@@ -329,7 +329,7 @@ describe('NgxFormFieldWrapper — assistive empty-row behavior (#297)', () => {
 /**
  * The assistive row has a left slot (hint, error, warning) and a right slot
  * (character count). The wrapper stylesheet hides an empty right slot, and
- * aligns the hint left while the right slot holds a count, so the two never
+ * aligns the hint to the start while the right slot holds a count, so the two never
  * crowd one side.
  */
 describe('NgxFormFieldWrapper — assistive row slots', () => {
@@ -397,7 +397,7 @@ describe('NgxFormFieldWrapper — assistive row slots', () => {
     expect(getComputedStyle(countedRight).display).not.toBe('none');
   });
 
-  it('aligns the hint left while a character count fills the right slot', async () => {
+  it('aligns the hint to the start while a character count fills the right slot', async () => {
     const { container } = await render(Host);
 
     // A consumer asks for right-aligned hints on both fields.
@@ -412,7 +412,7 @@ describe('NgxFormFieldWrapper — assistive row slots', () => {
     );
 
     expect(getComputedStyle(hintedHint).textAlign).toBe('right');
-    expect(getComputedStyle(countedHint).textAlign).toBe('left');
+    expect(getComputedStyle(countedHint).textAlign).toBe('start');
   });
 
   it('keeps a row with a hint or a character count reserved when opted into collapse', async () => {
@@ -440,5 +440,87 @@ describe('NgxFormFieldWrapper — assistive row slots', () => {
     for (const row of rows) {
       expect(parseFloat(getComputedStyle(row).minHeight)).toBeCloseTo(16, 1);
     }
+  });
+});
+
+// #954: the defaults follow the text direction. `left` and `right` do not.
+describe('NgxFormFieldWrapper — hint and character count alignment by direction', () => {
+  @Component({
+    selector: 'ngx-test-assistive-direction',
+    imports: [
+      NgxFormFieldWrapper,
+      NgxFormFieldHint,
+      NgxFormFieldCharacterCount,
+      FormField,
+    ],
+    template: `
+      <div [dir]="dir()" style="inline-size: 400px">
+        <ngx-form-field-wrapper [formField]="testForm.hinted">
+          <label for="dir-hinted">Hinted</label>
+          <input id="dir-hinted" [formField]="testForm.hinted" />
+          <ngx-form-field-hint data-testid="hint">Help</ngx-form-field-hint>
+        </ngx-form-field-wrapper>
+
+        <ngx-form-field-wrapper [formField]="testForm.counted">
+          <label for="dir-counted">Counted</label>
+          <input id="dir-counted" [formField]="testForm.counted" />
+          <ngx-form-field-hint data-testid="row-hint">Help</ngx-form-field-hint>
+          <ngx-form-field-character-count
+            data-testid="row-count"
+            [formField]="testForm.counted"
+            [maxLength]="10"
+          />
+        </ngx-form-field-wrapper>
+
+        <ngx-form-field-character-count
+          data-testid="count"
+          style="display: block"
+          [formField]="testForm.counted"
+          [maxLength]="10"
+        />
+        <ngx-form-field-hint data-testid="end" position="end"
+          >Help</ngx-form-field-hint
+        >
+        <ngx-form-field-hint data-testid="left" position="left"
+          >Help</ngx-form-field-hint
+        >
+        <ngx-form-field-hint data-testid="right" position="right"
+          >Help</ngx-form-field-hint
+        >
+      </div>
+    `,
+  })
+  class Host {
+    readonly dir = input<'ltr' | 'rtl'>('ltr');
+    protected readonly testForm = form(signal({ hinted: '', counted: '' }));
+  }
+
+  it.each([
+    { dir: 'ltr', start: 'left', end: 'right' },
+    { dir: 'rtl', start: 'right', end: 'left' },
+  ] as const)('follows dir="$dir"', async ({ dir, start, end }) => {
+    const rendered = await render(Host, { inputs: { dir } });
+    const frame = rendered.container.querySelector('[dir]');
+    assert(frame, 'expected the fixture to render the direction container');
+    const frameBox = frame.getBoundingClientRect();
+    const center = frameBox.left + frameBox.width / 2;
+
+    // The side of the drawn text. The element box can fill the whole row.
+    const textSide = (testId: string): 'left' | 'right' => {
+      const range = document.createRange();
+      range.selectNodeContents(rendered.getByTestId(testId));
+      const box = range.getBoundingClientRect();
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.width).toBeLessThan(frameBox.width / 2);
+      return box.left + box.width / 2 < center ? 'left' : 'right';
+    };
+
+    expect(textSide('hint')).toBe(start);
+    expect(textSide('row-hint')).toBe(start);
+    expect(textSide('row-count')).toBe(end);
+    expect(textSide('count')).toBe(end);
+    expect(textSide('end')).toBe(end);
+    expect(textSide('left')).toBe('left');
+    expect(textSide('right')).toBe('right');
   });
 });

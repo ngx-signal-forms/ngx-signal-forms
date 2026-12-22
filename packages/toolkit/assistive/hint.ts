@@ -32,10 +32,10 @@ import { sanitizeFieldNameForId } from '@ngx-signal-forms/toolkit/core';
  * lifted nodes into the renderer's default `<ng-content />` slot. The
  * dispatched renderer receives the metadata `<ngx-form-field-hint>` already
  * exposes as inputs: `{ resolvedFieldName: string | null, resolvedId:
- * string, position: 'left' | 'right' | null }` — renderers must declare all
- * three with `input()`. `componentRef.setInput` skips an undeclared input and,
- * in dev mode, logs an `NG0303` error (it throws when the app sets
- * `errorOnUnknownProperties`).
+ * string, position: 'start' | 'end' | 'left' | 'right' | null }` — renderers
+ * must declare all three with `input()`. `componentRef.setInput` skips an
+ * undeclared input and, in dev mode, logs an `NG0303` error (it throws when
+ * the app sets `errorOnUnknownProperties`).
  *
  * The dispatch only runs in browser contexts (`afterNextRender`); SSR keeps
  * the projected fallback content. When no renderer is registered, content
@@ -48,7 +48,7 @@ import { sanitizeFieldNameForId } from '@ngx-signal-forms/toolkit/core';
  * - Renderer-token dispatch for design-system-flavoured chrome
  * - Semantic HTML for accessibility
  * - Themeable via CSS custom properties
- * - Optional position control (left/right alignment)
+ * - Optional position control (`start`/`end`, or physical `left`/`right`)
  *
  * @example Basic hint text
  * ```html
@@ -63,7 +63,7 @@ import { sanitizeFieldNameForId } from '@ngx-signal-forms/toolkit/core';
  *
  * @example With position control
  * ```html
- * <ngx-form-field-hint position="left">
+ * <ngx-form-field-hint position="end">
  *   Use at least 8 characters
  * </ngx-form-field-hint>
  * ```
@@ -121,12 +121,12 @@ import { sanitizeFieldNameForId } from '@ngx-signal-forms/toolkit/core';
         )
       );
       /*
-       * Hint shares the input's border-left edge (no padding offset) and reads
+       * Hint shares the input's inline-start edge (no padding offset) and reads
        * from the start by default, vertically in line with the label above and
        * the error below — the convention every accessible form guide follows
-       * (Gestalt proximity + LTR reading order). The assistive row still flips
-       * this to start-aligned when a right-slot (e.g. character count) is
-       * present; position="right" opts a single hint back to end-aligned.
+       * (Gestalt proximity + reading order). The assistive row still flips
+       * this to start-aligned when a right slot (e.g. character count) is
+       * present; position="end" opts a single hint back to end-aligned.
        * A checkbox or switch row hands in its row padding through the
        * private --_field-hint-padding-* tokens, so a public value wins.
        */
@@ -138,7 +138,15 @@ import { sanitizeFieldNameForId } from '@ngx-signal-forms/toolkit/core';
         --ngx-form-field-hint-padding-inline-end,
         var(--_field-hint-padding-inline-end, 0)
       );
-      text-align: var(--ngx-form-field-hint-align, left);
+      text-align: var(--ngx-form-field-hint-align, start);
+    }
+
+    :host([position='start']) {
+      text-align: start;
+    }
+
+    :host([position='end']) {
+      text-align: end;
     }
 
     :host([position='left']) {
@@ -179,11 +187,14 @@ export class NgxFormFieldHint {
   /**
    * Text alignment position.
    *
-   * @default null (hint aligns to the start/left; pass `position="right"` to
+   * `start` and `end` follow the text direction. `left` and `right` are
+   * physical and stay on the same side under `dir="rtl"`.
+   *
+   * @default null (hint aligns to the start; pass `position="end"` to
    * opt into end alignment. The assistive row also forces start alignment when
    * a character count shares the row.)
    */
-  readonly position = input<'left' | 'right' | null>(null);
+  readonly position = input<'start' | 'end' | 'left' | 'right' | null>(null);
 
   /**
    * Explicit id, accepted as either a static `id="…"` attribute or a

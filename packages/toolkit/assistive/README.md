@@ -305,10 +305,13 @@ Helper text for a control.
 <ngx-form-field-hint id="phone-hint">Format: 123-456-7890</ngx-form-field-hint>
 ```
 
-| Input      | Type                        | Default | Description                                        |
-| ---------- | --------------------------- | ------- | -------------------------------------------------- |
-| `id`       | `string \| null`            | `null`  | The hint's DOM id. Accepts `id="…"` or `[id]="…"`. |
-| `position` | `'left' \| 'right' \| null` | `null`  | Alignment. `null` aligns to the start.             |
+| Input      | Type                                            | Default | Description                                        |
+| ---------- | ----------------------------------------------- | ------- | -------------------------------------------------- |
+| `id`       | `string \| null`                                | `null`  | The hint's DOM id. Accepts `id="…"` or `[id]="…"`. |
+| `position` | `'start' \| 'end' \| 'left' \| 'right' \| null` | `null`  | Alignment. `null` aligns to the start.             |
+
+For the hint and the character count, `start` and `end` follow the text
+direction. `left` and `right` stay on the same side under `dir="rtl"`.
 
 Without a wrapper, the hint is not linked. Give it an `id` and add that id to
 the control's `aria-describedby`.
@@ -329,7 +332,7 @@ Shows "current/max" and changes color as the value nears the limit.
 | ----------------------- | ------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `formField`             | `FieldTree<CharacterCountValue>` (required) | —                          | The field to count. `CharacterCountValue` is `string \| readonly string[] \| null \| undefined`, from `@ngx-signal-forms/toolkit/headless`. |
 | `maxLength`             | `number \| undefined`                       | from `maxLength` validator | The limit. Omit it to read the field's `maxLength` validator.                                                                               |
-| `position`              | `'left' \| 'right'`                         | `'right'`                  | Alignment.                                                                                                                                  |
+| `position`              | `'start' \| 'end' \| 'left' \| 'right'`     | `'end'`                    | Alignment.                                                                                                                                  |
 | `showLimitColors`       | `boolean`                                   | `true`                     | Color changes as the count nears the limit. Accepts a bare attribute or a boolean binding.                                                  |
 | `liveAnnounce`          | `boolean`                                   | `false`                    | Polite announcement when the limit state changes. Accepts a bare attribute.                                                                 |
 | `announcementFormatter` | `NgxCharacterCountAnnouncementFormatter`    | English text               | Function that returns localized announcement text.                                                                                          |
