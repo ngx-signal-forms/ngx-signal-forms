@@ -360,7 +360,7 @@ Checkbox and switch row labels read `--ngx-form-field-label-*`, not `--ngx-form-
 
 #### Selection target size
 
-`--ngx-form-field-touch-target` defaults to `2rem` (32px), giving headroom above WCAG 2.2 SC 2.5.8 (24px AA minimum). Set `2.75rem` for 44px AAA targets, or `1.5rem` (24px) for compact forms. Do not go below `1.5rem` if you target WCAG 2.2 AA.
+`--ngx-form-field-touch-target` defaults to `2rem` (32px), above the WCAG 2.2 SC 2.5.8 minimum of 24px (AA). On a touch screen (`pointer: coarse`) the default is `2.75rem` (44px). Set `2.75rem` for 44px AAA targets, or `1.5rem` (24px) for compact forms. Do not go below `1.5rem` if you target WCAG 2.2 AA.
 
 This token applies to wrapper-owned checkbox rows, switch rows, and padded custom controls. Projected radio-group rows and fieldsets own their own row sizing in app CSS.
 

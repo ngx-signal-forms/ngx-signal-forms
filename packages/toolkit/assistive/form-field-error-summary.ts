@@ -60,7 +60,7 @@ export type NgxErrorSummaryHeadingLevel = 2 | 3 | 4 | 5 | 6;
  *   text instead of a button — a control that calls a no-op `focus()`
  *   looks interactive but does nothing (WCAG 4.1.2).
  * - The summary host has `tabindex="-1"` and is **programmatically focused**
- *   the first time it appears with non-zero entries under the resolved
+ *   after every submit attempt that leaves it with entries, under the resolved
  *   `'on-submit'` strategy (GOV.UK / WAI tutorial pattern for WCAG 2.4.3 +
  *   3.3.1). This guarantees screen reader users land on the summary after a
  *   failed submit instead of being left where they were. Auto-focus is
@@ -422,8 +422,8 @@ export class NgxFormFieldErrorSummary {
   );
 
   /**
-   * Whether to programmatically focus the summary host the first time it
-   * appears with non-zero entries **under the resolved `'on-submit'`
+   * Whether to programmatically focus the summary host after every submit
+   * attempt that leaves it with entries, **under the resolved `'on-submit'`
    * strategy**.
    *
    * The default (`true`) follows the GOV.UK / WAI error-summary pattern so
