@@ -22,11 +22,12 @@
       "!{projectRoot}/api-reports/**",
       "!{projectRoot}/.size-limit.cjs"
     ],
-    // Root files that change the result of every task: the Node version, the
-    // browser targets of the builds, and the CI setup itself.
+    // Root files that tasks in many projects read: the Node version, the
+    // browser targets and PostCSS config of the builds, and the CI setup.
     "sharedGlobals": [
       "{workspaceRoot}/.node-version",
       "{workspaceRoot}/.browserslistrc",
+      "{workspaceRoot}/.postcssrc.json",
       "{workspaceRoot}/.github/workflows/ci.yml",
       "{workspaceRoot}/.github/actions/**/*"
     ]
