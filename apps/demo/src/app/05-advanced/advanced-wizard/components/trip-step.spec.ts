@@ -79,6 +79,9 @@ describe('TripStepComponent validate-and-advance transition', () => {
     const countryInput = screen.getByLabelText('Country');
     expect(countryInput).toHaveAttribute('aria-invalid', 'true');
     expect(countryInput).toHaveFocus();
+    expect(
+      screen.getByLabelText('Requirement description'),
+    ).toHaveAccessibleDescription(/Description required/u);
   });
 
   it('advances when all destination fields are valid', async () => {

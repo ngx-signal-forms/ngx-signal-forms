@@ -3,13 +3,9 @@ import type { ValidationError } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
 import type { NgxSignalFormContext } from '../directives/ngx-signal-form';
 import { NGX_SIGNAL_FORM_CONTEXT } from '../tokens';
-import type {
-  ResolvedErrorDisplayStrategy,
-  ResolvedWarningDisplayStrategy,
-  SubmittedStatus,
-  WarningDisplayStrategy,
-} from '../types';
+import type { SubmittedStatus, WarningDisplayStrategy } from '../types';
 import { createWarningVisibility } from './create-warning-visibility';
+import { createMockFormContext } from './testing/mock-form-context';
 import { createMockFieldTree } from './testing/mock-field-tree';
 import { warningError } from './warning-error';
 
@@ -40,21 +36,6 @@ function createMockFieldState(
     ),
     touched: signal(touched),
   });
-}
-
-function createMockFormContext(
-  overrides: Partial<{
-    errorStrategy: ResolvedErrorDisplayStrategy;
-    warningStrategy: ResolvedWarningDisplayStrategy;
-    submittedStatus: SubmittedStatus;
-  }> = {},
-): NgxSignalFormContext {
-  return {
-    form: (() => ({})) as NgxSignalFormContext['form'],
-    errorStrategy: signal(overrides.errorStrategy ?? 'on-touch'),
-    warningStrategy: signal(overrides.warningStrategy ?? 'on-touch'),
-    submittedStatus: signal(overrides.submittedStatus ?? 'unsubmitted'),
-  };
 }
 
 function injectorWithContext(context: NgxSignalFormContext): Injector {
@@ -343,6 +324,21 @@ describe('createWarningVisibility – option shapes', () => {
 
   it('rejects an invalid strategy string at compile time', () => {
     const visible = createWarningVisibility(
+      createMockFieldState([weakPassword], true),
+      {
+        // @ts-expect-error 'sometimes' is not a WarningDisplayStrategy.
+        strategy: () => 'sometimes',
+        injector: injectorWithoutContext(),
+      },
+    );
+
+    // At runtime an unknown strategy acts like 'on-touch', so a touched
+    // field shows its warning.
+    expect(visible()).toBe(true);
+  });
+
+  it('treats an unknown strategy like on-touch, so an untouched field stays hidden', () => {
+    const visible = createWarningVisibility(
       createMockFieldState([weakPassword], false),
       {
         // @ts-expect-error 'sometimes' is not a WarningDisplayStrategy.
@@ -351,7 +347,6 @@ describe('createWarningVisibility – option shapes', () => {
       },
     );
 
-    // At runtime an unknown strategy acts like 'on-touch'.
     expect(visible()).toBe(false);
   });
 });

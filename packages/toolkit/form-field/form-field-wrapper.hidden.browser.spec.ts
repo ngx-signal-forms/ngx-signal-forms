@@ -15,7 +15,7 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
  * (non-`!important`) `[hidden] { display: none }` regardless of specificity.
  * jsdom does not implement the UA stylesheet cascade, so this can only be
  * caught in a real browser — hence a `.browser.spec.ts` rather than the
- * jsdom suite in `form-field-wrapper.spec.ts` (which already asserts the
+ * jsdom suite in `form-field-wrapper.feedback.spec.ts` (which already asserts the
  * `hidden` *attribute* is present, but not that it actually hides anything).
  */
 describe('NgxFormFieldWrapper — [hidden] safety net (rendered display)', () => {
@@ -45,7 +45,7 @@ describe('NgxFormFieldWrapper — [hidden] safety net (rendered display)', () =>
     expect(getComputedStyle(wrapper!).display).toBe('none');
   });
 
-  it('keeps display:flex when the bound field reports hidden() === false', async () => {
+  it('does not hide the wrapper when the bound field reports hidden() === false', async () => {
     const visibleField = signal({
       invalid: () => false,
       touched: () => false,

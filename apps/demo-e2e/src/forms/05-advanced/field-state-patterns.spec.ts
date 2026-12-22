@@ -17,13 +17,6 @@ test.describe('Advanced Scenarios - Field State Patterns', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('should load the page with correct heading', async ({ page }) => {
-    await expect(
-      page.locator('h1', { hasText: /field state patterns/iu }),
-    ).toBeVisible();
-    await expect(page.locator('form').first()).toBeVisible();
-  });
-
   test('should hide the invite-code field until invite-only is checked (hidden)', async ({
     page,
   }) => {

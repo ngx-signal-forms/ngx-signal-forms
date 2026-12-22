@@ -1,5 +1,4 @@
 import { ElementRef } from '@angular/core';
-import { FormFieldTrigger } from './form-field-trigger';
 import {
   DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS,
   type NgxSignalFormControlPresetRegistry,
@@ -10,65 +9,10 @@ import {
   readFormFieldWrapperDomSnapshot,
   requireHostElement,
 } from './form-field-dom-snapshot';
+import { buildWrapperHost, textInput } from './testing/wrapper-testing.fixture';
 
 const PRESETS: NgxSignalFormControlPresetRegistry =
   DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS;
-
-/**
- * Builds the wrapper's structural DOM: `host > .layout > .content > .main`,
- * with `input`(s) projected inside `.main` (or, when `inLabel` is set, the
- * first one inside a `<label>` in the `.label` slot instead — the
- * implicit-label pattern). Multiple `inputs` land in `.main` in the given
- * order — used by the cache tests below to give a fresh `querySelector`
- * probe a real, different-identity candidate to find instead of the cached
- * element, so a removed cache guard changes the observed result.
- *
- * Does NOT attach `host` to `document` — callers that exercise the
- * `isConnected` half of a cache guard must do that themselves (see
- * `attachToBody` below); `Node.isConnected` is false for a node whose
- * topmost ancestor is not the `Document`, even if it has a parent.
- */
-function buildWrapperHost(
-  inputs: readonly HTMLElement[],
-  options: { inLabel?: boolean } = {},
-): HTMLElement {
-  const host = document.createElement('ngx-form-field-wrapper');
-  const layout = document.createElement('div');
-  layout.className = 'ngx-signal-form-field-wrapper__layout';
-  host.append(layout);
-
-  const labelSlot = document.createElement('div');
-  labelSlot.className = 'ngx-signal-form-field-wrapper__label';
-  layout.append(labelSlot);
-
-  const content = document.createElement('div');
-  content.className = 'ngx-signal-form-field-wrapper__content';
-  layout.append(content);
-
-  const main = document.createElement('div');
-  main.className = 'ngx-signal-form-field-wrapper__main';
-  content.append(main);
-
-  const [first, ...rest] = inputs;
-  if (first) {
-    if (options.inLabel) {
-      const label = document.createElement('label');
-      label.append(first);
-      labelSlot.append(label);
-    } else {
-      main.append(first);
-    }
-  }
-  main.append(...rest);
-
-  return host;
-}
-
-function textInput(id = 'email'): HTMLInputElement {
-  const el = document.createElement('input');
-  el.id = id;
-  return el;
-}
 
 /**
  * Attaches `element` to `document.body` so its `isConnected` reads true, the
@@ -415,17 +359,6 @@ describe('captureFormFieldWrapperDomSnapshot', () => {
 
     expect(snapshot.inputEl).toBe(input);
   });
-
-  it("throws requireHostElement's error when the ElementRef is not an HTMLElement", () => {
-    expect(() =>
-      captureFormFieldWrapperDomSnapshot(
-        new ElementRef({}),
-        null,
-        PRESETS,
-        undefined,
-      ),
-    ).toThrow(TypeError);
-  });
 });
 
 describe('projected trigger ownership', () => {
@@ -446,61 +379,71 @@ describe('projected trigger ownership', () => {
     expect(state.selectionControlCount).toBe(1);
     expect(state.trigger).toBeNull();
   });
+});
 
-  it('keeps the identity on the declared host and marks its focusable button', async () => {
-    const declared = document.createElement('div');
-    declared.id = 'framework';
-    declared.setAttribute('data-ngx-signal-form-control', '');
-    declared.setAttribute('data-ngx-signal-form-control-kind', 'input-like');
-    const button = document.createElement('button');
-    declared.append(button);
-    const host = buildWrapperHost([declared]);
-    const state = snapshot(host);
-    let reported = false;
-    const marker = new FormFieldTrigger(host, (value) => {
-      reported = value;
-    });
-    const disabled = () => reported;
-    marker.update(state, 'standard');
-    try {
-      expect(state.inputEl).toBe(declared);
-      expect(button.getAttribute('data-ngx-field-trigger')).toBe('standard');
-      marker.update(state, 'plain');
-      expect(button.getAttribute('data-ngx-field-trigger')).toBe('plain');
-      declared.setAttribute('aria-disabled', 'true');
-      await Promise.resolve();
-      expect(disabled()).toBe(true);
-      declared.removeAttribute('aria-disabled');
-      button.disabled = true;
-      await Promise.resolve();
-      expect(disabled()).toBe(true);
-      button.disabled = false;
-      await Promise.resolve();
-      expect(disabled()).toBe(false);
-    } finally {
-      marker.destroy();
-    }
-    expect(button.hasAttribute('data-ngx-field-trigger')).toBe(false);
+describe('control probe scope', () => {
+  const read = (host: HTMLElement) =>
+    readFormFieldWrapperDomSnapshot(host, null, PRESETS, []);
+
+  it('does not let an id-bearing label-slot or [prefix] element outrank the real control in __main', () => {
+    // `BOUND_CONTROL_SELECTOR` is one comma-separated `querySelector`, which
+    // returns the first match in document order. An element with an `id`
+    // projected before `__main` used to win the fallback probe by position,
+    // although it is not the control. The probe is scoped to `__main`.
+    const realControl = textInput('real-control');
+    const host = buildWrapperHost([realControl]);
+    const decoyToggle = document.createElement('button');
+    decoyToggle.type = 'button';
+    decoyToggle.id = 'decoy-toggle';
+    host
+      .querySelector('.ngx-signal-form-field-wrapper__label')
+      ?.append(decoyToggle);
+    const prefix = document.createElement('div');
+    prefix.className = 'ngx-signal-form-field-wrapper__prefix';
+    prefix.append(textInput('decoy-prefix'));
+    host.querySelector('.ngx-signal-form-field-wrapper__main')?.before(prefix);
+
+    const snapshot = read(host);
+
+    expect(snapshot.inputEl).toBe(realControl);
+    expect(snapshot.inputId).toBe('real-control');
   });
 
-  it('disables a checkbox group only when all of its options are disabled', async () => {
-    const first = textInput('one');
-    const second = textInput('two');
-    first.type = second.type = 'checkbox';
-    first.disabled = true;
-    const host = buildWrapperHost([first, second]);
-    let reported = false;
-    const marker = new FormFieldTrigger(host, (value) => {
-      reported = value;
+  it('takes the semantics of a nested custom-control host for its inner input', () => {
+    const internalInput = textInput('framework');
+    const customHost = document.createElement('div');
+    customHost.setAttribute('data-ngx-signal-form-control', '');
+    customHost.setAttribute('data-ngx-signal-form-control-kind', 'composite');
+    customHost.setAttribute('data-ngx-signal-form-control-layout', 'custom');
+    customHost.setAttribute('data-ngx-signal-form-control-aria-mode', 'manual');
+    customHost.append(internalInput);
+
+    const snapshot = read(buildWrapperHost([customHost]));
+
+    expect(snapshot.inputEl).toBe(internalInput);
+    expect(snapshot.semantics).toEqual({
+      kind: 'composite',
+      layout: 'custom',
+      ariaMode: 'manual',
     });
-    marker.update(snapshot(host), 'standard');
-    try {
-      expect(reported).toBe(false);
-      second.disabled = true;
-      await Promise.resolve();
-      expect(reported).toBe(true);
-    } finally {
-      marker.destroy();
-    }
+  });
+
+  it('takes input-like semantics from the host when the inner trigger is a combobox', () => {
+    const trigger = document.createElement('div');
+    trigger.id = 'framework';
+    trigger.setAttribute('role', 'combobox');
+    const customHost = document.createElement('div');
+    customHost.setAttribute('data-ngx-signal-form-control', '');
+    customHost.setAttribute('data-ngx-signal-form-control-kind', 'input-like');
+    customHost.append(trigger);
+
+    const snapshot = read(buildWrapperHost([customHost]));
+
+    expect(snapshot.inputEl).toBe(trigger);
+    expect(snapshot.semantics).toEqual({
+      kind: 'input-like',
+      layout: 'stacked',
+      ariaMode: 'auto',
+    });
   });
 });

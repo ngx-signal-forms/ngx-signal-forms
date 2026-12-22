@@ -33,13 +33,6 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('should load the page with correct heading', async ({ page }) => {
-    await expect(
-      page.locator('h1', { hasText: /brand theming/iu }),
-    ).toBeVisible();
-    await expect(page.locator('form').first()).toBeVisible();
-  });
-
   test('should show blocking errors immediately on the required fields', async ({
     page,
   }) => {
@@ -61,17 +54,23 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
     await budgetInput.fill('7500');
     await budgetInput.blur();
 
-    await expect(
-      page.locator('[role="status"]', {
-        hasText: /finance sign-off/iu,
-      }),
-    ).toBeVisible();
+    const warning = page.locator('[role="status"]', {
+      hasText: /finance sign-off/iu,
+    });
+    await expect(warning).toBeVisible();
+    // Brand warning color (#92400e), not the stock #a16207.
+    await expect(warning).toHaveCSS('color', 'rgb(146, 64, 14)');
   });
 
   test('should render the legacy workspace field as disabled', async ({
     page,
   }) => {
     await expect(page.locator('#legacyWorkspaceId')).toBeDisabled();
+    // Brand disabled background (#ede9f9).
+    await expect(errorContentLocator(page, 'legacyWorkspaceId')).toHaveCSS(
+      'background-color',
+      'rgb(237, 233, 249)',
+    );
   });
 
   test('should keep the budget stepper from going below zero', async ({

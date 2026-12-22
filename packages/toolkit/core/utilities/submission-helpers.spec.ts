@@ -1,450 +1,532 @@
-import { signal } from '@angular/core';
+import { ApplicationRef, signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   form,
+  schema,
+  validate,
   type FieldTree,
   type ValidationError,
 } from '@angular/forms/signals';
 import { describe, expect, it, vi } from 'vitest';
-import { hasSubmitted, submitWithWarnings } from './submission-helpers';
+import {
+  canSubmitWithWarnings,
+  createSubmittedStatusTracker,
+  getBlockingErrors,
+  hasOnlyWarnings,
+  hasSubmitted,
+  submitWithWarnings,
+} from './submission-helpers';
+import { createLooseMockFieldTree } from './testing/loose-mock-field-tree';
+import { warningError } from './warning-error';
+
 /**
- * Test suite for submission helper utilities.
- *
- * Critical functionality: Reduce template boilerplate for submission state checks.
- * Medium risk areas: Runtime type checking, signal unwrapping, template usage patterns.
+ * Plain specs for the submission helpers: the status tracker and its
+ * `hasSubmitted` wrapper, the error predicates, `canSubmitWithWarnings`, and
+ * the refusal and re-entrancy paths of `submitWithWarnings`. The success path
+ * against Angular's own `submit()` is in `submission-helpers.drift.spec.ts`,
+ * the tracker state machine in `submission-helpers.model.spec.ts`.
  */
-describe('Submission Helpers', () => {
-  describe('hasSubmitted', () => {
-    describe('Happy Path', () => {
-      it('should return false initially when form has not been submitted', () => {
-        // Arrange: Form with submitting = false
-        const submittingState = signal(false);
-        const mockForm = createMockFormWithSubmitting(() => submittingState());
 
-        // Act
-        // Act: Call in injection context (hasSubmitted uses effect internally)
-        const result = TestBed.runInInjectionContext(() =>
-          hasSubmitted(mockForm),
-        );
+const flush = async (): Promise<void> => {
+  await TestBed.inject(ApplicationRef).whenStable();
+};
 
-        // Assert: Initially not submitted
-        expect(result()).toBe(false);
-      });
+/** A tree that only answers what the tracker and the gate helpers read. */
+function createMockForm(state: {
+  readonly submitting?: () => boolean;
+  readonly touched?: () => boolean;
+  readonly errorSummary?: () => readonly ValidationError[];
+  readonly markAsTouched?: () => void;
+}): FieldTree<unknown> {
+  return createLooseMockFieldTree({
+    value: () => ({}),
+    errors: () => [],
+    submitting: () => false,
+    touched: () => false,
+    errorSummary: () => [],
+    markAsTouched: () => undefined,
+    ...state,
+  });
+}
 
-      it('should return false when form is currently submitting', () => {
-        // Arrange: Form currently submitting
-        const submittingState = signal(true);
-        const mockForm = createMockFormWithSubmitting(() => submittingState());
+describe('createSubmittedStatusTracker', () => {
+  const makeMockForm = (
+    submitting: () => boolean,
+    touched: () => boolean,
+  ): FieldTree<unknown> => createMockForm({ submitting, touched });
 
-        // Act
-        const result = TestBed.runInInjectionContext(() =>
-          hasSubmitted(mockForm),
-        );
+  it('returns "unsubmitted" → "submitting" → "submitted" through a successful cycle', async () => {
+    const submittingState = signal(false);
+    const touchedState = signal(false);
+    const mockForm = makeMockForm(
+      () => submittingState(),
+      () => touchedState(),
+    );
 
-        // Assert: Not yet submitted (still in progress)
-        expect(result()).toBe(false);
-      });
+    const status = TestBed.runInInjectionContext(() =>
+      createSubmittedStatusTracker(mockForm),
+    );
 
-      it('should return true after submission completes (submitting: true → false)', async () => {
-        // Arrange: Simulate submission lifecycle
-        const submittingState = signal(false);
-        const mockForm = createMockFormWithSubmitting(() => submittingState());
+    expect(status()).toBe('unsubmitted');
 
-        // Act: Create hasSubmitted in injection context
-        const result = TestBed.runInInjectionContext(() =>
-          hasSubmitted(mockForm),
-        );
+    // Submit fired: native `submitting()` flips true and the form is touched.
+    submittingState.set(true);
+    touchedState.set(true);
+    await flush();
+    expect(status()).toBe('submitting');
 
-        // Assert: Initially not submitted
-        expect(result()).toBe(false);
-
-        // Act: Start submission
-        submittingState.set(true);
-        await TestBed.inject(
-          (await import('@angular/core')).ApplicationRef,
-        ).whenStable();
-        expect(result()).toBe(false);
-
-        // Act: Complete submission (the key transition)
-        submittingState.set(false);
-        await TestBed.inject(
-          (await import('@angular/core')).ApplicationRef,
-        ).whenStable();
-
-        // Assert: Now submitted (transition detected)
-        expect(result()).toBe(true);
-      });
-    });
-
-    describe('Reset Detection', () => {
-      it('should return false after form reset (touched: true → false)', async () => {
-        // Arrange: Form that was submitted
-        const submittingState = signal(false);
-        const touchedState = signal(false);
-        const mockForm = createMockFormWithSubmittingAndTouched(
-          () => submittingState(),
-          () => touchedState(),
-        );
-
-        const result = TestBed.runInInjectionContext(() =>
-          hasSubmitted(mockForm),
-        );
-
-        // Simulate full submission cycle
-        submittingState.set(true);
-        touchedState.set(true);
-        await TestBed.inject(
-          (await import('@angular/core')).ApplicationRef,
-        ).whenStable();
-
-        submittingState.set(false);
-        await TestBed.inject(
-          (await import('@angular/core')).ApplicationRef,
-        ).whenStable();
-
-        // Assert: Form is submitted
-        expect(result()).toBe(true);
-
-        // Act: Reset form (touched goes false)
-        touchedState.set(false);
-        await TestBed.inject(
-          (await import('@angular/core')).ApplicationRef,
-        ).whenStable();
-
-        // Assert: Back to unsubmitted
-        expect(result()).toBe(false);
-      });
-    });
-
-    describe('Type Safety', () => {
-      it('should work with typed form models', () => {
-        // Arrange: Strongly typed form
-        interface ContactForm {
-          email: string;
-          message: string;
-        }
-        const submittingState = signal(false);
-        const mockForm = createMockFormWithSubmitting<ContactForm>(
-          () => submittingState(),
-          {
-            email: createMockLeafField(''),
-            message: createMockLeafField(''),
-          },
-        );
-
-        // Act
-        const result = TestBed.runInInjectionContext(() =>
-          hasSubmitted(mockForm),
-        );
-
-        // Assert
-        expect(result()).toBe(false);
-      });
-    });
-
-    describe('Injection Context', () => {
-      it('should throw NG0203 attributed to hasSubmitted when called outside an injection context', () => {
-        const submittingState = signal(false);
-        const mockForm = createMockFormWithSubmitting(() => submittingState());
-
-        // Calling directly (no TestBed.runInInjectionContext /
-        // constructor / field initializer) must throw, and the thrown
-        // error must name `hasSubmitted` — not the internal
-        // `createSubmittedStatusTracker` delegate — so a caller sees the
-        // public API surface they actually called in the error message.
-        expect(() => hasSubmitted(mockForm)).toThrow(/hasSubmitted/u);
-      });
-    });
+    // Submit settles: `submitting()` returns to false → tracker captures the
+    // true → false transition and surfaces 'submitted'.
+    submittingState.set(false);
+    await flush();
+    expect(status()).toBe('submitted');
   });
 
-  describe('Integration - Combined Usage', () => {
-    it('should work together for complete submission flow', async () => {
-      const isSubmittingState = signal(false);
-      const touchedState = signal(false);
+  it('flips to "submitted" on submitAttempted even when submitting() never fires (invalid form)', async () => {
+    const submittingState = signal(false);
+    const touchedState = signal(false);
+    const submitAttempted: WritableSignal<boolean> = signal(false);
+    const mockForm = makeMockForm(
+      () => submittingState(),
+      () => touchedState(),
+    );
 
-      const mockForm = createMockFormCompleteWithTouched(
-        () => true,
-        () => isSubmittingState(),
-        () => touchedState(),
-      );
+    const status = TestBed.runInInjectionContext(() =>
+      createSubmittedStatusTracker(mockForm, submitAttempted),
+    );
 
-      const hasSubmittedResult = TestBed.runInInjectionContext(() =>
-        hasSubmitted(mockForm),
-      );
+    expect(status()).toBe('unsubmitted');
 
-      // Assert: Initial state
-      expect(hasSubmittedResult()).toBe(false);
-
-      // Act: Start submission
-      isSubmittingState.set(true);
-      touchedState.set(true);
-      await TestBed.inject(
-        (await import('@angular/core')).ApplicationRef,
-      ).whenStable();
-
-      // Assert: Submitting state
-      expect(hasSubmittedResult()).toBe(false);
-
-      // Act: Complete submission
-      isSubmittingState.set(false);
-      await TestBed.inject(
-        (await import('@angular/core')).ApplicationRef,
-      ).whenStable();
-
-      // Assert: Submitted state
-      expect(hasSubmittedResult()).toBe(true);
-    });
+    // Invalid form: Angular's `submit()` short-circuits and never sets
+    // `submitting=true`. Consumers signal the attempt via the optional
+    // submitAttempted writable.
+    submitAttempted.set(true);
+    await flush();
+    expect(status()).toBe('submitted');
   });
 
-  describe('submitWithWarnings re-entrancy', () => {
-    // The success path now delegates to Angular's native `submit()`, which
-    // reads internal form-tree structure a hand-rolled mock cannot fake — use
-    // a real, always-valid form so the delegation actually executes.
-    const makeValidForm = (): FieldTree<{ name: string }> => {
-      const model = signal({ name: 'Ada' });
-      return TestBed.runInInjectionContext(() => form(model));
-    };
+  it('resets to "unsubmitted" and clears submitAttempted when touched returns to false', async () => {
+    const submittingState = signal(false);
+    const touchedState = signal(false);
+    const submitAttempted: WritableSignal<boolean> = signal(false);
+    const mockForm = makeMockForm(
+      () => submittingState(),
+      () => touchedState(),
+    );
 
-    it('deferred-action overlap: concurrent calls run action exactly once', async () => {
-      // Arrange: an action whose completion we can control manually.
-      let resolveAction!: () => void;
-      const actionPromise = new Promise<void>((res) => {
-        resolveAction = res;
-      });
-      const action = vi.fn(() => actionPromise);
+    const status = TestBed.runInInjectionContext(() =>
+      createSubmittedStatusTracker(mockForm, submitAttempted),
+    );
 
-      const formTree = makeValidForm();
+    // One completed submission and one recorded invalid attempt.
+    submittingState.set(true);
+    touchedState.set(true);
+    await flush();
+    submittingState.set(false);
+    submitAttempted.set(true);
+    await flush();
+    expect(status()).toBe('submitted');
 
-      // Act: fire two concurrent submitWithWarnings calls before the action resolves.
-      const p1 = submitWithWarnings(formTree, action);
-      const p2 = submitWithWarnings(formTree, action);
+    // Reset: form.reset() flips touched back to false. Tracker must roll
+    // back to 'unsubmitted' AND clear the external submitAttempted signal.
+    touchedState.set(false);
+    await flush();
+    expect(status()).toBe('unsubmitted');
+    expect(submitAttempted()).toBe(false);
+  });
 
-      // Resolve the deferred action.
-      resolveAction();
-      const [result1, result2] = await Promise.all([p1, p2]);
+  it('does not resurrect "submitted" from a stale submitAttempted flag after the user touches the form again post-reset', async () => {
+    // Regression guard: an invalid-submit attempt sets `submitAttempted`,
+    // then a reset must clear it, not just roll `status` back to
+    // 'unsubmitted' for one tick. If the clear were skipped, the next
+    // touched: false → true transition (the user simply re-focusing a
+    // field, with no new submit) would see `attempted` still `true` and
+    // flip `status` straight back to 'submitted'. An `'on-submit'`
+    // consumer would show stale errors on a form nobody resubmitted.
+    const submittingState = signal(false);
+    const touchedState = signal(false);
+    const submitAttempted: WritableSignal<boolean> = signal(false);
+    const mockForm = makeMockForm(
+      () => submittingState(),
+      () => touchedState(),
+    );
 
-      // Assert: action was only invoked once — the second call was dropped.
-      expect(action).toHaveBeenCalledOnce();
-      expect(result1).toBe(true);
-      expect(result2).toBe(false);
-    });
+    const status = TestBed.runInInjectionContext(() =>
+      createSubmittedStatusTracker(mockForm, submitAttempted),
+    );
 
-    it('native overlap: bails out without invoking action when submitting() is true', async () => {
-      const action = vi.fn(async () => {});
+    // Invalid submit attempt: submitting() never flips, only the flag does.
+    touchedState.set(true);
+    submitAttempted.set(true);
+    await flush();
+    expect(status()).toBe('submitted');
 
-      const formTree = createMockFieldTreeForSubmit({
-        submitting: () => true,
-        pending: () => false,
-        errorSummary: () => [],
-      });
+    touchedState.set(false);
+    await flush();
+    expect(status()).toBe('unsubmitted');
+    expect(submitAttempted()).toBe(false);
 
-      const result = await submitWithWarnings(formTree, action);
+    // The user touches a field again, with no submit attempt this time.
+    touchedState.set(true);
+    await flush();
+    expect(status()).toBe('unsubmitted');
+  });
 
-      expect(action).not.toHaveBeenCalled();
-      expect(result).toBe(false);
-    });
+  it('follows submitAttempted back to false immediately when the caller clears it without a form reset', async () => {
+    // `submitAttempted` is a live signal the exposed status ORs in directly,
+    // not a value folded into the linkedSignal's own source. A caller can
+    // clear the flag on its own, with no `touched()` transition at all, and
+    // `status` must follow on the very next read.
+    const submittingState = signal(false);
+    const touchedState = signal(true);
+    const submitAttempted: WritableSignal<boolean> = signal(false);
+    const mockForm = makeMockForm(
+      () => submittingState(),
+      () => touchedState(),
+    );
 
-    it('recovery after rejection: form is re-submittable after action rejects', async () => {
-      const workingAction = vi.fn(async () => {});
-      let callCount = 0;
-      const rejectingAction = vi.fn(() => {
-        callCount++;
-        return Promise.reject(new Error('network error'));
-      });
+    const status = TestBed.runInInjectionContext(() =>
+      createSubmittedStatusTracker(mockForm, submitAttempted),
+    );
 
-      const formTree = makeValidForm();
+    submitAttempted.set(true);
+    await flush();
+    expect(status()).toBe('submitted');
 
-      // First call: action rejects → helper rejects too.
-      await expect(
-        submitWithWarnings(formTree, rejectingAction),
-      ).rejects.toThrow('network error');
-      expect(callCount).toBe(1);
+    submitAttempted.set(false);
+    await flush();
+    expect(status()).toBe('unsubmitted');
+  });
 
-      // Second call: form should be re-submittable after the rejection cleared
-      // the in-flight guard in the finally block.
-      const result = await submitWithWarnings(formTree, workingAction);
-      expect(workingAction).toHaveBeenCalledOnce();
-      expect(result).toBe(true);
-    });
+  it('keeps reporting "submitting" when touched flips false during an in-flight submission', async () => {
+    const submittingState = signal(false);
+    const touchedState = signal(false);
+    const mockForm = makeMockForm(
+      () => submittingState(),
+      () => touchedState(),
+    );
+
+    const status = TestBed.runInInjectionContext(() =>
+      createSubmittedStatusTracker(mockForm),
+    );
+
+    submittingState.set(true);
+    touchedState.set(true);
+    await flush();
+    expect(status()).toBe('submitting');
+
+    // A reset arrives while the request is still in flight. The status must
+    // not flicker back to 'unsubmitted'.
+    touchedState.set(false);
+    await flush();
+    expect(status()).toBe('submitting');
+
+    submittingState.set(false);
+    await flush();
+    expect(status()).toBe('submitted');
+  });
+
+  it('throws synchronously when given neither a FieldTree nor a Signal<FieldTree>', () => {
+    expect(() =>
+      TestBed.runInInjectionContext(() =>
+        createSubmittedStatusTracker(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          {} as any,
+        ),
+      ),
+    ).toThrow(/FieldTree or Signal<FieldTree>/u);
   });
 });
 
-/**
- * Helper: Create a minimal mock FieldTree suitable for submitWithWarnings tests.
- *
- * @param overrides - Overrideable state accessors
- */
-function createMockFieldTreeForSubmit(overrides: {
-  submitting: () => boolean;
-  pending: () => boolean;
-  errorSummary: () => ValidationError[];
-}): FieldTree<unknown> {
-  return createMockFieldTree({
-    value: () => ({}),
-    valid: () => true,
-    invalid: () => false,
-    touched: () => false,
-    dirty: () => false,
-    errors: () => [],
-    disabled: () => false,
-    readonly: () => false,
-    hidden: () => false,
-    submittedStatus: () => 'unsubmitted' as const,
-    reset: createVoidSpy(),
-    markAsTouched: createVoidSpy(),
-    markAsDirty: createVoidSpy(),
-    resetSubmittedStatus: createVoidSpy(),
-    ...overrides,
-  });
-}
+describe('hasSubmitted', () => {
+  it('is false while the form is still submitting', () => {
+    const mockForm = createMockForm({ submitting: () => true });
 
-/**
- * Helper: Create mock FieldTree with controllable submitting signal.
- * Used for testing hasSubmitted which internally tracks submitting transitions.
- *
- * @param submitting - Submitting state function
- */
-function createMockFormWithSubmitting<TValue = unknown>(
-  submitting: () => boolean,
-  children: Readonly<Record<string, unknown>> = {},
-): FieldTree<TValue> {
-  return createMockFieldTree<TValue>(
-    {
+    const result = TestBed.runInInjectionContext(() => hasSubmitted(mockForm));
+
+    expect(result()).toBe(false);
+  });
+
+  it('turns true once a submission completes and false again after a reset', async () => {
+    const submittingState = signal(false);
+    const touchedState = signal(false);
+    const mockForm = createMockForm({
+      submitting: () => submittingState(),
+      touched: () => touchedState(),
+    });
+
+    const result = TestBed.runInInjectionContext(() => hasSubmitted(mockForm));
+    expect(result()).toBe(false);
+
+    submittingState.set(true);
+    touchedState.set(true);
+    await flush();
+    expect(result()).toBe(false);
+
+    submittingState.set(false);
+    await flush();
+    expect(result()).toBe(true);
+
+    touchedState.set(false);
+    await flush();
+    expect(result()).toBe(false);
+  });
+
+  it('throws NG0203 attributed to hasSubmitted when called outside an injection context', () => {
+    const mockForm = createMockForm({});
+
+    // The error must name `hasSubmitted`, not the internal
+    // `createSubmittedStatusTracker` delegate, so a caller sees the public
+    // API surface they actually called.
+    expect(() => hasSubmitted(mockForm)).toThrow(/hasSubmitted/u);
+  });
+});
+
+describe('hasOnlyWarnings', () => {
+  it('returns true for an empty errors array', () => {
+    expect(hasOnlyWarnings([])).toBe(true);
+  });
+
+  it('returns true when every error is a warning', () => {
+    const warnings: readonly ValidationError[] = [
+      warningError('weak-password', 'Use 12+ characters'),
+      warningError('disposable-email'),
+    ];
+    expect(hasOnlyWarnings(warnings)).toBe(true);
+  });
+
+  it('returns false when any blocking error is present', () => {
+    const mixed: readonly ValidationError[] = [
+      warningError('weak-password'),
+      { kind: 'required', message: 'Password is required' },
+    ];
+    expect(hasOnlyWarnings(mixed)).toBe(false);
+  });
+});
+
+describe('getBlockingErrors', () => {
+  it('returns an empty array for empty input', () => {
+    expect(getBlockingErrors([])).toEqual([]);
+  });
+
+  it('filters out warning errors and preserves order of blocking errors', () => {
+    const required: ValidationError = {
+      kind: 'required',
+      message: 'Required',
+    };
+    const tooShort: ValidationError = { kind: 'minlength', message: 'Min 8' };
+    const errors: readonly ValidationError[] = [
+      required,
+      warningError('weak-password'),
+      tooShort,
+      warningError('disposable-email'),
+    ];
+
+    const blocking = getBlockingErrors(errors);
+
+    expect(blocking).toEqual([required, tooShort]);
+    expect(blocking[0]).toBe(required);
+    expect(blocking[1]).toBe(tooShort);
+  });
+
+  it('returns an empty array when all errors are warnings', () => {
+    const warnings: readonly ValidationError[] = [
+      warningError('weak-password'),
+      warningError('disposable-email'),
+    ];
+    expect(getBlockingErrors(warnings)).toEqual([]);
+  });
+});
+
+describe('canSubmitWithWarnings', () => {
+  it('returns true for a warning-only form', () => {
+    const model = signal({ username: 'abc' });
+    const f = TestBed.runInInjectionContext(() =>
+      form(
+        model,
+        schema<{ username: string }>((path) => {
+          validate(path.username, (ctx) => {
+            const value = ctx.value();
+            if (value && value.length < 6) {
+              return warningError('short-username', 'Use 6+ characters');
+            }
+            return null;
+          });
+        }),
+      ),
+    );
+
+    const canSubmit = TestBed.runInInjectionContext(() =>
+      canSubmitWithWarnings(f),
+    );
+
+    // The warning exists and still does not block.
+    expect(f().errorSummary()).toHaveLength(1);
+    expect(canSubmit()).toBe(true);
+  });
+
+  it('returns false when the form has a blocking error on the root path', () => {
+    const model = signal({ email: '' });
+    const f = TestBed.runInInjectionContext(() =>
+      form(
+        model,
+        schema<{ email: string }>((path) => {
+          validate(path, (ctx) => {
+            const value = ctx.value();
+            if (!value.email) {
+              return { kind: 'required', message: 'Email is required' };
+            }
+            return null;
+          });
+        }),
+      ),
+    );
+
+    const canSubmit = TestBed.runInInjectionContext(() =>
+      canSubmitWithWarnings(f),
+    );
+
+    expect(canSubmit()).toBe(false);
+  });
+
+  it('returns false when a blocking error lives on a child path, not the root', () => {
+    // A validator on `path.email` puts the blocking error on the child
+    // FieldState's `errors()`. The root's own `errors()` stays empty; only
+    // `errorSummary()` aggregates descendants. The helper must agree with
+    // `submitWithWarnings`, which reads `errorSummary()`.
+    const model = signal({ email: '' });
+    const f = TestBed.runInInjectionContext(() =>
+      form(
+        model,
+        schema<{ email: string }>((path) => {
+          validate(path.email, (ctx) => {
+            const value = ctx.value();
+            if (!value) {
+              return { kind: 'required', message: 'Email is required' };
+            }
+            return null;
+          });
+        }),
+      ),
+    );
+
+    expect(f().errors()).toEqual([]);
+
+    const canSubmit = TestBed.runInInjectionContext(() =>
+      canSubmitWithWarnings(f),
+    );
+
+    expect(canSubmit()).toBe(false);
+  });
+
+  it('follows the form as a blocking error appears and clears', () => {
+    const model = signal({ email: '' });
+    const f = TestBed.runInInjectionContext(() =>
+      form(
+        model,
+        schema<{ email: string }>((path) => {
+          validate(path.email, (ctx) =>
+            ctx.value() ? null : { kind: 'required', message: 'Required' },
+          );
+        }),
+      ),
+    );
+    const canSubmit = TestBed.runInInjectionContext(() =>
+      canSubmitWithWarnings(f),
+    );
+
+    expect(canSubmit()).toBe(false);
+
+    f.email().value.set('ada@example.com');
+    expect(canSubmit()).toBe(true);
+  });
+
+  it('returns false while submitting() is true, but pending() does not block', () => {
+    // `pending()` does not gate: Angular `submit()`'s default
+    // `ignoreValidators: 'pending'` does not wait for in-flight async
+    // validators either, and `submitWithWarnings()` delegates to it.
+    const submittingState = signal(false);
+    const pendingState = signal(false);
+    const mockForm = createLooseMockFieldTree<unknown>({
       value: () => ({}),
-      valid: () => true,
-      invalid: () => false,
-      touched: () => true, // Default to touched (forms are touched after interaction)
-      dirty: () => false,
+      touched: () => false,
       errors: () => [],
-      pending: () => false,
-      disabled: () => false,
-      readonly: () => false,
-      hidden: () => false,
-      submitting,
-      submittedStatus: () => 'unsubmitted' as const,
-      reset: createVoidSpy(),
-      markAsTouched: createVoidSpy(),
-      markAsDirty: createVoidSpy(),
-      resetSubmittedStatus: createVoidSpy(),
       errorSummary: () => [],
-    },
-    children,
-  );
-}
+      markAsTouched: () => undefined,
+      pending: () => pendingState(),
+      submitting: () => submittingState(),
+    });
 
-/**
- * Helper: Create mock FieldTree with controllable submitting and touched signals.
- * Used for testing reset detection (when touched transitions from true to false).
- *
- * @param submitting - Submitting state function
- * @param touched - Touched state function
- */
-function createMockFormWithSubmittingAndTouched(
-  submitting: () => boolean,
-  touched: () => boolean,
-): FieldTree<unknown> {
-  return createMockFieldTree({
-    value: () => ({}),
-    valid: () => true,
-    invalid: () => false,
-    touched,
-    dirty: () => false,
-    errors: () => [],
-    pending: () => false,
-    disabled: () => false,
-    readonly: () => false,
-    hidden: () => false,
-    submitting,
-    submittedStatus: () => 'unsubmitted' as const,
-    reset: createVoidSpy(),
-    markAsTouched: createVoidSpy(),
-    markAsDirty: createVoidSpy(),
-    resetSubmittedStatus: createVoidSpy(),
-    errorSummary: () => [],
+    const canSubmit = TestBed.runInInjectionContext(() =>
+      canSubmitWithWarnings(mockForm),
+    );
+
+    expect(canSubmit()).toBe(true);
+
+    submittingState.set(true);
+    expect(canSubmit()).toBe(false);
+    submittingState.set(false);
+
+    pendingState.set(true);
+    expect(canSubmit()).toBe(true);
   });
-}
+});
 
-/**
- * Helper: Create mock FieldTree with all submission-related signals including touched.
- * Used for integration tests that need full control.
- *
- * @param valid - Validity state function
- * @param submitting - Submitting state function
- * @param touched - Touched state function
- */
-function createMockFormCompleteWithTouched(
-  valid: () => boolean,
-  submitting: () => boolean,
-  touched: () => boolean,
-): FieldTree<unknown> {
-  return createMockFieldTree({
-    value: () => ({}),
-    valid,
-    invalid: () => !valid(),
-    touched,
-    dirty: () => false,
-    errors: () => [],
-    pending: () => false,
-    disabled: () => false,
-    readonly: () => false,
-    hidden: () => false,
-    submitting,
-    submittedStatus: () => 'unsubmitted' as const,
-    reset: createVoidSpy(),
-    markAsTouched: createVoidSpy(),
-    markAsDirty: createVoidSpy(),
-    resetSubmittedStatus: createVoidSpy(),
-    errorSummary: () => [],
+describe('submitWithWarnings re-entrancy and refusal', () => {
+  // The success path delegates to Angular's native `submit()`, which reads
+  // internal form-tree structure a hand-rolled mock cannot fake. Use a real,
+  // always-valid form so the delegation actually executes.
+  const makeValidForm = (): FieldTree<{ name: string }> => {
+    const model = signal({ name: 'Ada' });
+    return TestBed.runInInjectionContext(() => form(model));
+  };
+
+  it('runs the action exactly once for concurrent calls on the same form', async () => {
+    let resolveAction!: () => void;
+    const actionPromise = new Promise<void>((res) => {
+      resolveAction = res;
+    });
+    const action = vi.fn(() => actionPromise);
+
+    const formTree = makeValidForm();
+
+    const p1 = submitWithWarnings(formTree, action);
+    const p2 = submitWithWarnings(formTree, action);
+
+    resolveAction();
+    const [result1, result2] = await Promise.all([p1, p2]);
+
+    expect(action).toHaveBeenCalledOnce();
+    expect(result1).toBe(true);
+    expect(result2).toBe(false);
   });
-}
 
-function createMockLeafField(value: string): FieldTree<string> {
-  return createMockFieldTree({
-    value: () => value,
-    valid: () => true,
-    invalid: () => false,
-    touched: () => false,
-    dirty: () => false,
-    errors: () => [],
-    pending: () => false,
-    disabled: () => false,
-    readonly: () => false,
-    hidden: () => false,
-    submitting: () => false,
-    keyInParent: () => '',
-    formFieldBindings: () => [],
-    controlValue: signal(value),
-    markAsDirty: createVoidSpy(),
-    markAsTouched: createVoidSpy(),
-    reset: createVoidSpy(),
-    focusBoundControl: createVoidSpy(),
-    errorSummary: () => [],
-    metadata: () => {},
+  it('bails out without invoking the action when submitting() is already true', async () => {
+    const action = vi.fn(async () => {});
+    const formTree = createMockForm({ submitting: () => true });
+
+    const result = await submitWithWarnings(formTree, action);
+
+    expect(action).not.toHaveBeenCalled();
+    expect(result).toBe(false);
   });
-}
 
-function createMockFieldTree<TValue>(
-  state: Readonly<Record<string, unknown>>,
-  children: Readonly<Record<string, unknown>> = {},
-): FieldTree<TValue> {
-  let fieldTree!: FieldTree<TValue>;
-
-  // A real `FieldTree` is a callable carrying its child fields as properties,
-  // so children are assigned onto the function itself rather than merged into
-  // the state object it returns.
-  fieldTree = Object.assign(
-    () => ({
-      ...state,
-      get fieldTree() {
-        return fieldTree;
+  it('re-reads the error summary after one microtask before deciding', async () => {
+    // The summary can lag one microtask behind `markAsTouched()` when the
+    // active control is mid-blur. A blocking error that lands in that gap
+    // must still refuse the submit.
+    const summary = signal<readonly ValidationError[]>([]);
+    const action = vi.fn(async () => {});
+    const formTree = createMockForm({
+      errorSummary: () => summary(),
+      markAsTouched: () => {
+        queueMicrotask(() => {
+          summary.set([{ kind: 'required', message: 'Required' }]);
+        });
       },
-    }),
-    children,
-  ) as unknown as FieldTree<TValue>;
+    });
 
-  return fieldTree;
-}
-
-function createVoidSpy(): () => void {
-  return vi.fn((): void => undefined);
-}
+    await expect(submitWithWarnings(formTree, action)).resolves.toBe(false);
+    expect(action).not.toHaveBeenCalled();
+  });
+});

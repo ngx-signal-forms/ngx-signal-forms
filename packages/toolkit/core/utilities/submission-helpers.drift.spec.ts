@@ -11,7 +11,10 @@ import {
   type FieldTree,
 } from '@angular/forms/signals';
 import { describe, expect, it, vi } from 'vitest';
-import { submitWithWarnings } from './submission-helpers';
+import {
+  createSubmittedStatusTracker,
+  submitWithWarnings,
+} from './submission-helpers';
 import { warningError } from './warning-error';
 
 describe('submitWithWarnings with Angular signal forms', () => {
@@ -76,8 +79,9 @@ describe('submitWithWarnings with Angular signal forms', () => {
     // The toolkit helper must see the warning and still run the action.
     expect(toolkitAction).toHaveBeenCalledOnce();
 
-    // Both should still have marked the form touched.
-    expect(toolkitForm().touched()).toBe(nativeForm().touched());
+    // Both mark the form touched, the short-circuiting native call included.
+    expect(nativeForm().touched()).toBe(true);
+    expect(toolkitForm().touched()).toBe(true);
   });
 
   it('marks nested fields and array items touched when submission is blocked', async () => {
@@ -199,76 +203,6 @@ describe('submitWithWarnings with Angular signal forms', () => {
     expect(workingAction).toHaveBeenCalledOnce();
   });
 
-  it('invokes the action while an async validator is still pending (matches Angular submit() default)', async () => {
-    // Pins the reversed pending() behavior from issue #437: Angular
-    // `submit()`'s default `ignoreValidators: 'pending'` does not wait for
-    // in-flight async validators — a pending validator is not a reason to
-    // refuse submission. `submitWithWarnings` now delegates to native
-    // `submit()` on its success path, so it must agree: a still-pending
-    // validator with no *settled* blocking errors must NOT silently drop the
-    // submit attempt.
-    //
-    // `validateAsync` (stable since Angular 22.0.0) requires a `resource()`
-    // factory. We hold the resource in its loading state by giving it a
-    // deferred promise that we control. Angular's `pending()` on the root
-    // `FieldTree` aggregates `pending()` from all descendant async validators.
-    interface AsyncModel {
-      username: string;
-    }
-
-    // Deferred promise — resolves when the test calls `resolveValidation()`.
-    let resolveValidation!: () => void;
-    const validationGate = new Promise<void>((res) => {
-      resolveValidation = res;
-    });
-
-    const model = signal<AsyncModel>({ username: 'ada' });
-
-    const asyncForm: FieldTree<AsyncModel> = TestBed.runInInjectionContext(() =>
-      form(
-        model,
-        schema<AsyncModel>((path) => {
-          validateAsync(path.username, {
-            params: (ctx) => ctx.value(),
-            factory: (params) =>
-              resource({
-                params,
-                loader: async () => {
-                  // Block until the test unblocks the gate.
-                  await validationGate;
-                  return 'valid';
-                },
-              }),
-            onSuccess: (_result, _ctx) => null,
-            onError: (_error, _ctx) => null,
-          });
-        }),
-      ),
-    );
-
-    // Wait for the async validator's resource to start loading. Poll rather
-    // than awaiting a fixed number of microtasks (brittle: Angular's effect()
-    // + resource() wiring can change how many ticks registration takes). Do
-    // NOT await whenStable() here — that would block forever because the
-    // resource loader is parked on the gate.
-    await vi.waitFor(() => {
-      expect(asyncForm().pending()).toBe(true);
-    });
-
-    const action = vi.fn(async () => {});
-
-    // submitWithWarnings must call action even while pending() is true.
-    const result = await submitWithWarnings(asyncForm, action);
-    expect(action).toHaveBeenCalledOnce();
-    expect(result).toBe(true);
-
-    // Unblock the async validator so the resource settles cleanly (avoids
-    // leaking a pending gate into a later test / teardown).
-    resolveValidation();
-    await TestBed.inject(ApplicationRef).whenStable();
-    expect(asyncForm().pending()).toBe(false);
-  });
-
   it('submits a warning-only form even while an async validator is pending (acceptance: #437)', async () => {
     // Direct acceptance-criteria coverage: "A form with only warnings and a
     // pending async validator submits; the action receives the form value."
@@ -338,5 +272,38 @@ describe('submitWithWarnings with Angular signal forms', () => {
 
     resolveValidation();
     await TestBed.inject(ApplicationRef).whenStable();
+  });
+
+  it('flips submitting() for the duration of the action and records the attempt as submitted', async () => {
+    const contactForm = makeContactForm();
+    contactForm.email().value.set('user@example.com');
+    contactForm.name().value.set('Ada Lovelace');
+    const status = TestBed.runInInjectionContext(() =>
+      createSubmittedStatusTracker(contactForm),
+    );
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let submittingInsideAction: boolean | undefined;
+    const pending = submitWithWarnings(contactForm, async () => {
+      submittingInsideAction = contactForm().submitting();
+      await gate;
+    });
+
+    await vi.waitFor(() => {
+      expect(contactForm().submitting()).toBe(true);
+    });
+    TestBed.tick();
+    expect(status()).toBe('submitting');
+
+    release();
+    expect(await pending).toBe(true);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(submittingInsideAction).toBe(true);
+    expect(contactForm().submitting()).toBe(false);
+    expect(status()).toBe('submitted');
   });
 });

@@ -19,7 +19,7 @@ import { CustomControlsFormComponent } from './custom-controls.form';
  */
 describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
   async function setup() {
-    return render(CustomControlsFormComponent, {
+    const view = await render(CustomControlsFormComponent, {
       providers: [
         provideZonelessChangeDetection(),
         provideNgxSignalFormsConfig({
@@ -27,6 +27,9 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
         }),
       ],
     });
+    const birthDate = () =>
+      view.fixture.componentInstance.reviewForm.birthDate().value();
+    return { ...view, birthDate };
   }
 
   /**
@@ -39,7 +42,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
 
   it('round-trips a valid typed date into the field value', async () => {
     const user = userEvent.setup();
-    await setup();
+    const { birthDate } = await setup();
 
     const dateInput = screen.getByLabelText(
       /date of birth/iu,
@@ -55,11 +58,12 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
       ).not.toBeInTheDocument();
     });
     expect(dateInput).toHaveValue('2020-05-17');
+    expect(birthDate()).toEqual(new Date(2020, 4, 17));
   });
 
   it('surfaces unparseable typed input as a `parse` error', async () => {
     const user = userEvent.setup();
-    await setup();
+    const { birthDate } = await setup();
 
     const dateInput = screen.getByLabelText(
       /date of birth/iu,
@@ -74,6 +78,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await waitFor(() => {
       expect(dateInput.getAttribute('aria-invalid')).toBe('true');
     });
+    expect(birthDate()).toBeNull();
   });
 
   it('surfaces an impossible calendar date (e.g. Feb 30) as a `parse` error', async () => {
@@ -160,7 +165,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
 
   it('clears an empty field back to no value without a parse error', async () => {
     const user = userEvent.setup();
-    await setup();
+    const { birthDate } = await setup();
 
     const dateInput = screen.getByLabelText(
       /date of birth/iu,
@@ -178,11 +183,12 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
       ).not.toBeInTheDocument();
     });
     expect(dateInput).toHaveValue('');
+    expect(birthDate()).toBeNull();
   });
 
   it('formats an externally-reset model value back onto the widget', async () => {
     const user = userEvent.setup();
-    await setup();
+    const { birthDate } = await setup();
 
     const dateInput = screen.getByLabelText(
       /date of birth/iu,
@@ -191,6 +197,7 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await enterText(user, dateInput, '2020-05-17');
     leaveWidget(dateInput);
     expect(dateInput).toHaveValue('2020-05-17');
+    expect(birthDate()).toEqual(new Date(2020, 4, 17));
 
     // Programmatic reset (mirrors the demo's own Reset button, which calls
     // `reviewForm().reset()`): the widget's displayed text must follow the
@@ -201,5 +208,6 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     await waitFor(() => {
       expect(dateInput).toHaveValue('');
     });
+    expect(birthDate()).toBeNull();
   });
 });

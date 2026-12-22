@@ -102,22 +102,6 @@ describe('createAriaInvalidSignal', () => {
     expect(ariaInvalid()).toBeNull();
   });
 
-  it('returns the resolved value when the control is laid out (isControlVisible=true)', () => {
-    const fieldState = fieldStateSignal([
-      { kind: 'required', message: 'Required' },
-    ]);
-    const visibility = signal(true);
-    const isControlVisible = signal(true);
-
-    const ariaInvalid = createAriaInvalidSignal(
-      fieldState,
-      visibility,
-      isControlVisible,
-    );
-
-    expect(ariaInvalid()).toBe('true');
-  });
-
   it('returns null when no field state is bound', () => {
     const fieldState = signal<FieldState<unknown> | null>(null);
     const visibility = signal(true);

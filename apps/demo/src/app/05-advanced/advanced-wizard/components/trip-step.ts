@@ -364,6 +364,20 @@ import { WizardStepInterface } from '../wizard-step.interface';
                         ✕
                       </button>
                     </div>
+                    <ngx-form-field-error
+                      [formField]="
+                        tripForm.destinations[destIdx].activities[actIdx]
+                          .requirements[reqIdx].description
+                      "
+                      [fieldName]="
+                        'req-description-' +
+                        destIdx +
+                        '-' +
+                        actIdx +
+                        '-' +
+                        reqIdx
+                      "
+                    />
                   }
                 </div>
               </div>

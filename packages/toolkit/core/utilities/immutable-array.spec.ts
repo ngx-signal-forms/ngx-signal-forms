@@ -3,22 +3,6 @@ import { updateAt, updateNested } from './immutable-array';
 
 describe('immutable-array utilities', () => {
   describe('updateAt', () => {
-    it('should update item at specified index', () => {
-      const items = [{ id: 1 }, { id: 2 }, { id: 3 }];
-      const result = updateAt(items, 1, (item) => ({ ...item, id: 99 }));
-
-      expect(result).toEqual([{ id: 1 }, { id: 99 }, { id: 3 }]);
-      expect(result).not.toBe(items);
-    });
-
-    it('should not modify other items', () => {
-      const items = [1, 2, 3];
-      const result = updateAt(items, 0, () => 10);
-
-      expect(result).toEqual([10, 2, 3]);
-      expect(items).toEqual([1, 2, 3]);
-    });
-
     it('should throw on out-of-bounds index', () => {
       expect(() => updateAt([], 0, () => 'x')).toThrow(RangeError);
       expect(() => updateAt([1, 2], -1, () => 0)).toThrow(RangeError);

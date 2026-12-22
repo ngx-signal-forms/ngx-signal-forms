@@ -71,27 +71,6 @@ export async function verifyErrorsAfterBlur(
 }
 
 /**
- * Verifies that errors clear when valid data is entered
- *
- * @param page - Playwright page object
- * @param fieldSelector - CSS selector for the input field
- * @param validValue - Valid value to enter
- */
-export async function verifyErrorsClearWithValidData(
-  page: Page,
-  fieldSelector: string,
-  validValue: string,
-) {
-  const field = page.locator(fieldSelector);
-
-  await field.fill(validValue);
-  await field.blur();
-
-  /// Field should not have aria-invalid="true" when valid
-  await expect(field).not.toHaveAttribute('aria-invalid', 'true');
-}
-
-/**
  * Verifies error display mode switching behavior
  *
  * @param page - Playwright page object
@@ -102,48 +81,4 @@ export async function switchErrorMode(page: Page, modeName: string) {
   await expect(modeRadio).toBeVisible();
   await modeRadio.check();
   await expect(modeRadio).toBeChecked();
-}
-
-/**
- * Verifies that form submission works with valid data
- *
- * @param page - Playwright page object
- * @param submitButtonSelector - Text pattern to find submit button
- * @param verifyReset - Whether to verify form resets after submission
- */
-export async function submitFormWithValidData(
-  page: Page,
-  submitButtonSelector: string | RegExp,
-  verifyReset = true,
-) {
-  const submitButton = page.getByRole('button', {
-    name: submitButtonSelector,
-  });
-  await submitButton.click();
-
-  if (verifyReset) {
-    /// After successful submission, first input should be empty
-    const firstInput = page.locator('form input').first();
-    await expect(firstInput).toHaveValue('');
-  }
-}
-
-/**
- * Verifies that form prevents submission with invalid data
- *
- * @param page - Playwright page object
- * @param submitButtonSelector - Text pattern to find submit button
- */
-export async function preventInvalidSubmission(
-  page: Page,
-  submitButtonSelector: string | RegExp,
-) {
-  const submitButton = page.getByRole('button', {
-    name: submitButtonSelector,
-  });
-  await submitButton.click();
-
-  /// Errors should be visible after submit attempt
-  const alerts = page.locator(ROLE_ALERT_SELECTOR);
-  await expect(alerts.first()).toBeVisible();
 }

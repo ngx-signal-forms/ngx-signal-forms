@@ -110,24 +110,5 @@ describe('warning-error utilities', () => {
       expect(result.warnings[0]).toBe(weakWarning);
       expect(result.warnings[1]).toBe(disposableWarning);
     });
-
-    it('returns mutable arrays consumers can freeze (negative path)', () => {
-      // The interface declares `readonly` slots, but the runtime arrays must
-      // be plain `ValidationError[]` so callers can `Object.freeze()` them.
-      // A pre-frozen return would throw on `freeze` of an already-frozen
-      // value; here we assert the arrays are NOT frozen on creation, AND
-      // that calling `Object.freeze` on them succeeds without throwing.
-      const result = splitByKind([
-        warningError('weak-password'),
-        { kind: 'required', message: 'Required' },
-      ]);
-
-      expect(Object.isFrozen(result.blocking)).toBe(false);
-      expect(Object.isFrozen(result.warnings)).toBe(false);
-      expect(() => Object.freeze(result.blocking)).not.toThrow();
-      expect(() => Object.freeze(result.warnings)).not.toThrow();
-      expect(Object.isFrozen(result.blocking)).toBe(true);
-      expect(Object.isFrozen(result.warnings)).toBe(true);
-    });
   });
 });

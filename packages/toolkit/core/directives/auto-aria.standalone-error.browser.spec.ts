@@ -5,13 +5,14 @@ import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { NgxFormFieldError } from '@ngx-signal-forms/toolkit/assistive';
 import { render } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '../../testing/a11y-internal';
 
 /**
  * #566: a standalone `<ngx-form-field-error [formField]>` matches the
  * `[formField]` catch-all. It is feedback, not a control, so auto-ARIA must
  * leave its host alone. The native input next to it still gets full ARIA.
+ * The jsdom half of this check lives in `auto-aria.standalone-error.spec.ts`.
  */
 describe('NgxSignalFormAutoAria — standalone ngx-form-field-error (#566)', () => {
   @Component({
@@ -37,24 +38,6 @@ describe('NgxSignalFormAutoAria — standalone ngx-form-field-error (#566)', () 
       }),
     );
   }
-
-  it('writes no ARIA to the error host and logs no role warning', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    const { container } = await render(TestComponent);
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    const errorHost = container.querySelector('ngx-form-field-error');
-    expect(errorHost).not.toHaveAttribute('aria-invalid');
-    expect(errorHost).not.toHaveAttribute('aria-required');
-    expect(errorHost).not.toHaveAttribute('aria-describedby');
-    expect(warnSpy).not.toHaveBeenCalledWith(
-      expect.stringContaining('NgxSignalFormAutoAria'),
-      expect.anything(),
-    );
-
-    warnSpy.mockRestore();
-  });
 
   it('still manages ARIA on the native input next to the error', async () => {
     const { container } = await render(TestComponent);

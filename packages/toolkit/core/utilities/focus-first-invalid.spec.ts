@@ -1,4 +1,12 @@
-import type { FieldTree, ValidationError } from '@angular/forms/signals';
+import { Component, signal } from '@angular/core';
+import {
+  FormField,
+  form,
+  required,
+  type FieldTree,
+  type ValidationError,
+} from '@angular/forms/signals';
+import { render } from '@testing-library/angular';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { focusFirstInvalid } from './focus-first-invalid';
 import { createMockFieldTree } from './testing/mock-field-tree';
@@ -7,8 +15,9 @@ import { expectConsole } from './testing/console-guard';
 /**
  * Test suite for focus-first-invalid utility.
  *
- * Critical functionality: Focus management for accessibility (WCAG 2.2).
- * Uses Angular 21.2's native focusBoundControl() method.
+ * Focus management for accessibility (WCAG 2.2) on top of Angular's native
+ * focusBoundControl(). The mock-tree cases cover the decision logic. The
+ * "with a real form" cases check it against Angular's own FieldState.
  */
 describe('focusFirstInvalid', () => {
   beforeEach(() => {
@@ -68,17 +77,6 @@ describe('focusFirstInvalid', () => {
     it('should return false when form has no errors', () => {
       // Arrange
       const mockField = createMockFieldWithErrors([]);
-
-      // Act
-      const result = focusFirstInvalid(mockField);
-
-      // Assert
-      expect(result).toBe(false);
-    });
-
-    it('should return false when errorSummary returns empty array', () => {
-      // Arrange
-      const mockField = createMockField(true);
 
       // Act
       const result = focusFirstInvalid(mockField);
@@ -191,24 +189,18 @@ describe('focusFirstInvalid', () => {
       expect(enabledFocusSpy).toHaveBeenCalledOnce();
     });
 
-    it('should return false when every error is on a hidden or disabled field', () => {
-      expectConsole('warn', 'could not focus any of them');
+    it('returns false and warns once when every error is on a hidden or disabled field', () => {
+      // Unit tests run in Angular dev mode (isDevMode() === true), so the
+      // diagnostic warning is expected to fire exactly once.
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
+        // suppress the warning output during the test run
+      });
       const hiddenSpy = vi.fn();
       const disabledSpy = vi.fn();
 
       const mockField = createMockFieldWithErrors([
-        createMockError(
-          () => {
-            hiddenSpy();
-          },
-          { hidden: true },
-        ),
-        createMockError(
-          () => {
-            disabledSpy();
-          },
-          { disabled: true },
-        ),
+        createMockError(hiddenSpy, { hidden: true }),
+        createMockError(disabledSpy, { disabled: true }),
       ]);
 
       const result = focusFirstInvalid(mockField);
@@ -216,30 +208,13 @@ describe('focusFirstInvalid', () => {
       expect(result).toBe(false);
       expect(hiddenSpy).not.toHaveBeenCalled();
       expect(disabledSpy).not.toHaveBeenCalled();
-    });
-
-    it('warns once in dev mode when no error could be focused', () => {
-      // Unit tests run in Angular dev mode (isDevMode() === true), so the
-      // diagnostic warning is expected to fire exactly once.
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
-        // suppress the warning output during the test run
-      });
-
-      const mockField = createMockFieldWithErrors([
-        createMockError(() => undefined, { hidden: true }),
-        createMockError(() => undefined, { disabled: true }),
-      ]);
-
-      const result = focusFirstInvalid(mockField);
-
-      expect(result).toBe(false);
       expect(warnSpy).toHaveBeenCalledTimes(1);
       expect(warnSpy.mock.calls[0]?.[0]).toContain('focusFirstInvalid');
 
       warnSpy.mockRestore();
     });
 
-    it('should skip an error whose fieldTree state has no focusBoundControl method', () => {
+    it('skips an error whose malformed state has no focusBoundControl method', () => {
       const nextFocusSpy = vi.fn();
 
       const mockField = createMockFieldWithErrors([
@@ -255,7 +230,7 @@ describe('focusFirstInvalid', () => {
       expect(nextFocusSpy).toHaveBeenCalledOnce();
     });
 
-    it('should return false when the only error has no focusBoundControl method', () => {
+    it('returns false when the only error has a malformed state without focusBoundControl', () => {
       expectConsole('warn', 'could not focus any of them');
       const mockField = createMockFieldWithErrors([
         createMockErrorWithoutFocusBoundControl(),
@@ -405,19 +380,6 @@ describe('focusFirstInvalid', () => {
 
       warnSpy.mockRestore();
     });
-
-    it('counts a descendant binding (composite whose child registered) as a hit', () => {
-      // A composite control's focusBoundControl() descends into a child
-      // binding — the moved focus target is not the field's own element, but
-      // it is still a real, observable focus move that must count as success.
-      const mockField = createMockFieldWithErrors([
-        createMockDescendantFocusError(),
-      ]);
-
-      const result = focusFirstInvalid(mockField);
-
-      expect(result).toBe(true);
-    });
   });
 
   describe('Already-focused control (submit triggered from within the invalid field)', () => {
@@ -461,6 +423,64 @@ describe('focusFirstInvalid', () => {
       expect(result).toBe(true);
     });
   });
+
+  describe('with a real form', () => {
+    // These run against Angular's own FieldState, whose focusBoundControl()
+    // focuses the first registered binding or does nothing.
+    @Component({
+      selector: 'ngx-test-focus-real-form',
+      imports: [FormField],
+      template: `
+        <input id="first" [formField]="testForm.first" />
+        <input id="second" [formField]="testForm.second" />
+      `,
+    })
+    class RealFormHost {
+      readonly #model = signal({ first: '', second: '' });
+      readonly testForm = form(this.#model, (path) => {
+        required(path.first);
+        required(path.second);
+      });
+    }
+
+    @Component({
+      selector: 'ngx-test-focus-unbound',
+      imports: [FormField],
+      template: `<input id="bound" [formField]="testForm.bound" />`,
+    })
+    class UnboundHost {
+      readonly #model = signal({ bound: 'ok', unbound: '' });
+      readonly testForm = form(this.#model, (path) => {
+        required(path.unbound);
+      });
+    }
+
+    it('focuses the first invalid control', async () => {
+      const { fixture } = await render(RealFormHost);
+
+      expect(focusFirstInvalid(fixture.componentInstance.testForm)).toBe(true);
+
+      expect(document.activeElement?.id).toBe('first');
+    });
+
+    it('keeps focus on the first invalid control when the submit came from inside it', async () => {
+      const { fixture } = await render(RealFormHost);
+      document.querySelector<HTMLInputElement>('input#first')?.focus();
+
+      expect(focusFirstInvalid(fixture.componentInstance.testForm)).toBe(true);
+
+      expect(document.activeElement?.id).toBe('first');
+    });
+
+    it('returns false and warns when the invalid field has no bound control', async () => {
+      expectConsole('warn', 'could not focus any of them');
+      const { fixture } = await render(UnboundHost);
+
+      expect(focusFirstInvalid(fixture.componentInstance.testForm)).toBe(false);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
 });
 
 /**
@@ -474,18 +494,6 @@ function createMockFieldWithErrors(
     errors: [...errors] as ValidationError.WithFieldTree[],
     valid: errors.length === 0,
     invalid: errors.length > 0,
-    value: {},
-  });
-}
-
-/**
- * Helper: Create mock FieldTree for valid form.
- */
-function createMockField(valid: boolean): FieldTree<unknown> {
-  return createMockFieldTree({
-    errors: [],
-    valid,
-    invalid: !valid,
     value: {},
   });
 }
@@ -527,8 +535,9 @@ function createMockError(
 
 /**
  * Helper: Create a mock ValidationError whose resolved `FieldState` has no
- * `focusBoundControl` method — simulating a custom control that never called
- * `registerAsBinding()`. `focusFirstInvalid()` must skip such errors.
+ * `focusBoundControl` method. A real `FieldState` always has one, so this is
+ * a malformed runtime payload. `focusFirstInvalid()` must skip such errors.
+ * The real unbound-control case is the silent no-op below.
  */
 function createMockErrorWithoutFocusBoundControl(): ValidationError.WithFieldTree {
   return {
@@ -564,28 +573,6 @@ function createMockNoopError(
         focusBoundControlSpy();
         // Deliberately does not touch document.activeElement — mirrors
         // Angular's silent no-op for an unbound custom control.
-      },
-      invalid: true,
-      valid: false,
-      value: '',
-    }),
-  } satisfies ValidationError.WithFieldTree;
-}
-
-/**
- * Helper: Create a mock ValidationError simulating a composite control whose
- * `focusBoundControl()` descends into a child's registered binding. The
- * focused element is not the field's own element, but focus still moves.
- */
-function createMockDescendantFocusError(): ValidationError.WithFieldTree {
-  const descendantTarget = createFocusTarget();
-  return {
-    kind: 'required',
-    message: 'Required',
-    fieldTree: createMockFieldTree({
-      errors: [],
-      focusBoundControl: (_options?: FocusOptions): void => {
-        descendantTarget.focus();
       },
       invalid: true,
       valid: false,

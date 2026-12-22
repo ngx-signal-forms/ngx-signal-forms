@@ -1,59 +1,35 @@
 /**
- * Compile-and-behavior fixture for the worked example documented in
- * `docs/CUSTOM_WRAPPERS.md` → "Composing ARIA primitives".
- *
- * The directive below is a near-verbatim copy of the example in the docs.
- * Its purpose is twofold:
- *
- * 1. **Compile guarantee.** The docs example must compile against the
- *    `@ngx-signal-forms/toolkit` and `@ngx-signal-forms/toolkit/headless`
- *    public surfaces — never internal source paths. If the public surface
- *    drifts, this fixture fails to typecheck and the docs go red with the
- *    code.
- * 2. **Behavior smoke test.** A minimal end-to-end mounts the directive on a
- *    host template with an `<input [formField]>` and asserts the three
- *    managed ARIA attributes track the factories' outputs through
- *    `afterEveryRender` phasing.
- *
- * Intentional diffs from the docs:
- *   - The docs example exports the directive
- *     (`export class MyDesignSystemAriaDirective`) so consumers can import it
- *     from their own module. This fixture drops the `export` because
- *     `eslint-plugin-jest(no-export)` forbids exports from spec files. Drop
- *     in the `export` keyword if you transplant this into a non-test source
- *     file.
- *   - `signal` is imported at the top of the spec alongside the other
- *     `@angular/core` test imports rather than inside the verbatim-copy
- *     block, so the docs example block stays focused on the directive's own
- *     dependencies.
- *
- * Keep this file in lockstep with the worked example in
- * `docs/CUSTOM_WRAPPERS.md`. If you change one, change the other.
+ * Runs the worked example from `docs/CUSTOM_WRAPPERS.md`, "Composing ARIA
+ * primitives". The directive between the markers is the docs code with one
+ * change: no `export`, because a spec file does not export. Copy a docs edit
+ * here too, so the example the docs show keeps compiling and behaving.
  */
-import { Component, signal } from '@angular/core';
-import { form, FormField, required } from '@angular/forms/signals';
+import { ApplicationRef, Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { form, FormField, required, validate } from '@angular/forms/signals';
+import { warningError } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 
-// -----------------------------------------------------------------------------
-// BEGIN: verbatim copy of the docs example
-// -----------------------------------------------------------------------------
-
+// BEGIN docs example
 import {
-  Directive,
-  ElementRef,
-  Injector,
   afterEveryRender,
   computed,
+  Directive,
+  ElementRef,
   inject,
+  signal,
 } from '@angular/core';
 import { FORM_FIELD, type FieldState } from '@angular/forms/signals';
 import {
-  NGX_SIGNAL_FORM_HINT_REGISTRY,
   createErrorVisibility,
+  createWarningVisibility,
   generateErrorId,
   generateWarningId,
+  isElementCssVisible,
+  NGX_SIGNAL_FORM_HINT_REGISTRY,
   resolveFieldName,
+  splitByKind,
 } from '@ngx-signal-forms/toolkit';
 import {
   createAriaDescribedBySignal,
@@ -63,28 +39,24 @@ import {
   type HintIdsRegistryLike,
 } from '@ngx-signal-forms/toolkit/headless';
 
-interface MyAriaDomSnapshot {
+interface DomSnapshot {
   readonly fieldName: string | null;
   readonly describedBy: string | null;
+  readonly isControlVisible: boolean;
 }
-
-const INITIAL_DOM_SNAPSHOT: MyAriaDomSnapshot = {
-  fieldName: null,
-  describedBy: null,
-};
 
 @Directive({
   selector: '[myDesignSystemAria][formField]',
 })
 class MyDesignSystemAriaDirective {
   readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly #injector = inject(Injector);
   readonly #formField = inject(FORM_FIELD);
   readonly #hintRegistry = inject<HintIdsRegistryLike | null>(
     NGX_SIGNAL_FORM_HINT_REGISTRY,
     { optional: true },
   );
 
+  // The bound field state. `field()` can be undefined on the first read.
   readonly #fieldState = computed<FieldState<unknown> | null>(() => {
     const field = this.#formField.field();
     const state =
@@ -92,18 +64,31 @@ class MyDesignSystemAriaDirective {
     return state ?? null;
   });
 
-  readonly #domSnapshot = signal(INITIAL_DOM_SNAPSHOT);
+  // Filled in the read phase below. Start with "visible" so aria-invalid
+  // does not flicker before the first layout.
+  readonly #dom = signal<DomSnapshot>({
+    fieldName: null,
+    describedBy: null,
+    isControlVisible: true,
+  });
 
-  readonly #visibility = createErrorVisibility(this.#fieldState);
+  // Timing from the nearest ngxSignalForm. Pass { strategy } to override.
+  readonly #showErrors = createErrorVisibility(this.#fieldState);
+  readonly #showWarnings = createWarningVisibility(this.#fieldState, {
+    errorVisibility: () =>
+      this.#showErrors() &&
+      splitByKind(this.#fieldState()?.errors() ?? []).blocking.length > 0,
+  });
 
   readonly #hintIds = createHintIdsSignal({
     registry: this.#hintRegistry,
-    fieldName: () => this.#domSnapshot().fieldName,
+    fieldName: () => this.#dom().fieldName,
   });
 
   readonly #ariaInvalid = createAriaInvalidSignal(
     this.#fieldState,
-    this.#visibility,
+    this.#showErrors,
+    computed(() => this.#dom().isControlVisible),
   );
 
   readonly #ariaRequired = createAriaRequiredSignal(this.#fieldState);
@@ -111,58 +96,61 @@ class MyDesignSystemAriaDirective {
   readonly #ariaDescribedBy = createAriaDescribedBySignal({
     fieldState: this.#fieldState,
     hintIds: this.#hintIds,
-    visibility: this.#visibility,
-    preservedIds: () => this.#domSnapshot().describedBy,
-    fieldName: () => this.#domSnapshot().fieldName,
+    visibility: this.#showErrors,
+    warningVisibility: this.#showWarnings,
+    preservedIds: () => this.#dom().describedBy,
+    fieldName: () => this.#dom().fieldName,
   });
 
   constructor() {
-    afterEveryRender(
-      {
-        earlyRead: () => this.#readDomSnapshot(),
-        write: (snapshot) => {
-          if (
-            snapshot.fieldName !== this.#domSnapshot().fieldName ||
-            snapshot.describedBy !== this.#domSnapshot().describedBy
-          ) {
-            this.#domSnapshot.set(snapshot);
-          }
-
-          this.#writeAttribute('aria-invalid', this.#ariaInvalid());
-          this.#writeAttribute('aria-required', this.#ariaRequired());
-          this.#writeAttribute('aria-describedby', this.#ariaDescribedBy());
-        },
+    afterEveryRender({
+      // Read the DOM before any write in the same frame.
+      earlyRead: () => this.#readDom(),
+      write: (snapshot) => {
+        const current = this.#dom();
+        if (
+          snapshot.fieldName !== current.fieldName ||
+          snapshot.describedBy !== current.describedBy ||
+          snapshot.isControlVisible !== current.isControlVisible
+        ) {
+          this.#dom.set(snapshot);
+        }
+        this.#write('aria-invalid', this.#ariaInvalid());
+        this.#write('aria-required', this.#ariaRequired());
+        this.#write('aria-describedby', this.#ariaDescribedBy());
       },
-      { injector: this.#injector },
-    );
+    });
   }
 
-  #readDomSnapshot(): MyAriaDomSnapshot {
+  #readDom(): DomSnapshot {
     const el = this.#element.nativeElement;
     const fieldName = resolveFieldName(el);
     const raw = el.getAttribute('aria-describedby');
+    const isControlVisible = isElementCssVisible(el);
 
     if (!raw || !fieldName) {
-      return { fieldName, describedBy: raw };
+      return { fieldName, describedBy: raw, isControlVisible };
     }
 
-    const managed = new Set<string>([
+    // Keep only IDs this directive does not manage.
+    const managed = new Set([
       ...this.#hintIds(),
       generateErrorId(fieldName),
       generateWarningId(fieldName),
     ]);
     const preserved = raw
       .split(' ')
-      .filter((part) => part && !managed.has(part))
+      .filter((id) => id && !managed.has(id))
       .join(' ');
 
     return {
       fieldName,
-      describedBy: preserved.length > 0 ? preserved : null,
+      describedBy: preserved || null,
+      isControlVisible,
     };
   }
 
-  #writeAttribute(name: string, value: string | null): void {
+  #write(name: string, value: string | null): void {
     if (value === null) {
       this.#element.nativeElement.removeAttribute(name);
     } else {
@@ -170,15 +158,10 @@ class MyDesignSystemAriaDirective {
     }
   }
 }
-
-// -----------------------------------------------------------------------------
-// END: verbatim copy of the docs example
-// -----------------------------------------------------------------------------
+// END docs example
 
 @Component({
   selector: 'ngx-docs-aria-host',
-  standalone: true,
-
   imports: [FormField, MyDesignSystemAriaDirective],
   template: `
     <input id="email" myDesignSystemAria [formField]="userForm.email" />
@@ -188,31 +171,43 @@ class DocsAriaHostComponent {
   readonly model = signal({ email: '' });
   readonly userForm = form(this.model, (path) => {
     required(path.email);
+    validate(path.email, ({ value }) =>
+      value().length > 0 && value().length < 8
+        ? warningError('short')
+        : undefined,
+    );
   });
 }
 
 describe('docs/CUSTOM_WRAPPERS.md — Composing ARIA primitives example', () => {
-  it('writes the managed ARIA attributes through the documented afterEveryRender phasing', async () => {
-    const { container, detectChanges } = await render(DocsAriaHostComponent);
+  it('writes aria-required, aria-invalid and aria-describedby as an error and a warning show', async () => {
+    const { container, fixture } = await render(DocsAriaHostComponent);
+    const app = TestBed.inject(ApplicationRef);
+    const input = container.querySelector<HTMLInputElement>('input#email')!;
+    const emailField = fixture.componentInstance.userForm.email;
 
-    // Allow the first afterEveryRender pass to commit DOM writes.
-    detectChanges();
-
-    const input = container.querySelector('input#email') as HTMLInputElement;
-
-    // `required(path.email)` flows through `createAriaRequiredSignal` and
-    // lands on the host element via the directive's write phase.
+    app.tick();
     expect(input.getAttribute('aria-required')).toBe('true');
-
-    // No interaction yet, so the default `'on-touch'` strategy keeps
-    // visibility false → aria-invalid is `'false'` (control is reachable but
-    // not announcing). The presence of the attribute confirms the directive
-    // is in scope and the factory is wired; the value confirms the
-    // visibility cascade is participating.
+    // Untouched: the default on-touch timing keeps the error hidden.
     expect(input.getAttribute('aria-invalid')).toBe('false');
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
 
-    // Without hints, errors visible, or preserved IDs, the describedBy
-    // factory accumulates nothing and the directive removes the attribute.
+    // Touched and still empty: the required error shows.
+    emailField().markAsTouched();
+    app.tick();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe('email-error');
+
+    // A short value clears the error and raises the warning.
+    emailField().value.set('abc');
+    app.tick();
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    expect(input.getAttribute('aria-describedby')).toBe('email-warning');
+
+    // A long value clears both.
+    emailField().value.set('abcdefghij');
+    app.tick();
+    expect(input.getAttribute('aria-invalid')).toBe('false');
     expect(input.hasAttribute('aria-describedby')).toBe(false);
   });
 });

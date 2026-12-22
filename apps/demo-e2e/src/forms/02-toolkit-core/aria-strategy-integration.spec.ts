@@ -8,8 +8,8 @@ import { expect, test } from '@ngx-signal-forms/e2e-testing';
  * - 'on-touch': aria-invalid shows only after field is touched (blurred)
  * - 'on-submit': aria-invalid shows only after form submission attempt
  *
- * Note: Signal Forms doesn't support runtime strategy changes, so we test
- * the default 'on-touch' behavior which is the most common use case.
+ * This spec covers the default 'on-touch' strategy. error-display-modes.spec.ts
+ * switches to the other two strategies.
  */
 
 test.describe('ARIA Strategy Integration', () => {
@@ -58,8 +58,11 @@ test.describe('ARIA Strategy Integration', () => {
       await ratingInput.focus();
       await ratingInput.fill('0');
 
-      /// On this wrapper-free page, auto-ARIA does not stamp author hint
-      /// ids. Before blur it must not link the error container either.
+      /// Before blur the hint is linked but the error container is not.
+      await expect(ratingInput).toHaveAttribute(
+        'aria-describedby',
+        /rating-hint/u,
+      );
       await expect(ratingInput).not.toHaveAttribute(
         'aria-describedby',
         /overallRating-error/u,
@@ -111,39 +114,6 @@ test.describe('ARIA Strategy Integration', () => {
       await expect(emailInput).not.toHaveAttribute(
         'aria-describedby',
         /email-error/u,
-      );
-    });
-  });
-
-  test('form submission should work with strategy-aware ARIA', async ({
-    page,
-  }) => {
-    await test.step('Submit valid form and verify ARIA state', async () => {
-      /// Fill form with valid data
-      await page.locator('#name').fill('John Doe');
-      await page.locator('#email').fill('john@example.com');
-      await page.locator('#productUsed').selectOption('Web App');
-      await page.locator('#overallRating').fill('5');
-
-      /// Blur last field to ensure change detection
-      await page.locator('#overallRating').blur();
-
-      /// All required fields should be valid (no aria-invalid="true")
-      await expect(page.locator('#name')).not.toHaveAttribute(
-        'aria-invalid',
-        'true',
-      );
-      await expect(page.locator('#email')).not.toHaveAttribute(
-        'aria-invalid',
-        'true',
-      );
-      await expect(page.locator('#productUsed')).not.toHaveAttribute(
-        'aria-invalid',
-        'true',
-      );
-      await expect(page.locator('#overallRating')).not.toHaveAttribute(
-        'aria-invalid',
-        'true',
       );
     });
   });

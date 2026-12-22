@@ -240,18 +240,11 @@ describe('createHintIdsSignal – registry-with-fieldName-filter path', () => {
 // ---------------------------------------------------------------------------
 
 describe('createHintIdsSignal – both-absent path', () => {
-  it('returns an empty list when no identity and no registry are provided', () => {
-    const result = createHintIdsSignal();
-    expect(result()).toEqual([]);
-  });
-
-  it('returns an empty list when identity is null and registry is null', () => {
-    const result = createHintIdsSignal({ identity: null, registry: null });
-    expect(result()).toEqual([]);
-  });
-
-  it('returns an empty list when only a fieldName reader is supplied', () => {
-    const result = createHintIdsSignal({ fieldName: () => 'email' });
-    expect(result()).toEqual([]);
+  it.each([
+    ['no options', undefined],
+    ['null identity and null registry', { identity: null, registry: null }],
+    ['only a fieldName reader', { fieldName: () => 'email' }],
+  ] as const)('returns an empty list with %s', (_, options) => {
+    expect(createHintIdsSignal(options)()).toEqual([]);
   });
 });

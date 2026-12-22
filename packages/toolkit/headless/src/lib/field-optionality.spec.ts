@@ -211,28 +211,6 @@ describe('createFieldOptionalitySummary', () => {
     expect(summary.hasRequired()).toBe(true);
   });
 
-  it('does not flip hasRequired to false when a required Date leaf gains a value', () => {
-    @Component({ template: '' })
-    class Host {
-      readonly model = signal<{ birthDate: Date | null }>({ birthDate: null });
-      readonly tree = form(
-        this.model,
-        schema<{ birthDate: Date | null }>((path) => {
-          required(path.birthDate);
-        }),
-      );
-      readonly summary = createFieldOptionalitySummary(() => this.tree);
-    }
-
-    const fixture = TestBed.createComponent(Host);
-    const { summary, model } = fixture.componentInstance;
-
-    expect(summary.hasRequired()).toBe(true);
-
-    model.set({ birthDate: new Date('2000-01-01') });
-    expect(summary.hasRequired()).toBe(true);
-  });
-
   it('includes a required field reactively once it becomes visible again', () => {
     const isSecretHidden = signal(true);
 

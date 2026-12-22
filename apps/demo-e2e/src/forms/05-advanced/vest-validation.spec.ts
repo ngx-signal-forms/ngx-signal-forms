@@ -26,24 +26,6 @@ test.describe('Validation - Vest-Only Validation', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('Vest-Only Validation - renders form controls', async ({ page }) => {
-    await test.step('Verify the key form controls are available', async () => {
-      await expect(
-        page.getByLabel('Account type', { exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByLabel('Billing country', { exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByLabel('Work email', { exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Create account' }),
-      ).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Reset' })).toBeVisible();
-    });
-  });
-
   test('Vest-Only Validation - requires company and VAT for EU business accounts', async ({
     page,
   }) => {
@@ -166,6 +148,7 @@ test.describe('Validation - Vest-Only Validation', () => {
 
     await test.step('Verify each pair grid resolves to a single column', async () => {
       const gridCount = await pairGrids.count();
+      expect(gridCount).toBeGreaterThan(0);
 
       for (let index = 0; index < gridCount; index += 1) {
         await expect

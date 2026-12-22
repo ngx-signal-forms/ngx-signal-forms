@@ -326,6 +326,53 @@ describe('createErrorMessageSignal — warning cascade', () => {
     expect(warnings().map((r) => r.kind)).toEqual(['warn:weak']);
   });
 
+  it('reveals errors under on-submit once the submitted status changes', () => {
+    const injector = injectorWithRegistry(null);
+    const field = mockFieldState({
+      touched: true,
+      errors: [{ kind: 'required', message: 'Required' }],
+    });
+    const submittedStatus = signal<'unsubmitted' | 'submitted'>('unsubmitted');
+
+    const result = runInInjectionContext(injector, () =>
+      createErrorMessageSignal(() => field, {
+        fieldName: 'password',
+        strategy: 'on-submit',
+        submittedStatus,
+      }),
+    );
+
+    expect(result()).toEqual([]);
+
+    submittedStatus.set('submitted');
+
+    expect(result().map((r) => r.kind)).toEqual(['required']);
+  });
+
+  it('reveals warnings under an on-submit warningStrategy once the submitted status changes', () => {
+    const injector = injectorWithRegistry(null);
+    const field = mockFieldState({
+      touched: true,
+      errors: [weakWarning],
+    });
+    const submittedStatus = signal<'unsubmitted' | 'submitted'>('unsubmitted');
+
+    const result = runInInjectionContext(injector, () =>
+      createErrorMessageSignal(() => field, {
+        fieldName: 'password',
+        warningStrategy: 'on-submit',
+        submittedStatus,
+        includeWarnings: 'only',
+      }),
+    );
+
+    expect(result()).toEqual([]);
+
+    submittedStatus.set('submitted');
+
+    expect(result().map((r) => r.kind)).toEqual(['warn:weak']);
+  });
+
   it('honors an explicit warningStrategy over the error strategy', () => {
     const injector = injectorWithRegistry(null);
     const field = mockFieldState({

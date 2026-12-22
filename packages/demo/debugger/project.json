@@ -6,6 +6,19 @@
   "tags": ["scope:demo", "type:lib"],
   "projectType": "library",
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "options": {
+        "command": "pnpm exec tsc6 -p packages/demo/debugger/tsconfig.spec.json --noEmit",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "test": {
       "options": {
         "config": "./vite.config.mts"

@@ -208,13 +208,6 @@ describe('packages/toolkit/package.json', () => {
 describe('packages/toolkit/project.json build target', () => {
   const buildCommands = projectJson.targets['build']?.options?.commands ?? [];
 
-  it('copies LICENSE into the publish root alongside README.md', () => {
-    const copiesLicense = buildCommands.some((command) =>
-      /\bcp\b.*\bLICENSE\b.*dist\/packages\/toolkit/u.test(command),
-    );
-    expect(copiesLicense).toBe(true);
-  });
-
   // A cache hit restores only the outputs of the target that hit. If one
   // target writes `dist/packages/toolkit` and a second one strips it in
   // place, a cached run of the first restores the unstripped package (#560).

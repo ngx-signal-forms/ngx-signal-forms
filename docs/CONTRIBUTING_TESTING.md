@@ -66,10 +66,10 @@ await expect
   .toBe('rgb(161, 98, 7)');
 ```
 
-## Console messages fail a toolkit spec
+## Console messages fail a spec
 
-A toolkit spec fails when it logs a `console.error` or `console.warn` that it
-does not expect. First look for a mistake in the spec, such as a missing
+A toolkit or demo spec fails when it logs a `console.error` or `console.warn`
+that it does not expect. First look for a mistake in the spec, such as a missing
 `FormField` import. If the message belongs to the case, expect it inside the
 test:
 
@@ -122,8 +122,8 @@ change can still select a build as a project-configuration change; use
   `apps/demo`.
 - To use installed Chrome instead of Playwright's bundled Chromium, prefix
   toolkit browser or demo e2e commands with `PLAYWRIGHT_BROWSER_CHANNEL=chrome`.
-- The demo has no `typecheck` target, and its specs are not type-checked.
-  `pnpm nx build demo` type-checks the app code.
+- `pnpm nx run-many -t typecheck` type-checks the specs of the toolkit, the
+  four demo apps and the debugger. Vitest does not check types.
 - The demo end-to-end tests use a dev server on port 4600 that is already
   running, or start one.
 - Local and CI e2e tasks depend on an Nx continuous server task and wait for

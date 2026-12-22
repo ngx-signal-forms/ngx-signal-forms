@@ -22,15 +22,6 @@ test.describe('Validation - Zod-Only Validation', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('renders form controls', async ({ page }) => {
-    await expect(page.getByLabel('First name', { exact: true })).toBeVisible();
-    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
-    await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Save baseline form' }),
-    ).toBeVisible();
-  });
-
   test('shows structural Zod errors for empty submit', async ({ page }) => {
     await page.getByRole('button', { name: 'Save baseline form' }).click();
 

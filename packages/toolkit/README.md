@@ -145,6 +145,9 @@ The `submittedStatus` signal is `'unsubmitted'`, `'submitting'`, or
 `'submitted'`. It becomes `'submitted'` after any submit attempt, valid or not,
 and returns to `'unsubmitted'` after `form().reset()`.
 
+A submit attempt marks every field as touched, also when the form has no
+`submission` options. With `on-touch` timing, all errors then show.
+
 The directive provides `NGX_SIGNAL_FORM_CONTEXT`, so child components read the
 timing and status without inputs. Angular's `FormRoot` still adds
 `novalidate`, prevents the native submit, and calls `submit()`.

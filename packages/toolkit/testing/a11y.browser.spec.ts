@@ -118,6 +118,37 @@ describe('expectNoA11yViolations', () => {
   });
 });
 
+describe('expectNoA11yViolations animation settling', () => {
+  it('waits for a running finite animation before scanning', async () => {
+    const host = mount(`
+      <style>
+        @keyframes ngx-a11y-settle-fade {
+          from { opacity: 0.2; }
+          to { opacity: 1; }
+        }
+      </style>
+      <p id="ngx-a11y-settle-target" style="animation: ngx-a11y-settle-fade 300ms linear both;">
+        Fading text
+      </p>
+    `);
+    const target = host.querySelector<HTMLElement>('#ngx-a11y-settle-target')!;
+
+    expect(
+      target
+        .getAnimations()
+        .some((animation) => animation.playState === 'running'),
+    ).toBe(true);
+
+    await expectNoA11yViolations(host);
+
+    expect(
+      target
+        .getAnimations()
+        .every((animation) => animation.playState === 'finished'),
+    ).toBe(true);
+  });
+});
+
 describe('expectNoA11yViolations default context', () => {
   // The `context` parameter documents (a11y.ts) that a bare, zero-argument
   // call scans the whole `document.body`. Every other spec in the workspace
@@ -742,6 +773,64 @@ describe('expectVisibleFocusIndicator', () => {
     expect(() => {
       expectVisibleFocusIndicator(target);
     }).toThrow(/:focus-visible/u);
+  });
+
+  it('does not throw for a focused element with a blur-only box-shadow', async () => {
+    mount(`
+      <button type="button" id="ngx-a11y-focus-blur-anchor">Before</button>
+      <input
+        id="ngx-a11y-focus-blur-target"
+        style="outline: none; box-shadow: 0 0 4px 0 black;"
+      />
+    `);
+
+    const target = await tabInto('ngx-a11y-focus-blur-anchor');
+    expect(() => {
+      expectVisibleFocusIndicator(target);
+    }).not.toThrow();
+  });
+
+  it('throws for a mouse-focused element that is not :focus-visible, even with a visible outline', async () => {
+    const host = mount(
+      `<button type="button" id="ngx-a11y-focus-mouse-target" style="outline: 2px solid black;">Click</button>`,
+    );
+    const target = host.querySelector<HTMLElement>(
+      '#ngx-a11y-focus-mouse-target',
+    )!;
+
+    await userEvent.click(target);
+
+    expect(document.activeElement).toBe(target);
+    expect(target.matches(':focus-visible')).toBe(false);
+    expect(() => {
+      expectVisibleFocusIndicator(target);
+    }).toThrow(/:focus-visible/u);
+  });
+
+  it('accepts a :focus-within container with a visible outline and rejects a container without focus', async () => {
+    const host = mount(`
+      <button type="button" id="ngx-a11y-focus-within-anchor">Before</button>
+      <div id="ngx-a11y-focus-within-ring" style="outline: 2px solid black;">
+        <input id="ngx-a11y-focus-within-inside" />
+      </div>
+      <div id="ngx-a11y-focus-within-idle" style="outline: 2px solid black;">
+        <input id="ngx-a11y-focus-within-elsewhere" />
+      </div>
+    `);
+
+    const inside = await tabInto('ngx-a11y-focus-within-anchor');
+    expect(inside.id).toBe('ngx-a11y-focus-within-inside');
+
+    expect(() => {
+      expectVisibleFocusIndicator(
+        host.querySelector('#ngx-a11y-focus-within-ring')!,
+      );
+    }).not.toThrow();
+    expect(() => {
+      expectVisibleFocusIndicator(
+        host.querySelector('#ngx-a11y-focus-within-idle')!,
+      );
+    }).toThrow(/:focus-within/u);
   });
 
   /**

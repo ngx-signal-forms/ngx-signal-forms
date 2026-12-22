@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldError } from '../../assistive/form-field-error';
 import { NgxFormFieldWrapper } from '../../form-field/form-field-wrapper';
 import { NgxSignalFormToolkit } from '../../index';
-import { NgxFieldIdentity } from '../services/field-identity';
+import { expectConsole } from '../utilities/testing/console-guard';
 import { NgxFieldIdentityProvider } from './field-identity-provider';
 
 /**
@@ -165,6 +165,8 @@ describe('NgxFieldIdentityProvider', () => {
   });
 
   it('clears the name when the bound value goes null, without falling back to the control id', async () => {
+    expectConsole('warn', 'no element has that id');
+
     @Component({
       selector: 'ngx-test-nullable-wrapper',
       hostDirectives: [
@@ -196,23 +198,24 @@ describe('NgxFieldIdentityProvider', () => {
       );
     }
 
-    const { fixture } = await render(NullableHost, {
+    const { container, fixture } = await render(NullableHost, {
       inputs: { name: 'account' },
     });
-    const control = fixture.nativeElement.querySelector('input#username');
+    // The error shows once the field is touched, so the id list reveals which
+    // name auto-aria uses.
+    fixture.componentInstance.userForm.username().markAsTouched();
+    await fixture.whenStable();
+    const control = container.querySelector('input#username');
 
-    // A resolved name drives ARIA; an explicit null means "not resolvable
-    // yet", which must skip ARIA wiring rather than silently reverting to
-    // the control's `id`.
-    expect(control?.getAttribute('aria-invalid')).not.toBeNull();
+    expect(control?.getAttribute('aria-describedby')).toBe('account-error');
 
+    // An explicit null means "not resolvable yet", which must skip ARIA wiring
+    // rather than silently reverting to the control's `id`.
     fixture.componentRef.setInput('name', null);
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const describedBy = control?.getAttribute('aria-describedby') ?? '';
-    expect(describedBy).not.toContain('username-error');
-    expect(describedBy).not.toContain('account-error');
+    expect(control?.hasAttribute('aria-describedby')).toBe(false);
   });
 });
 
@@ -243,26 +246,6 @@ describe('NgxFieldIdentityProvider — composed by NgxFormFieldWrapper', () => {
       }),
     );
   }
-
-  it('provides the identity through the directive, not a duplicate providers entry', async () => {
-    const { fixture } = await render(BuiltinWrapperHost, {
-      inputs: { explicitName: 'account' },
-    });
-
-    const wrapperEl = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLElement>('ngx-form-field-wrapper');
-    const wrapperNode = fixture.debugElement.query(
-      (candidate) => candidate.nativeElement === wrapperEl,
-    );
-
-    // The directive must be on the wrapper's own host — that is the element
-    // injector the projected control resolves `NgxFieldIdentity` through.
-    expect(wrapperNode.injector.get(NgxFieldIdentityProvider)).toBeTruthy();
-    expect(wrapperNode.injector.get(NgxFieldIdentity).fieldName()).toBe(
-      'account',
-    );
-  });
 
   it('routes a consumer-bound fieldName through the directive (cascade tier 1)', async () => {
     const { fixture } = await render(BuiltinWrapperHost, {

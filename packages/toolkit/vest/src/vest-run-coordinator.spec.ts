@@ -377,7 +377,8 @@ describe('createVestRunCoordinator', () => {
   describe('FIFO ordering for contested runs', () => {
     it('serialises whole-suite runs from different cache keys in request order', async () => {
       const coordinator = createVestRunCoordinator();
-      const { suite, started, finish } = createControllableSuite();
+      const { suite, started, finish, settledResult } =
+        createControllableSuite();
 
       // A starts immediately: nothing else is pending on this suite.
       const first = coordinator.request({ suite, cacheKey: {}, value: 'a' });
@@ -407,7 +408,7 @@ describe('createVestRunCoordinator', () => {
       });
 
       finish('c');
-      await expect(third.settled()).resolves.toBeDefined();
+      await expect(third.settled()).resolves.toBe(settledResult);
     });
 
     it('does not queue focused runs, which are the intentional shared-suite pattern', () => {
@@ -516,15 +517,8 @@ describe('createVestRunCoordinator', () => {
       // settle), so assert the property that matters rather than a count: each
       // callback fired, and every subscription was torn down rather than
       // leaked.
-      const synchronousInvocations = invocations;
-      expect(synchronousInvocations).toBeGreaterThan(0);
+      expect(invocations).toBeGreaterThan(0);
       expect(listeners.size).toBe(0);
-
-      // A later idle event must therefore reach nobody.
-      for (const listener of listeners) {
-        listener();
-      }
-      expect(invocations).toBe(synchronousInvocations);
     });
   });
 
@@ -658,6 +652,76 @@ describe('createVestRunCoordinator', () => {
       const handle = coordinator.request({ suite, cacheKey: {}, value: 'a' });
 
       await expect(handle.settled()).rejects.toBe(failure);
+    });
+  });
+
+  describe('a rejected run', () => {
+    // A suite without `subscribe`/`get` has no idle event, so the run's own
+    // thenable is the only signal the queue can use to move on.
+    function withRejectingRun(
+      suite: VestRunnableSuite<string>,
+      rejecting: string,
+      failure: Error,
+    ): VestRunnableSuite<string> {
+      return {
+        ...suite,
+        run: (value) =>
+          value === rejecting ? Promise.reject(failure) : suite.run(value),
+      };
+    }
+
+    it('does not strand a queued run behind an immediate run that rejected', async () => {
+      const coordinator = createVestRunCoordinator();
+      const { suite, started } = createControllableSuite({
+        withEventBus: false,
+      });
+      const failure = new Error('suite blew up');
+      const failing = withRejectingRun(suite, 'a', failure);
+
+      const first = coordinator.request({
+        suite: failing,
+        cacheKey: {},
+        value: 'a',
+      });
+      const second = coordinator.request({
+        suite: failing,
+        cacheKey: {},
+        value: 'b',
+      });
+      expect(second.deferred).toBe(true);
+      await expect(first.settled()).rejects.toBe(failure);
+
+      await vi.waitFor(() => {
+        expect(started).toEqual(['b']);
+      });
+    });
+
+    it('does not strand a later contender behind a queued run that rejected', async () => {
+      const coordinator = createVestRunCoordinator();
+      const { suite, started, finish } = createControllableSuite({
+        withEventBus: false,
+      });
+      const failure = new Error('queued run blew up');
+      const failing = withRejectingRun(suite, 'b', failure);
+
+      coordinator.request({ suite: failing, cacheKey: {}, value: 'a' });
+      const second = coordinator.request({
+        suite: failing,
+        cacheKey: {},
+        value: 'b',
+      });
+      const third = coordinator.request({
+        suite: failing,
+        cacheKey: {},
+        value: 'c',
+      });
+      expect(third.deferred).toBe(true);
+
+      finish('a');
+      await expect(second.settled()).rejects.toBe(failure);
+      await vi.waitFor(() => {
+        expect(started).toEqual(['a', 'c']);
+      });
     });
   });
 

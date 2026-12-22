@@ -49,13 +49,13 @@ describe('BOUND_CONTROL_SELECTOR', () => {
     expect(firstMatch(host)).toBeNull();
   });
 
-  it('finds a custom element carrying [id][formField]', () => {
+  it('finds a custom element with a static formField attribute', () => {
     const host = makeHost(
       '<ngx-custom-control id="custom" formfield="true"></ngx-custom-control>',
     );
-    // jsdom lowercases attribute names but the selector targets the
-    // `formField` attribute case-insensitively via the DOM's attribute
-    // matching, which is itself case-insensitive for HTML.
+    // A `[formField]="tree.x"` binding renders no attribute, so this branch
+    // only matches markup that writes `formField` as a plain attribute.
+    // HTML attribute names match case-insensitively.
     const control = firstMatch(host);
     expect(control?.id).toBe('custom');
   });

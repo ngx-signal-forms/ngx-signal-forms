@@ -242,7 +242,8 @@ export interface FieldsetStateSignals {
  *
  * ## Features
  *
- * - **Aggregated Errors**: Collects errors from all nested fields via `errorSummary()`
+ * - **Aggregated Errors**: Collects the group's own errors, and with
+ *   `includeNestedErrors` also those of all nested fields via `errorSummary()`
  * - **Deduplication**: Same error shown only once even if multiple fields have it
  * - **Warning Support**: Non-blocking warnings (with `warn:` prefix), timed independently
  *   of blocking errors via `warningStrategy` (defaults to `'on-touch'`)

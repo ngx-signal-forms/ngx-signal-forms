@@ -111,6 +111,9 @@ describe('WizardContainerComponent draft resume', () => {
       { status: 404, statusText: 'Not Found' },
     );
     await fixture.whenStable();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your saved draft could not be loaded.',
+    );
 
     void TestBed.inject(WizardStore).saveDraft({
       traveler: { ...createEmptyTraveler(), firstName: 'Ada' },
@@ -121,10 +124,6 @@ describe('WizardContainerComponent draft resume', () => {
       .flush({ draftId: 'draft-2', savedAt: new Date().toISOString() });
     await fixture.whenStable();
 
-    expect(
-      screen.queryByText('Your saved draft could not be loaded.', {
-        exact: false,
-      }),
-    ).toBeNull();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 });

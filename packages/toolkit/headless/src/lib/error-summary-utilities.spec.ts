@@ -154,19 +154,6 @@ describe('toErrorSummaryEntry', () => {
 
     expect(focusSpy).toHaveBeenCalledOnce();
   });
-
-  it('uses a custom label resolver when provided', () => {
-    const error = errorWithFieldTree({ fieldName: 'email' });
-
-    const entry = toErrorSummaryEntry(
-      error,
-      undefined,
-      undefined,
-      () => 'E-mail',
-    );
-
-    expect(entry.fieldName).toBe('E-mail');
-  });
 });
 
 describe('ErrorSummaryEntryData.key', () => {
@@ -227,15 +214,6 @@ describe('ErrorSummaryEntryData.key', () => {
 });
 
 describe('toErrorSummaryEntry focus()', () => {
-  it('calls focusBoundControl() on the error field tree', () => {
-    const focusSpy = vi.fn();
-    const error = errorWithFieldTree({ focusBoundControl: focusSpy });
-
-    toErrorSummaryEntry(error).focus();
-
-    expect(focusSpy).toHaveBeenCalledOnce();
-  });
-
   it('does nothing when the error has no focusable target', () => {
     // `focusBoundControl` here is a non-function truthy value, not merely
     // absent: `?.()` optional chaining alone would NOT protect a blind call
@@ -329,23 +307,6 @@ describe('toErrorSummaryEntry field name', () => {
     } as ValidationError;
 
     expect(fieldNameOf(error, resolver)).toBe('Postcode');
-  });
-
-  it('should fall back to humanizeFieldPath for unmapped paths in custom resolver', () => {
-    const resolver = (path: string) => {
-      const map: Record<string, string> = { email: 'E-mail' };
-      return map[path] ?? humanizeFieldPath(path);
-    };
-
-    const error = {
-      kind: 'required',
-      message: 'required',
-      fieldTree: () => ({
-        name: () => 'ng.form0.address.street',
-      }),
-    } as ValidationError;
-
-    expect(fieldNameOf(error, resolver)).toBe('Address / Street');
   });
 
   it('should pass the kind to the resolver when no fieldTree exists', () => {

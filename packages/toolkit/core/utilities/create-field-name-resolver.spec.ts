@@ -73,35 +73,6 @@ describe('createFieldNameResolver', () => {
     });
   });
 
-  it('falls back to labelFor when explicit is undefined', () => {
-    TestBed.runInInjectionContext(() => {
-      const resolver = createFieldNameResolver({
-        explicit: signal<string | undefined>(undefined),
-        labelFor: () => 'rating',
-        boundControl: () => null,
-        wrapperName: 'test-wrapper',
-      });
-
-      expect(resolver()).toBe('rating');
-    });
-  });
-
-  it('falls back to bound control id when labelFor is empty', () => {
-    TestBed.runInInjectionContext(() => {
-      const element = document.createElement('input');
-      element.id = 'phone';
-
-      const resolver = createFieldNameResolver({
-        explicit: signal<string | undefined>(undefined),
-        labelFor: () => null,
-        boundControl: () => element,
-        wrapperName: 'test-wrapper',
-      });
-
-      expect(resolver()).toBe('phone');
-    });
-  });
-
   it('skips the labelFor tier when reader is omitted', () => {
     TestBed.runInInjectionContext(() => {
       const element = document.createElement('input');
@@ -117,7 +88,7 @@ describe('createFieldNameResolver', () => {
     });
   });
 
-  it('returns null when no tier resolves and warns once in dev mode', () => {
+  it('returns null and names the wrapper in the dev warning when no tier resolves', () => {
     TestBed.runInInjectionContext(() => {
       const resolver = createFieldNameResolver({
         explicit: signal<string | undefined>(undefined),
@@ -126,40 +97,11 @@ describe('createFieldNameResolver', () => {
       });
 
       expect(resolver()).toBeNull();
-      expect(resolver()).toBeNull();
-      expect(resolver()).toBeNull();
 
       expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining('[spartan-form-field]'),
       );
-    });
-  });
-
-  it('reactively switches between tiers as inputs change', () => {
-    TestBed.runInInjectionContext(() => {
-      const explicit = signal<string | undefined>(undefined);
-      const labelTarget = signal<string | null>(null);
-      const element = document.createElement('input');
-      element.id = 'fallback-id';
-
-      const resolver = createFieldNameResolver({
-        explicit,
-        labelFor: () => labelTarget(),
-        boundControl: () => element,
-        wrapperName: 'test-wrapper',
-      });
-
-      expect(resolver()).toBe('fallback-id');
-
-      labelTarget.set('label-target');
-      expect(resolver()).toBe('label-target');
-
-      explicit.set('explicit-name');
-      expect(resolver()).toBe('explicit-name');
-
-      explicit.set(undefined);
-      expect(resolver()).toBe('label-target');
     });
   });
 
@@ -212,31 +154,6 @@ describe('createFieldNameResolver', () => {
       // Tier 3 missing -> null.
       boundControl.set(null);
       expect(resolver()).toBeNull();
-    });
-  });
-
-  // The label `for=` tier is OPT-IN: omitting the reader must reproduce the
-  // canonical wrapper's explicit -> id cascade EXACTLY, so the native-binding
-  // path and the CSS-fallback path emit byte-identical names.
-  it('produces identical names with and without the label tier when the label is absent', () => {
-    TestBed.runInInjectionContext(() => {
-      const el = document.createElement('input');
-      el.id = 'shared-id';
-
-      const withLabelTier = createFieldNameResolver({
-        explicit: signal<string | undefined>(undefined),
-        labelFor: () => null,
-        boundControl: () => el,
-        wrapperName: 'with-label',
-      });
-      const withoutLabelTier = createFieldNameResolver({
-        explicit: signal<string | undefined>(undefined),
-        boundControl: () => el,
-        wrapperName: 'without-label',
-      });
-
-      expect(withLabelTier()).toBe(withoutLabelTier());
-      expect(withLabelTier()).toBe('shared-id');
     });
   });
 

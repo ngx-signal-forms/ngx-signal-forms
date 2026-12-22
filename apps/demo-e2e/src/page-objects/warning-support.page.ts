@@ -58,16 +58,6 @@ export class WarningSupportPage extends ErrorStrategyFormPage {
   }
 
   /**
-   * Fill the form with weak password to trigger warning.
-   * @deprecated Use fillWithWarnings() instead for more comprehensive warning testing
-   */
-  async fillWithWeakPassword(): Promise<void> {
-    await this.usernameInput.fill('testuser');
-    await this.emailInput.fill('test@example.com');
-    await this.passwordInput.fill('weak123!'); // Short but valid
-  }
-
-  /**
    * Submit the form
    */
   async submit(): Promise<void> {

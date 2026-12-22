@@ -52,6 +52,18 @@ const emulateReducedMotion: BrowserCommand<
 };
 
 /**
+ * Sets the emulated `prefers-contrast` media feature. `'reset'` clears the
+ * emulation.
+ */
+const emulateContrast: BrowserCommand<
+  ['more' | 'no-preference' | 'reset']
+> = async (context, contrast) => {
+  await context.page.emulateMedia({
+    contrast: contrast === 'reset' ? null : contrast,
+  });
+};
+
+/**
  * Active CDP sessions used by {@link emulatePointer}. Emulation overrides in
  * Chromium are scoped to the CDP session lifetime and revert as soon as the
  * session detaches, so keep the session open until `'fine'` or `'reset'`.
@@ -137,6 +149,7 @@ export default defineConfig({
         emulateColorScheme,
         emulateForcedColors,
         emulateReducedMotion,
+        emulateContrast,
         emulatePointer,
       },
       instances: [

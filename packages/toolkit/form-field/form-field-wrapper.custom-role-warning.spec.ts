@@ -8,7 +8,7 @@ import {
 } from '@angular/forms/signals';
 import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 
 /**
@@ -17,11 +17,12 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
  * `aria-required` (`slider`, `button`), the descendant check used to miss
  * that control. The wrapper's own auto-ARIA instance then warned that "this
  * custom host has no role", although the wrapper is never the control.
+ *
+ * The console guard fails this spec on any warning it does not expect, so the
+ * spec only has to render the case.
  */
 describe('NgxFormFieldWrapper — no missing-role warning for a wrapped custom control (#566)', () => {
   it('does not warn when the wrapped control has role="slider"', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
     @Component({
       selector: 'ngx-test-slider-control',
       host: {
@@ -64,14 +65,11 @@ describe('NgxFormFieldWrapper — no missing-role warning for a wrapped custom c
       });
     }
 
-    await render(TestComponent);
+    const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const autoAriaWarnings = warnSpy.mock.calls.filter(([message]) =>
-      String(message).includes('NgxSignalFormAutoAria'),
-    );
-    expect(autoAriaWarnings).toEqual([]);
-
-    warnSpy.mockRestore();
+    // The wrapped control is required, which is what makes the wrapper's own
+    // auto-ARIA instance reach the warning path.
+    expect(container.querySelector('[role="slider"]')).not.toBeNull();
   });
 });

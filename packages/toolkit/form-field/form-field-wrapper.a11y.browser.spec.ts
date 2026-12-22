@@ -652,7 +652,7 @@ describe('form-field wrapper — WCAG 2.2 AA conformance', () => {
       await expectNoA11yViolations(container);
     });
 
-    it('appearance="outline" in its invalid state has no violations', async () => {
+    it('appearance="outline" in its invalid state has no violations other than a contrast result axe cannot resolve', async () => {
       expectConsole('warn', 'color-contrast');
       const TestComponent = defineFixtureComponent(
         'ngx-test-a11y-outline',
@@ -695,7 +695,7 @@ describe('form-field wrapper — WCAG 2.2 AA conformance', () => {
       await expectNoA11yViolations(container);
     });
 
-    it('a field hidden via schema hidden() has no violations', async () => {
+    it('a field hidden via schema hidden() renders nothing', async () => {
       expectConsole('warn', "NG01916: Field 'secret' is hidden");
       const TestComponent = defineFixtureComponent(
         'ngx-test-a11y-hidden',
@@ -719,9 +719,13 @@ describe('form-field wrapper — WCAG 2.2 AA conformance', () => {
       const { container } = await render(TestComponent);
       await TestBed.inject(ApplicationRef).whenStable();
 
-      const wrapper = container.querySelector('ngx-form-field-wrapper');
+      // axe skips a hidden subtree, so a scan here would pass whatever the
+      // wrapper rendered. Assert that nothing is displayed instead.
+      const wrapper = container.querySelector<HTMLElement>(
+        'ngx-form-field-wrapper',
+      );
       expect(wrapper).toHaveAttribute('hidden', '');
-      await expectNoA11yViolations(container);
+      expect(getComputedStyle(wrapper!).display).toBe('none');
     });
   });
 
@@ -1175,17 +1179,13 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       const select =
         container.querySelector<HTMLSelectElement>('#country-focus')!;
 
-      // Negative control: before the tab, nothing is focused yet, so the
-      // helper must reject the resting (unfocused) style rather than pass
-      // because the CSS happens to already look right.
-      expect(() => {
-        expectVisibleFocusIndicator(content);
-      }).toThrow(/:focus-visible/u);
+      expect(getComputedStyle(content).outlineStyle).toBe('none');
 
       await tabIntoInput(container, 'select-anchor');
 
       expect(document.activeElement).toBe(select);
       expectVisibleFocusIndicator(content);
+      expect(getComputedStyle(content).outlineStyle).toBe('solid');
     });
 
     it('shows a visible focus indicator when a <textarea> is tabbed into', async () => {
@@ -1207,14 +1207,13 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       const textarea =
         container.querySelector<HTMLTextAreaElement>('#bio-focus')!;
 
-      expect(() => {
-        expectVisibleFocusIndicator(content);
-      }).toThrow(/:focus-visible/u);
+      expect(getComputedStyle(content).outlineStyle).toBe('none');
 
       await tabIntoInput(container, 'textarea-anchor');
 
       expect(document.activeElement).toBe(textarea);
       expectVisibleFocusIndicator(content);
+      expect(getComputedStyle(content).outlineStyle).toBe('solid');
     });
   });
 
@@ -1258,7 +1257,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       return resolved;
     };
 
-    it('applies the emulation and repaints the textual border from a forced-colors-only system color', async () => {
+    it('applies the emulation and draws a 2px solid textual border', async () => {
       // Default appearance. The outline appearance has its own specs below.
       const TestComponent = defineFixtureComponent(
         'ngx-test-a11y-forced-colors-border',
@@ -1291,9 +1290,8 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         '.ngx-signal-form-field-wrapper__content',
       )!;
       const styles = getComputedStyle(content);
-      // form-field-wrapper.css's `@media (forced-colors: active)` block maps
-      // the textual border to `2px solid FieldText` — a forced-colors-only
-      // system color, not the ordinary `color-mix()` border.
+      // The un-forced border is 1px, so 2px comes from the forced-colors
+      // block. The system color itself is asserted by the specs below.
       expect(styles.borderStyle).toBe('solid');
       expect(styles.borderWidth).toBe('2px');
     });
@@ -2294,7 +2292,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
   });
 });
 
-/** Minimal mock field state, matching the plain-focus-indicator spec's own. */
+/**
+ * Minimal mock field. The wrapper reads its state with `formField()()`, so
+ * the signal holds the state object itself.
+ */
 function mockField() {
   const fieldState = {
     invalid: signal(false),
@@ -2305,5 +2306,5 @@ function mockField() {
     value: signal(''),
     required: signal(false),
   };
-  return signal(() => fieldState);
+  return signal(fieldState);
 }

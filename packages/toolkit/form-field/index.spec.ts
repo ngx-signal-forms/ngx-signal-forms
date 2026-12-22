@@ -1,13 +1,8 @@
-import { signal } from '@angular/core';
-import { FormField } from '@angular/forms/signals';
-import {
-  NgxSignalFormAutoAria,
-  NgxSignalFormControl,
-} from '@ngx-signal-forms/toolkit';
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { NgxFormField } from './index';
-import { NgxFormFieldWrapper } from './form-field-wrapper';
 
 /**
  * Stability + behavior contract for the `NgxFormField` convenience bundle.
@@ -24,13 +19,31 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
  * selector — actively overriding what the author opted out of.
  */
 describe('NgxFormField bundle', () => {
-  it('includes NgxSignalFormAutoAria and NgxSignalFormControl', () => {
-    expect(NgxFormField).toContain(NgxSignalFormAutoAria);
-    expect(NgxFormField).toContain(NgxSignalFormControl);
-  });
+  it('links a hint to the control with aria-describedby when only NgxFormField is imported', async () => {
+    // Behavioral proof that `NgxSignalFormAutoAria` is in the bundle: nothing
+    // else in this import list writes `aria-describedby`.
+    @Component({
+      selector: 'ngx-test-bundle-auto-aria',
+      imports: [FormField, ...NgxFormField],
+      template: `
+        <ngx-form-field-wrapper [formField]="testForm.email">
+          <label for="email">Email</label>
+          <input id="email" type="email" [formField]="testForm.email" />
+          <ngx-form-field-hint>We never share it</ngx-form-field-hint>
+        </ngx-form-field-wrapper>
+      `,
+    })
+    class Host {
+      readonly testForm = form(signal({ email: '' }));
+    }
 
-  it('includes NgxFormFieldWrapper', () => {
-    expect(NgxFormField).toContain(NgxFormFieldWrapper);
+    const { container, fixture } = await render(Host);
+    await fixture.whenStable();
+
+    expect(container.querySelector('#email')).toHaveAttribute(
+      'aria-describedby',
+      'email-hint',
+    );
   });
 
   it('resolves ngxSignalFormControl semantics when only NgxFormField is imported (no NgxSignalFormToolkit)', async () => {

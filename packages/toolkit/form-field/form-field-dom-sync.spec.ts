@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FormFieldWrapperDomSnapshot } from './form-field-dom-snapshot';
 import {
   applyWrapperDomSnapshot,
+  syncWrapperRequired,
   type WrapperDomIdentity,
   type WrapperDomState,
 } from './form-field-dom-sync';
@@ -202,7 +203,7 @@ describe('applyWrapperDomSnapshot — data-signal-field', () => {
   });
 });
 
-describe('applyWrapperDomSnapshot — required marker', () => {
+describe('syncWrapperRequired', () => {
   it.each([
     [
       'the required attribute',
@@ -221,12 +222,7 @@ describe('applyWrapperDomSnapshot — required marker', () => {
     const el = input();
     mark(el);
 
-    applyWrapperDomSnapshot(
-      snapshot({ inputEl: el }),
-      state,
-      createIdentity(),
-      () => [],
-    );
+    syncWrapperRequired(el, state);
 
     expect(state.required()).toBe(true);
   });
@@ -234,22 +230,16 @@ describe('applyWrapperDomSnapshot — required marker', () => {
   it("falls back to the field state's required()", () => {
     const state = createState({ fieldRequired: true });
 
-    applyWrapperDomSnapshot(snapshot(), state, createIdentity(), () => []);
+    syncWrapperRequired(input(), state);
 
     expect(state.required()).toBe(true);
   });
 
   it('is never required without a bound control', () => {
     // No marker may flash before the control is known.
-    expectConsole('error', 'Could not resolve a deterministic field name');
     const state = createState({ fieldRequired: true });
 
-    applyWrapperDomSnapshot(
-      snapshot({ inputEl: null, semantics: NO_SEMANTICS }),
-      state,
-      createIdentity(),
-      () => [],
-    );
+    syncWrapperRequired(null, state);
 
     expect(state.required()).toBe(false);
   });

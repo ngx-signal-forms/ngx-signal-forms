@@ -56,10 +56,7 @@ describe('NgxFormFieldWrapper — assistive row reserved space', () => {
   // reporting a missing element. Resolve each node once, loudly.
   const firstAssistiveRow = (container: Element): HTMLElement => {
     const [row] = assistiveRows(container);
-    assert(row, 'expected row to exist');
-    if (!row) {
-      throw new Error('Expected the fixture to render an assistive row.');
-    }
+    assert(row, 'expected the fixture to render an assistive row');
     return row;
   };
 
@@ -137,7 +134,7 @@ describe('NgxFormFieldWrapper — assistive row reserved space', () => {
     expect(parseFloat(styles.marginTop)).toBe(0);
   });
 
-  it('transitions reservation changes unless reduced motion is requested', async () => {
+  it('transitions reservation changes', async () => {
     const { container } = await render(Host);
 
     const bare = firstAssistiveRow(container);
@@ -179,15 +176,6 @@ describe('NgxFormFieldWrapper — assistive empty-row behavior (#297)', () => {
         '.ngx-signal-form-field-wrapper__assistive',
       ),
     );
-
-  it('defaults to reserving a content-less row at its full height', async () => {
-    const { container } = await render(Host);
-
-    const [bare] = assistiveRows(container);
-    assert(bare, 'expected bare to exist');
-
-    expect(bare.getBoundingClientRect().height).toBeCloseTo(16, 1);
-  });
 
   it('collapses a content-less row to zero when opted in, without affecting a hinted row', async () => {
     const { container } = await render(Host);

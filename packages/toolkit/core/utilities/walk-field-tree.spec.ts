@@ -1,16 +1,13 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import {
-  form,
-  schema,
-  type DisabledReason,
-  type FieldState,
-  type FieldTree,
-  type FormField,
-  type MetadataKey,
-} from '@angular/forms/signals';
+import { form, schema, type FieldTree } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
-import { walkFieldTreeEntries } from './walk-field-tree';
+import { createMockFieldTree } from './testing/mock-field-tree';
+import {
+  InvalidFieldTreeError,
+  isFieldTreeLike,
+  walkFieldTreeEntries,
+} from './walk-field-tree';
 
 describe('walkFieldTreeEntries', () => {
   interface OrderModel {
@@ -89,6 +86,30 @@ describe('walkFieldTreeEntries', () => {
     expect(visited).toEqual([root, loop]);
   });
 
+  it('skips undefined children', () => {
+    const root = createMockWalkableField<Record<string, unknown>>({});
+    const child = createMockWalkableField<Record<string, unknown>>({});
+    attachEntries(root, [
+      ['missing', undefined],
+      ['child', child],
+    ]);
+
+    const paths = [...walkFieldTreeEntries(root)].map((entry) => entry.path);
+
+    expect(paths).toEqual(['', 'child']);
+  });
+
+  it('throws an InvalidFieldTreeError naming the root when the root is not a FieldTree', () => {
+    const notATree = (() => ({})) as unknown as FieldTree<unknown>;
+
+    expect(() => [...walkFieldTreeEntries(notATree)]).toThrow(
+      InvalidFieldTreeError,
+    );
+    expect(() => [...walkFieldTreeEntries(notATree)]).toThrow(
+      /the root field/u,
+    );
+  });
+
   it('throws when a child entry is not a FieldTree', () => {
     const malformedRoot = createMockWalkableField<Record<string, unknown>>({});
     attachEntries(malformedRoot, [['broken', {}]]);
@@ -99,68 +120,23 @@ describe('walkFieldTreeEntries', () => {
   });
 });
 
+type ChildEntries = Array<readonly [string, unknown]>;
+
+/** A shared mock tree whose children can be attached after creation. */
 function createMockWalkableField<TValue>(value: TValue): FieldTree<TValue> {
-  let entries: Array<readonly [string, unknown]> = [];
-  let fieldTree!: FieldTree<TValue>;
+  let entries: ChildEntries = [];
+  const fieldTree = createMockFieldTree({ value });
 
-  const valueSignal = signal(value);
-  const state: Omit<FieldState<TValue>, 'fieldTree'> = {
-    value: valueSignal,
-    controlValue: signal(value),
-    disabled: signal(false),
-    disabledReasons: signal<DisabledReason[]>([]),
-    dirty: signal(false),
-    errorSummary: signal([]),
-    errors: signal([]),
-    formFieldBindings: signal<FormField<unknown>[]>([]),
-    hidden: signal(false),
-    invalid: signal(false),
-    keyInParent: signal('root'),
-    max: signal<NonNullable<TValue> | undefined>(undefined),
-    maxLength: signal<number | undefined>(undefined),
-    min: signal<NonNullable<TValue> | undefined>(undefined),
-    minLength: signal<number | undefined>(undefined),
-    name: signal('root'),
-    pattern: signal<readonly RegExp[]>([]),
-    pending: signal(false),
-    readonly: signal(false),
-    required: signal(false),
-    submitting: signal(false),
-    touched: signal(false),
-    valid: signal(true),
-    focusBoundControl: (): void => undefined,
-    markAsDirty: (): void => undefined,
-    markAsTouched: (): void => undefined,
-    metadata: <M>(_key: MetadataKey<M, unknown, unknown>): M | undefined =>
-      undefined,
-    hasMetadata: (_key: MetadataKey<unknown, unknown, unknown>): boolean =>
-      false,
-    getError: (_kind: string): undefined => undefined,
-    reset: (): void => undefined,
-    reloadValidation: (): void => undefined,
-  };
-
-  fieldTree = Object.assign(
-    () =>
-      ({
-        ...state,
-        get fieldTree() {
-          return fieldTree;
-        },
-      }) satisfies FieldState<TValue>,
-    {
-      [Symbol.iterator]: function* () {
+  Object.defineProperties(fieldTree, {
+    [Symbol.iterator]: {
+      value: function* () {
         yield* entries;
       },
     },
-    // `FieldTree<TValue>` is a conditional type over an unresolved `TValue`, so
-    // TypeScript cannot see the overlap with the concrete callable built here.
-    // The assertion is confined to this one fixture factory.
-  ) as unknown as FieldTree<TValue>;
-
-  Object.defineProperty(fieldTree, 'setChildrenForTest', {
-    value(nextEntries: Array<readonly [string, unknown]>) {
-      entries = nextEntries;
+    setChildrenForTest: {
+      value(nextEntries: ChildEntries) {
+        entries = nextEntries;
+      },
     },
   });
 
@@ -169,11 +145,35 @@ function createMockWalkableField<TValue>(value: TValue): FieldTree<TValue> {
 
 function attachEntries(
   fieldTree: FieldTree<unknown>,
-  entries: Array<readonly [string, unknown]>,
+  entries: ChildEntries,
 ): void {
   (
     fieldTree as FieldTree<unknown> & {
-      setChildrenForTest(nextEntries: Array<readonly [string, unknown]>): void;
+      setChildrenForTest(nextEntries: ChildEntries): void;
     }
   ).setChildrenForTest(entries);
 }
+
+describe('isFieldTreeLike', () => {
+  it('accepts a callable whose state points back at it', () => {
+    expect(isFieldTreeLike(createMockFieldTree({ value: '' }))).toBe(true);
+  });
+
+  it.each([
+    ['null', null],
+    ['an object', {}],
+    ['a callable that returns no state', () => undefined],
+    [
+      'a callable that throws',
+      () => {
+        throw new Error('boom');
+      },
+    ],
+    [
+      'a callable whose state points at another tree',
+      () => createMockFieldTree({ value: '' })(),
+    ],
+  ])('rejects %s', (_, value) => {
+    expect(isFieldTreeLike(value)).toBe(false);
+  });
+});

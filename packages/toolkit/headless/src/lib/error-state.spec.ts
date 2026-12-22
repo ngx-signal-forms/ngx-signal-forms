@@ -26,8 +26,7 @@ import {
 } from '@ngx-signal-forms/toolkit';
 import {
   NGX_SIGNAL_FORM_CONTEXT,
-  NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY,
-  type NgxSignalFormFieldVisibilityDescriptor,
+  provideErrorMessages,
 } from '@ngx-signal-forms/toolkit/core';
 import { render, screen } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
@@ -562,12 +561,14 @@ describe('NgxHeadlessErrorState', () => {
     it('replaces field-derived errors with the override signal', async () => {
       @Component({
         selector: 'ngx-test-errors-override',
-        imports: [NgxHeadlessErrorState],
+        imports: [FormField, NgxHeadlessErrorState],
 
         template: `
+          <input id="address" [formField]="addressForm.address" />
           <div
             ngxHeadlessErrorState
             #errorState="errorState"
+            [field]="addressForm.address"
             [errorsOverride]="overrideErrors"
             fieldName="address"
           >
@@ -581,6 +582,14 @@ describe('NgxHeadlessErrorState', () => {
         `,
       })
       class TestComponent {
+        readonly #model = signal({ address: '' });
+        // The field has its own error, which the override must replace.
+        readonly addressForm = form(
+          this.#model,
+          schema<{ address: string }>((path) => {
+            required(path.address, { message: 'Field error' });
+          }),
+        );
         readonly overrideErrors: Signal<readonly ValidationError[]> = computed(
           () => [
             { kind: 'required', message: 'Street is required' },
@@ -592,7 +601,8 @@ describe('NgxHeadlessErrorState', () => {
       await render(TestComponent);
 
       // showErrors short-circuits to true in direct-errors mode (caller
-      // controls visibility via the override signal contents).
+      // controls visibility via the override signal contents), although the
+      // untouched field would hide its own error under on-touch.
       expect(screen.getByTestId('show')).toBeTruthy();
 
       const messages = screen.getAllByTestId('override-error');
@@ -630,92 +640,57 @@ describe('NgxHeadlessErrorState', () => {
 
       expect(screen.getByTestId('no-errors')).toBeTruthy();
     });
+  });
 
-    it('suppresses warning visibility in the registry when errorsOverride has both blocking errors and warnings', async () => {
-      const descriptors: NgxSignalFormFieldVisibilityDescriptor[] = [];
+  describe('message resolution', () => {
+    @Component({
+      selector: 'ngx-test-error-state-messages',
+      imports: [FormField, NgxHeadlessErrorState],
+      template: `
+        <input id="email" [formField]="contactForm.email" />
+        <div
+          ngxHeadlessErrorState
+          #errorState="errorState"
+          [field]="contactForm.email"
+          fieldName="email"
+          strategy="immediate"
+          warningStrategy="immediate"
+        >
+          @for (error of errorState.resolvedErrors(); track error.kind) {
+            <span data-testid="error-message">{{ error.message }}</span>
+          }
+          @for (warning of errorState.resolvedWarnings(); track warning.kind) {
+            <span data-testid="warning-message">{{ warning.message }}</span>
+          }
+        </div>
+      `,
+    })
+    class MessagesComponent {
+      readonly contactForm = form(
+        signal({ email: '' }),
+        schema<{ email: string }>((path) => {
+          required(path.email);
+          validate(path.email, () => ({ kind: 'warn:weak_email' }));
+        }),
+      );
+    }
 
-      @Component({
-        selector: 'ngx-test-errors-override-precedence',
-        imports: [NgxHeadlessErrorState],
-        providers: [
-          {
-            provide: NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY,
-            useValue: {
-              register: (
-                descriptor: NgxSignalFormFieldVisibilityDescriptor,
-              ) => {
-                descriptors.push(descriptor);
-                return () => undefined;
-              },
-              getForField: () => undefined,
-            },
-          },
-        ],
-        template: `
-          <div
-            ngxHeadlessErrorState
-            [errorsOverride]="mixed"
-            fieldName="password"
-          ></div>
-        `,
-      })
-      class TestComponent {
-        readonly mixed: Signal<readonly ValidationError[]> = computed(() => [
-          { kind: 'required', message: 'Password is required' },
-          warningError('weak', 'Consider a stronger password'),
-        ]);
-      }
+    it('takes a message-less error text from the message registry', async () => {
+      await render(MessagesComponent, {
+        providers: [provideErrorMessages({ required: 'Registry: required' })],
+      });
 
-      await render(TestComponent);
-      await TestBed.inject(ApplicationRef).whenStable();
-
-      expect(descriptors).toHaveLength(1);
-      expect(descriptors[0]?.errorContainerVisible()).toBe(true);
-      expect(descriptors[0]?.warningContainerVisible()).toBe(false);
+      expect(screen.getByTestId('error-message')).toHaveTextContent(
+        'Registry: required',
+      );
     });
 
-    it('keeps warning visibility in the registry when renders="warnings" with mixed errorsOverride', async () => {
-      const descriptors: NgxSignalFormFieldVisibilityDescriptor[] = [];
+    it('strips the warn: prefix from a default warning message', async () => {
+      await render(MessagesComponent);
 
-      @Component({
-        selector: 'ngx-test-errors-override-renders-warnings',
-        imports: [NgxHeadlessErrorState],
-        providers: [
-          {
-            provide: NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY,
-            useValue: {
-              register: (
-                descriptor: NgxSignalFormFieldVisibilityDescriptor,
-              ) => {
-                descriptors.push(descriptor);
-                return () => undefined;
-              },
-              getForField: () => undefined,
-            },
-          },
-        ],
-        template: `
-          <div
-            ngxHeadlessErrorState
-            [errorsOverride]="mixed"
-            renders="warnings"
-            fieldName="password"
-          ></div>
-        `,
-      })
-      class TestComponent {
-        readonly mixed: Signal<readonly ValidationError[]> = computed(() => [
-          { kind: 'required', message: 'Password is required' },
-          warningError('weak', 'Consider a stronger password'),
-        ]);
-      }
-
-      await render(TestComponent);
-      await TestBed.inject(ApplicationRef).whenStable();
-
-      expect(descriptors).toHaveLength(1);
-      expect(descriptors[0]?.errorContainerVisible()).toBe(false);
-      expect(descriptors[0]?.warningContainerVisible()).toBe(true);
+      expect(screen.getByTestId('warning-message').textContent?.trim()).toBe(
+        'weak email',
+      );
     });
   });
 

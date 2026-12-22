@@ -1,8 +1,7 @@
 import type { FieldTree, ValidationError } from '@angular/forms/signals';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOnInvalidHandler } from './on-invalid-handler';
 import { createMockFieldTree as createMockFieldTreeShared } from './testing/mock-field-tree';
-import { expectConsole } from './testing/console-guard';
 
 function createMockFieldTree(
   errors: readonly ValidationError.WithFieldTree[] = [],
@@ -17,8 +16,8 @@ function createMockFieldTree(
 
 /**
  * A single required-field error whose `focusBoundControl()` calls the given
- * spy — enough for `createOnInvalidHandler`'s focus-then-`afterInvalid`
- * ordering tests, which only care that focus was attempted.
+ * spy and moves DOM focus, as a bound native control would. That is enough
+ * for `createOnInvalidHandler`'s focus-then-`afterInvalid` ordering tests.
  *
  * Builds the mock field tree ONCE and reuses it as `fieldTree` directly,
  * rather than a `() => createMockFieldTreeShared(...)()` factory that would
@@ -30,11 +29,17 @@ function createMockFieldTree(
 function createMockError(
   focusBoundControl: () => void,
 ): ValidationError.WithFieldTree {
+  const target = document.createElement('button');
+  target.setAttribute('data-mock-focus-target', '');
+  document.body.append(target);
   const fieldTree = createMockFieldTreeShared({
     value: '',
     invalid: true,
     valid: false,
-    focusBoundControl,
+    focusBoundControl: () => {
+      focusBoundControl();
+      target.focus();
+    },
   });
 
   return {
@@ -45,13 +50,15 @@ function createMockError(
 }
 
 describe('createOnInvalidHandler', () => {
-  it('should return a function', () => {
-    const handler = createOnInvalidHandler();
-    expect(typeof handler).toBe('function');
+  afterEach(() => {
+    for (const element of Array.from(
+      document.body.querySelectorAll('[data-mock-focus-target]'),
+    )) {
+      element.remove();
+    }
   });
 
   it('should call focusFirstInvalid by default', () => {
-    expectConsole('warn', 'could not focus any of them');
     const focusSpy = vi.fn();
     const mockFieldTree = createMockFieldTree([createMockError(focusSpy)]);
 
@@ -76,7 +83,6 @@ describe('createOnInvalidHandler', () => {
   });
 
   it('should call afterInvalid after focus when both are enabled', () => {
-    expectConsole('warn', 'could not focus any of them');
     const callOrder: string[] = [];
     const focusFn = vi.fn(() => {
       callOrder.push('focus');

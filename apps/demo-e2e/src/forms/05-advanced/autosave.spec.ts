@@ -44,12 +44,6 @@ test.describe('Advanced - Autosave', () => {
     await autosave.goto();
   });
 
-  test('should display the autosave form', async () => {
-    await expect(autosave.form).toBeVisible();
-    await expect(autosave.displayNameInput).toBeVisible();
-    await expect(autosave.bioTextarea).toBeVisible();
-  });
-
   // 1. The settled edited value appears in the PATCH body.
   test('the settled edited value appears in the PATCH body', async ({
     page,

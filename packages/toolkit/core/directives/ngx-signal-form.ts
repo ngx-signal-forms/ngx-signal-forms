@@ -253,6 +253,15 @@ export class NgxSignalForm {
     createSubmittedStatusTracker(this.formRoot, this.#submitAttempted);
 
   protected onSubmitAttempt(): void {
+    // `FormRoot` calls `submit()`, which marks the fields touched, only when the
+    // form has `submission` options. Do the same without them, because the
+    // status tracker needs `touched()` to see a later reset. Skip it while an
+    // action runs: that action may already have reset the form.
+    const formState = this.formRoot()();
+    if (!formState.submitting()) {
+      formState.markAsTouched();
+    }
+
     this.#submitAttempted.set(true);
     this.#submitAnnouncements.notifySubmitAttempt();
   }

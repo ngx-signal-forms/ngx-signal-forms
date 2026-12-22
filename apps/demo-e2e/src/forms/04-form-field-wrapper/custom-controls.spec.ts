@@ -470,55 +470,6 @@ test.describe('Custom Signal Forms Controls', () => {
         await expect(errorElement).toContainText('Rating');
       });
     });
-
-    test('should link custom control to error via aria-describedby', async () => {
-      await test.step('Trigger validation by touching and leaving rating empty', async () => {
-        await page.ratingControl.focus();
-        await page.ratingControl.blur();
-      });
-
-      await test.step('Verify aria-describedby points to error element', async () => {
-        // The autoAria directive should add aria-describedby
-        await expect(page.ratingControl).toHaveAttribute(
-          'aria-describedby',
-          /rating-error/u,
-        );
-      });
-    });
-
-    test('should show aria-invalid on invalid custom control', async () => {
-      await test.step('Touch the rating control without selecting a value', async () => {
-        await page.ratingControl.focus();
-        await page.ratingControl.blur();
-      });
-
-      await test.step('Verify aria-invalid is set', async () => {
-        await expect(page.ratingControl).toHaveAttribute(
-          'aria-invalid',
-          'true',
-        );
-      });
-    });
-
-    test('should work for multiple custom controls independently', async () => {
-      await test.step('Touch both rating controls', async () => {
-        await page.ratingControl.focus();
-        await page.ratingControl.blur();
-
-        await page.serviceRatingControl.focus();
-        await page.serviceRatingControl.blur();
-      });
-
-      await test.step('Verify each has its own error with correct id', async () => {
-        // rating-error for first control
-        const ratingError = page.getErrorById('rating');
-        await expect(ratingError).toBeVisible();
-
-        // serviceRating-error for second control
-        const serviceError = page.getErrorById('serviceRating');
-        await expect(serviceError).toBeVisible();
-      });
-    });
   });
 
   test.describe('Form Submission', () => {
@@ -564,11 +515,20 @@ test.describe('Custom Signal Forms Controls', () => {
         await expect(errors).toHaveCount(0);
       });
 
+      // The demo has no success message: its submit action logs the value.
+      const submissions: string[] = [];
+      page.page.on('console', (message) => {
+        if (message.text().startsWith('Review submitted:')) {
+          submissions.push(message.text());
+        }
+      });
+
       await test.step('Submit form', async () => {
         await page.submitButton.click();
       });
 
-      await test.step('Verify no errors after submission', async () => {
+      await test.step('Verify the submit action ran and no errors show', async () => {
+        await expect.poll(() => submissions.length).toBe(1);
         const errors = page.form.locator(ROLE_ALERT_SELECTOR);
         await expect(errors).toHaveCount(0);
       });

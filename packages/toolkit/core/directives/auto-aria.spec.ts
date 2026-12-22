@@ -72,7 +72,7 @@ class MockFormFieldDirective {
  *
  * Tests cover:
  * - Initialization with different element types (input, textarea, select)
- * - Field name resolution from element attributes (id, name, formControlName, ariaLabel)
+ * - Field name resolution from the element id
  * - ARIA attribute computation based on field state (valid/invalid, touched/untouched)
  * - Opt-out behavior with ngxSignalFormAutoAriaDisabled attribute
  * - Radio and checkbox exclusion from automatic ARIA
@@ -112,34 +112,39 @@ describe('NgxSignalFormAutoAria', () => {
   };
 
   describe('Initialization and Field Name Resolution', () => {
-    it('should initialize with id attribute as field name', async () => {
+    it('should derive the field name from the id attribute', async () => {
       @Component({
         template: '<input id="email" [formField]="emailControl()" />',
         imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
       })
       class TestComponent {
-        emailControl = createMockControl();
+        emailControl = createMockControl(true, true, [
+          { kind: 'required', message: 'Required' },
+        ]);
       }
 
       const { container } = await render(TestComponent);
 
       const input = container.querySelector('input');
-      expect(input?.getAttribute('aria-invalid')).toBe('false');
+      expect(input?.getAttribute('aria-describedby')).toBe('email-error');
     });
 
-    it('should initialize with name attribute as field name', async () => {
+    it('should not derive the field name from the name attribute', async () => {
       @Component({
         template: '<input name="username" [formField]="usernameControl()" />',
         imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
       })
       class TestComponent {
-        usernameControl = createMockControl();
+        usernameControl = createMockControl(true, true, [
+          { kind: 'required', message: 'Required' },
+        ]);
       }
 
       const { container } = await render(TestComponent);
 
       const input = container.querySelector('input');
-      expect(input?.getAttribute('aria-invalid')).toBe('false');
+      expect(input?.getAttribute('aria-invalid')).toBe('true');
+      expect(input?.hasAttribute('aria-describedby')).toBe(false);
     });
 
     it('should work with textarea elements', async () => {
@@ -1313,32 +1318,6 @@ describe('NgxSignalFormAutoAria', () => {
       // Should not crash, should not set ARIA attributes
       expect(input?.hasAttribute('aria-invalid')).toBe(false);
       expect(input?.hasAttribute('aria-describedby')).toBe(false);
-    });
-
-    it('should handle control without field state', async () => {
-      @Component({
-        template: '<input id="email" [formField]="emailControl()" />',
-        imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
-      })
-      class TestComponent {
-        // Provide a signal of a function returning a field state object with all required signal properties, set to defaults
-        emailControl = signal(() => ({
-          invalid: signal(false),
-          touched: signal(false),
-          errors: signal([]),
-          valid: signal(true),
-          dirty: signal(false),
-          value: signal(''),
-          required: signal(false),
-          focusBoundControl: vi.fn(),
-        }));
-      }
-
-      const { container } = await render(TestComponent);
-
-      const input = container.querySelector('input');
-      // Should not crash
-      expect(input).toBeTruthy();
     });
 
     it('should handle element without resolvable field name', async () => {

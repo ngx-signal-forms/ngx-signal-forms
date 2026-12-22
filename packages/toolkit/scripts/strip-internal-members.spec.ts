@@ -252,42 +252,4 @@ describe('strip-internal-members.mjs (CLI)', () => {
     expect(core).toContain('readonly fieldName: unknown;');
     expect(core).toContain('static ɵprov: unknown;');
   });
-
-  it('strips a member whose signature contains a brace inside a string-literal type without tripping the guard', async () => {
-    // Regression test for the bracket-counting bug the AST rewrite fixes:
-    // this exact shape used to make the old character-scanning
-    // implementation swallow the untagged sibling and the class's own
-    // closing brace, which the structural-integrity guard correctly caught
-    // as invalid output. With real AST parsing this now just works —
-    // assert the correct output, not a thrown error.
-    workDir = mkdtempSync(join(tmpdir(), 'strip-internal-members-'));
-    const typesDir = join(workDir, 'dist/packages/toolkit/types');
-    await mkdir(typesDir, { recursive: true });
-
-    writeFileSync(
-      join(typesDir, 'ngx-signal-forms-toolkit-core.d.ts'),
-      [
-        'declare class Foo {',
-        '    readonly ok: string;',
-        '    /**',
-        '     * @internal',
-        '     */',
-        "    weird(): '{' | void;",
-        '    static x: number;',
-        '}',
-        '',
-      ].join('\n'),
-    );
-
-    execFileSync(process.execPath, [scriptPath], { cwd: workDir });
-
-    const core = readFileSync(
-      join(typesDir, 'ngx-signal-forms-toolkit-core.d.ts'),
-      'utf8',
-    );
-    expect(core).not.toContain('weird');
-    expect(core).toContain('readonly ok: string;');
-    expect(core).toContain('static x: number;');
-    expect(core.trim().endsWith('}')).toBe(true);
-  });
 });

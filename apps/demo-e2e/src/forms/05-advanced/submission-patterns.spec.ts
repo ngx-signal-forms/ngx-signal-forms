@@ -9,20 +9,6 @@ test.describe('Advanced - Submission Patterns', () => {
     await page.goto();
   });
 
-  test.describe('Page Structure', () => {
-    test('should display form', async () => {
-      await expect(page.form).toBeVisible();
-    });
-
-    test('should display submission state indicator', async () => {
-      await expect(page.stateIndicator).toBeVisible();
-    });
-
-    test('should have submit button', async () => {
-      await expect(page.submitButton).toBeVisible();
-    });
-  });
-
   test.describe('Submission State Indicator', () => {
     // Regression test for #166 finding #2: the indicator's badge used to be
     // permanently stuck on the red "Unhandled submittedStatus: undefined"

@@ -21,7 +21,7 @@ test.describe('Labelless Form Fields', () => {
     expect(display).toBe('none');
   });
 
-  test('outline appearance shrinks when label is absent', async () => {
+  test('outline appearance shrinks when label is absent @layout', async () => {
     await page.outlineAppearanceButton.click();
 
     // Amount wrapper is labelless outline; compare it to the labelled
@@ -37,7 +37,7 @@ test.describe('Labelless Form Fields', () => {
     expect(labelledHeight).toBeGreaterThan(labellessHeight + 8);
   });
 
-  test('horizontal orientation collapses the label column', async () => {
+  test('horizontal orientation collapses the label column @layout', async () => {
     await page.horizontalOrientationButton.click();
 
     const { wrapperLeft, inputLeft } =
@@ -57,7 +57,7 @@ test.describe('Labelless Form Fields', () => {
     expect(inputLeft - wrapperLeft).toBeLessThan(64);
   });
 
-  test('errors render wider than narrow inputs', async () => {
+  test('errors render wider than narrow inputs @layout', async () => {
     const fields = page.narrowInputsSection.locator('ngx-form-field-wrapper');
     const fullWidthField = fields.filter({
       has: page.page.getByRole('textbox', { name: 'One-time passcode' }),

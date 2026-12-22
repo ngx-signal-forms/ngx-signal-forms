@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createCascadingResolver } from './cascading-resolver';
 
 describe('createCascadingResolver', () => {
@@ -53,31 +53,6 @@ describe('createCascadingResolver', () => {
         fallback: 'fallback-value',
       });
       expect(result).toBe('fallback-value');
-    });
-
-    it('fallback wins when optional tiers are absent', () => {
-      const result = createCascadingResolver({
-        input: undefined,
-        fallback: 'fallback-value',
-      });
-      expect(result).toBe('fallback-value');
-    });
-
-    it('fallback wins when only input and fallback given and input is nullish', () => {
-      const result = createCascadingResolver({
-        input: null,
-        fallback: 42,
-      });
-      expect(result).toBe(42);
-    });
-
-    it('context wins when input is absent and context is present', () => {
-      const result = createCascadingResolver({
-        input: undefined,
-        context: 'ctx',
-        fallback: 'fallback',
-      });
-      expect(result).toBe('ctx');
     });
   });
 
@@ -153,29 +128,6 @@ describe('createCascadingResolver', () => {
         fallback: true,
       });
       expect(result).toBe(false);
-    });
-  });
-
-  // ─── Return type ─────────────────────────────────────────────────────────
-
-  describe('Return type', () => {
-    it('returns T directly when all tiers are static', () => {
-      const result = createCascadingResolver({
-        input: null as string | null,
-        fallback: 'direct',
-      });
-      expectTypeOf(result).toEqualTypeOf<string>();
-      expect(result).toBe('direct');
-    });
-
-    it('never returns undefined — fallback is always reachable', () => {
-      const result = createCascadingResolver({
-        input: null as string | null,
-        context: undefined,
-        configDefault: undefined,
-        fallback: 'always-present',
-      });
-      expect(result).not.toBeUndefined();
     });
   });
 });

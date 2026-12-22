@@ -20,13 +20,6 @@ test.describe('Advanced Scenarios - Async Validation', () => {
   const blurUsernameInput = (page: Page) =>
     page.getByRole('textbox', { name: /^Username \(blur debounce\)$/u });
 
-  test('should display async validation form', async ({ page }) => {
-    await expect(page.locator('form').first()).toBeVisible();
-
-    await expect(typingUsernameInput(page)).toBeVisible();
-    await expect(blurUsernameInput(page)).toBeVisible();
-  });
-
   test('should trigger typed debounce while typing and blur debounce only after blur', async ({
     page,
   }) => {
@@ -140,7 +133,16 @@ test.describe('Advanced Scenarios - Async Validation', () => {
     });
 
     await test.step('Type unique username', async () => {
+      // The check is debounced, so wait for its response and for the pending
+      // flag to clear. Only then can an error still be missing.
+      const checked = page.waitForResponse((response) =>
+        response.url().includes('/fake-api/check-user/'),
+      );
       await typingUsernameInput(page).fill('uniqueUser123');
+      await checked;
+      await expect(
+        page.getByText('Typing-debounce pending: false'),
+      ).toBeVisible();
 
       await expect(
         page.locator('[role="alert"]', {
@@ -222,8 +224,8 @@ test.describe('Advanced Scenarios - Async Validation', () => {
       await expect(submitButton).toBeEnabled();
       await submitButton.click();
 
+      await expect(page.getByText('Registration submitted.')).toBeVisible();
       await expect(page.locator(ROLE_ALERT_SELECTOR)).toHaveCount(0);
-      await expect(page.getByText('Typing-debounce errors: []')).toBeVisible();
     });
   });
 

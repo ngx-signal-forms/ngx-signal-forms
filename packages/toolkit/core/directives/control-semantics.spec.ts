@@ -173,6 +173,67 @@ describe('NgxSignalFormControl', () => {
     });
   });
 
+  describe('Override inputs next to an object value', () => {
+    it('prefers layoutOverride over the object layout', async () => {
+      @Component({
+        template: `<div
+          data-testid="host"
+          [ngxSignalFormControl]="{ kind: 'switch', layout: 'group' }"
+          ngxSignalFormControlLayout="stacked"
+        ></div>`,
+        imports: [NgxSignalFormControl],
+      })
+      class TestComponent {}
+
+      await render(TestComponent);
+
+      expect(
+        screen
+          .getByTestId('host')
+          .getAttribute('data-ngx-signal-form-control-layout'),
+      ).toBe('stacked');
+    });
+
+    it('prefers ariaModeOverride over the object ariaMode', async () => {
+      @Component({
+        template: `<div
+          data-testid="host"
+          [ngxSignalFormControl]="{ kind: 'slider', ariaMode: 'auto' }"
+          ngxSignalFormControlAria="manual"
+        ></div>`,
+        imports: [NgxSignalFormControl],
+      })
+      class TestComponent {}
+
+      await render(TestComponent);
+
+      expect(
+        screen
+          .getByTestId('host')
+          .getAttribute('data-ngx-signal-form-control-aria-mode'),
+      ).toBe('manual');
+    });
+
+    it('prefers the object layout over the preset when no override is set', async () => {
+      @Component({
+        template: `<div
+          data-testid="host"
+          [ngxSignalFormControl]="{ kind: 'switch', layout: 'group' }"
+        ></div>`,
+        imports: [NgxSignalFormControl],
+      })
+      class TestComponent {}
+
+      await render(TestComponent);
+
+      expect(
+        screen
+          .getByTestId('host')
+          .getAttribute('data-ngx-signal-form-control-layout'),
+      ).toBe('group');
+    });
+  });
+
   describe('Custom presets', () => {
     it('should use custom presets when provided', async () => {
       const customPresets: NgxSignalFormControlPresetRegistry = {

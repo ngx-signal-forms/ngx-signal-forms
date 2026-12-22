@@ -35,6 +35,7 @@ for (const name of [
   'emulateColorScheme',
   'emulateForcedColors',
   'emulateReducedMotion',
+  'emulateContrast',
   'emulatePointer',
 ]) {
   const send = emulationCommands[name];

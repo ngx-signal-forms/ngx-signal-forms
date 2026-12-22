@@ -73,7 +73,7 @@ export interface FormFieldWrapperDomSnapshot {
  * Kept as a standalone, pure function (rather than folded into
  * {@link captureFormFieldWrapperDomSnapshot}) so its native-vs-fallback
  * precedence rules stay directly unit-testable without an `ElementRef` or a
- * `FieldTree` fixture — see `form-field.utils.spec.ts`.
+ * `FieldTree` fixture — see `form-field-dom-snapshot.spec.ts`.
  *
  * @internal
  */

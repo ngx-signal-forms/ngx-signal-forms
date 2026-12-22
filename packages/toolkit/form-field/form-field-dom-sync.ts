@@ -87,15 +87,6 @@ export function applyWrapperDomSnapshot(
   }
   state.inputId.set(inputId);
 
-  // Read each render so the marker follows dynamic schema changes. Auto-aria
-  // toggles `aria-required` whenever the field's required state flips.
-  state.required.set(
-    inputEl !== null &&
-      (inputEl.hasAttribute('required') ||
-        inputEl.getAttribute('aria-required') === 'true' ||
-        state.fieldRequired()),
-  );
-
   const clusterRole = capabilitiesFor(semantics.kind).clusterRole;
   const isSelectionCluster =
     clusterRole === 'radiogroup' ||
@@ -185,4 +176,26 @@ export function applyWrapperDomSnapshot(
   // Read the hints only now: a hint without its own id builds it from the
   // field name, which can change with the `inputId` written above.
   identity.setHintIds(selectFieldHintIds(readHints(), fieldName));
+}
+
+/**
+ * The `read` phase of the same hook: sets whether the bound control is
+ * required, which drives the marker.
+ *
+ * It runs after every `write` phase, because auto-ARIA adds and removes
+ * `aria-required` there. An earlier read would see the old attribute when a
+ * field stops being required, and no later render would correct the marker.
+ *
+ * @internal
+ */
+export function syncWrapperRequired(
+  inputEl: HTMLElement | null,
+  state: Pick<WrapperDomState, 'required' | 'fieldRequired'>,
+): void {
+  state.required.set(
+    inputEl !== null &&
+      (inputEl.hasAttribute('required') ||
+        inputEl.getAttribute('aria-required') === 'true' ||
+        state.fieldRequired()),
+  );
 }

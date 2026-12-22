@@ -7,6 +7,7 @@ import { render } from '@testing-library/angular';
 import { commands, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { finishRunningAnimations } from '../testing/a11y-internal';
+import { contrastRatio, toRgbString } from '../testing/contrast-internal';
 import { NgxFormField } from './index';
 
 /**
@@ -255,68 +256,6 @@ function surfaceTexts(root: HTMLElement): Record<SurfaceTextName, HTMLElement> {
   };
 }
 
-type Rgba = readonly [number, number, number, number];
-
-/** Parses a computed color: `rgb()`, `rgba()` or `color(srgb …)` (from color-mix). */
-function parseColor(value: string): Rgba {
-  const srgb =
-    /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)$/u.exec(
-      value,
-    );
-  if (srgb) {
-    return [
-      Number(srgb[1]) * 255,
-      Number(srgb[2]) * 255,
-      Number(srgb[3]) * 255,
-      srgb[4] === undefined ? 1 : Number(srgb[4]),
-    ];
-  }
-  const rgb = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/u.exec(
-    value,
-  );
-  if (rgb) {
-    return [
-      Number(rgb[1]),
-      Number(rgb[2]),
-      Number(rgb[3]),
-      rgb[4] === undefined ? 1 : Number(rgb[4]),
-    ];
-  }
-  throw new Error(`Cannot parse color "${value}".`);
-}
-
-function luminance([r, g, b]: Rgba): number {
-  const channel = (c: number) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-}
-
-/**
- * WCAG contrast of a (possibly translucent) text color on an opaque surface.
- * `opacity` is the element's own `opacity`, which fades the text further.
- */
-function contrastOn(text: string, surface: string, opacity = 1): number {
-  const bg = parseColor(surface);
-  const [r, g, b, alpha] = parseColor(text);
-  const a = alpha * opacity;
-  const fg: Rgba = [
-    r * a + bg[0] * (1 - a),
-    g * a + bg[1] * (1 - a),
-    b * a + bg[2] * (1 - a),
-    1,
-  ];
-  const [fgLum, bgLum] = [luminance(fg), luminance(bg)];
-  return (Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05);
-}
-
-/** A computed color as `rgb(r, g, b)`, whatever syntax the browser used. */
-function asRgb(value: string): string {
-  const [r, g, b] = parseColor(value).map((channel) => Math.round(channel));
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
 async function renderFieldset(
   surfaceStyle: string,
   {
@@ -394,7 +333,7 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       const color = colors[name];
       expect
         .soft(
-          contrastOn(color, tint, opacities[name]),
+          contrastRatio(color, tint, opacities[name]),
           `${name} (${color} at opacity ${opacities[name]}) on ${tint}`,
         )
         .toBeGreaterThanOrEqual(4.5);
@@ -413,7 +352,7 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       const color = colors[name];
       expect
         .soft(
-          contrastOn(color, tint, opacities[name]),
+          contrastRatio(color, tint, opacities[name]),
           `${name} (${color} at opacity ${opacities[name]}) on ${tint}`,
         )
         .toBeGreaterThanOrEqual(4.5);
@@ -440,8 +379,8 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       fieldWarning: 'rgb(161, 98, 7)',
       groupError: 'rgb(219, 24, 24)',
     });
-    expect(asRgb(colors['countWarning'])).toBe('rgb(161, 98, 7)');
-    expect(asRgb(colors['countDanger'])).toBe('rgb(219, 24, 24)');
+    expect(toRgbString(colors['countWarning'])).toBe('rgb(161, 98, 7)');
+    expect(toRgbString(colors['countDanger'])).toBe('rgb(219, 24, 24)');
     expect(opacities['optionalMarker']).toBe(0.7);
   });
 
@@ -464,8 +403,12 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       fieldWarning: 'rgb(252, 211, 77)',
       groupError: 'rgb(252, 165, 165)',
     });
-    expect(asRgb(tinted.colors['countWarning'])).toBe('rgb(252, 211, 77)');
-    expect(asRgb(tinted.colors['countDanger'])).toBe('rgb(252, 165, 165)');
+    expect(toRgbString(tinted.colors['countWarning'])).toBe(
+      'rgb(252, 211, 77)',
+    );
+    expect(toRgbString(tinted.colors['countDanger'])).toBe(
+      'rgb(252, 165, 165)',
+    );
     expect(tinted.opacities['optionalMarker']).toBe(0.7);
   });
 
@@ -501,7 +444,7 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
       'groupError',
     ] as const) {
       expect
-        .soft(asRgb(getComputedStyle(texts[name]).color), name)
+        .soft(toRgbString(getComputedStyle(texts[name]).color), name)
         .toBe(override);
     }
   });
@@ -552,9 +495,9 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
     surface.style.setProperty('--ngx-form-field-hint-color', override);
     await finishRunningAnimations();
 
-    expect(asRgb(getComputedStyle(surfaceTexts(surface).hint).color)).toBe(
-      override,
-    );
+    expect(
+      toRgbString(getComputedStyle(surfaceTexts(surface).hint).color),
+    ).toBe(override);
   });
 });
 
@@ -629,7 +572,7 @@ describe('NgxFormFieldset — warning legend on the danger surface tone (#535)',
 
     const color = getComputedStyle(legend).color;
     expect(
-      contrastOn(color, tint),
+      contrastRatio(color, tint),
       `legend (${color}) on ${tint}`,
     ).toBeGreaterThanOrEqual(4.5);
   });
@@ -647,13 +590,13 @@ describe('NgxFormFieldset — warning legend on the danger surface tone (#535)',
       'rgb(120, 0, 80)',
     );
     await finishRunningAnimations();
-    expect(asRgb(getComputedStyle(legend).color)).toBe('rgb(120, 0, 80)');
+    expect(toRgbString(getComputedStyle(legend).color)).toBe('rgb(120, 0, 80)');
 
     surface.style.setProperty(
       '--ngx-signal-form-fieldset-warning-legend-color',
       'rgb(0, 80, 120)',
     );
     await finishRunningAnimations();
-    expect(asRgb(getComputedStyle(legend).color)).toBe('rgb(0, 80, 120)');
+    expect(toRgbString(getComputedStyle(legend).color)).toBe('rgb(0, 80, 120)');
   });
 });

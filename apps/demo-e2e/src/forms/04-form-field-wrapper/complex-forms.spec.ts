@@ -125,24 +125,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
   });
 
   test.describe('Component Structure', () => {
-    test('should render form field wrapper components', async () => {
-      const firstField = page.formFields.first();
-      await expect(firstField).toBeVisible();
-    });
-
-    test('should have multiple form controls', async () => {
-      await expect(page.allFormControls.first()).toBeVisible();
-      const controlCount = await page.allFormControls.count();
-      expect(controlCount).toBeGreaterThan(0);
-    });
-
-    test('should count form field wrappers', async () => {
-      await expect(page.formFields.first()).toBeVisible();
-      const count = await page.countFormFields();
-      expect(count).toBeGreaterThan(0);
-    });
-
-    test('should reserve one Figma caption line for assistive feedback in every text-field presentation', async () => {
+    test('should reserve one Figma caption line for assistive feedback in every text-field presentation @layout', async () => {
       const expectFigmaAssistiveMetrics = async () => {
         for (const controlId of ['firstName', 'street']) {
           await expect(page.getWrapperByControlId(controlId)).toBeVisible();
@@ -217,10 +200,6 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
       await expect(page.fieldsets.first()).toBeVisible();
       const count = await page.countFieldsets();
       expect(count).toBe(6);
-    });
-
-    test('should render contact method radio group in preferences', async () => {
-      await expect(page.preferencesContactRadios).toHaveCount(3);
     });
 
     test('should use a neutral projected heading to label the contact-method radiogroup', async () => {
@@ -307,13 +286,6 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
       await expect(
         page.getFieldsetErrorsByLegend(/Personal Information/iu).first(),
       ).toBeVisible({ timeout: 5000 });
-    });
-
-    test('fieldsets should have proper accessibility structure', async () => {
-      // Check fieldset component renders content including a legend
-      const legend = page.personalInfoFieldset.locator('legend');
-      await expect(legend).toBeVisible();
-      await expect(legend).toContainText('Personal Information');
     });
 
     test('should surface password mismatch at the credentials fieldset level', async () => {
@@ -701,7 +673,7 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
       });
     });
 
-    test('should render personal and address rows as single-column in standard horizontal mode', async () => {
+    test('should render personal and address rows as single-column in standard horizontal mode @layout', async () => {
       await test.step('Show the standard horizontal nested layout', async () => {
         await page.showStandardAppearance();
         await page.showHorizontalOrientation();
@@ -756,21 +728,6 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
   });
 
   test.describe('Auto Error Display', () => {
-    test('should automatically display errors with field wrapper', async () => {
-      const firstInput = page.allFormControls.first();
-      await firstInput.focus();
-      await firstInput.blur();
-
-      await expect(page.errorAlerts.first()).toBeVisible();
-    });
-
-    test('should show preference contact method errors after touch', async () => {
-      await page.preferencesContactRadios.first().focus();
-      await page.preferencesContactRadios.first().blur();
-
-      await expect(page.contactMethodFieldsetError).toBeVisible();
-    });
-
     test('should keep error colors readable in explicit light mode even when the browser prefers dark', async ({
       page: playwrightPage,
     }) => {
@@ -817,15 +774,6 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
       );
     });
 
-    test('should wrap switch and checkbox in form field wrappers', async () => {
-      const newsletterWrapper = page.preferencesFieldset.locator(
-        'ngx-form-field-wrapper',
-      );
-      await expect(newsletterWrapper.first()).toBeVisible();
-      const count = await newsletterWrapper.count();
-      expect(count).toBeGreaterThanOrEqual(2);
-    });
-
     test('should apply auto-ARIA to switch control after interaction', async () => {
       const newsletter = page.newsletterSwitch;
       await newsletter.focus();
@@ -835,29 +783,6 @@ test.describe('Form Field Wrapper - Complex Forms', () => {
   });
 
   test.describe('Form Submission', () => {
-    test('should have submit button', async () => {
-      await expect(page.submitButton).toBeVisible();
-    });
-
-    test('should handle submission attempt with invalid data', async () => {
-      await page.submit();
-
-      await page.allFormControls.first().focus();
-      await page.allFormControls.first().blur();
-
-      await Promise.any([
-        (async () => {
-          await expect(page.errorAlerts.first()).toBeVisible();
-        })(),
-        (async () => {
-          await expect(page.allFormControls.first()).toHaveAttribute(
-            'aria-invalid',
-            'true',
-          );
-        })(),
-      ]);
-    });
-
     test('should reset dynamic skills back to baseline without stale touched errors', async () => {
       await expect(page.getSkillNameInput(0)).toBeVisible();
 

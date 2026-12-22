@@ -15,15 +15,6 @@ test.describe('Form Field Wrapper - Field Marking', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('should load the page with correct heading', async ({ page }) => {
-    await expect(
-      page.locator('h1', {
-        hasText: /required \/ optional field marking/iu,
-      }),
-    ).toBeVisible();
-    await expect(page.locator('form').first()).toBeVisible();
-  });
-
   test('should render required-field markers in "Mark required" mode (default)', async ({
     page,
   }) => {
@@ -70,6 +61,7 @@ test.describe('Form Field Wrapper - Field Marking', () => {
     // No wrapper should contain ' *' (required marker) or '(optional)' text.
     const allWrappers = page.locator('ngx-form-field-wrapper');
     const count = await allWrappers.count();
+    expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
       await expect(allWrappers.nth(i)).not.toContainText('*');
       await expect(allWrappers.nth(i)).not.toContainText('optional');

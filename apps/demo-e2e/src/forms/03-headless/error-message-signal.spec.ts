@@ -16,13 +16,6 @@ test.describe('Headless - createErrorMessageSignal', () => {
     await expect(page.getByTestId('password-input')).toBeVisible();
   });
 
-  test('should render all three includeWarnings sections', async ({ page }) => {
-    await expect(page.getByTestId('section-blocking')).toBeVisible();
-    await expect(page.getByTestId('section-all')).toBeVisible();
-    await expect(page.getByTestId('section-warnings')).toBeVisible();
-    await expect(page.getByTestId('toggle-registry')).toBeVisible();
-  });
-
   test.describe('Blocking errors + aria-describedby wiring', () => {
     test('should expose required error id via aria-describedby after blur', async ({
       page,

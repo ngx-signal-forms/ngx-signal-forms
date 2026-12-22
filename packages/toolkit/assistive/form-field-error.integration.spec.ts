@@ -4,51 +4,8 @@ import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { NgxFormFieldWrapper } from '@ngx-signal-forms/toolkit/form-field';
 import { render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
-import { NgxFormFieldError } from './form-field-error';
 
-/**
- * Integration test: render NgxFormFieldError with a real Signal Form
- * and assert that errors are NOT shown initially when using 'on-touch' strategy.
- */
 describe('NgxFormFieldError (integration)', () => {
-  it('does not show errors on initial render with on-touch strategy', async () => {
-    // Define a test component to ensure DI context for Signal Forms
-    @Component({
-      selector: 'test-form-error',
-      imports: [FormField, NgxSignalFormToolkit, NgxFormFieldError],
-      template: `
-        <form
-          [formRoot]="contactForm"
-          ngxSignalForm
-          [errorStrategy]="errorStrategy"
-        >
-          <input id="email" [formField]="contactForm.email" />
-          <ngx-form-field-error
-            [formField]="contactForm.email"
-            fieldName="email"
-          />
-        </form>
-      `,
-    })
-    class TestFormErrorComponent {
-      readonly model = signal({ email: '' });
-      readonly errorStrategy = 'on-touch';
-      readonly contactForm = form(
-        this.model,
-        schema((path) => {
-          required(path.email, { message: 'Email is required' });
-        }),
-      );
-    }
-
-    await render(TestFormErrorComponent);
-
-    // The alert shell stays mounted (WCAG 4.1.3, always-mounted live
-    // region) but must render no error text.
-    const alert = screen.queryByRole('alert');
-    expect(alert?.textContent?.trim() ?? '').toBe('');
-  });
-
   /**
    * Regression test for the published-package token split bug.
    *
@@ -86,8 +43,8 @@ describe('NgxFormFieldError (integration)', () => {
     await render(TestWrapperContextComponent);
 
     /// The wrapper uses 'immediate' strategy, so the error should be visible right away
-    const alert = screen.queryByRole('alert');
-    expect(alert).toBeTruthy();
-    expect(alert?.textContent).toContain('Email is required');
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Email is required');
+    expect(alert.id).toBe('email-error');
   });
 });

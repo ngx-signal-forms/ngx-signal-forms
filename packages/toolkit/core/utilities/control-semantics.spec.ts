@@ -127,12 +127,6 @@ describe('inferNgxSignalFormControlKind', () => {
     expect(inferNgxSignalFormControlKind(null)).toBeNull();
   });
 
-  it('should infer input-like for text input', () => {
-    const el = document.createElement('input');
-    el.type = 'text';
-    expect(inferNgxSignalFormControlKind(el)).toBe('input-like');
-  });
-
   it.each([
     'color',
     'date',
@@ -313,7 +307,7 @@ describe('resolveNgxSignalFormControlSemantics', () => {
     expect(result.ariaMode).toBeNull();
   });
 
-  it('should handle all three layers together: explicit > heuristic > preset', () => {
+  it('should prefer explicit attributes over both the heuristic and the preset', () => {
     const el = document.createElement('input');
     el.type = 'text';
     el.setAttribute('data-ngx-signal-form-control-kind', 'slider');

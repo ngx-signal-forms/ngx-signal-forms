@@ -39,17 +39,6 @@ test.describe('Error Display Modes', () => {
     }
   });
 
-  test('should allow switching between all 3 modes', async () => {
-    await test.step('Switch through all error display modes', async () => {
-      const modes = ['immediate', 'onTouch', 'onSubmit'] as const;
-
-      for (const mode of modes) {
-        await formPage.selectErrorMode(mode);
-        await expect(formPage.errorModeRadios[mode]).toBeChecked();
-      }
-    });
-  });
-
   test('"immediate" mode shows errors while typing, before blur', async () => {
     await formPage.selectErrorMode('immediate');
     const helpers = formPage.page.locator('ngx-error-display-helpers');
@@ -179,6 +168,7 @@ test.describe('Error Display Modes', () => {
           'aria-invalid',
           'false',
         );
+        await expect(formPage.errorAlerts).toHaveCount(0);
 
         /// Clear form for next iteration by reloading page
         await formPage.page.reload();

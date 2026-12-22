@@ -90,7 +90,7 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
       live region (WCAG 4.1.3, NVDA + Chrome edge case).
     -->
     <small
-      [id]="
+      [attr.id]="
         headless.shouldShowErrors() && headless.hasErrors() ? errorId() : null
       "
       class="p-error"
@@ -122,7 +122,7 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
       strategy (ADR-0007) — no strategy re-decided in this component.
     -->
     <small
-      [id]="
+      [attr.id]="
         headless.shouldShowWarnings() && headless.hasWarnings()
           ? warningId()
           : null
@@ -204,5 +204,10 @@ export class PrimeFieldErrorComponent {
     // directive selector (`[formField]`) would also try to apply to this
     // component and lose the pass-through guard.
     this.headless.connectFieldState(computed(() => this.formField()?.()));
+
+    // With a field name, the headless directive publishes which messages show.
+    // Auto-ARIA reads that, so `aria-describedby` follows the wrapper's
+    // `warningStrategy`.
+    this.headless.connectFieldName(this.resolvedFieldName);
   }
 }

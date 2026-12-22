@@ -61,12 +61,20 @@ describe('dom-guards', () => {
   describe('off the DOM (constructors missing)', () => {
     it('reads an element by shape instead of throwing', () => {
       const input = document.createElement('input');
+      const textarea = document.createElement('textarea');
+      const select = document.createElement('select');
+      const button = document.createElement('button');
       const div = document.createElement('div');
 
       stubConstructorsAway();
 
       expect(isHtmlElement(div)).toBe(true);
       expect(isHtmlInputElement(input)).toBe(true);
+      expect(isHtmlTextAreaElement(textarea)).toBe(true);
+      expect(isHtmlSelectElement(select)).toBe(true);
+      expect(isHtmlButtonElement(button)).toBe(true);
+
+      expect(isHtmlInputElement(div)).toBe(false);
       expect(isHtmlTextAreaElement(input)).toBe(false);
       expect(isHtmlSelectElement(input)).toBe(false);
       expect(isHtmlButtonElement(input)).toBe(false);

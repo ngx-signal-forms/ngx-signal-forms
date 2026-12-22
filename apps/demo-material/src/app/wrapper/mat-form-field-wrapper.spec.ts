@@ -68,6 +68,9 @@ const testSchema = schema<ContactModel>((path) => {
           [formField]="contactForm.email"
           ngxMatTextControl
         />
+        <mat-hint id="contact-email-mat-hint"
+          >Material owns this hint.</mat-hint
+        >
         <ngx-form-field-hint id="contact-email-custom-hint">
           We never share your email.
         </ngx-form-field-hint>
@@ -146,26 +149,31 @@ describe('MatFormFieldWrapper.toolkitAriaDescribedBy', () => {
 
     const wrapper = view.fixture.componentInstance.wrapper();
 
+    // The error shows, so a toolkit-owned error id could be added.
+    await waitFor(() => {
+      expect(wrapper.errorVisible()).toBe(true);
+    });
+
     // Await zoneless CD + content-query settle: with `contentChildren` the
     // bound-control element resolves over a microtask boundary, and the
     // composed describedby chain depends on that resolution + Material's
     // own subsequent describedby write.
-    let composed: string | null = null;
+    let preservedIds: string[] = [];
     await waitFor(() => {
-      composed = wrapper.toolkitAriaDescribedBy();
-      expect(composed).not.toBeNull();
+      preservedIds = (emailInput.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/u)
+        .filter(Boolean);
+      expect(preservedIds).toContain('contact-email-mat-hint');
     });
-
-    const ids = (composed ?? '').split(/\s+/u).filter(Boolean);
-
-    // Material's preserved IDs (e.g. mat-error) live in the bound control's
-    // `aria-describedby` and end up preserved verbatim in the composition.
-    const preservedIds = (emailInput.getAttribute('aria-describedby') ?? '')
-      .split(/\s+/u)
-      .filter(Boolean);
-    for (const preservedId of preservedIds) {
-      expect(ids).toContain(preservedId);
-    }
+    let ids: string[] = [];
+    await waitFor(() => {
+      ids = (wrapper.toolkitAriaDescribedBy() ?? '')
+        .split(/\s+/u)
+        .filter(Boolean);
+      for (const preservedId of preservedIds) {
+        expect(ids).toContain(preservedId);
+      }
+    });
 
     // Projected `<ngx-form-field-hint>` ID flows through the hint registry
     // and is appended after the preserved list.

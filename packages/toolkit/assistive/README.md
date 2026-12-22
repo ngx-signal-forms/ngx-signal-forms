@@ -257,14 +257,14 @@ control.
 />
 ```
 
-| Input             | Type                    | Default                              | Description                                                                                                      |
-| ----------------- | ----------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `formTree`        | `FieldTree` (required)  | —                                    | The root form.                                                                                                   |
-| `summaryLabel`    | `string`                | `'Please fix the following errors:'` | Heading text and accessible name of the summary.                                                                 |
-| `headingLevel`    | `2 \| 3 \| 4 \| 5 \| 6` | `2`                                  | Renders the heading as a native `h2` to `h6`.                                                                    |
-| `autoFocus`       | `boolean`               | `true`                               | Moves focus to the summary when it first shows under `on-submit`. Accepts a bare attribute or a boolean binding. |
-| `strategy`        | `ErrorDisplayStrategy`  | inherited                            | When the summary shows.                                                                                          |
-| `submittedStatus` | `SubmittedStatus`       | inherited                            | Submission state for `on-submit`.                                                                                |
+| Input             | Type                    | Default                              | Description                                                                                                           |
+| ----------------- | ----------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `formTree`        | `FieldTree` (required)  | —                                    | The root form.                                                                                                        |
+| `summaryLabel`    | `string`                | `'Please fix the following errors:'` | Heading text and accessible name of the summary.                                                                      |
+| `headingLevel`    | `2 \| 3 \| 4 \| 5 \| 6` | `2`                                  | Renders the heading as a native `h2` to `h6`.                                                                         |
+| `autoFocus`       | `boolean`               | `true`                               | Moves focus to the summary after each failed submit under `on-submit`. Accepts a bare attribute or a boolean binding. |
+| `strategy`        | `ErrorDisplayStrategy`  | inherited                            | When the summary shows.                                                                                               |
+| `submittedStatus` | `SubmittedStatus`       | inherited                            | Submission state for `on-submit`.                                                                                     |
 
 Behavior:
 

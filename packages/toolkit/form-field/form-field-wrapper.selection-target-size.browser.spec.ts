@@ -1,6 +1,6 @@
 import { type Signal, signal } from '@angular/core';
 import { render } from '@testing-library/angular';
-import { page, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 
@@ -93,16 +93,6 @@ describe('NgxFormFieldWrapper — selection target size (#253)', () => {
     });
   });
 
-  it('keeps the checkbox row at or above 24px in its initial valid state', async () => {
-    const { row } = await renderRow(
-      validCheckboxField(),
-      `<label for="agree-valid">I agree to the terms</label>
-      <input id="agree-valid" type="checkbox" />`,
-    );
-
-    expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
-  });
-
   it('keeps the checkbox row at or above 24px while showing a blocking error', async () => {
     const { wrapper, row } = await renderRow(
       invalidTouchedCheckboxField(),
@@ -123,9 +113,12 @@ describe('NgxFormFieldWrapper — selection target size (#253)', () => {
     );
     const input = wrapper.querySelector<HTMLInputElement>('#agree-focus');
 
-    await userEvent.click(
-      page.getByRole('checkbox', { name: 'I agree to the terms' }),
-    );
+    // A Tab press, not a click: only keyboard focus matches `:focus-visible`.
+    const anchor = document.createElement('button');
+    anchor.type = 'button';
+    wrapper.before(anchor);
+    await userEvent.click(anchor);
+    await userEvent.tab();
     expect(document.activeElement).toBe(input);
     const outlineBefore = getComputedStyle(input!).outlineStyle;
 

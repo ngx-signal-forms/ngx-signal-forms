@@ -11,12 +11,6 @@ test.describe('Advanced - i18n: Runtime Language Switch', () => {
     await page.goto();
   });
 
-  test('should load the i18n demo', async () => {
-    await expect(page.form).toBeVisible();
-    await expect(page.fullNameInput).toBeVisible();
-    await expect(page.emailInput).toBeVisible();
-  });
-
   test('shows Form State & Validation bound to the live i18n form tree', async () => {
     await expect(page.page.locator('ngx-split-layout')).toBeVisible();
     await expect(page.page.locator('ngx-signal-form-debugger')).toBeVisible();

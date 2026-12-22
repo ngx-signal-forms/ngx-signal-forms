@@ -11,10 +11,6 @@ test.describe('Advanced - Global Configuration', () => {
     await page.goto();
   });
 
-  test('should load configuration example', async () => {
-    await expect(page.form).toBeVisible();
-  });
-
   test('should render the debugger and display controls for the config demo', async ({
     page: playwrightPage,
   }) => {
@@ -61,23 +57,6 @@ test.describe('Advanced - Global Configuration', () => {
 
       const errors = playwrightPage.locator(ROLE_ALERT_SELECTOR);
       await expect(errors.first()).toBeVisible({ timeout: 2000 });
-    });
-  });
-
-  test('should maintain auto-ARIA functionality with global config', async ({
-    page: playwrightPage,
-  }) => {
-    await test.step('Verify auto-ARIA attributes are present', async () => {
-      // Select actual form inputs (email, phone, website), not radio buttons
-      const formInputs = playwrightPage.locator(
-        'input[type="text"], input[type="email"], input[type="url"], input[type="tel"]',
-      );
-      const input = formInputs.first();
-      await expect(input).toBeVisible();
-      await input.focus();
-      await input.blur();
-
-      await expect(input).toHaveAttribute('aria-invalid', /(true|false)/u);
     });
   });
 

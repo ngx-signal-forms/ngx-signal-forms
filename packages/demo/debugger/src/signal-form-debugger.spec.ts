@@ -13,6 +13,9 @@ import {
   type ResolvedErrorDisplayStrategy,
 } from '@ngx-signal-forms/toolkit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// The guard is test-only and no toolkit entry point exports it.
+// oxlint-disable-next-line @nx/enforce-module-boundaries
+import { expectConsole } from '../../../toolkit/core/utilities/testing/console-guard';
 import { NgxSignalFormDebugger } from './signal-form-debugger';
 
 describe('NgxSignalFormDebugger', () => {
@@ -316,13 +319,6 @@ describe('NgxSignalFormDebugger', () => {
       expect(warningItems[0].textContent).toContain('Password is weak');
     });
 
-    it('should show a warnings-count badge when warnings exist', () => {
-      const warningBadge = warnEl.querySelector(
-        'ngx-signal-form-debugger-badge[data-appearance="warning"]',
-      );
-      expect(warningBadge?.textContent).toMatch(/\d+\/\d+/u);
-    });
-
     it('should report Valid (not Invalid) for forms with only warn:* errors', () => {
       // Angular's native `invalid()` is `true` for ANY error, including
       // warn-only ones. The debugger must derive Valid/Invalid from
@@ -390,9 +386,15 @@ describe('NgxSignalFormDebugger', () => {
     });
 
     it('should NOT warn when a FieldTree function is passed', () => {
-      // The top-level beforeEach already created the debugger with `testForm`
-      // (the FieldTree function), so the warning effect should never have
-      // fired for the currently-mounted component.
+      // The spy exists before this component renders, so a warning from it
+      // would be recorded.
+      const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
+      localFixture.componentRef.setInput('formTree', testForm);
+      localFixture.detectChanges();
+
+      expect(
+        localFixture.nativeElement.querySelector('.ngx-debugger'),
+      ).not.toBeNull();
       expect(debuggerWarnings()).toHaveLength(0);
     });
 
@@ -422,7 +424,7 @@ describe('NgxSignalFormDebugger', () => {
       );
       localFixture.componentRef.setInput('formTree', secondForm());
       localFixture.detectChanges();
-      expect(debuggerWarnings().length).toBeGreaterThanOrEqual(2);
+      expect(debuggerWarnings()).toHaveLength(2);
     });
   });
 
@@ -496,17 +498,6 @@ describe('NgxSignalFormDebugger', () => {
     });
   });
 
-  describe('Production availability', () => {
-    it('renders when formTree is usable', () => {
-      const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
-      localFixture.componentRef.setInput('formTree', testForm);
-      localFixture.detectChanges();
-
-      expect(localEl.querySelector('.ngx-debugger')).not.toBeNull();
-    });
-  });
-
   describe('Malformed formTree inputs', () => {
     it('treats a non-state-like function as unusable and renders nothing', () => {
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
@@ -523,6 +514,8 @@ describe('NgxSignalFormDebugger', () => {
     });
 
     it('treats a partially-conforming FieldState stub as unusable and renders nothing', () => {
+      // The stub is a FieldState, not a FieldTree function.
+      expectConsole('warn', 'Pass the FieldTree function');
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
       const localEl: HTMLElement = localFixture.nativeElement;
 

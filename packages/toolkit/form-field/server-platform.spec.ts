@@ -15,19 +15,23 @@ import {
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 
 /**
- * Server-platform safety.
+ * Server-platform safety: the wrapper must not throw when the DOM
+ * constructors are missing.
  *
  * A Node render pass has no `HTMLElement` constructor family on the global
  * object, so a bare `value instanceof HTMLElement` throws a `ReferenceError`
  * rather than returning `false`. This repo has no `platform-server` harness
  * (see the same note in `assistive/hint.spec.ts`), so the condition is
- * approximated the way the guards themselves branch on it: the constructors
- * are stubbed away for the duration of the pass.
+ * approximated: the constructors and `MutationObserver` are stubbed away
+ * while a jsdom render runs.
  *
- * The DOM-reading render phases never run on the server, so nothing here
- * asserts on resolved attributes — the contract is only that constructing
- * the wrapper and auto-ARIA, and calling the DOM helpers they reach for,
- * does not throw.
+ * What this proves: construction, the render hooks (they DO run here, jsdom
+ * is a browser platform) and the DOM helpers survive without those globals.
+ *
+ * What it does not prove: server markup, that render hooks are skipped on a
+ * server, that no `document` or `window` is read during construction, or
+ * hydration (matching ids and classes between server and client output).
+ * Nothing in the repo tests those.
  */
 @Component({
   selector: 'ngx-test-server-host',

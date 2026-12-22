@@ -6,18 +6,13 @@ import type { NgxSignalFormContext } from '../directives/ngx-signal-form';
 import { NgxFieldIdentity } from '../services/field-identity';
 import { NGX_SIGNAL_FORM_CONTEXT, NGX_SIGNAL_FORMS_CONFIG } from '../tokens';
 import { DEFAULT_NGX_SIGNAL_FORMS_CONFIG } from '../tokens';
-import type {
-  ErrorDisplayStrategy,
-  ResolvedErrorDisplayStrategy,
-  ResolvedWarningDisplayStrategy,
-  SubmittedStatus,
-  WarningDisplayStrategy,
-} from '../types';
+import type { ErrorDisplayStrategy, WarningDisplayStrategy } from '../types';
 import {
   createFieldPresentation,
   type CreateFieldPresentationOptions,
   type FieldPresentationState,
 } from './create-field-presentation';
+import { createMockFormContext } from './testing/mock-form-context';
 import { warningError } from './warning-error';
 
 const required: ValidationError = { kind: 'required', message: 'Required' };
@@ -41,24 +36,6 @@ function mockField(errors: ValidationError[] = [], touched = false) {
 /** The mock carries plain `ValidationError`s, not Angular's field-bound ones. */
 function asState(field: ReturnType<typeof mockField>): FieldPresentationState {
   return field as unknown as FieldPresentationState;
-}
-
-function mockContext(
-  overrides: Partial<{
-    errorStrategy: ResolvedErrorDisplayStrategy;
-    warningStrategy: ResolvedWarningDisplayStrategy;
-    submittedStatus: SubmittedStatus;
-  }> = {},
-) {
-  const context = {
-    form: (() => ({})) as NgxSignalFormContext['form'],
-    errorStrategy: signal(overrides.errorStrategy ?? 'on-touch'),
-    warningStrategy: signal(overrides.warningStrategy ?? 'on-touch'),
-    submittedStatus: signal<SubmittedStatus>(
-      overrides.submittedStatus ?? 'unsubmitted',
-    ),
-  };
-  return context;
 }
 
 function setup(
@@ -96,7 +73,7 @@ afterEach(() => {
 describe('createFieldPresentation — error timing cascade', () => {
   it('resolves input → form context → config default → on-touch', () => {
     const strategy = signal<ErrorDisplayStrategy | null>(null);
-    const context = mockContext({ errorStrategy: 'on-submit' });
+    const context = createMockFormContext({ errorStrategy: 'on-submit' });
     const p = setup(mockField(), { strategy }, { context });
 
     // No field override: the form context decides.
@@ -123,7 +100,7 @@ describe('createFieldPresentation — error timing cascade', () => {
 
   it('shows a blocking error only once its strategy allows it', () => {
     const field = mockField([required]);
-    const context = mockContext({ errorStrategy: 'on-touch' });
+    const context = createMockFormContext({ errorStrategy: 'on-touch' });
     const p = setup(field, {}, { context });
 
     // An untouched field must not shout at the user before they interacted.
@@ -136,7 +113,7 @@ describe('createFieldPresentation — error timing cascade', () => {
 
   it('waits for submission under on-submit, even when touched', () => {
     const field = mockField([required], true);
-    const context = mockContext({ errorStrategy: 'on-submit' });
+    const context = createMockFormContext({ errorStrategy: 'on-submit' });
     const p = setup(field, {}, { context });
 
     expect(p.showErrors()).toBe(false);
@@ -147,11 +124,23 @@ describe('createFieldPresentation — error timing cascade', () => {
 });
 
 describe('createFieldPresentation — warning timing cascade', () => {
+  it('falls back to the config default warning strategy when no form context exists', () => {
+    const p = setup(
+      mockField([weakPassword]),
+      {},
+      { config: { defaultWarningStrategy: 'immediate' } },
+    );
+
+    expect(p.effectiveWarningStrategy()).toBe('immediate');
+    // The untouched field shows its warning only because the default is immediate.
+    expect(p.showWarnings()).toBe(true);
+  });
+
   it('runs its own cascade and never reads the error strategy (ADR-0007)', () => {
     // Blocking errors wait for submit, but warnings are advisory and should
     // reach the user while they still type.
     const field = mockField([weakPassword], true);
-    const context = mockContext({
+    const context = createMockFormContext({
       errorStrategy: 'on-submit',
       warningStrategy: 'on-touch',
     });
@@ -167,7 +156,7 @@ describe('createFieldPresentation — warning timing cascade', () => {
       undefined,
     );
     const field = mockField([weakPassword]);
-    const context = mockContext({ warningStrategy: 'on-touch' });
+    const context = createMockFormContext({ warningStrategy: 'on-touch' });
     const p = setup(field, { warningStrategy }, { context });
 
     expect(p.showWarnings()).toBe(false);
@@ -182,7 +171,7 @@ describe('createFieldPresentation — warning timing cascade', () => {
     // open. Suppression must key on a visible BLOCKING error, or the warning
     // would hide itself.
     const field = mockField([weakPassword], true);
-    const p = setup(field, {}, { context: mockContext() });
+    const p = setup(field, {}, { context: createMockFormContext() });
 
     expect(field.invalid()).toBe(true);
     expect(p.showErrors()).toBe(false);
@@ -191,7 +180,7 @@ describe('createFieldPresentation — warning timing cascade', () => {
 
   it('hides the warning while a blocking error shows, and restores it after', () => {
     const field = mockField([required, weakPassword], true);
-    const p = setup(field, {}, { context: mockContext() });
+    const p = setup(field, {}, { context: createMockFormContext() });
 
     // One message region: the error owns it while the value is wrong.
     expect(p.showErrors()).toBe(true);
@@ -209,7 +198,7 @@ describe('createFieldPresentation — message lists and the message slot', () =>
       mockField([required, weakPassword]),
       {},
       {
-        context: mockContext(),
+        context: createMockFormContext(),
       },
     );
 
@@ -226,15 +215,29 @@ describe('createFieldPresentation — message lists and the message slot', () =>
     const p = setup(
       field,
       { warningStrategy: signal<WarningDisplayStrategy>('on-submit') },
-      { context: mockContext({ errorStrategy: 'on-touch' }) },
+      { context: createMockFormContext({ errorStrategy: 'on-touch' }) },
     );
 
     expect(p.showWarnings()).toBe(false);
     expect(p.renderMessageSlot()).toBe(true);
   });
 
+  it('mounts the slot for a blocking error once the error timing opens', () => {
+    const field = mockField([required]);
+    const p = setup(field, {}, { context: createMockFormContext() });
+
+    expect(p.renderMessageSlot()).toBe(false);
+
+    field.touched.set(true);
+    expect(p.renderMessageSlot()).toBe(true);
+  });
+
   it('keeps the slot closed on a clean field', () => {
-    const p = setup(mockField([], true), {}, { context: mockContext() });
+    const p = setup(
+      mockField([], true),
+      {},
+      { context: createMockFormContext() },
+    );
 
     expect(p.renderMessageSlot()).toBe(false);
   });
@@ -245,7 +248,7 @@ describe('createFieldPresentation — hidden fields', () => {
     // Angular leaves hiding to the consumer's `@if`; if they forget, the
     // field still must not announce messages for a control nobody sees.
     const field = mockField([required, weakPassword], true);
-    const p = setup(field, {}, { context: mockContext() });
+    const p = setup(field, {}, { context: createMockFormContext() });
 
     field.hidden.set(true);
 
@@ -257,7 +260,7 @@ describe('createFieldPresentation — hidden fields', () => {
   it('uses the hidden option instead when one is given', () => {
     const hidden = signal(true);
     const field = mockField([required], true);
-    const p = setup(field, { hidden }, { context: mockContext() });
+    const p = setup(field, { hidden }, { context: createMockFormContext() });
 
     expect(p.showErrors()).toBe(false);
 
@@ -272,7 +275,7 @@ describe('createFieldPresentation — identity publishing (ADR-0010)', () => {
     TestBed.configureTestingModule({
       providers: [
         NgxFieldIdentity,
-        { provide: NGX_SIGNAL_FORM_CONTEXT, useValue: mockContext() },
+        { provide: NGX_SIGNAL_FORM_CONTEXT, useValue: createMockFormContext() },
       ],
     });
     const identity = TestBed.inject(NgxFieldIdentity);
