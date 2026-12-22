@@ -305,8 +305,15 @@ jobs:
             exit "$STATUS"
           fi
 
+      # Every browser spec and e2e suite in this job runs in Chromium. Firefox
+      # and WebKit would add about 180 system packages to download.
+      # The Google Chrome apt source is removed for the same reason as in
+      # .github/actions/playwright.
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps
+        timeout-minutes: 10
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources
+          pnpm exec playwright install --with-deps chromium
 
       - name: Check formatting
         env:
