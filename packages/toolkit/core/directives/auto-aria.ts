@@ -137,9 +137,8 @@ const DESCENDANT_CONTROL_SELECTOR = [
  * excludes them, so their hosts get no `aria-invalid` and no missing-role
  * warning.
  *
- * A wrapper around one control also matches. Its host has no role, so it gets
- * no control ARIA. A wrapper around a radio or checkbox group has a role and
- * carries the group's ARIA.
+ * `<ngx-form-field-wrapper>` also matches. Its host gets ARIA only when it has
+ * a role, which means that it wraps a radio or checkbox group.
  *
  * **Ownership model**:
  * - default: toolkit owns `aria-invalid`, `aria-required`, and `aria-describedby`
@@ -187,6 +186,8 @@ export class NgxSignalFormAutoAria {
   }
 
   readonly #element = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly #isWrapperHost =
+    this.#element.nativeElement.localName === 'ngx-form-field-wrapper';
   readonly #injector = inject(Injector);
   readonly #destroyRef = inject(DestroyRef);
   // `NGX_SIGNAL_FORMS_CONFIG` has a root `factory` (see `../tokens.ts`), so
@@ -223,16 +224,6 @@ export class NgxSignalFormAutoAria {
    * directive falls back to reading the element's `id` attribute directly.
    */
   readonly #fieldIdentity = inject(NgxFieldIdentity, { optional: true });
-
-  /**
-   * The identity that this host itself provides, which makes it a wrapper.
-   * A control inside a wrapper sees that identity only as
-   * {@link #fieldIdentity}.
-   */
-  readonly #ownIdentity = inject(NgxFieldIdentity, {
-    optional: true,
-    self: true,
-  });
 
   /// Inject Angular's FormField to avoid creating a duplicate `formField` input,
   /// which triggers the pass-through flag and disables FormField's blur/value binding.
@@ -459,19 +450,13 @@ export class NgxSignalFormAutoAria {
   });
 
   /**
-   * Whether this host is a wrapper around one control, which has its own
-   * auto-ARIA. Such a host has no role, so it must not carry control ARIA. A
-   * wrapper around a radio or checkbox group has a role and owns the group's
-   * ARIA.
+   * Whether this host is a wrapper that must not carry control ARIA. The
+   * control inside has its own auto-ARIA. Only a wrapper around a radio or
+   * checkbox group has a role, and it owns the group's ARIA.
    */
-  readonly #isSingleControlWrapper = computed(() => {
-    const control = this.#ownIdentity?.resolveControlElement() ?? null;
-    return (
-      control !== null &&
-      control !== this.#element.nativeElement &&
-      resolveEffectiveRole(this.#domSnapshot().role) === null
-    );
-  });
+  #isWrapperWithoutRole(role: string | null): boolean {
+    return this.#isWrapperHost && resolveEffectiveRole(role) === null;
+  }
 
   /**
    * Whether this control is currently laid out, sourced from the directive's
@@ -532,7 +517,7 @@ export class NgxSignalFormAutoAria {
       return this.#domSnapshot().ariaInvalid;
     }
 
-    if (this.#isSingleControlWrapper()) return null;
+    if (this.#isWrapperWithoutRole(this.#domSnapshot().role)) return null;
 
     return this.#factoryAriaInvalid();
   });
@@ -575,6 +560,8 @@ export class NgxSignalFormAutoAria {
     }
 
     const { role: rawRole, tagName } = this.#domSnapshot();
+    if (this.#isWrapperWithoutRole(rawRole)) return null;
+
     const role = resolveEffectiveRole(rawRole);
 
     if (role) {
@@ -615,27 +602,12 @@ export class NgxSignalFormAutoAria {
    * `aria-required` (see {@link DESCENDANT_CONTROL_SELECTOR}). A decorative
    * role such as `img`, `presentation`, or `status` does not count.
    *
-   * A role-less host with such a descendant is a container — for example
-   * `ngx-form-field-wrapper`, which matches this directive's `[formField]`
-   * selector on its own host but wraps the real control. Its own instance
-   * of this directive must not warn about the missing role: the projected
-   * control has its own `NgxSignalFormAutoAria` instance and its own role
-   * check, and a radiogroup wrapper is transiently role-less before its
-   * `role="radiogroup"` binding lands even though it is never a bare
-   * control.
+   * A role-less host with such a descendant is a container, so the missing
+   * role is not a mistake.
    */
   #hasDescendantControl(): boolean {
-    const target = this.#ariaTarget();
-    if (target.querySelector(DESCENDANT_CONTROL_SELECTOR) !== null) return true;
-
-    // A wrapper publishes the control it wraps. That control may carry a
-    // role that does not support `aria-required` (`slider`, `button`), so
-    // the selector above misses it, but the host is still a container.
-    const boundControl = this.#fieldIdentity?.resolveControlElement() ?? null;
     return (
-      boundControl !== null &&
-      boundControl !== target &&
-      target.contains(boundControl)
+      this.#ariaTarget().querySelector(DESCENDANT_CONTROL_SELECTOR) !== null
     );
   }
 
@@ -650,8 +622,9 @@ export class NgxSignalFormAutoAria {
    * unconditional.
    */
   protected readonly ariaDescribedBy = computed(() => {
-    if (this.#isManualAriaMode() || this.#isSingleControlWrapper()) {
-      return this.#domSnapshot().describedBy;
+    const { role, describedBy } = this.#domSnapshot();
+    if (this.#isManualAriaMode() || this.#isWrapperWithoutRole(role)) {
+      return describedBy;
     }
 
     return this.#factoryAriaDescribedBy();
@@ -667,7 +640,7 @@ export class NgxSignalFormAutoAria {
   #resolveManagedDescribedByIds(
     snapshot: AutoAriaDomSnapshot,
   ): readonly string[] {
-    if (this.#isManualAriaMode() || this.#isSingleControlWrapper()) {
+    if (this.#isManualAriaMode() || this.#isWrapperWithoutRole(snapshot.role)) {
       return [];
     }
 
@@ -697,10 +670,13 @@ export class NgxSignalFormAutoAria {
    * `aria-describedby` land on a valid widget, not a host with no role.
    * `querySelector` only searches descendants, so a native
    * `input[formField]` (or a host that is itself the combobox) stays the
-   * target.
+   * target. A wrapper also stays its own target: a combobox inside it is
+   * the control, which has its own auto-ARIA.
    */
   #ariaTarget(): HTMLElement {
     const host = this.#element.nativeElement;
+    if (this.#isWrapperHost) return host;
+
     return host.querySelector<HTMLElement>('[role="combobox"][id]') ?? host;
   }
 

@@ -1897,9 +1897,8 @@ export declare class NgxSubmitAnnouncements {
  * excludes them, so their hosts get no `aria-invalid` and no missing-role
  * warning.
  *
- * A wrapper around one control also matches. Its host has no role, so it gets
- * no control ARIA. A wrapper around a radio or checkbox group has a role and
- * carries the group's ARIA.
+ * `<ngx-form-field-wrapper>` also matches. Its host gets ARIA only when it has
+ * a role, which means that it wraps a radio or checkbox group.
  *
  * **Ownership model**:
  * - default: toolkit owns `aria-invalid`, `aria-required`, and `aria-describedby`
