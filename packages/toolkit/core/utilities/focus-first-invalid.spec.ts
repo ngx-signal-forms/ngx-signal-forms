@@ -465,7 +465,7 @@ describe('focusFirstInvalid', () => {
 
     it('keeps focus on the first invalid control when the submit came from inside it', async () => {
       const { fixture } = await render(RealFormHost);
-      document.querySelector('#first')?.focus();
+      document.querySelector<HTMLInputElement>('input#first')?.focus();
 
       expect(focusFirstInvalid(fixture.componentInstance.testForm)).toBe(true);
 
