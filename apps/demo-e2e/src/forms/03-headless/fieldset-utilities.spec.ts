@@ -18,41 +18,6 @@ test.describe('Headless - Fieldset + Utilities', () => {
   });
 
   test.describe('Component Structure', () => {
-    test('should render all form sections', async ({ page }) => {
-      await test.step('Verify contact email section', async () => {
-        await expect(page.getByLabel('Contact email *')).toBeVisible();
-      });
-
-      await test.step('Verify shipping address fieldset', async () => {
-        await expect(
-          page.getByRole('group', { name: 'Shipping address' }),
-        ).toBeVisible();
-        await expect(page.getByLabel('Street *')).toBeVisible();
-        await expect(page.getByLabel('City *')).toBeVisible();
-        await expect(page.getByLabel('Postal code *')).toBeVisible();
-      });
-
-      await test.step('Verify delivery notes section with utilities', async () => {
-        await expect(page.getByLabel('Notes')).toBeVisible();
-        await expect(page.getByText(/0\s*\/\s*200/u).first()).toBeVisible();
-      });
-
-      await test.step('Verify action buttons', async () => {
-        await expect(
-          page.getByRole('button', { name: 'Submit' }),
-        ).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Reset' })).toBeVisible();
-      });
-    });
-
-    test('should display fieldset state indicators', async ({ page }) => {
-      const fieldset = page.getByRole('group', { name: 'Shipping address' });
-      await expect(fieldset.getByText('touched:')).toBeVisible();
-      await expect(fieldset.getByText('dirty:')).toBeVisible();
-      await expect(fieldset.getByText('invalid:')).toBeVisible();
-      await expect(fieldset.getByText('pending:')).toBeVisible();
-    });
-
     test('should render utility-derived notes counter updates', async ({
       page,
     }) => {
@@ -425,22 +390,6 @@ test.describe('Headless - Fieldset + Utilities', () => {
   });
 
   test.describe('Accessibility', () => {
-    test('should have proper aria-invalid when field becomes valid', async ({
-      page,
-    }) => {
-      const emailInput = page.getByLabel('Contact email *');
-
-      await test.step('Field does not start with aria-invalid=true before interaction', async () => {
-        await expect(emailInput).not.toHaveAttribute('aria-invalid', 'true');
-      });
-
-      await test.step('aria-invalid cleared when valid email entered', async () => {
-        await emailInput.fill('valid@example.com');
-        await emailInput.blur();
-        await expect(emailInput).not.toHaveAttribute('aria-invalid', 'true');
-      });
-    });
-
     test('should have proper aria-describedby linking', async ({ page }) => {
       const emailInput = page.getByLabel('Contact email *');
 

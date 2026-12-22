@@ -1,7 +1,11 @@
 import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormField, form, schema, validate } from '@angular/forms/signals';
-import { NgxSignalFormToolkit, warningError } from '@ngx-signal-forms/toolkit';
+import {
+  NgxSignalFormControl,
+  NgxSignalFormToolkit,
+  warningError,
+} from '@ngx-signal-forms/toolkit';
 import {
   NgxFormFieldCharacterCount,
   NgxFormFieldHint,
@@ -345,5 +349,92 @@ describe('NgxFormFieldWrapper — projected feedback changes (#760)', () => {
       'aria-describedby',
       'bio-hint',
     );
+  });
+});
+
+describe('NgxFormFieldWrapper — character-count limit id (#499)', () => {
+  it('registers no id when the field has no maxLength', async () => {
+    @Component({
+      selector: 'ngx-test-char-count-no-limit',
+      imports: [
+        NgxFormFieldWrapper,
+        NgxSignalFormToolkit,
+        NgxFormFieldCharacterCount,
+        FormField,
+      ],
+      template: `
+        <ngx-form-field-wrapper [formField]="testForm.bio">
+          <label for="bio">Bio</label>
+          <textarea id="bio" [formField]="testForm.bio"></textarea>
+          <ngx-form-field-character-count [formField]="testForm.bio" />
+        </ngx-form-field-wrapper>
+      `,
+    })
+    class Host {
+      readonly testForm = form(signal({ bio: '' }));
+    }
+
+    const { container } = await render(Host);
+
+    const textarea = container.querySelector('#bio');
+    expect(textarea).not.toHaveAttribute('aria-describedby');
+    expect(
+      container.querySelector('.ngx-signal-form-field-char-count__limit'),
+    ).toBeNull();
+  });
+
+  it('keeps the visible "n/max" text exposed to AT when the control opts out via ngxSignalFormControlAria="manual" (PR #540 review)', async () => {
+    // Regression: a `manual`-mode control's `aria-describedby` is entirely
+    // author-owned (`NgxSignalFormAutoAria.ariaDescribedBy` never appends
+    // registry ids to it), so the wrapper still registers the count's
+    // limit id, but nothing ever adds it to the DOM attribute. Hiding the
+    // visible "n/max" text in that case — as `limitId() !== null` alone
+    // would say to do — silences the count for assistive technology.
+    @Component({
+      selector: 'ngx-test-char-count-manual-aria',
+      imports: [
+        NgxFormFieldWrapper,
+        NgxSignalFormToolkit,
+        NgxSignalFormControl,
+        NgxFormFieldCharacterCount,
+        FormField,
+      ],
+      template: `
+        <ngx-form-field-wrapper [formField]="testForm.bio">
+          <label for="bio">Bio</label>
+          <textarea
+            id="bio"
+            [formField]="testForm.bio"
+            ngxSignalFormControlAria="manual"
+          ></textarea>
+          <ngx-form-field-character-count
+            [formField]="testForm.bio"
+            [maxLength]="200"
+          />
+        </ngx-form-field-wrapper>
+      `,
+    })
+    class Host {
+      readonly testForm = form(signal({ bio: '' }));
+    }
+
+    const { container } = await render(Host);
+
+    const wrapper = container.querySelector('ngx-form-field-wrapper');
+    expect(wrapper).toHaveAttribute(
+      'data-ngx-signal-form-control-aria-mode',
+      'manual',
+    );
+
+    // The limit description still registers and renders — only whether it
+    // is safe to hide the visible count is gated on aria ownership.
+    expect(container.querySelector('#bio-char-count-limit')).toHaveTextContent(
+      'Up to 200 characters',
+    );
+
+    const visibleText = container.querySelector(
+      '.ngx-signal-form-field-char-count__text',
+    );
+    expect(visibleText).not.toHaveAttribute('aria-hidden');
   });
 });

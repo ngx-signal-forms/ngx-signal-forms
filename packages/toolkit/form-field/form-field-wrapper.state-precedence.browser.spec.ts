@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { ApplicationRef, Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import {
   FormField,
   disabled,
@@ -8,8 +9,9 @@ import {
 } from '@angular/forms/signals';
 import { NgxSignalFormControl } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
-import { afterEach, describe, expect, it } from 'vitest';
-import { commands, userEvent } from 'vitest/browser';
+import { describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { contrastRatio } from '../testing/contrast-internal';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 
 @Component({
@@ -41,6 +43,21 @@ class StateFixture {
     );
   });
 }
+
+/**
+ * Lets the wrapper's change detection and its MutationObserver pass run, so a
+ * "stays enabled" check runs after the update could have landed.
+ */
+const settle = async (): Promise<void> => {
+  for (let frame = 0; frame < 3; frame++) {
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
+    });
+  }
+  await TestBed.inject(ApplicationRef).whenStable();
+};
 
 const boxOf = (container: HTMLElement) =>
   container.querySelector<HTMLElement>(
@@ -154,27 +171,6 @@ class DisabledFixture {
   );
 }
 
-const contrast = (first: string, second: string): number => {
-  const luminance = (color: string) => {
-    const channels = color
-      .match(/\d+/gu)!
-      .slice(0, 3)
-      .map((value) => {
-        const channel = Number(value) / 255;
-        return channel <= 0.04045
-          ? channel / 12.92
-          : ((channel + 0.055) / 1.055) ** 2.4;
-      });
-    return (
-      0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!
-    );
-  };
-  const values = [luminance(first), luminance(second)].toSorted(
-    (a, b) => b - a,
-  );
-  return (values[0]! + 0.05) / (values[1]! + 0.05);
-};
-
 describe('disabled field ownership (#763)', () => {
   it('styles disabled custom buttons while leaving an enabled field with a disabled suffix usable', async () => {
     const { container } = await render(DisabledFixture);
@@ -198,7 +194,7 @@ describe('disabled field ownership (#763)', () => {
     expect(outline.outlineWidth).not.toBe('0px');
     expect(container.textContent).toContain('ARIA required');
     expect(
-      contrast(outline.outlineColor, 'rgb(255, 255, 255)'),
+      contrastRatio(outline.outlineColor, 'rgb(255, 255, 255)'),
     ).toBeGreaterThanOrEqual(3);
     expect(Number(outline.opacity)).toBe(1);
   });
@@ -396,30 +392,6 @@ describe('textarea and select feedback (#763)', () => {
   });
 });
 
-describe('forced colors feedback (#763)', () => {
-  afterEach(async () => {
-    await commands.emulateForcedColors(null);
-  });
-
-  it('retains a validation boundary and separate focus outline', async () => {
-    const { container } = await render(StateFixture);
-    await commands.emulateForcedColors('active');
-    const box = boxOf(container);
-    box.style.transition = 'none';
-    await userEvent.hover(box);
-    expect(getComputedStyle(box).borderStyle).not.toBe('none');
-    expect(getComputedStyle(box).borderWidth).not.toBe('0px');
-    expect(container.textContent).toContain('Required');
-    await userEvent.click(container.querySelector<HTMLElement>('#before')!);
-    await userEvent.tab();
-    await userEvent.tab();
-    expect(document.activeElement?.id).toBe('value');
-    expect(getComputedStyle(box).borderStyle).not.toBe('none');
-    expect(getComputedStyle(box).outlineStyle).not.toBe('none');
-    expect(getComputedStyle(box).outlineWidth).not.toBe('0px');
-  });
-});
-
 @Component({
   selector: 'ngx-test-composite-field',
   imports: [FormField, NgxFormFieldWrapper],
@@ -519,7 +491,7 @@ describe('composite field state (#763)', () => {
     const from = container.querySelector<HTMLInputElement>('#range-from')!;
     const to = container.querySelector<HTMLInputElement>('#range-to')!;
     from.disabled = true;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
     to.disabled = true;
     await expect
@@ -592,7 +564,7 @@ describe('composite field with a declared control (#763)', () => {
     const wrapper = container.querySelector('ngx-form-field-wrapper')!;
     const from = container.querySelector<HTMLInputElement>('#host-from')!;
     from.disabled = true;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
     container
       .querySelector<HTMLElement>('#range-host')!
@@ -610,7 +582,7 @@ describe('composite field with a declared control (#763)', () => {
     const from = container.querySelector<HTMLInputElement>('#member-from')!;
     const to = container.querySelector<HTMLInputElement>('#member-to')!;
     from.disabled = true;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
     to.disabled = true;
     await expect

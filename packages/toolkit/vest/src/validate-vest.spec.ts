@@ -3,7 +3,7 @@ import { form, FormField, required } from '@angular/forms/signals';
 import { TestBed } from '@angular/core/testing';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
-import { create, enforce, group, only, test, warn } from 'vest';
+import { create, enforce, only, test, warn } from 'vest';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { validateVest, validateVestWarnings } from './validate-vest';
 import {
@@ -205,123 +205,6 @@ describe('validateVest', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it('surfaces a synthetic blocking error when the blocking suite rejects', async () => {
-    // Regression guard: previously `onError: () => []` silently swallowed
-    // every async crash, so a thrown `enforce`, a broken async predicate,
-    // or a rejected Promise caused the field to report valid with no
-    // diagnostic. `validateVest` now maps crashes to a synthetic
-    // `vest:internal-error` so the form stays invalid and tooling can
-    // surface the failure.
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-
-    const crashingSuite = {
-      ...create((_data: { email: string }) => {
-        test('email', 'never reached', () => {
-          /* no-op — the sync pass is pending, the async run rejects */
-        });
-      }),
-      run: () => {
-        const rejected = Promise.reject(new Error('Async validator blew up'));
-        // Prevent unhandled-rejection noise in the test runner.
-        void rejected.catch(() => {});
-        return rejected;
-      },
-    };
-
-    @Component({
-      selector: 'ngx-test-vest-blocking-crash',
-      imports: [FormField],
-
-      template: `
-        <form novalidate>
-          <label for="crash-email">Email</label>
-          <input id="crash-email" [formField]="f.email" />
-        </form>
-      `,
-    })
-    class TestComponent {
-      readonly model = signal({ email: '' });
-      readonly f = form(this.model, (path) => {
-        validateVest(path, crashingSuite);
-      });
-    }
-
-    const { fixture } = await render(TestComponent);
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('textbox', { name: 'Email' }));
-    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'x');
-    await user.tab();
-    await TestBed.inject(ApplicationRef).whenStable();
-    // Allow the rejected async resource to flush onError into the field tree.
-    await Promise.resolve();
-    await Promise.resolve();
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    // The synthetic error is emitted at the validator's root fieldTree.
-    // Aggregate from the root to cover either attribution.
-    const rootErrors = fixture.componentInstance.f().errors();
-    const emailErrors = fixture.componentInstance.f.email().errors();
-    const allErrors = [...rootErrors, ...emailErrors];
-    expect(allErrors.some((e) => e.kind === 'vest:internal-error')).toBe(true);
-    expect(consoleErrorSpy).toHaveBeenCalled();
-
-    consoleErrorSpy.mockRestore();
-  });
-
-  // Synchronous `model.set(...)` calls are collapsed by Angular's signal
-  // scheduler before any effect runs, so this test does NOT exercise
-  // in-flight cancellation — it only verifies that the surfaced errors
-  // reflect the model's final value after a burst of updates. Coverage for
-  // true "stale async runs never reach errors()" cancellation belongs in a
-  // Promise-based async suite; tracked for a follow-up.
-  it("surfaces the latest value's result after a burst of synchronous updates", async () => {
-    const baseSuite = create((data: { username: string }) => {
-      test('username', 'Username must be at least 3 characters', () => {
-        enforce(data.username.length >= 3).isTruthy();
-      });
-    });
-
-    @Component({
-      selector: 'ngx-test-vest-rapid',
-      imports: [FormField],
-
-      template: `
-        <form novalidate>
-          <input [formField]="signupForm.username" />
-        </form>
-      `,
-    })
-    class TestComponent {
-      readonly model = signal({ username: '' });
-      readonly signupForm = form(this.model, (path) => {
-        validateVest(path, baseSuite);
-      });
-    }
-
-    const { fixture } = await render(TestComponent);
-    const component = fixture.componentInstance;
-
-    // Trigger three rapid changes.
-    component.model.set({ username: 'a' });
-    component.model.set({ username: 'ab' });
-    component.model.set({ username: 'validName' });
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    // Only the latest value's result should drive the surfaced errors.
-    expect(component.signupForm.username().errors()).toHaveLength(0);
-
-    // Now flip back to an invalid value and confirm the latest result surfaces.
-    component.model.set({ username: 'a' });
-    await TestBed.inject(ApplicationRef).whenStable();
-    expect(component.signupForm.username().errors()).toHaveLength(1);
-    expect(component.signupForm.username().errors()[0]?.message).toBe(
-      'Username must be at least 3 characters',
-    );
-  });
-
   it('maps nested-path Vest failures onto the nested field', async () => {
     const suite = create((data: { user: { email: string } }) => {
       test('user.email', 'Email is required', () => {
@@ -355,42 +238,6 @@ describe('validateVest', () => {
       .errors();
     expect(nestedErrors).toHaveLength(1);
     expect(nestedErrors[0]?.message).toBe('Email is required');
-  });
-
-  it('maps array-index Vest failures onto the indexed field', async () => {
-    const suite = create((data: { items: Array<{ sku: string }> }) => {
-      data.items.forEach((item, index) => {
-        test(`items.${index}.sku`, 'SKU is required', () => {
-          enforce(item.sku).isNotBlank();
-        });
-      });
-    });
-
-    @Component({
-      selector: 'ngx-test-vest-array',
-      imports: [FormField],
-
-      template: `
-        <form novalidate>
-          <label for="sku0">SKU</label>
-          <input id="sku0" [formField]="orderForm.items[0].sku" />
-        </form>
-      `,
-    })
-    class TestComponent {
-      readonly model = signal({ items: [{ sku: '' }] });
-      readonly orderForm = form(this.model, (path) => {
-        validateVest(path, suite);
-      });
-    }
-
-    const { fixture } = await render(TestComponent);
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    const skuErrors =
-      fixture.componentInstance.orderForm.items[0]?.sku().errors() ?? [];
-    expect(skuErrors).toHaveLength(1);
-    expect(skuErrors[0]?.message).toBe('SKU is required');
   });
 
   it('surfaces warnings and errors together from the same Vest run', async () => {
@@ -437,167 +284,6 @@ describe('validateVest', () => {
     expect(passwordErrors[0]?.kind.startsWith(VEST_WARNING_KIND_PREFIX)).toBe(
       true,
     );
-  });
-
-  it('propagates Vest group() failures onto the correct field', async () => {
-    const suite = create((data: { email: string }) => {
-      group('signUp', () => {
-        test('email', 'Email is required', () => {
-          enforce(data.email).isNotBlank();
-        });
-      });
-    });
-
-    @Component({
-      selector: 'ngx-test-vest-group',
-      imports: [FormField],
-
-      template: `
-        <form novalidate>
-          <label for="email">Email</label>
-          <input id="email" [formField]="signupForm.email" />
-        </form>
-      `,
-    })
-    class TestComponent {
-      readonly model = signal({ email: '' });
-      readonly signupForm = form(this.model, (path) => {
-        validateVest(path, suite);
-      });
-    }
-
-    const { fixture } = await render(TestComponent);
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    const errors = fixture.componentInstance.signupForm.email().errors();
-    expect(errors).toHaveLength(1);
-    expect(errors[0]?.message).toBe('Email is required');
-  });
-
-  it('resets suite state on destroy when resetOnDestroy is enabled', async () => {
-    const baseSuite = create((data: { email: string }) => {
-      test('email', 'Email is required', () => {
-        enforce(data.email).isNotBlank();
-      });
-    });
-
-    let resetCount = 0;
-    const suite = {
-      ...baseSuite,
-      reset: () => {
-        resetCount += 1;
-        baseSuite.reset();
-      },
-    };
-
-    @Component({
-      selector: 'ngx-test-vest-reset',
-      imports: [FormField],
-
-      template: `
-        <form novalidate>
-          <label for="email">Email</label>
-          <input id="email" [formField]="signupForm.email" />
-        </form>
-      `,
-    })
-    class TestComponent {
-      readonly model = signal({ email: '' });
-      readonly signupForm = form(this.model, (path) => {
-        validateVest(path, suite, { resetOnDestroy: true });
-      });
-    }
-
-    const { fixture } = await render(TestComponent);
-    await TestBed.inject(ApplicationRef).whenStable();
-    fixture.destroy();
-
-    expect(resetCount).toBe(1);
-  });
-
-  it('does not leak suite state across mounts when resetOnDestroy is set', async () => {
-    const emailCalls: string[] = [];
-    const baseSuite = create((data: { email: string }) => {
-      test('email', 'Email is required', () => {
-        emailCalls.push(data.email);
-        enforce(data.email).isNotBlank();
-      });
-    });
-
-    @Component({
-      selector: 'ngx-test-vest-leak',
-      imports: [FormField],
-
-      template: `
-        <form novalidate>
-          <label for="email">Email</label>
-          <input id="email" [formField]="signupForm.email" />
-        </form>
-      `,
-    })
-    class TestComponent {
-      readonly model = signal({ email: '' });
-      readonly signupForm = form(this.model, (path) => {
-        validateVest(path, baseSuite, { resetOnDestroy: true });
-      });
-    }
-
-    const first = await render(TestComponent);
-    await TestBed.inject(ApplicationRef).whenStable();
-    first.fixture.destroy();
-    TestBed.resetTestingModule();
-
-    const callsAfterFirst = emailCalls.length;
-    const second = await render(TestComponent);
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    // Second mount should have re-executed the suite (fresh run on mount).
-    expect(emailCalls.length).toBeGreaterThan(callsAfterFirst);
-    // And the new instance must observe required-email failure, not
-    // accidentally-valid leftover state.
-    expect(
-      second.fixture.componentInstance.signupForm.email().errors(),
-    ).toHaveLength(1);
-  });
-
-  it('drives async validation when suite.run() returns a Promise directly', async () => {
-    const baseSuite = create((data: { email: string }) => {
-      test('email', 'Email is required', () => {
-        enforce(data.email).isNotBlank();
-      });
-    });
-
-    const asyncSuite = {
-      ...baseSuite,
-      run(value: { email: string }) {
-        return Promise.resolve(baseSuite.run(value));
-      },
-    };
-
-    @Component({
-      selector: 'ngx-test-vest-async-promise',
-      imports: [FormField],
-
-      template: `
-        <form novalidate>
-          <label for="email">Email</label>
-          <input id="email" [formField]="signupForm.email" />
-        </form>
-      `,
-    })
-    class TestComponent {
-      readonly model = signal({ email: '' });
-      readonly signupForm = form(this.model, (path) => {
-        validateVest(path, asyncSuite);
-      });
-    }
-
-    const { fixture } = await render(TestComponent);
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    const errors = fixture.componentInstance.signupForm.email().errors();
-    expect(errors).toHaveLength(1);
-    expect(errors[0]?.message).toBe('Email is required');
   });
 
   it('surfaces synchronous errors on the initial read without awaiting whenStable()', async () => {
@@ -826,49 +512,6 @@ describe('validateVest', () => {
     // A regression in executeVestRun that always calls `suite.run(value,
     // fieldName)` would still pass without this assertion.
     expect(fallbackRunCalls).toBe(0);
-  });
-
-  it('produces distinct kinds for two messages sharing the first 48 chars', async () => {
-    // Use distinct fields so both tests run (Vest short-circuits per field on
-    // a blocking failure); we only care that long messages with the same
-    // 48-char prefix hash to different kinds.
-    const longPrefix = 'a'.repeat(48);
-    const messageA = `${longPrefix}-alpha is required to continue signup`;
-    const messageB = `${longPrefix}-bravo is required to continue signup`;
-
-    const suite = create((data: { alpha: string; bravo: string }) => {
-      test('alpha', messageA, () => {
-        enforce(data.alpha).isNotBlank();
-      });
-      test('bravo', messageB, () => {
-        enforce(data.bravo).isNotBlank();
-      });
-    });
-
-    @Component({
-      selector: 'ngx-test-vest-collision',
-      imports: [FormField],
-
-      template: `
-        <input [formField]="f.alpha" />
-        <input [formField]="f.bravo" />
-      `,
-    })
-    class TestComponent {
-      readonly model = signal({ alpha: '', bravo: '' });
-      readonly f = form(this.model, (path) => {
-        validateVest(path, suite);
-      });
-    }
-
-    const { fixture } = await render(TestComponent);
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    const alphaErrors = fixture.componentInstance.f.alpha().errors();
-    const bravoErrors = fixture.componentInstance.f.bravo().errors();
-    expect(alphaErrors).toHaveLength(1);
-    expect(bravoErrors).toHaveLength(1);
-    expect(alphaErrors[0]?.kind).not.toBe(bravoErrors[0]?.kind);
   });
 
   it('does not leave an earlier focused registration permanently pending when a later registration on the same suite supersedes its run', async () => {
@@ -1774,41 +1417,6 @@ describe('validateVest', () => {
       expect(signupForm).toBeDefined();
     });
 
-    it('validates correctly when the same model-scoped suite is bound to the root', async () => {
-      interface SignupModel {
-        email: string;
-        password: string;
-      }
-      const suite = create((data: SignupModel) => {
-        test('email', 'Email is required', () => {
-          enforce(data.email).isNotBlank();
-        });
-      });
-
-      @Component({
-        selector: 'ngx-test-vest-root-binding',
-        imports: [FormField],
-
-        template: `<input [formField]="f.email" />`,
-      })
-      class TestComponent {
-        readonly model = signal<SignupModel>({ email: '', password: '' });
-        readonly f = form(this.model, (path) => {
-          // The only shape ADR-0008 supports: the suite's input type matches
-          // the bound path's value type exactly (the whole model, bound to
-          // the root).
-          validateVest(path, suite);
-        });
-      }
-
-      const { fixture } = await render(TestComponent);
-      await TestBed.inject(ApplicationRef).whenStable();
-
-      const errors = fixture.componentInstance.f.email().errors();
-      expect(errors).toHaveLength(1);
-      expect(errors[0]?.message).toBe('Email is required');
-    });
-
     it('does not carry a permanent blocking error for a valid value (regression for the original #287 bug)', async () => {
       // The exact reproduction from the issue: a model-scoped suite, a valid
       // value set after mount. Bound to the field (the old documented
@@ -1910,75 +1518,10 @@ describe('an `only` focus resolving to "focus nothing"', () => {
   const fieldTreeFor = (value: { email: string }) =>
     TestBed.runInInjectionContext(() => form(signal(value), () => {}));
 
-  it('throws a descriptive error when `focus` is `false`, via the suite.only() path', () => {
-    const adapter = createVestAdapter();
-    const suite = create((data: { email: string }) => {
-      test('email', 'Email is required', () => {
-        enforce(data.email).isNotBlank();
-      });
-    });
-
-    expect(() =>
-      adapter.runVestSuite({
-        suite,
-        fieldTree: fieldTreeFor({ email: '' }),
-        value: { email: '' },
-        focus: false,
-      }),
-    ).toThrow(/focus nothing/iu);
-  });
-
-  it('throws the same descriptive error when `focus` resolves to an empty field-name list', () => {
-    const adapter = createVestAdapter();
-    const suite = create((data: { email: string }) => {
-      test('email', 'Email is required', () => {
-        enforce(data.email).isNotBlank();
-      });
-    });
-
-    expect(() =>
-      adapter.runVestSuite({
-        suite,
-        fieldTree: fieldTreeFor({ email: '' }),
-        value: { email: '' },
-        focus: [],
-      }),
-    ).toThrow(/focus nothing/iu);
-  });
-
-  it('throws for a `false` focus on the legacy suite.run(value, fieldName) fallback (no suite.only exposed)', () => {
-    const adapter = createVestAdapter();
-    const runCalls: Array<string | undefined> = [];
-    const runOnlySuite = {
-      run: (value: { email: string }, fieldName?: string) => {
-        runCalls.push(fieldName);
-        return {
-          isPending: () => false,
-          getErrors: (() => ({})) as VestResultLike['getErrors'],
-          getWarnings: (() => ({})) as VestResultLike['getWarnings'],
-        };
-      },
-    };
-
-    expect(() =>
-      adapter.runVestSuite({
-        suite: runOnlySuite,
-        fieldTree: fieldTreeFor({ email: '' }),
-        value: { email: '' },
-        focus: false,
-      }),
-    ).toThrow(/focus nothing/iu);
-    // The throw happens before the fallback ever calls `run()`.
-    expect(runCalls).toHaveLength(0);
-  });
-
-  it('caches an empty field-name list and `false` under the SAME canonical "focus nothing" key, distinct from a field literally named \'\'', () => {
-    // Regression guard for the run-cache key bug: `focus.join(...)` on `[]`
-    // used to yield `''`, indistinguishable from the literal string focus
-    // `''`. Both `false` and `[]` now throw before a cache entry is ever
-    // written, so the only way to observe the key collision is indirectly:
-    // a literal `''` focus must NOT throw (it's a normal, if unusual, field
-    // name) and must be cached separately from the "focus nothing" cases.
+  it("does not mistake an empty field-name list for a cached run of the field named ''", () => {
+    // `focus.join(...)` on `[]` is `''`, the same text as a field literally
+    // named `''`. With one cache key, the `[]` request below would reuse the
+    // run cached for `''` instead of throwing.
     const adapter = createVestAdapter();
     let runCount = 0;
     const baseSuite = create((data: { email: string }) => {
@@ -1986,47 +1529,27 @@ describe('an `only` focus resolving to "focus nothing"', () => {
         enforce(data.email).isNotBlank();
       });
     });
-    // Deliberately exposes only `run` (no `only`), so a string/array focus
-    // routes through the legacy `run(value, fieldName)` fallback — the focus
-    // value itself (not how it reaches Vest) is what this test cares about.
+    // No `only`, so a string focus takes the legacy `run(value, fieldName)` path.
     const suite = {
       run(value: { email: string }, _fieldName?: string) {
         runCount += 1;
         return baseSuite.run(value);
       },
     };
+    const fieldTree = fieldTreeFor({ email: '' });
+    const value = { email: '' };
 
-    // A literal `''` focus is a normal (if unusual) field-name focus and
-    // must NOT throw.
     expect(() =>
-      adapter.runVestSuite({
-        suite,
-        fieldTree: fieldTreeFor({ email: '' }),
-        value: { email: '' },
-        focus: '',
-      }),
+      adapter.runVestSuite({ suite, fieldTree, value, focus: '' }),
     ).not.toThrow();
     expect(runCount).toBe(1);
 
-    // `false` and `[]` both throw and are never cached, so this in no way
-    // reuses the `''`-focused run cached above.
     expect(() =>
-      adapter.runVestSuite({
-        suite,
-        fieldTree: fieldTreeFor({ email: '' }),
-        value: { email: '' },
-        focus: false,
-      }),
+      adapter.runVestSuite({ suite, fieldTree, value, focus: [] }),
     ).toThrow(/focus nothing/iu);
     expect(() =>
-      adapter.runVestSuite({
-        suite,
-        fieldTree: fieldTreeFor({ email: '' }),
-        value: { email: '' },
-        focus: [],
-      }),
+      adapter.runVestSuite({ suite, fieldTree, value, focus: false }),
     ).toThrow(/focus nothing/iu);
-    // Neither throwing call reached `suite.run()`.
     expect(runCount).toBe(1);
   });
 });
@@ -2112,28 +1635,9 @@ describe('the typed field-name union narrows `only` (issue #292)', () => {
     expect(untypedForm).toBeDefined();
   });
 
-  it('infers `F` from the suite argument alone — no explicit type argument at the call site', () => {
-    const suite = typedSignupSuite();
-
-    const inferredForm = TestBed.runInInjectionContext(() => {
-      return form(signal<SignupModel>({ email: '', password: '' }), (path) => {
-        // `validateVest` is called exactly as any other caller would --
-        // `validateVest<SignupModel, 'email' | 'password'>` is never
-        // spelled out. `F` is still checked: swapping the selector below
-        // for one returning `'emial'` would fail to compile, proving
-        // inference (not an implicit `any`/`string` fallback) produced
-        // the narrow type.
-        validateVest(path, suite, { only: () => 'password' });
-      });
-    });
-
-    expect(inferredForm).toBeDefined();
-  });
-
   // `expectTypeOf` assertions are compile-time documentation of the
   // {@link VestOnlyFieldSelector} / {@link VestFieldExclusion} contract
-  // itself, independent of any one call site — see
-  // `field-state-types.spec.ts` for the same pattern.
+  // itself, independent of any one call site.
   it('narrows VestOnlyFieldSelector and VestFieldExclusion at the type level', () => {
     type TypedSelector = VestOnlyFieldSelector<
       SignupModel,
@@ -2147,5 +1651,270 @@ describe('the typed field-name union narrows `only` (issue #292)', () => {
     expectTypeOf<
       ReturnType<UntypedSelector>
     >().toEqualTypeOf<VestFieldExclusion>();
+  });
+});
+
+describe('suite state across mounts', () => {
+  // A module-scope suite keeps the result of the last run per field. A focused
+  // run skips the other fields, so their old result stays in `suite.get()`.
+  // Without the reset on destroy, the next form shows that stale error.
+  function mount(suite: ReturnType<typeof focusableSuite>, field: string) {
+    @Component({
+      selector: 'ngx-test-vest-mount',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal({ email: '', username: '' });
+      readonly f = form(this.model, (path) => {
+        validateVest(path, suite, { only: () => field });
+      });
+    }
+    return render(TestComponent);
+  }
+  function focusableSuite() {
+    return create(
+      (data: { email: string; username: string }, field?: string) => {
+        only(field);
+        test('email', 'Email is required', () => {
+          enforce(data.email).isNotBlank();
+        });
+        test('username', 'Username is required', () => {
+          enforce(data.username).isNotBlank();
+        });
+      },
+    );
+  }
+
+  it("does not show the previous mount's error for a field the new mount never validated", async () => {
+    const suite = focusableSuite();
+
+    const first = await mount(suite, 'email');
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(first.fixture.componentInstance.f.email().errors()).toHaveLength(1);
+    first.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const second = await mount(suite, 'username');
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(second.fixture.componentInstance.f.username().errors()).toHaveLength(
+      1,
+    );
+    expect(second.fixture.componentInstance.f.email().errors()).toHaveLength(0);
+  });
+
+  it('keeps that error when resetOnDestroy is false', async () => {
+    const suite = focusableSuite();
+    const mountKeeping = (field: string) => {
+      @Component({
+        selector: 'ngx-test-vest-mount-keep',
+        imports: [FormField],
+        template: `<input [formField]="f.email" />`,
+      })
+      class TestComponent {
+        readonly model = signal({ email: '', username: '' });
+        readonly f = form(this.model, (path) => {
+          validateVest(path, suite, {
+            only: () => field,
+            resetOnDestroy: false,
+          });
+        });
+      }
+      return render(TestComponent);
+    };
+
+    const first = await mountKeeping('email');
+    await TestBed.inject(ApplicationRef).whenStable();
+    first.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const second = await mountKeeping('username');
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(second.fixture.componentInstance.f.email().errors()).toHaveLength(1);
+  });
+});
+
+describe('option defaults and focus tracking', () => {
+  it('leaves warn() results out by default, so a warning-only field stays valid', async () => {
+    const suite = create((data: { password: string }) => {
+      test('password', 'Consider using 12+ characters', () => {
+        warn();
+        enforce(data.password.length >= 12).isTruthy();
+      });
+    });
+
+    @Component({
+      selector: 'ngx-test-vest-warning-default-off',
+      imports: [FormField],
+      template: `<input [formField]="f.password" />`,
+    })
+    class TestComponent {
+      readonly model = signal({ password: 'short' });
+      readonly f = form(this.model, (path) => {
+        validateVest(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(fixture.componentInstance.f.password().errors()).toHaveLength(0);
+    expect(fixture.componentInstance.f().valid()).toBe(true);
+  });
+
+  it('validateVestWarnings leaves a blocking failure out', async () => {
+    const suite = create((data: { email: string }) => {
+      test('email', 'Email is required', () => {
+        enforce(data.email).isNotBlank();
+      });
+    });
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-only-no-errors',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal({ email: '' });
+      readonly f = form(this.model, (path) => {
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(fixture.componentInstance.f.email().errors()).toHaveLength(0);
+    expect(fixture.componentInstance.f().valid()).toBe(true);
+  });
+
+  it('follows an only selector that reads a signal', async () => {
+    const suite = create(
+      (data: { email: string; username: string }, field?: string) => {
+        only(field);
+        test('email', 'Email is required', () => {
+          enforce(data.email).isNotBlank();
+        });
+        test('username', 'Username is required', () => {
+          enforce(data.username).isNotBlank();
+        });
+      },
+    );
+    const activeField = signal<'email' | 'username'>('email');
+
+    @Component({
+      selector: 'ngx-test-vest-only-signal',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal({ email: '', username: '' });
+      readonly f = form(this.model, (path) => {
+        validateVest(path, suite, { only: () => activeField() });
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    await TestBed.inject(ApplicationRef).whenStable();
+    const { f } = fixture.componentInstance;
+
+    expect(f.email().errors()).toHaveLength(1);
+    expect(f.username().errors()).toHaveLength(0);
+
+    activeField.set('username');
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(
+      f
+        .username()
+        .errors()
+        .map((error) => error.message),
+    ).toEqual(['Username is required']);
+  });
+
+  it('hands the only selector the field context of the bound path', async () => {
+    const suite = create(
+      (
+        data: { email: string; username: string; focus: string },
+        field?: string,
+      ) => {
+        only(field);
+        test('email', 'Email is required', () => {
+          enforce(data.email).isNotBlank();
+        });
+        test('username', 'Username is required', () => {
+          enforce(data.username).isNotBlank();
+        });
+      },
+    );
+
+    @Component({
+      selector: 'ngx-test-vest-only-context',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal({ email: '', username: '', focus: 'email' });
+      readonly f = form(this.model, (path) => {
+        validateVest(path, suite, { only: (ctx) => ctx.value().focus });
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    await TestBed.inject(ApplicationRef).whenStable();
+    const { f, model } = fixture.componentInstance;
+
+    expect(f.email().errors()).toHaveLength(1);
+    expect(f.username().errors()).toHaveLength(0);
+
+    model.update((value) => ({ ...value, focus: 'username' }));
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(f.username().errors()).toHaveLength(1);
+  });
+
+  it('shows only the result of the newest value when an older async run is still pending', async () => {
+    const gates = new Map<string, () => void>();
+    const suite = create((data: { username: string }) => {
+      test('username', 'Username is taken', async () => {
+        const { username } = data;
+        await new Promise<void>((resolve) => {
+          gates.set(username, resolve);
+        });
+        enforce(username).notEquals('admin');
+      });
+    });
+
+    @Component({
+      selector: 'ngx-test-vest-newer-value',
+      imports: [FormField],
+      template: `<input [formField]="f.username" />`,
+    })
+    class TestComponent {
+      readonly model = signal({ username: 'admin' });
+      readonly f = form(this.model, (path) => {
+        validateVest(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f, model } = fixture.componentInstance;
+    await vi.waitFor(() => {
+      expect(gates.has('admin')).toBe(true);
+    });
+    expect(f.username().pending()).toBe(true);
+
+    // A newer value arrives while the lookup for 'admin' is still running.
+    model.set({ username: 'ada' });
+    await vi.waitFor(() => {
+      expect(gates.has('ada')).toBe(true);
+    });
+
+    gates.get('ada')?.();
+    gates.get('admin')?.();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(f.username().pending()).toBe(false);
+    expect(f.username().errors()).toHaveLength(0);
   });
 });

@@ -12,7 +12,7 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
  * `0.75rem` (12px) for both rows — and confirms it does not reach the
  * `--ngx-form-field-selection-group-gap` consumer (the gap between options
  * in a grouped selection surface), and that the logical row layout keeps
- * the configured gap under `dir="rtl"`.
+ * the configured gap and the control-then-label order under `dir="rtl"`.
  */
 describe('NgxFormFieldWrapper — selection row gap (#473)', () => {
   type MockField = Signal<{
@@ -29,19 +29,14 @@ describe('NgxFormFieldWrapper — selection row gap (#473)', () => {
     });
 
   /** Renders `controlHtml` inside a wrapper bound to `field` and locates the host row. */
-  const renderRow = async (
-    field: MockField,
-    controlHtml: string,
-    dir?: 'rtl',
-  ) => {
-    const template = dir
-      ? `<div dir="${dir}"><ngx-form-field-wrapper [formField]="field">${controlHtml}</ngx-form-field-wrapper></div>`
-      : `<ngx-form-field-wrapper [formField]="field">${controlHtml}</ngx-form-field-wrapper>`;
-
-    const { container } = await render(template, {
-      imports: [NgxFormFieldWrapper],
-      componentProperties: { field },
-    });
+  const renderRow = async (field: MockField, controlHtml: string) => {
+    const { container } = await render(
+      `<ngx-form-field-wrapper [formField]="field">${controlHtml}</ngx-form-field-wrapper>`,
+      {
+        imports: [NgxFormFieldWrapper],
+        componentProperties: { field },
+      },
+    );
 
     return container.querySelector<HTMLElement>('ngx-form-field-wrapper')!;
   };
@@ -77,18 +72,34 @@ describe('NgxFormFieldWrapper — selection row gap (#473)', () => {
       expect(getComputedStyle(wrapper).columnGap).toBe('8px');
     });
 
-    it('keeps the configured gap under dir="rtl"', async () => {
-      const wrapper = await renderRow(validField(), html, 'rtl');
-
-      expect(getComputedStyle(wrapper).columnGap).toBe('12px');
-
-      const ancestor = wrapper.closest('[dir="rtl"]') as HTMLElement;
-      ancestor.style.setProperty(
-        '--ngx-form-field-selection-row-gap',
-        '0.5rem',
+    it('keeps the configured gap and mirrors the control and label order under dir="rtl"', async () => {
+      // Distinct ids, so both rows resolve their own control.
+      const rtlHtml = html.replaceAll(/\b(id|for)="([^"]+)"/gu, '$1="$2-rtl"');
+      const field = validField();
+      const { container } = await render(
+        `<ngx-form-field-wrapper [formField]="field">${html}</ngx-form-field-wrapper>
+        <div dir="rtl"><ngx-form-field-wrapper [formField]="field">${rtlHtml}</ngx-form-field-wrapper></div>`,
+        {
+          imports: [NgxFormFieldWrapper],
+          componentProperties: { field },
+        },
       );
+      const [ltr, rtl] = Array.from(
+        container.querySelectorAll<HTMLElement>('ngx-form-field-wrapper'),
+      );
+      // 1 when the label starts after the control on screen, -1 before it.
+      const labelSide = (wrapper: HTMLElement | undefined): number => {
+        const input = wrapper!.querySelector('input')!;
+        const label = wrapper!.querySelector('label')!;
+        return Math.sign(
+          label.getBoundingClientRect().left -
+            input.getBoundingClientRect().left,
+        );
+      };
 
-      expect(getComputedStyle(wrapper).columnGap).toBe('8px');
+      expect(getComputedStyle(rtl!).columnGap).toBe('12px');
+      expect(labelSide(ltr)).not.toBe(0);
+      expect(labelSide(rtl)).toBe(-labelSide(ltr));
     });
   });
 

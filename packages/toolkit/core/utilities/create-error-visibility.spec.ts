@@ -2,12 +2,9 @@ import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import type { NgxSignalFormContext } from '../directives/ngx-signal-form';
 import { NGX_SIGNAL_FORM_CONTEXT } from '../tokens';
-import type {
-  ErrorDisplayStrategy,
-  ResolvedErrorDisplayStrategy,
-  SubmittedStatus,
-} from '../types';
+import type { ErrorDisplayStrategy, SubmittedStatus } from '../types';
 import { createErrorVisibility } from './create-error-visibility';
+import { createMockFormContext } from './testing/mock-form-context';
 import type { ErrorVisibilityState } from './field-state-types';
 
 // ---------------------------------------------------------------------------
@@ -21,20 +18,6 @@ function createMockFieldState(invalid = false, touched = false) {
   });
 }
 
-function createMockFormContext(
-  overrides: Partial<{
-    errorStrategy: ResolvedErrorDisplayStrategy;
-    submittedStatus: SubmittedStatus;
-  }> = {},
-): NgxSignalFormContext {
-  return {
-    form: (() => ({})) as NgxSignalFormContext['form'],
-    errorStrategy: signal(overrides.errorStrategy ?? 'on-touch'),
-    warningStrategy: signal('on-touch'),
-    submittedStatus: signal(overrides.submittedStatus ?? 'unsubmitted'),
-  };
-}
-
 function injectorWithContext(context: NgxSignalFormContext): Injector {
   return Injector.create({
     providers: [{ provide: NGX_SIGNAL_FORM_CONTEXT, useValue: context }],
@@ -46,12 +29,15 @@ function injectorWithoutContext(): Injector {
 }
 
 // ---------------------------------------------------------------------------
-// Behavioral parity matrix
+// Argument wiring
 // ---------------------------------------------------------------------------
 
 /**
- * Verify public factory behavior for every strategy and field-state
- * combination against literal, hand-derived expectations.
+ * The full strategy x touched x status table is proven on the pure predicate
+ * (`error-strategies.spec.ts`) and on every rendering surface
+ * (`assistive/visibility-grid.spec.ts`). These rows prove that the factory
+ * hands its inputs to the predicate in the right order, using literal
+ * expectations where each input decides on its own.
  */
 describe('createErrorVisibility – behavioral parity matrix', () => {
   type MatrixRow = {
@@ -63,14 +49,7 @@ describe('createErrorVisibility – behavioral parity matrix', () => {
   };
 
   const matrix: MatrixRow[] = [
-    // immediate: visible whenever invalid, regardless of touch/submit
-    {
-      strategy: 'immediate',
-      touched: false,
-      invalid: false,
-      submittedStatus: 'unsubmitted',
-      expected: false,
-    },
+    // immediate: invalid alone decides
     {
       strategy: 'immediate',
       touched: false,
@@ -82,45 +61,10 @@ describe('createErrorVisibility – behavioral parity matrix', () => {
       strategy: 'immediate',
       touched: true,
       invalid: false,
-      submittedStatus: 'unsubmitted',
-      expected: false,
-    },
-    {
-      strategy: 'immediate',
-      touched: true,
-      invalid: true,
-      submittedStatus: 'unsubmitted',
-      expected: true,
-    },
-    {
-      strategy: 'immediate',
-      touched: false,
-      invalid: true,
       submittedStatus: 'submitted',
-      expected: true,
-    },
-    // on-touch: visible when invalid AND touched
-    {
-      strategy: 'on-touch',
-      touched: false,
-      invalid: false,
-      submittedStatus: 'unsubmitted',
       expected: false,
     },
-    {
-      strategy: 'on-touch',
-      touched: false,
-      invalid: true,
-      submittedStatus: 'unsubmitted',
-      expected: false,
-    },
-    {
-      strategy: 'on-touch',
-      touched: true,
-      invalid: false,
-      submittedStatus: 'unsubmitted',
-      expected: false,
-    },
+    // on-touch: invalid AND touched; submission does not reveal an untouched field
     {
       strategy: 'on-touch',
       touched: true,
@@ -128,14 +72,6 @@ describe('createErrorVisibility – behavioral parity matrix', () => {
       submittedStatus: 'unsubmitted',
       expected: true,
     },
-    {
-      strategy: 'on-touch',
-      touched: true,
-      invalid: true,
-      submittedStatus: 'submitted',
-      expected: true,
-    },
-    // on-touch ignores submission: an untouched field stays hidden after submit
     {
       strategy: 'on-touch',
       touched: false,
@@ -143,41 +79,12 @@ describe('createErrorVisibility – behavioral parity matrix', () => {
       submittedStatus: 'submitted',
       expected: false,
     },
-    // on-submit: visible when invalid AND the form left 'unsubmitted'
-    // (so 'submitting' and 'submitted' both show it); touch alone is not enough
-    {
-      strategy: 'on-submit',
-      touched: false,
-      invalid: false,
-      submittedStatus: 'submitted',
-      expected: false,
-    },
-    {
-      strategy: 'on-submit',
-      touched: false,
-      invalid: true,
-      submittedStatus: 'unsubmitted',
-      expected: false,
-    },
+    // on-submit: invalid AND the form left 'unsubmitted'; touch alone is not enough
     {
       strategy: 'on-submit',
       touched: false,
       invalid: true,
       submittedStatus: 'submitting',
-      expected: true,
-    },
-    {
-      strategy: 'on-submit',
-      touched: false,
-      invalid: true,
-      submittedStatus: 'submitted',
-      expected: true,
-    },
-    {
-      strategy: 'on-submit',
-      touched: true,
-      invalid: true,
-      submittedStatus: 'submitted',
       expected: true,
     },
     {
@@ -245,13 +152,8 @@ describe('createErrorVisibility – DI context cascade', () => {
   });
 
   it('reads submittedStatus from injected form context when no explicit status is given', () => {
-    const submittedStatusSignal = signal<SubmittedStatus>('unsubmitted');
-    const context: NgxSignalFormContext = {
-      form: (() => ({})) as NgxSignalFormContext['form'],
-      errorStrategy: signal('on-submit'),
-      warningStrategy: signal('on-touch'),
-      submittedStatus: submittedStatusSignal,
-    };
+    const context = createMockFormContext({ errorStrategy: 'on-submit' });
+    const submittedStatusSignal = context.submittedStatus;
     const injector = injectorWithContext(context);
     const fieldState = createMockFieldState(true, false);
 
@@ -704,13 +606,14 @@ describe('createErrorVisibility – option shapes', () => {
     const injector = injectorWithoutContext();
 
     const result = runInInjectionContext(injector, () =>
-      createErrorVisibility(createMockFieldState(true, false), {
+      createErrorVisibility(createMockFieldState(true, true), {
         // @ts-expect-error 'sometimes' is not an ErrorDisplayStrategy.
         strategy: () => 'sometimes',
       }),
     );
 
-    // At runtime an unknown strategy acts like 'on-touch'.
-    expect(result()).toBe(false);
+    // At runtime an unknown strategy acts like 'on-touch', so a touched
+    // invalid field shows.
+    expect(result()).toBe(true);
   });
 });

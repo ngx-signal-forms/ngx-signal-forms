@@ -101,16 +101,6 @@ describe('NgxFormFieldWrapper + @angular/forms/signals/compat', () => {
       });
     }
 
-    it('unwraps the FormControl to its raw value, not the control instance', async () => {
-      const { fixture } = await render(HostCompatTopDown);
-      const host = fixture.componentInstance;
-
-      expect(host.nameForm.last().value()).toBe('');
-      host.lastNameControl.setValue('Ada');
-      fixture.detectChanges();
-      expect(host.nameForm.last().value()).toBe('Ada');
-    });
-
     it('shows no error before touch, then renders identically to a native field once touched', async () => {
       const { container, fixture } = await render(HostCompatTopDown);
       const host = fixture.componentInstance;

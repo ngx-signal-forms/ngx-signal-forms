@@ -32,19 +32,6 @@ test.describe('Your First Form with Toolkit (POM Example)', () => {
     await expect(formPage.errorModeRadios.onTouch).toBeVisible();
   });
 
-  test('should display error mode selector', async () => {
-    await test.step('Verify all error mode radio buttons exist', async () => {
-      await expect(formPage.errorModeRadios.immediate).toBeVisible();
-      await expect(formPage.errorModeRadios.onTouch).toBeVisible();
-      await expect(formPage.errorModeRadios.onSubmit).toBeVisible();
-    });
-  });
-
-  test('should apply "on-touch" error strategy', async () => {
-    await formPage.selectErrorMode('onTouch');
-    await expect(formPage.errorModeRadios.onTouch).toBeChecked();
-  });
-
   test('should apply "immediate" error strategy and show errors', async () => {
     await test.step('Switch to immediate mode', async () => {
       await formPage.selectErrorMode('immediate');
@@ -57,6 +44,13 @@ test.describe('Your First Form with Toolkit (POM Example)', () => {
   test('should apply "on-submit" error strategy', async ({ page }) => {
     await switchErrorMode(page, 'On Submit');
     await expect(formPage.errorModeRadios.onSubmit).toBeChecked();
+
+    await formPage.nameInput.focus();
+    await formPage.nameInput.blur();
+    await expect(formPage.errorAlerts).toHaveCount(0);
+
+    await formPage.submit();
+    await expect(formPage.errorAlerts.first()).toBeVisible();
   });
 
   test('should show validation errors after blur (on-touch mode)', async ({
@@ -90,23 +84,12 @@ test.describe('Your First Form with Toolkit (POM Example)', () => {
   });
 
   test('should prevent submission with invalid data', async () => {
-    /// With on-touch strategy: errors show after fields are touched (blurred)
-    /// Touch all fields by focusing and blurring each one
-    await formPage.nameInput.focus();
-    await formPage.nameInput.blur();
-    await formPage.emailInput.focus();
-    await formPage.emailInput.blur();
-    await formPage.messageInput.focus();
-    await formPage.messageInput.blur();
+    await formPage.nameInput.fill('John Doe');
+    await formPage.submit();
 
-    /// Form should still be visible (not submitted because invalid)
-    await expect(formPage.form).toBeVisible();
-
-    /// After touching fields, errors should be visible with 'on-touch' strategy
-    await expect(async () => {
-      const errorCount = await formPage.errorAlerts.count();
-      expect(errorCount).toBeGreaterThan(0);
-    }).toPass({ timeout: 5000 });
+    /// A successful submit resets the form, so the kept value shows it did not submit.
+    await expect(formPage.errorAlerts.first()).toBeVisible();
+    await expect(formPage.nameInput).toHaveValue('John Doe');
   });
 
   test('should validate email format', async () => {
@@ -150,8 +133,9 @@ test.describe('Your First Form with Toolkit (POM Example)', () => {
       await formPage.emailInput.blur();
 
       /// Now with on-touch strategy, errors should be visible
-      const errorCount = await formPage.errorAlerts.count();
-      expect(errorCount).toBeGreaterThanOrEqual(2); /// At least name and email errors
+      await expect
+        .poll(() => formPage.errorAlerts.count())
+        .toBeGreaterThanOrEqual(2); /// At least name and email errors
     });
   });
 });

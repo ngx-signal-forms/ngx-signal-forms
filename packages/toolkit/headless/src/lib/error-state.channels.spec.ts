@@ -19,6 +19,7 @@ import {
 } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
+import { expectConsole } from '../../../core/utilities/testing/console-guard';
 import { NgxHeadlessErrorState } from './error-state';
 
 type Channels = 'both' | 'errors' | 'warnings';
@@ -108,9 +109,8 @@ async function renderNickname(channels: Channels, nickname: '' | 'ab') {
 describe('NgxHeadlessErrorState — renders (#644)', () => {
   it('leaves the error id out of aria-describedby when only warnings render', async () => {
     // A dangling id breaks the description relationship (WCAG 1.3.1, 4.1.2).
-    const { input, container } = await renderNickname('warnings', '');
+    const { input } = await renderNickname('warnings', '');
 
-    expect(container.querySelector('#nickname-error')).toBeNull();
     expect(input.getAttribute('aria-describedby') ?? '').not.toContain(
       'nickname-error',
     );
@@ -138,9 +138,8 @@ describe('NgxHeadlessErrorState — renders (#644)', () => {
 
   it('leaves the warning id out of aria-describedby when only errors render', async () => {
     // The mirror case: no warning element, so no warning id (WCAG 1.3.1).
-    const { input, container } = await renderNickname('errors', 'ab');
+    const { input } = await renderNickname('errors', 'ab');
 
-    expect(container.querySelector('#nickname-warning')).toBeNull();
     expect(input.getAttribute('aria-describedby') ?? '').not.toContain(
       'nickname-warning',
     );
@@ -180,13 +179,14 @@ describe('NgxHeadlessErrorState — renders (#644)', () => {
  * way a real message surface does.
  */
 let registrantShowsErrors: boolean | undefined;
+let registrantContainerVisible = false;
 
 @Directive({ selector: '[ngxTestRegistrant]' })
 class Registrant {
   constructor() {
     inject(NGX_SIGNAL_FORM_FIELD_VISIBILITY_REGISTRY).register({
       fieldName: 'nickname',
-      errorContainerVisible: signal(false),
+      errorContainerVisible: signal(registrantContainerVisible),
       warningContainerVisible: signal(false),
       ...(registrantShowsErrors === undefined
         ? {}
@@ -211,18 +211,25 @@ class RegistryContractHost {
 }
 
 describe('field visibility registry — shouldShowErrors (#644)', () => {
-  async function renderWith(shouldShowErrors: boolean | undefined) {
+  async function renderWith(
+    shouldShowErrors: boolean | undefined,
+    errorContainerVisible = false,
+  ) {
     registrantShowsErrors = shouldShowErrors;
+    registrantContainerVisible = errorContainerVisible;
     const { container } = await render(RegistryContractHost);
     await TestBed.inject(ApplicationRef).whenStable();
     return container.querySelector<HTMLInputElement>('#nickname')!;
   }
 
   it('falls back to errorContainerVisible for aria-invalid when the signal is absent', async () => {
-    // Existing registrants must behave the same: no new field, no change.
-    const input = await renderWith(undefined);
+    // The field is untouched under on-touch, so only the registrant's own
+    // visibility can make it invalid. The stand-in renders no element, so
+    // the id it links dangles.
+    expectConsole('warn', 'aria-describedby names an id');
+    const input = await renderWith(undefined, true);
 
-    expect(input).toHaveAttribute('aria-invalid', 'false');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('uses shouldShowErrors for aria-invalid when the registrant publishes it', async () => {

@@ -14,11 +14,8 @@ import { NgxSignalFormToolkit } from './index';
  * surfacing as a runtime "directive not declared" failure in consumer apps.
  */
 describe('NgxSignalFormToolkit bundle', () => {
-  it('contains exactly four members (guards against accidental additions)', () => {
+  it('contains exactly FormRoot and the three toolkit-core directives (order-independent)', () => {
     expect(NgxSignalFormToolkit).toHaveLength(4);
-  });
-
-  it('exposes FormRoot and the three toolkit-core directives (order-independent)', () => {
     // Order-independent presence check. Angular's `imports` array is
     // order-insensitive, so we don't pin order here — adding/removing a
     // member is a breaking change, but reordering for readability is not.

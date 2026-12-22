@@ -11,9 +11,7 @@ import { render } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { NgxSignalFormAutoAria } from './auto-aria';
-import { NgxSignalFormControl } from './control-semantics';
 import { NgxFormField } from '../../form-field';
-import { expectConsole } from '../utilities/testing/console-guard';
 
 @Directive({
   selector: '[formField]',
@@ -71,108 +69,6 @@ describe('NgxSignalFormAutoAria browser mode', () => {
       .toHaveAttribute('aria-describedby', 'email-hint email-error');
   });
 
-  it('updates auto-managed aria attributes after a browser interaction changes control state', async () => {
-    expectConsole('warn', 'no element has that id');
-    @Component({
-      selector: 'ngx-test-auto-aria-browser-auto-update',
-      imports: [MockFormFieldDirective, NgxSignalFormAutoAria],
-
-      template: `
-        <label for="email">Email</label>
-        <input id="email" [formField]="emailControl()" />
-        <button type="button" (click)="makeInvalid()">Invalidate</button>
-      `,
-    })
-    class TestComponent {
-      readonly emailControl = createMockControl(false, false);
-
-      protected makeInvalid(): void {
-        this.emailControl.update(() => () => ({
-          invalid: signal(true),
-          touched: signal(true),
-          errors: signal([{ kind: 'required', message: 'Email is required' }]),
-          valid: signal(false),
-          dirty: signal(true),
-          value: signal(''),
-          required: signal(false),
-          focusBoundControl: vi.fn(),
-        }));
-      }
-    }
-
-    await render(TestComponent);
-
-    const emailInput = page.getByRole('textbox', { name: 'Email' });
-    await expect.element(emailInput).toHaveAttribute('aria-invalid', 'false');
-
-    await page.getByRole('button', { name: 'Invalidate' }).click();
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    await expect.element(emailInput).toHaveAttribute('aria-invalid', 'true');
-    await expect
-      .element(emailInput)
-      .toHaveAttribute('aria-describedby', 'email-error');
-  });
-
-  it('preserves manual aria ownership after a browser interaction updates consumer attrs', async () => {
-    @Component({
-      selector: 'ngx-test-auto-aria-browser-manual',
-      imports: [
-        MockFormFieldDirective,
-        NgxSignalFormAutoAria,
-        NgxSignalFormControl,
-      ],
-
-      template: `
-        <label for="emailUpdates">Email updates</label>
-        <input
-          id="emailUpdates"
-          type="checkbox"
-          role="switch"
-          [attr.aria-describedby]="describedBy()"
-          [attr.aria-invalid]="ariaInvalid()"
-          [attr.aria-required]="ariaRequired()"
-          ngxSignalFormControl="switch"
-          ngxSignalFormControlAria="manual"
-          [formField]="switchControl()"
-        />
-        <button type="button" (click)="replaceAttrs()">Replace attrs</button>
-      `,
-    })
-    class TestComponent {
-      readonly describedBy = signal('emailUpdates-hint');
-      readonly ariaInvalid = signal('mixed');
-      readonly ariaRequired = signal('true');
-      readonly switchControl = createMockControl(true, true, [
-        { kind: 'required', message: 'Switch is required' },
-      ]);
-
-      protected replaceAttrs(): void {
-        this.describedBy.set('emailUpdates-details');
-        this.ariaInvalid.set('false');
-        this.ariaRequired.set('false');
-      }
-    }
-
-    await render(TestComponent);
-
-    const switchInput = page.getByRole('switch', { name: 'Email updates' });
-    await expect
-      .element(switchInput)
-      .toHaveAttribute('aria-describedby', 'emailUpdates-hint');
-    await expect.element(switchInput).toHaveAttribute('aria-invalid', 'mixed');
-    await expect.element(switchInput).toHaveAttribute('aria-required', 'true');
-
-    await page.getByRole('button', { name: 'Replace attrs' }).click();
-    await TestBed.inject(ApplicationRef).whenStable();
-
-    await expect
-      .element(switchInput)
-      .toHaveAttribute('aria-describedby', 'emailUpdates-details');
-    await expect.element(switchInput).toHaveAttribute('aria-invalid', 'false');
-    await expect.element(switchInput).toHaveAttribute('aria-required', 'false');
-  });
-
   it('clears aria-invalid when the wrapper hides the bound control and restores it when shown again', async () => {
     // User Story 2: aria-invalid must not go stale on collapsed/hidden
     // controls. Auto-aria probes its own host with `isElementCssVisible()`
@@ -211,9 +107,9 @@ describe('NgxSignalFormAutoAria browser mode', () => {
     });
     await expect.element(emailInput).toHaveAttribute('aria-invalid', 'true');
 
-    // Hide the control. The wrapper's next `afterEveryRender` write tick
-    // sees `checkVisibility() === false` and pushes that into the identity
-    // service; auto-aria's `ariaInvalid` computed then returns null.
+    // Hide the control. Auto-aria's next read phase sees
+    // `checkVisibility() === false`, so its `ariaInvalid` computed returns
+    // null.
     await page.getByRole('button', { name: 'Toggle' }).click();
     await TestBed.inject(ApplicationRef).whenStable();
     await expect.element(emailInput).not.toHaveAttribute('aria-invalid');

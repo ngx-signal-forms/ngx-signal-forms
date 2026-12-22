@@ -65,13 +65,6 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
   }
 
   /**
-   * Get all form field wrapper components
-   */
-  get formFields(): Locator {
-    return this.form.locator('ngx-form-field-wrapper');
-  }
-
-  /**
    * Get all fieldset grouping components (both element and attribute usage)
    */
   get fieldsets(): Locator {
@@ -224,13 +217,6 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
    */
   getSkillNameInput(index: number): Locator {
     return this.skillRows.nth(index);
-  }
-
-  /**
-   * Count visible form field wrappers
-   */
-  countFormFields(): Promise<number> {
-    return this.formFields.count();
   }
 
   /**

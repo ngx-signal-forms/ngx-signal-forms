@@ -51,20 +51,4 @@ export class YourFirstFormPage extends ErrorStrategyFormPage {
   async submit(): Promise<void> {
     await this.submitButton.click();
   }
-
-  /**
-   * Get field by name (for generic access)
-   */
-  getField(fieldName: 'name' | 'email' | 'message'): Locator {
-    switch (fieldName) {
-      case 'name':
-        return this.nameInput;
-      case 'email':
-        return this.emailInput;
-      case 'message':
-        return this.messageInput;
-      default:
-        throw new Error('Unsupported field');
-    }
-  }
 }

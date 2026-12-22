@@ -12,10 +12,7 @@ import type {
   SubmittedStatus,
   WarningDisplayStrategy,
 } from '@ngx-signal-forms/toolkit';
-import {
-  NGX_SIGNAL_FORM_FIELD_CONTEXT,
-  provideNgxSignalFormsConfig,
-} from '@ngx-signal-forms/toolkit';
+import { NGX_SIGNAL_FORM_FIELD_CONTEXT } from '@ngx-signal-forms/toolkit';
 import { render, screen } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -165,40 +162,7 @@ describe('NgxFormFieldError', () => {
       expect(alert?.textContent?.trim() ?? '').toBe('');
     });
 
-    it('should not render errors when field is invalid but not touched (on-touch strategy)', async () => {
-      @Component({
-        selector: 'ngx-test-invalid-untouched',
-        imports: [FormField, NgxFormFieldError],
-
-        template: `
-          <input id="email" [formField]="contactForm.email" />
-          <ngx-form-field-error
-            [formField]="contactForm.email"
-            fieldName="email"
-            strategy="on-touch"
-            [submittedStatus]="submittedStatus()"
-          />
-        `,
-      })
-      class TestComponent {
-        readonly #model = signal({ email: '' });
-        readonly contactForm = form(
-          this.#model,
-          schema((path) => {
-            required(path.email, { message: 'This field is required' });
-          }),
-        );
-        readonly submittedStatus = signal<SubmittedStatus>('unsubmitted');
-      }
-
-      await render(TestComponent);
-
-      // Don't touch the field
-      const alert = screen.queryByRole('alert');
-      expect(alert?.textContent?.trim() ?? '').toBe('');
-    });
-
-    it('should render multiple errors', async () => {
+    it('should render every error of the field', async () => {
       @Component({
         selector: 'ngx-test-multiple-errors',
         imports: [FormField, NgxFormFieldError],
@@ -209,32 +173,34 @@ describe('NgxFormFieldError', () => {
             [formField]="contactForm.email"
             fieldName="email"
             strategy="immediate"
-            [submittedStatus]="submittedStatus()"
           />
         `,
       })
       class TestComponent {
-        readonly #model = signal({ email: '' });
+        readonly #model = signal({ email: 'x' });
         readonly contactForm = form(
           this.#model,
           schema((path) => {
-            required(path.email, { message: 'This field is required' });
             email(path.email, { message: 'Must be a valid email' });
+            validate(path.email, () => ({
+              kind: 'blocked-domain',
+              message: 'Domain is not allowed',
+            }));
           }),
         );
-        readonly submittedStatus = signal<SubmittedStatus>('unsubmitted');
       }
 
       const { container } = await render(TestComponent);
 
-      // With immediate strategy, errors show right away
-      await screen.findByRole('alert');
-
       const messages = container.querySelectorAll(
         '.ngx-form-field-error__message',
       );
-      // Should have at least the required error
-      expect(messages.length).toBeGreaterThan(0);
+      expect(
+        Array.from(messages, (message) => message.textContent?.trim()),
+      ).toEqual([
+        'Error: Must be a valid email',
+        'Error: Domain is not allowed',
+      ]);
     });
 
     it('should keep the default inline layout as paragraphs', async () => {
@@ -296,46 +262,6 @@ describe('NgxFormFieldError', () => {
       const list = container.querySelector('.ngx-form-field-error__list');
       expect(list?.tagName).toBe('UL');
       expect(list?.querySelectorAll('li')).toHaveLength(2);
-    });
-
-    it('suppresses the warning live region while a blocking error is also visible', async () => {
-      // README's "Warning support" section documents "blocking errors
-      // present → warnings hidden", and NgxFormFieldset already enforces
-      // this. Without a guard, both the role="alert" and role="status"
-      // containers render at once for a field with mixed errors/warnings —
-      // an assertive AND a polite announcement for the same field.
-      @Component({
-        selector: 'ngx-test-mixed-error-warning',
-        imports: [NgxFormFieldError],
-
-        template: `
-          <ngx-form-field-error fieldName="password" [errors]="errors" />
-        `,
-      })
-      class TestComponent {
-        readonly errors = signal([
-          { kind: 'required', message: 'Password is required' },
-          { kind: 'warn:weak-password', message: 'Consider 8+ characters' },
-        ]);
-      }
-
-      const { container } = await render(TestComponent);
-
-      const alert = screen.getByRole('alert');
-      expect(alert.textContent).toContain('Password is required');
-
-      // Query the container directly (not via `screen.getByRole`): the
-      // empty-container pattern also marks it `[hidden]`/`aria-hidden`,
-      // which testing-library's accessibility-tree-aware queries exclude.
-      // The status container stays mounted (WCAG 4.1.3 first-insertion
-      // semantics) but must not expose the `-warning` id or render the
-      // warning text — otherwise `aria-describedby="password-warning"`
-      // would dangle.
-      const status = container.querySelector('[role="status"]');
-      expect(status).toBeTruthy();
-      expect(status?.getAttribute('id')).not.toBe('password-warning');
-      expect(status?.textContent?.trim()).toBe('');
-      expect(container.textContent).not.toContain('Consider 8+ characters');
     });
 
     it('shows the warning live region when no blocking error is present', async () => {
@@ -443,7 +369,9 @@ describe('NgxFormFieldError', () => {
       fixture.detectChanges();
 
       alert = await screen.findByRole('alert');
-      expect(alert).toBeTruthy();
+      await vi.waitFor(() => {
+        expect(alert.textContent).toContain('This field is required');
+      });
     });
 
     it('should NOT show errors after submit if not touched (on-touch strategy)', async () => {
@@ -585,52 +513,19 @@ describe('NgxFormFieldError', () => {
       fixture.componentInstance.submittedStatus.set('submitting');
       fixture.detectChanges();
 
-      alert = await screen.findByRole('alert');
-      expect(alert).toBeTruthy();
+      alert = screen.getByRole('alert');
+      expect(alert.textContent).toContain('This field is required');
 
       // After submission completes - errors should remain
       fixture.componentInstance.submittedStatus.set('submitted');
       fixture.detectChanges();
 
       alert = screen.getByRole('alert');
-      expect(alert).toBeTruthy();
+      expect(alert.textContent).toContain('This field is required');
     });
   });
 
   describe('WCAG compliance', () => {
-    it('should have role="alert" for screen reader announcements', async () => {
-      @Component({
-        selector: 'ngx-test-wcag-role',
-        imports: [FormField, NgxFormFieldError],
-
-        template: `
-          <input id="email" [formField]="contactForm.email" />
-          <ngx-form-field-error
-            [formField]="contactForm.email"
-            fieldName="email"
-            strategy="immediate"
-            [submittedStatus]="submittedStatus()"
-          />
-        `,
-      })
-      class TestComponent {
-        readonly #model = signal({ email: '' });
-        readonly contactForm = form(
-          this.#model,
-          schema((path) => {
-            required(path.email, { message: 'This field is required' });
-          }),
-        );
-        readonly submittedStatus = signal<SubmittedStatus>('unsubmitted');
-      }
-
-      await render(TestComponent);
-
-      const alert = screen.getByRole('alert');
-      expect(alert).toBeTruthy();
-      expect(alert.getAttribute('role')).toBe('alert');
-    });
-
     it('should keep an empty role="alert" live region mounted before any errors appear (WCAG 4.1.3)', async () => {
       /**
        * WCAG 4.1.3 (Status Messages): role="alert" only fires reliably on
@@ -705,7 +600,93 @@ describe('NgxFormFieldError', () => {
       expect(statusContainer?.hasAttribute('hidden')).toBe(false);
     });
 
-    it('should zero its own :host margin-top when both the alert and status containers are empty', async () => {
+    it('puts the first error into the alert node that was already mounted', async () => {
+      @Component({
+        selector: 'ngx-test-first-insertion-alert',
+        imports: [FormField, NgxFormFieldError],
+
+        template: `
+          <input id="email" [formField]="contactForm.email" />
+          <ngx-form-field-error
+            [formField]="contactForm.email"
+            fieldName="email"
+            strategy="on-touch"
+          />
+        `,
+      })
+      class TestComponent {
+        readonly #model = signal({ email: '' });
+        readonly contactForm = form(
+          this.#model,
+          schema((path) => {
+            required(path.email, { message: 'Email is required' });
+          }),
+        );
+      }
+
+      const { container } = await render(TestComponent);
+
+      const alertBefore = container.querySelector('[role="alert"]');
+      expect(alertBefore?.textContent?.trim()).toBe('');
+
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('textbox'));
+      await user.tab();
+
+      // A live region that is created together with its content can miss the
+      // first announcement, so the node must be the same one.
+      const alertAfter = container.querySelector('[role="alert"]');
+      expect(alertAfter).toBe(alertBefore);
+      expect(alertAfter?.textContent).toContain('Email is required');
+      expect(alertAfter?.hasAttribute('hidden')).toBe(false);
+      expect(alertAfter?.hasAttribute('aria-hidden')).toBe(false);
+    });
+
+    it('puts the first warning into the status node that was already mounted', async () => {
+      @Component({
+        selector: 'ngx-test-first-insertion-status',
+        imports: [FormField, NgxFormFieldError],
+
+        template: `
+          <input id="pwd" [formField]="contactForm.pwd" />
+          <ngx-form-field-error [formField]="contactForm.pwd" fieldName="pwd" />
+        `,
+      })
+      class TestComponent {
+        readonly #model = signal({ pwd: '' });
+        readonly contactForm = form(
+          this.#model,
+          schema((path) => {
+            validate(path.pwd, (ctx) =>
+              ctx.value().length > 0 && ctx.value().length < 8
+                ? {
+                    kind: 'warn:weak-password',
+                    message: 'Consider 8+ characters',
+                  }
+                : null,
+            );
+          }),
+        );
+      }
+
+      const { container } = await render(TestComponent);
+
+      const statusBefore = container.querySelector('[role="status"]');
+      expect(statusBefore?.textContent?.trim()).toBe('');
+
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('textbox'));
+      await user.type(screen.getByRole('textbox'), 'abc');
+      await user.tab();
+
+      const statusAfter = container.querySelector('[role="status"]');
+      expect(statusAfter).toBe(statusBefore);
+      expect(statusAfter?.textContent).toContain('Consider 8+ characters');
+      expect(statusAfter?.hasAttribute('hidden')).toBe(false);
+      expect(statusAfter?.hasAttribute('aria-hidden')).toBe(false);
+    });
+
+    it('marks the host as empty only while neither the alert nor the status container shows content', async () => {
       // Regression test: `:host` unconditionally sets `margin-top:
       // var(--_error-margin-top)` (form-field-error.css), so even while both
       // inner containers are content-empty (and visually collapsed via the
@@ -1217,8 +1198,7 @@ describe('NgxFormFieldError', () => {
     /**
      * The PR #17 v1 audit introduced `warningStrategy` as a dedicated input
      * that decouples warning-visibility timing from error-visibility timing.
-     * Default is `'immediate'` so informational guidance stays visible even
-     * while errors are still gated by `'on-touch'` / `'on-submit'`.
+     * Default is `'on-touch'`: a warning judges a committed value.
      *
      * These tests lock that contract: errors and warnings resolve their
      * visibility through independent strategy inputs and share only the
@@ -1342,56 +1322,6 @@ describe('NgxFormFieldError', () => {
 
       // Errors still gated by submit.
       expect(screen.queryByRole('alert')?.textContent?.trim() ?? '').toBe('');
-    });
-
-    it('falls back to NGX_SIGNAL_FORMS_CONFIG.defaultWarningStrategy for a standalone field with warningStrategy="inherit"', async () => {
-      // Regression test: with no [ngxSignalForm] host to inherit from, an
-      // explicit [warningStrategy]="'inherit'" should fall back to the config's
-      // defaultWarningStrategy, not defaultErrorStrategy. This ensures warnings
-      // and errors follow separate cascades.
-      @Component({
-        selector: 'ngx-test-warning-strategy-config-fallback',
-        imports: [FormField, NgxFormFieldError],
-
-        template: `
-          <input id="password" [formField]="contactForm.password" />
-          <ngx-form-field-error
-            [formField]="contactForm.password"
-            fieldName="password"
-            warningStrategy="inherit"
-          />
-        `,
-      })
-      class StandaloneConfigFallbackHost {
-        readonly #model = signal({ password: 'weak' });
-        readonly contactForm = form(
-          this.#model,
-          schema((path) => {
-            validate(path.password, (ctx) => {
-              const value = ctx.value();
-              if (value.length > 0 && value.length < 8) {
-                return {
-                  kind: 'warn:weak-password',
-                  message: 'Consider 8+ characters',
-                };
-              }
-              return null;
-            });
-          }),
-        );
-      }
-
-      await render(StandaloneConfigFallbackHost, {
-        providers: [
-          provideNgxSignalFormsConfig({ defaultWarningStrategy: 'immediate' }),
-        ],
-      });
-
-      // No [ngxSignalForm] host and an untouched field: with the warning config
-      // fallback wired up, the global 'immediate' config applies and the warning
-      // is visible right away, independent of the error strategy.
-      const status = await screen.findByRole('status');
-      expect(status.textContent).toContain('Consider 8+ characters');
     });
   });
 

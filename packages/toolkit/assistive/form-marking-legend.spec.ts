@@ -189,7 +189,7 @@ describe('NgxFormMarkingLegend', () => {
   });
 
   describe('config default', () => {
-    it('reads showMarkerWhen / text from the global config', async () => {
+    it('reads showMarkerWhen and optionalMarker from the global config', async () => {
       @Component({
         imports: [NgxFormMarkingLegend],
         template: `<ngx-form-marking-legend [formTree]="f" />`,
@@ -210,6 +210,52 @@ describe('NgxFormMarkingLegend', () => {
       // nickname is optional → optional legend shows, using the configured marker.
       expect(container.querySelector(LEGEND)?.textContent?.trim()).toBe(
         'All fields are required unless marked (opt)',
+      );
+    });
+  });
+
+  describe('config legend text', () => {
+    @Component({
+      imports: [NgxFormMarkingLegend],
+      template: `<ngx-form-marking-legend [formTree]="f" />`,
+    })
+    class Host {
+      readonly f = form(
+        signal({ email: '', nickname: '' }),
+        schema<{ email: string; nickname: string }>((p) => {
+          required(p.email);
+        }),
+      );
+    }
+
+    it('renders the configured required text and marker', async () => {
+      const { container } = await render(Host, {
+        providers: [
+          provideNgxSignalFormsConfig({
+            requiredLegendText: '{marker} is verplicht',
+            requiredMarker: ' #',
+          }),
+        ],
+      });
+
+      expect(container.querySelector(LEGEND)?.textContent?.trim()).toBe(
+        '# is verplicht',
+      );
+    });
+
+    it('renders the configured optional text', async () => {
+      const { container } = await render(Host, {
+        providers: [
+          provideNgxSignalFormsConfig({
+            showMarkerWhen: 'optional',
+            optionalLegendText: 'Alles is verplicht, behalve {marker}',
+            optionalMarker: ' (optioneel)',
+          }),
+        ],
+      });
+
+      expect(container.querySelector(LEGEND)?.textContent?.trim()).toBe(
+        'Alles is verplicht, behalve (optioneel)',
       );
     });
   });

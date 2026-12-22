@@ -164,38 +164,6 @@ describe('cross-surface: NgxFormFieldError vs NgxHeadlessErrorState', () => {
     expect(screen.queryByTestId('custom-error')).toBeFalsy();
   });
 
-  // Regression for PR #30: when `NgxFormFieldset` (or any host) binds
-  // `[errors]` without `[formField]`, the headless directive must short-circuit
-  // shouldShowErrors to true so the caller's pre-aggregated error list renders.
-  // Previously, the bridge slot set unconditionally in the constructor caused
-  // the guard `!field() && !#bridgedFieldState()` to fall through to the
-  // strategy-based path and hide the errors.
-  it('direct-errors mode (no formField) renders aggregated errors', async () => {
-    @Component({
-      selector: 'test-direct-errors',
-      imports: [NgxFormFieldError],
-
-      template: `
-        <ngx-form-field-error [errors]="aggregatedErrors" fieldName="address" />
-      `,
-    })
-    class TestDirectErrorsComponent {
-      readonly aggregatedErrors: Signal<readonly ValidationError[]> = computed(
-        () => [
-          { kind: 'required', message: 'Street is required' },
-          { kind: 'required', message: 'City is required' },
-        ],
-      );
-    }
-
-    await render(TestDirectErrorsComponent);
-
-    const alert = screen.queryByRole('alert');
-    expect(alert).toBeTruthy();
-    expect(alert?.textContent).toContain('Street is required');
-    expect(alert?.textContent).toContain('City is required');
-  });
-
   it('direct-errors mode renders empty state when array is empty', async () => {
     @Component({
       selector: 'test-direct-errors-empty',

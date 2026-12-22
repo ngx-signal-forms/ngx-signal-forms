@@ -17,6 +17,23 @@ import type {
   ResolvedWarningDisplayStrategy,
 } from '../types';
 
+/** 'abc' breaks minLength(4) and triggers the 8-character warning. */
+function createPasswordForm() {
+  return form(
+    signal<{ password: string }>({ password: 'abc' }),
+    schema((path) => {
+      minLength(path.password, 4, { message: 'At least 4 characters' });
+      validate(path.password, (ctx) => {
+        const v = ctx.value();
+        if (v.length > 0 && v.length < 8) {
+          return { kind: 'warn:weak', message: 'Consider 8+ characters' };
+        }
+        return null;
+      });
+    }),
+  );
+}
+
 /**
  * `errorStrategy` and `warningStrategy` are independent cascades (ADR-0007),
  * so every combination of the two is reachable. These tests pin the two
@@ -52,20 +69,7 @@ import type {
 class DivergentHost {
   readonly errorStrategy = input.required<ResolvedErrorDisplayStrategy>();
 
-  readonly #model = signal({ password: 'abc' });
-  readonly pwForm = form(
-    this.#model,
-    schema((path) => {
-      minLength(path.password, 4, { message: 'At least 4 characters' });
-      validate(path.password, (ctx) => {
-        const v = ctx.value();
-        if (v.length > 0 && v.length < 8) {
-          return { kind: 'warn:weak', message: 'Consider 8+ characters' };
-        }
-        return null;
-      });
-    }),
-  );
+  readonly pwForm = createPasswordForm();
 }
 
 async function renderWith(options: {
@@ -193,20 +197,7 @@ class FieldOverrideHost {
   readonly fieldWarningStrategy =
     input.required<ResolvedWarningDisplayStrategy>();
 
-  readonly #model = signal({ password: 'abc' });
-  readonly pwForm = form(
-    this.#model,
-    schema((path) => {
-      minLength(path.password, 4, { message: 'At least 4 characters' });
-      validate(path.password, (ctx) => {
-        const v = ctx.value();
-        if (v.length > 0 && v.length < 8) {
-          return { kind: 'warn:weak', message: 'Consider 8+ characters' };
-        }
-        return null;
-      });
-    }),
-  );
+  readonly pwForm = createPasswordForm();
 }
 
 describe('auto-aria: wrapper field-level strategy overrides', () => {
@@ -291,20 +282,7 @@ class StandaloneFieldOverrideHost {
   readonly fieldWarningStrategy =
     input.required<ResolvedWarningDisplayStrategy>();
 
-  readonly #model = signal({ password: 'abc' });
-  readonly pwForm = form(
-    this.#model,
-    schema((path) => {
-      minLength(path.password, 4, { message: 'At least 4 characters' });
-      validate(path.password, (ctx) => {
-        const v = ctx.value();
-        if (v.length > 0 && v.length < 8) {
-          return { kind: 'warn:weak', message: 'Consider 8+ characters' };
-        }
-        return null;
-      });
-    }),
-  );
+  readonly pwForm = createPasswordForm();
 }
 
 describe('auto-aria: standalone (wrapper-less) field-level strategy overrides', () => {

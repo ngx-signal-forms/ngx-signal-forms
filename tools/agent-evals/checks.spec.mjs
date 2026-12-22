@@ -44,6 +44,15 @@ void test('a finding needs a declaration, or a name that does not exist', () => 
   assert.equal(proven({ missingName: 'hasError' }), true);
   assert.equal(proven({ missingName: 'showErrors' }), false);
   assert.equal(proven({ missingName: 'unrelated' }), false);
+  // A name that the page quotes and the reference declares is not missing.
+  assert.equal(
+    isProven(
+      finding({ missingName: 'hasError' }),
+      PAGE,
+      `${REFERENCE}\nhasError: boolean;`,
+    ),
+    false,
+  );
   assert.equal(proven({}), false);
 });
 

@@ -4,6 +4,7 @@ import { render } from '@testing-library/angular';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldError } from '@ngx-signal-forms/toolkit/assistive';
+import { blendOverSurface, contrastRatio } from '../testing/contrast-internal';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 
 /**
@@ -30,57 +31,6 @@ const contentOf = (container: Element): HTMLElement => {
     throw new Error('Expected the fixture to render a field content wrapper.');
   }
   return content;
-};
-
-/**
- * WCAG relative luminance and contrast ratio (the same formula the toolkit's
- * own design comments use to justify its color defaults). Takes a computed
- * `rgb(r, g, b)` string, as `getComputedStyle` returns it.
- */
-const relativeLuminance = (rgb: string): number => {
-  const match = /rgb\((\d+), (\d+), (\d+)\)/u.exec(rgb);
-  if (!match) {
-    throw new Error(`Expected a computed "rgb(r, g, b)" color, got "${rgb}".`);
-  }
-  const [r, g, b] = [match[1], match[2], match[3]].map((channel) => {
-    const fraction = Number(channel) / 255;
-    return fraction <= 0.03928
-      ? fraction / 12.92
-      : ((fraction + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-};
-
-const contrastRatio = (foreground: string, background: string): number => {
-  const l1 = relativeLuminance(foreground);
-  const l2 = relativeLuminance(background);
-  const [lighter, darker] = l1 > l2 ? [l1, l2] : [l2, l1];
-  return (lighter + 0.05) / (darker + 0.05);
-};
-
-/**
- * The default border color has an alpha channel
- * (`--ngx-form-field-color-border: rgba(50, 65, 85, 0.7)`), so
- * `getComputedStyle` reports the un-blended `rgba(...)` value, not the pixel
- * color a viewer actually sees. Blend it over the surface it paints on top
- * of (border-color paints over the element's own background, since
- * `background-clip` defaults to `border-box`) to get the rendered color
- * before measuring contrast.
- */
-const blendOverSurface = (rgbaOrRgb: string, surfaceRgb: string): string => {
-  const fg = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/u.exec(rgbaOrRgb);
-  const bg = /rgba?\((\d+), (\d+), (\d+)/u.exec(surfaceRgb);
-  if (!fg || !bg) {
-    throw new Error(
-      `Expected computed "rgb(a)(...)" colors, got "${rgbaOrRgb}" over "${surfaceRgb}".`,
-    );
-  }
-  const alpha = fg[4] === undefined ? 1 : Number(fg[4]);
-  const [fr, fg2, fb] = [fg[1], fg[2], fg[3]].map(Number);
-  const [br, bgG, bb] = [bg[1], bg[2], bg[3]].map(Number);
-  const blend = (f: number, b: number) =>
-    Math.round(alpha * f + (1 - alpha) * b);
-  return `rgb(${blend(fr!, br!)}, ${blend(fg2!, bgG!)}, ${blend(fb!, bb!)})`;
 };
 
 describe('NgxFormFieldWrapper — state focus outline contrast (#495)', () => {

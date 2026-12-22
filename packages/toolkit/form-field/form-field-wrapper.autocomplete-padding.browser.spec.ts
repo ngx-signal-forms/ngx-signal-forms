@@ -237,6 +237,10 @@ describe('NgxFormFieldWrapper — autocomplete padding-ownership recipe (#475)',
       },
     );
 
+    // Both wrappers must really show the error, or the comparison below
+    // measures two error-free fields.
+    expect(container.textContent?.split('Choose a country')).toHaveLength(3);
+
     const nativeInput = container.querySelector<HTMLElement>('#countryError')!;
     const autoInput =
       container.querySelector<HTMLElement>('#countryAutoError')!;

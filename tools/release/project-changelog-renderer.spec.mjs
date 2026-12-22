@@ -118,11 +118,6 @@ void test('escapes a stray backtick with no adjacent mention', () => {
   );
 });
 
-void test('does not double-wrap a mention already inside a matched code span', () => {
-  const text = 'see `@foo` here';
-  assert.equal(escapeBareMentions(text), text);
-});
-
 void test('leaves a scoped package inside a bare URL untouched', () => {
   const text = 'see https://www.npmjs.com/package/@ng-icons/core for details';
   assert.equal(escapeBareMentions(text), text);

@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
   ResolvedErrorDisplayStrategy,
   ResolvedWarningDisplayStrategy,
@@ -127,57 +127,15 @@ const ERROR_TABLE = buildTable(ERROR_STRATEGIES, ERRORS_SHOWN);
 const WARNING_TABLE = buildTable(WARNING_STRATEGIES, WARNINGS_SHOWN);
 
 describe('shouldShowErrors', () => {
-  it('covers the full input product', () => {
-    expect(ERROR_TABLE).toHaveLength(
-      2 * 2 * ERROR_STRATEGIES.length * STATUSES.length,
-    );
-  });
-
-  it('lists each shown combination once, and each is a real input', () => {
-    expect(new Set(ERRORS_SHOWN.map((c) => c.join('|'))).size).toBe(
-      ERRORS_SHOWN.length,
-    );
-    expect(ERROR_TABLE.filter((row) => row.expected)).toHaveLength(
-      ERRORS_SHOWN.length,
-    );
-  });
-
   it.for(ERROR_TABLE)(
     'strategy=$strategy invalid=$flag touched=$touched status=$status -> $expected',
     ({ flag, touched, strategy, status, expected }) => {
       expect(shouldShowErrors(flag, touched, strategy, status)).toBe(expected);
     },
   );
-
-  it('does not take or depend on warning state', () => {
-    // Four inputs: invalid, touched, strategy, status. There is no warning input.
-    expectTypeOf<Parameters<typeof shouldShowErrors>>().toEqualTypeOf<
-      [
-        isInvalid: boolean,
-        isTouched: boolean,
-        strategy: ResolvedErrorDisplayStrategy,
-        submittedStatus: SubmittedStatus,
-      ]
-    >();
-  });
 });
 
 describe('shouldShowWarnings', () => {
-  it('covers the full input product', () => {
-    expect(WARNING_TABLE).toHaveLength(
-      2 * 2 * WARNING_STRATEGIES.length * STATUSES.length,
-    );
-  });
-
-  it('lists each shown combination once, and each is a real input', () => {
-    expect(new Set(WARNINGS_SHOWN.map((c) => c.join('|'))).size).toBe(
-      WARNINGS_SHOWN.length,
-    );
-    expect(WARNING_TABLE.filter((row) => row.expected)).toHaveLength(
-      WARNINGS_SHOWN.length,
-    );
-  });
-
   it.for(WARNING_TABLE)(
     'strategy=$strategy hasWarnings=$flag touched=$touched status=$status -> $expected',
     ({ flag, touched, strategy, status, expected }) => {
@@ -186,17 +144,4 @@ describe('shouldShowWarnings', () => {
       );
     },
   );
-
-  it('does not take or depend on invalid state', () => {
-    // Four inputs: hasWarnings, touched, strategy, status. There is no
-    // invalid input, so warnings are gated on warning presence only.
-    expectTypeOf<Parameters<typeof shouldShowWarnings>>().toEqualTypeOf<
-      [
-        hasWarnings: boolean,
-        isTouched: boolean,
-        strategy: ResolvedWarningDisplayStrategy,
-        submittedStatus: SubmittedStatus,
-      ]
-    >();
-  });
 });

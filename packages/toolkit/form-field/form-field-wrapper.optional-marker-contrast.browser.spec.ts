@@ -3,6 +3,7 @@ import { FormField, form } from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { finishRunningAnimations } from '../testing/a11y-internal';
+import { contrastRatio } from '../testing/contrast-internal';
 import { NgxFormField } from './index';
 
 /**
@@ -29,46 +30,6 @@ import { NgxFormField } from './index';
 })
 class OptionalMarkerFixture {
   readonly testForm = form(signal({ nickname: '' }));
-}
-
-type Rgba = readonly [number, number, number, number];
-
-function parseColor(value: string): Rgba {
-  const rgb = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/u.exec(
-    value,
-  );
-  if (!rgb) {
-    throw new Error(`Cannot parse color "${value}".`);
-  }
-  return [
-    Number(rgb[1]),
-    Number(rgb[2]),
-    Number(rgb[3]),
-    rgb[4] === undefined ? 1 : Number(rgb[4]),
-  ];
-}
-
-function luminance([r, g, b]: Rgba): number {
-  const channel = (c: number) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-}
-
-/** WCAG contrast of a translucent text color at `opacity` on an opaque surface. */
-function contrastOn(text: string, surface: string, opacity: number): number {
-  const bg = parseColor(surface);
-  const [r, g, b, alpha] = parseColor(text);
-  const a = alpha * opacity;
-  const fg: Rgba = [
-    r * a + bg[0] * (1 - a),
-    g * a + bg[1] * (1 - a),
-    b * a + bg[2] * (1 - a),
-    1,
-  ];
-  const [fgLum, bgLum] = [luminance(fg), luminance(bg)];
-  return (Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05);
 }
 
 async function renderMarker(surfaceStyle: string) {
@@ -102,7 +63,7 @@ describe('NgxFormFieldWrapper — optional marker contrast', () => {
       const { color, opacity } = getComputedStyle(marker);
 
       expect(
-        contrastOn(color, background, Number(opacity)),
+        contrastRatio(color, background, Number(opacity)),
         `${color} at opacity ${opacity} on ${background}`,
       ).toBeGreaterThanOrEqual(4.5);
     });

@@ -43,6 +43,6 @@ pnpm nx run demo-e2e:e2e -- --headed
 
 - Import `test` from `@ngx-signal-forms/e2e-testing`. It fails on an uncaught page error, a `console.error` or a toolkit dev warning.
 - If a message belongs to the case, expect it with the `expectConsole` fixture.
-- Tag layout and screenshot assertions with `@layout` in the test title so `demo-e2e:e2e-toolkit` skips them during visual refactors.
+- Tag assertions on measured layout (sizes and positions) with `@layout` in the test title so `demo-e2e:e2e-toolkit` skips them during visual refactors. Screenshot specs are not tagged and run in every target.
 - Keep `forms/` specs focused on toolkit behavior (validation, submission, ARIA, debugger state, and display controls) rather than example overview copy.
 - Keep `ui/` specs focused on app shell navigation, focus management, theme switching, and responsive layout.

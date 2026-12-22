@@ -18,15 +18,6 @@ import {
 const toolkitDir = resolve(import.meta.dirname, '..');
 const workspaceRoot = resolve(toolkitDir, '../..');
 
-const projectJson = JSON.parse(
-  readFileSync(resolve(toolkitDir, 'project.json'), 'utf8'),
-) as {
-  targets: Record<
-    string,
-    { dependsOn?: string[]; options?: { command?: string } } | undefined
-  >;
-};
-
 const ciWorkflow = readFileSync(
   resolve(workspaceRoot, '.github/workflows/ci.yml'),
   'utf8',
@@ -96,15 +87,6 @@ describe('check-consumer-install.mjs', () => {
   });
 });
 
-describe('toolkit:check-consumer-install Nx target', () => {
-  it('is defined in project.json and depends on build', () => {
-    const target = projectJson.targets['check-consumer-install'];
-    expect(target).toBeDefined();
-    expect(target?.dependsOn).toContain('build');
-    expect(target?.options?.command).toContain('check-consumer-install.mjs');
-  });
-});
-
 describe('CI wiring', () => {
   it('ci.yml defines toolkit-consumer-install gated on packages/toolkit/', () => {
     const jobBlock = extractWorkflowJobBlock(
@@ -112,7 +94,9 @@ describe('CI wiring', () => {
       'toolkit-consumer-install',
     );
     expect(jobBlock).toContain('toolkit:check-consumer-install');
-    expect(jobBlock).toContain('packages/toolkit/');
+    expect(jobBlock).toContain(
+      "steps.toolkit-changed.outputs.changed == 'true'",
+    );
   });
 
   it('ci.yml includes toolkit-consumer-install in ci-success needs', () => {

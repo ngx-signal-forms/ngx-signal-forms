@@ -1,7 +1,10 @@
 import { signal } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
-import { allowConsole } from '../core/utilities/testing/console-guard';
+import {
+  allowConsole,
+  expectConsole,
+} from '../core/utilities/testing/console-guard';
 import { NgxFormFieldset } from './form-fieldset';
 
 type MockState = {
@@ -42,24 +45,6 @@ const createFieldsetState = (overrides: Partial<MockState> = {}) =>
   });
 
 describe('NgxFormFieldset', () => {
-  it('renders projected content', async () => {
-    const fieldset = createFieldsetState();
-
-    const { container } = await render(
-      `<ngx-form-fieldset [field]="fieldset">
-        <div class="content">Projected</div>
-      </ngx-form-fieldset>`,
-      {
-        imports: [NgxFormFieldset],
-        componentProperties: {
-          fieldset,
-        },
-      },
-    );
-
-    expect(container.querySelector('.content')?.textContent).toBe('Projected');
-  });
-
   it('projects legend as a direct child for semantic fieldsets', async () => {
     const fieldset = createFieldsetState();
 
@@ -199,7 +184,40 @@ describe('NgxFormFieldset', () => {
   });
 
   describe('warningStrategy', () => {
-    it('defaults to "immediate", showing warnings while a blocking "on-submit" strategy still hides errors', async () => {
+    it('defaults to "on-touch": a warning waits until the field is touched', async () => {
+      const touched = signal(false);
+      const fieldset = createFieldsetState({
+        touched: () => touched(),
+        errors: () => [{ kind: 'warn:optional', message: 'State is optional' }],
+        errorSummary: () => [
+          { kind: 'warn:optional', message: 'State is optional' },
+        ],
+      });
+
+      const { fixture } = await render(
+        `<ngx-form-fieldset [field]="fieldset">
+          <div>Content without nested form field</div>
+        </ngx-form-fieldset>`,
+        {
+          imports: [NgxFormFieldset],
+          componentProperties: { fieldset },
+        },
+      );
+
+      const warnings = () => screen.queryAllByRole('status');
+      expect(warnings()).not.toHaveLength(0);
+      for (const warning of warnings()) {
+        expect(warning.textContent?.trim() ?? '').toBe('');
+      }
+
+      touched.set(true);
+      fixture.detectChanges();
+
+      expect(warnings()).toHaveLength(1);
+      expect(warnings()[0]?.textContent).toContain('State is optional');
+    });
+
+    it('times warnings independently of strategy: "on-submit" hides the error while a touched field already shows its warning', async () => {
       const fieldset = createFieldsetState({
         errors: () => [
           { kind: 'required', message: 'City required' },
@@ -229,8 +247,8 @@ describe('NgxFormFieldset', () => {
         expect(error.textContent?.trim() ?? '').toBe('');
       }
 
-      // warningStrategy defaults to 'immediate' independently of `strategy`,
-      // so the warning is visible even though the blocking error is not.
+      // The warning follows `warningStrategy` (default 'on-touch', and the
+      // field is touched), not `strategy`, so it shows while the error waits.
       const warnings = screen.queryAllByRole('status');
       expect(warnings).toHaveLength(1);
       expect(warnings[0]?.textContent).toContain('State is optional');
@@ -287,9 +305,9 @@ describe('NgxFormFieldset', () => {
         ],
       });
 
-      // Default `strategy` ('on-touch') + touched:true shows the blocking
-      // error, and the default `warningStrategy` ('immediate') shows the
-      // warning at the same time — both are independently visible.
+      // Default `strategy` and `warningStrategy` are both 'on-touch', and the
+      // field is touched, so the error and the warning are visible at the
+      // same time.
       const { container } = await render(
         `<ngx-form-fieldset [field]="fieldset">
           <div>Content without nested form field</div>
@@ -345,28 +363,6 @@ describe('NgxFormFieldset', () => {
     const errors = screen.getAllByRole('alert');
     expect(errors).toHaveLength(1);
     expect(errors[0]?.textContent).toContain('Override error');
-  });
-
-  it('applies host class for invalid state', async () => {
-    const fieldset = createFieldsetState({
-      errors: () => [{ kind: 'required', message: 'Required' }],
-      errorSummary: () => [{ kind: 'required', message: 'Required' }],
-    });
-
-    const { container } = await render(
-      `<ngx-form-fieldset [field]="fieldset">
-        <div>Content</div>
-      </ngx-form-fieldset>`,
-      {
-        imports: [NgxFormFieldset],
-        componentProperties: { fieldset },
-      },
-    );
-
-    const host = container.querySelector('ngx-form-fieldset');
-    expect(host?.classList.contains('ngx-signal-form-fieldset--invalid')).toBe(
-      true,
-    );
   });
 
   it('uses custom fieldsetId when provided', async () => {
@@ -571,42 +567,6 @@ describe('NgxFormFieldset', () => {
       'data-appearance',
       'plain',
     );
-  });
-
-  it('treats selection-only groups like regular grouped sections in auto mode', async () => {
-    const fieldset = createFieldsetState({
-      errors: () => [{ kind: 'required', message: 'Choose one option' }],
-      errorSummary: () => [{ kind: 'required', message: 'Choose one option' }],
-    });
-
-    const { container } = await render(
-      `<fieldset ngxFormFieldset [field]="fieldset" fieldsetId="contact-method">
-        <legend>Preferred contact method</legend>
-        <label><input type="radio" name="contact" />Email</label>
-        <label><input type="radio" name="contact" />SMS</label>
-      </fieldset>`,
-      {
-        imports: [NgxFormFieldset],
-        componentProperties: { fieldset },
-      },
-    );
-
-    const host = container.querySelector('fieldset');
-
-    expect(host).toHaveAttribute('data-feedback-appearance', 'notification');
-    expect(
-      host?.classList.contains('ngx-signal-form-fieldset--surface-invalid'),
-    ).toBe(false);
-    expect(
-      container.querySelector(
-        'ngx-form-field-error[data-presentation="panel"]',
-      ),
-    ).toBeTruthy();
-    expect(
-      container.querySelector(
-        'ngx-form-field-error[data-presentation="inline"]',
-      ),
-    ).toBeNull();
   });
 
   it('marks the host aria-busy while the composed headless directive is pending', async () => {
@@ -1099,5 +1059,121 @@ describe('NgxFormFieldset', () => {
     const host = container.querySelector('ngx-form-fieldset');
     expect(host).not.toHaveAttribute('aria-describedby');
     expect(container.querySelector('#no-announce-error')).toBeNull();
+  });
+  describe('host role', () => {
+    // A non-native host exposes `role="group"` only when something names it;
+    // an unnamed group would be flagged by axe.
+    it.each([
+      {
+        name: 'a projected legend',
+        attributes: '',
+        content: '<legend>Billing</legend>',
+        role: 'group',
+      },
+      {
+        name: 'an author aria-label',
+        attributes: 'aria-label="Billing"',
+        content: '',
+        role: 'group',
+      },
+      {
+        name: 'an author aria-labelledby',
+        attributes: 'aria-labelledby="billing-heading"',
+        content: '',
+        role: 'group',
+      },
+      { name: 'no accessible name', attributes: '', content: '', role: null },
+    ])(
+      'a custom element with $name gets role=$role',
+      async ({ attributes, content, role }) => {
+        const fieldset = createFieldsetState();
+
+        const { container } = await render(
+          `<ngx-form-fieldset [field]="fieldset" ${attributes}>
+            ${content}<div>Content</div>
+          </ngx-form-fieldset>`,
+          { imports: [NgxFormFieldset], componentProperties: { fieldset } },
+        );
+
+        const host = requireElement(container, 'ngx-form-fieldset');
+        expect(host.getAttribute('role')).toBe(role);
+      },
+    );
+  });
+
+  describe('unknown input values', () => {
+    // Dynamic bindings can feed a literal the union type does not allow.
+    it.each([
+      { prop: 'appearance', attr: 'data-appearance', fallback: 'outline' },
+      {
+        prop: 'feedbackAppearance',
+        attr: 'data-feedback-appearance',
+        fallback: 'notification',
+      },
+      { prop: 'surfaceTone', attr: 'data-surface-tone', fallback: 'default' },
+      {
+        prop: 'validationSurface',
+        attr: 'data-validation-surface',
+        fallback: 'never',
+      },
+    ])(
+      'falls back to "$fallback" and logs for an unknown $prop',
+      async ({ prop, attr, fallback }) => {
+        expectConsole('error', `NgxFormFieldset: unknown ${prop} "weird"`);
+        const fieldset = createFieldsetState();
+
+        const { container } = await render(
+          `<ngx-form-fieldset [field]="fieldset" [${prop}]="value">
+            <div>Content</div>
+          </ngx-form-fieldset>`,
+          {
+            imports: [NgxFormFieldset],
+            componentProperties: { fieldset, value: 'weird' },
+          },
+        );
+
+        expect(requireElement(container, 'ngx-form-fieldset')).toHaveAttribute(
+          attr,
+          fallback,
+        );
+      },
+    );
+
+    it('warns that notificationTitle is ignored for feedbackAppearance="plain"', async () => {
+      expectConsole('warn', 'notificationTitle is ignored');
+      const fieldset = createFieldsetState({
+        errors: () => [{ kind: 'required', message: 'Required' }],
+        errorSummary: () => [{ kind: 'required', message: 'Required' }],
+      });
+
+      const { container } = await render(
+        `<ngx-form-fieldset
+          [field]="fieldset"
+          feedbackAppearance="plain"
+          notificationTitle="Please review"
+        >
+          <div>Content</div>
+        </ngx-form-fieldset>`,
+        { imports: [NgxFormFieldset], componentProperties: { fieldset } },
+      );
+
+      expect(
+        container.querySelector('.ngx-form-field-error__title'),
+      ).toBeNull();
+    });
+  });
+
+  it('exposes the directive through exportAs="ngxFormFieldset"', async () => {
+    const fieldset = createFieldsetState();
+
+    const { container } = await render(
+      `<ngx-form-fieldset #group="ngxFormFieldset" [field]="fieldset" errorPlacement="top">
+        <div>Content</div>
+      </ngx-form-fieldset>
+      <output>{{ group.errorPlacement() }}</output>`,
+      { imports: [NgxFormFieldset], componentProperties: { fieldset } },
+    );
+
+    expect(requireElement(container, 'output')).toHaveTextContent('top');
   });
 });

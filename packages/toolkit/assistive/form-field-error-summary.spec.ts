@@ -1,4 +1,9 @@
-import { ChangeDetectorRef, Component, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  input as signalInput,
+  signal,
+} from '@angular/core';
 import { By } from '@angular/platform-browser';
 import {
   applyEach,
@@ -9,7 +14,11 @@ import {
   schema,
   validate,
 } from '@angular/forms/signals';
-import { warningError, type SubmittedStatus } from '@ngx-signal-forms/toolkit';
+import {
+  NgxSignalFormToolkit,
+  warningError,
+  type SubmittedStatus,
+} from '@ngx-signal-forms/toolkit';
 import { provideFieldLabels } from '@ngx-signal-forms/toolkit/core';
 import { NgxHeadlessErrorSummary } from '@ngx-signal-forms/toolkit/headless';
 import { render, screen } from '@testing-library/angular';
@@ -23,7 +32,11 @@ import {
   it,
   vi,
 } from 'vitest';
-import { NgxFormFieldErrorSummary } from './form-field-error-summary';
+import { NgxFormFieldError } from './form-field-error';
+import {
+  NgxFormFieldErrorSummary,
+  type NgxErrorSummaryHeadingLevel,
+} from './form-field-error-summary';
 
 describe('NgxFormFieldErrorSummary', () => {
   it('lists blocking errors and omits warnings', async () => {
@@ -137,7 +150,10 @@ describe('NgxFormFieldErrorSummary', () => {
     fixture.componentInstance.contactForm.email().markAsTouched();
     fixture.detectChanges();
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    // The alert shell is always mounted, so wait for the entry itself.
+    expect(
+      await screen.findByRole('button', { name: /Email is required/iu }),
+    ).toBeTruthy();
   });
 
   it('aggregates errors from multiple invalid fields', async () => {
@@ -467,6 +483,109 @@ describe('NgxFormFieldErrorSummary', () => {
     expect(document.activeElement).not.toBe(focusTarget);
   });
 
+  it('does not move focus under the immediate strategy, even after a submit', async () => {
+    @Component({
+      selector: 'ngx-test-error-summary-immediate-no-focus',
+      imports: [FormField, NgxFormFieldErrorSummary],
+
+      template: `
+        <input
+          id="email"
+          data-testid="email-input"
+          [formField]="contactForm.email"
+        />
+        <ngx-form-field-error-summary
+          [formTree]="contactForm"
+          strategy="immediate"
+          [submittedStatus]="submittedStatus()"
+        />
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ email: '' });
+      readonly contactForm = form(
+        this.#model,
+        schema((path) => {
+          required(path.email, { message: 'Email is required' });
+        }),
+      );
+      readonly submittedStatus = signal<SubmittedStatus>('unsubmitted');
+    }
+
+    const { fixture } = await render(TestComponent);
+
+    const input = screen.getByTestId('email-input');
+    input.focus();
+
+    fixture.componentInstance.submittedStatus.set('submitted');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(
+      screen.getByRole('button', { name: /Email is required/iu }),
+    ).toBeTruthy();
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('keeps announcing a warning through its status region after a submit, while the summary lists only errors', async () => {
+    @Component({
+      selector: 'ngx-test-error-summary-warning-after-submit',
+      imports: [
+        FormField,
+        NgxSignalFormToolkit,
+        NgxFormFieldError,
+        NgxFormFieldErrorSummary,
+      ],
+
+      template: `
+        <form [formRoot]="contactForm" ngxSignalForm errorStrategy="on-submit">
+          <ngx-form-field-error-summary [formTree]="contactForm" />
+          <input id="email" [formField]="contactForm.email" />
+          <ngx-form-field-error
+            [formField]="contactForm.email"
+            fieldName="email"
+          />
+          <input id="password" [formField]="contactForm.password" />
+          <ngx-form-field-error
+            [formField]="contactForm.password"
+            fieldName="password"
+            warningStrategy="on-submit"
+          />
+          <button type="submit">Save</button>
+        </form>
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ email: '', password: 'weak' });
+      readonly contactForm = form(
+        this.#model,
+        schema((path) => {
+          required(path.email, { message: 'Email is required' });
+          validate(path.password, () =>
+            warningError('weak', 'Consider 8+ characters'),
+          );
+        }),
+      );
+    }
+
+    const { container } = await render(TestComponent);
+    const status = container.querySelector(
+      'ngx-form-field-error[fieldname="password"] [role="status"]',
+    );
+    expect(status?.textContent?.trim()).toBe('');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    // The summary speaks for errors only. A warning has no other voice.
+    await vi.waitFor(() => {
+      expect(status?.textContent).toContain('Consider 8+ characters');
+    });
+    expect(status?.id).toBe('password-warning');
+    expect(
+      container.querySelector('ngx-form-field-error-summary')?.textContent,
+    ).not.toContain('Consider 8+ characters');
+  });
+
   describe('dev-mode focus-failure diagnostic', () => {
     let warnSpy: ReturnType<typeof vi.spyOn>;
 
@@ -630,36 +749,47 @@ describe('NgxFormFieldErrorSummary', () => {
       expect(heading.id).toBeTruthy();
     });
 
-    it('renders the label at the configured heading level', async () => {
-      @Component({
-        selector: 'ngx-test-error-summary-heading-level',
-        imports: [FormField, NgxFormFieldErrorSummary],
+    const levels: readonly { level: NgxErrorSummaryHeadingLevel }[] = [
+      { level: 3 },
+      { level: 4 },
+      { level: 5 },
+      { level: 6 },
+    ];
 
-        template: `
-          <input id="email" [formField]="contactForm.email" />
-          <ngx-form-field-error-summary
-            [formTree]="contactForm"
-            strategy="immediate"
-            [headingLevel]="4"
-          />
-        `,
-      })
-      class TestComponent {
-        readonly #model = signal({ email: '' });
-        readonly contactForm = form(
-          this.#model,
-          schema((path) => {
-            required(path.email, { message: 'Email is required' });
-          }),
-        );
-      }
+    it.each(levels)(
+      'renders the label as an h$level when headingLevel is $level',
+      async ({ level }) => {
+        @Component({
+          selector: 'ngx-test-error-summary-heading-level',
+          imports: [FormField, NgxFormFieldErrorSummary],
 
-      await render(TestComponent);
+          template: `
+            <input id="email" [formField]="contactForm.email" />
+            <ngx-form-field-error-summary
+              [formTree]="contactForm"
+              strategy="immediate"
+              [headingLevel]="level()"
+            />
+          `,
+        })
+        class TestComponent {
+          readonly level = signalInput.required<NgxErrorSummaryHeadingLevel>();
+          readonly #model = signal({ email: '' });
+          readonly contactForm = form(
+            this.#model,
+            schema((path) => {
+              required(path.email, { message: 'Email is required' });
+            }),
+          );
+        }
 
-      const heading = screen.getByRole('heading', { level: 4 });
-      expect(heading.tagName.toLowerCase()).toBe('h4');
-      expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
-    });
+        await render(TestComponent, { inputs: { level } });
+
+        const heading = screen.getByRole('heading', { level });
+        expect(heading.tagName.toLowerCase()).toBe(`h${level}`);
+        expect(screen.queryAllByRole('heading')).toHaveLength(1);
+      },
+    );
 
     it('renders no heading and no aria-labelledby when summaryLabel is empty', async () => {
       @Component({

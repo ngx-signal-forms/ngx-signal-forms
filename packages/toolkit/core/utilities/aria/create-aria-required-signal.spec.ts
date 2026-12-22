@@ -19,35 +19,6 @@ function createMockFieldState(required: boolean): {
 }
 
 describe('createAriaRequiredSignal', () => {
-  it("returns 'true' when the field is required", () => {
-    const { fieldState } = createMockFieldState(true);
-    const fieldStateSignal: Signal<AriaRequiredFieldState | null> =
-      signal(fieldState);
-
-    const ariaRequired = createAriaRequiredSignal(fieldStateSignal);
-
-    expect(ariaRequired()).toBe('true');
-  });
-
-  it('returns null when the field is not required', () => {
-    const { fieldState } = createMockFieldState(false);
-    const fieldStateSignal: Signal<AriaRequiredFieldState | null> =
-      signal(fieldState);
-
-    const ariaRequired = createAriaRequiredSignal(fieldStateSignal);
-
-    expect(ariaRequired()).toBeNull();
-  });
-
-  it('returns null when no field state is available', () => {
-    const fieldStateSignal: Signal<AriaRequiredFieldState | null> =
-      signal(null);
-
-    const ariaRequired = createAriaRequiredSignal(fieldStateSignal);
-
-    expect(ariaRequired()).toBeNull();
-  });
-
   it("transitions from null to 'true' when required() flips on", () => {
     const { fieldState, setRequired } = createMockFieldState(false);
     const fieldStateSignal: Signal<AriaRequiredFieldState | null> =

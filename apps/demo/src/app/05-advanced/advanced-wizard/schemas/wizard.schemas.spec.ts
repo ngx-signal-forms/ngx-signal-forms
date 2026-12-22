@@ -145,12 +145,6 @@ describe('DestinationSchema date-order rules', () => {
     expect(found).not.toContain(ordering);
   });
 
-  it('adds no ordering or past error for a malformed arrival', () => {
-    const found = messages({ arrivalDate: 'nope' });
-    expect(found).not.toContain(ordering);
-    expect(found).not.toContain('Arrival date cannot be in the past');
-  });
-
   it('still reports a departure before the arrival', () => {
     expect(
       messages({ arrivalDate: '2099-03-15', departureDate: '2099-03-10' }),

@@ -1,4 +1,4 @@
-import { ApplicationRef, Component, signal } from '@angular/core';
+import { ApplicationRef, Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   disabled,
@@ -11,6 +11,7 @@ import {
   type ValidationError,
 } from '@angular/forms/signals';
 import { provideNgxSignalFormsConfig } from '@ngx-signal-forms/toolkit';
+import { provideErrorMessages } from '@ngx-signal-forms/toolkit/core';
 import { render, screen } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -487,6 +488,146 @@ describe('NgxHeadlessErrorSummary', () => {
     });
   });
 
+  describe('on-submit strategy', () => {
+    it('shows the summary only after the submitted status changes', async () => {
+      @Component({
+        selector: 'ngx-test-summary-on-submit',
+        imports: [FormField, NgxHeadlessErrorSummary],
+        template: `
+          <input id="email" [formField]="contactForm.email" />
+          <div
+            ngxHeadlessErrorSummary
+            #summary="errorSummary"
+            [formTree]="contactForm"
+            strategy="on-submit"
+            [submittedStatus]="submittedStatus()"
+          >
+            <span data-testid="should-show">{{ summary.shouldShow() }}</span>
+          </div>
+        `,
+      })
+      class TestComponent {
+        readonly #model = signal({ email: '' });
+        readonly contactForm = form(
+          this.#model,
+          schema((path) => {
+            required(path.email, { message: 'Email is required' });
+          }),
+        );
+        readonly submittedStatus = signal<'unsubmitted' | 'submitted'>(
+          'unsubmitted',
+        );
+      }
+
+      const { fixture } = await render(TestComponent);
+      fixture.componentInstance.contactForm.email().markAsTouched();
+      fixture.detectChanges();
+
+      expect(screen.getByTestId('should-show')).toHaveTextContent('false');
+
+      fixture.componentInstance.submittedStatus.set('submitted');
+      fixture.detectChanges();
+
+      expect(screen.getByTestId('should-show')).toHaveTextContent('true');
+    });
+  });
+
+  describe('focusFirst', () => {
+    it('moves focus to the control of the first entry', async () => {
+      @Component({
+        selector: 'ngx-test-summary-focus-first',
+        imports: [FormField, NgxHeadlessErrorSummary],
+        template: `
+          <input
+            id="email"
+            data-testid="email-input"
+            [formField]="contactForm.email"
+          />
+          <input
+            id="name"
+            data-testid="name-input"
+            [formField]="contactForm.name"
+          />
+          <div
+            ngxHeadlessErrorSummary
+            [formTree]="contactForm"
+            strategy="immediate"
+          ></div>
+        `,
+      })
+      class TestComponent {
+        readonly #model = signal({ email: '', name: '' });
+        readonly contactForm = form(
+          this.#model,
+          schema((path) => {
+            required(path.email, { message: 'Email is required' });
+            required(path.name, { message: 'Name is required' });
+          }),
+        );
+        readonly summary = viewChild.required(NgxHeadlessErrorSummary);
+      }
+
+      const { fixture } = await render(TestComponent);
+
+      fixture.componentInstance.summary().focusFirst();
+
+      expect(document.activeElement).toBe(screen.getByTestId('email-input'));
+    });
+  });
+
+  describe('message resolution', () => {
+    @Component({
+      selector: 'ngx-test-summary-messages',
+      imports: [FormField, NgxHeadlessErrorSummary],
+      template: `
+        <input id="email" [formField]="contactForm.email" />
+        <input id="password" [formField]="contactForm.password" />
+        <div
+          ngxHeadlessErrorSummary
+          #summary="errorSummary"
+          [formTree]="contactForm"
+          strategy="immediate"
+          warningStrategy="immediate"
+        >
+          @for (entry of summary.entries(); track entry.key) {
+            <span data-testid="error-entry">{{ entry.message }}</span>
+          }
+          @for (entry of summary.warningEntries(); track entry.key) {
+            <span data-testid="warning-entry">{{ entry.message }}</span>
+          }
+        </div>
+      `,
+    })
+    class MessagesComponent {
+      readonly #model = signal({ email: '', password: 'abc' });
+      readonly contactForm = form(
+        this.#model,
+        schema((path) => {
+          required(path.email);
+          validate(path.password, () => ({ kind: 'warn:weak_password' }));
+        }),
+      );
+    }
+
+    it('takes a message-less error text from the message registry', async () => {
+      await render(MessagesComponent, {
+        providers: [provideErrorMessages({ required: 'Registry: required' })],
+      });
+
+      expect(screen.getByTestId('error-entry')).toHaveTextContent(
+        'Registry: required',
+      );
+    });
+
+    it('strips the warn: prefix from a default warning message', async () => {
+      await render(MessagesComponent);
+
+      expect(screen.getByTestId('warning-entry').textContent?.trim()).toBe(
+        'weak password',
+      );
+    });
+  });
+
   describe('non-interactive fields (hidden/disabled)', () => {
     it('should omit entries for hidden fields from the summary', async () => {
       @Component({
@@ -673,27 +814,6 @@ describe('NgxHeadlessErrorSummary', () => {
       ]);
     });
 
-    it('keeps a separate entry per field when two fields share kind and a message-less error', () => {
-      const first: ValidationError = {
-        kind: 'required',
-        fieldTree: fieldTreeFor('email'),
-      } as ValidationError;
-      const second: ValidationError = {
-        kind: 'required',
-        fieldTree: fieldTreeFor('name'),
-      } as ValidationError;
-
-      const fieldState = signal({ errorSummary: () => [first, second] });
-
-      const result = createErrorSummaryEntries({
-        fieldState,
-        showErrors: signal(true),
-        showWarnings: signal(true),
-      });
-
-      expect(result.entries()).toHaveLength(2);
-    });
-
     it('gates shouldShow on the caller-supplied showErrors signal', () => {
       const error: ValidationError = {
         kind: 'required',
@@ -745,33 +865,6 @@ describe('NgxHeadlessErrorSummary', () => {
       expect(result.shouldShowWarnings()).toBe(false);
     });
 
-    it("focus() on an entry calls the field's focusBoundControl()", () => {
-      let focused = false;
-      const error: ValidationError = {
-        kind: 'required',
-        message: 'Required',
-        fieldTree: () => ({
-          name: () => 'email',
-          hidden: () => false,
-          disabled: () => false,
-          focusBoundControl: () => {
-            focused = true;
-          },
-        }),
-      } as ValidationError;
-
-      const fieldState = signal({ errorSummary: () => [error] });
-
-      const result = createErrorSummaryEntries({
-        fieldState,
-        showErrors: signal(true),
-        showWarnings: signal(true),
-      });
-
-      result.entries()[0]?.focus();
-      expect(focused).toBe(true);
-    });
-
     it('marks an entry as canFocus: false when its error has no fieldTree', () => {
       // Regression test for #497: a custom validator can emit a
       // ValidationError with no `fieldTree` at all (not tied to any field).
@@ -795,24 +888,6 @@ describe('NgxHeadlessErrorSummary', () => {
 
       expect(result.entries()).toHaveLength(1);
       expect(result.entries()[0]?.canFocus).toBe(false);
-    });
-
-    it('marks an entry as canFocus: true when its error has a focusable fieldTree', () => {
-      const error: ValidationError = {
-        kind: 'required',
-        message: 'Required',
-        fieldTree: fieldTreeFor('email'),
-      } as ValidationError;
-
-      const fieldState = signal({ errorSummary: () => [error] });
-
-      const result = createErrorSummaryEntries({
-        fieldState,
-        showErrors: signal(true),
-        showWarnings: signal(true),
-      });
-
-      expect(result.entries()[0]?.canFocus).toBe(true);
     });
   });
 });

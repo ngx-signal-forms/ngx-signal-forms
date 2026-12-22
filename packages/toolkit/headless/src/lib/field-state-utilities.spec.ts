@@ -14,75 +14,20 @@ describe('Field-state utilities', () => {
 
   describe('readFieldFlag', () => {
     describe('with valid FieldState-like objects', () => {
-      it('should read invalid flag when true', () => {
-        // Real signals, not bare closures: `FieldStateLike.invalid` and
-        // `.touched` borrow Angular's own `FieldState` types, which are
-        // branded `Signal`s. Mocking them as plain arrows types-checks only
-        // against the three members that are declared `() => boolean`, and
-        // produces a shape `FieldState` never emits.
-        const state: FieldStateLike = {
-          invalid: signal(true),
-          valid: signal(false),
-          touched: signal(false),
-          dirty: signal(false),
-          pending: signal(false),
-        };
-
-        expect(readFieldFlag(state, 'invalid')).toBe(true);
-        expect(readFieldFlag(state, 'valid')).toBe(false);
-      });
-
-      it('should read touched flag when true', () => {
-        const state: FieldStateLike = {
-          invalid: signal(false),
-          valid: signal(true),
-          touched: signal(true),
-          dirty: signal(false),
-          pending: signal(false),
-        };
-
-        expect(readFieldFlag(state, 'touched')).toBe(true);
-        expect(readFieldFlag(state, 'dirty')).toBe(false);
-      });
-
-      it('should read dirty flag when true', () => {
-        const state: FieldStateLike = {
-          invalid: signal(false),
-          valid: signal(true),
-          touched: signal(false),
-          dirty: signal(true),
-          pending: signal(false),
-        };
-
-        expect(readFieldFlag(state, 'dirty')).toBe(true);
-      });
-
-      it('should read pending flag when true', () => {
-        const state: FieldStateLike = {
-          invalid: signal(false),
-          valid: signal(false),
-          touched: signal(false),
-          dirty: signal(false),
-          pending: signal(true),
-        };
-
-        expect(readFieldFlag(state, 'pending')).toBe(true);
-      });
-
       it('should read all flags correctly', () => {
         const state: FieldStateLike = {
           invalid: signal(true),
           valid: signal(false),
           touched: signal(true),
-          dirty: signal(true),
-          pending: signal(false),
+          dirty: signal(false),
+          pending: signal(true),
         };
 
         expect(readFieldFlag(state, 'invalid')).toBe(true);
         expect(readFieldFlag(state, 'valid')).toBe(false);
         expect(readFieldFlag(state, 'touched')).toBe(true);
-        expect(readFieldFlag(state, 'dirty')).toBe(true);
-        expect(readFieldFlag(state, 'pending')).toBe(false);
+        expect(readFieldFlag(state, 'dirty')).toBe(false);
+        expect(readFieldFlag(state, 'pending')).toBe(true);
       });
     });
 
@@ -250,54 +195,6 @@ describe('Field-state utilities', () => {
         };
 
         expect(readErrors(state)).toEqual([]);
-      });
-    });
-
-    describe('error types', () => {
-      it('should handle blocking errors (no warn: prefix)', () => {
-        const state = {
-          errors: () => [
-            { kind: 'required', message: 'Required' },
-            { kind: 'email', message: 'Invalid email' },
-          ],
-        };
-
-        const result = readErrors(state);
-
-        expect(result).toHaveLength(2);
-        expect(result.every((e) => !e.kind.startsWith('warn:'))).toBe(true);
-      });
-
-      it('should handle warning errors (warn: prefix)', () => {
-        const state = {
-          errors: () => [
-            {
-              kind: 'warn:weak-password',
-              message: 'Consider stronger password',
-            },
-            { kind: 'warn:suggestion', message: 'Optional improvement' },
-          ],
-        };
-
-        const result = readErrors(state);
-
-        expect(result).toHaveLength(2);
-        expect(result.every((e) => e.kind.startsWith('warn:'))).toBe(true);
-      });
-
-      it('should handle mixed errors and warnings', () => {
-        const state = {
-          errors: () => [
-            { kind: 'required', message: 'Required' },
-            { kind: 'warn:suggestion', message: 'Consider improvement' },
-          ],
-        };
-
-        const result = readErrors(state);
-
-        expect(result).toHaveLength(2);
-        expect(result[0]?.kind).toBe('required');
-        expect(result[1]?.kind).toBe('warn:suggestion');
       });
     });
   });

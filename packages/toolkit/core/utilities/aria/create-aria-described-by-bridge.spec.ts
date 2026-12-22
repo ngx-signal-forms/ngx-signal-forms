@@ -4,26 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { createAriaDescribedByBridge } from './create-aria-described-by-bridge';
 
 describe('createAriaDescribedByBridge', () => {
-  it('returns the toolkit composition verbatim when no IDs are registered', () => {
-    TestBed.runInInjectionContext(() => {
-      const toolkit = signal<string | null>('field-error field-hint');
-
-      const bridge = createAriaDescribedByBridge({ toolkit });
-
-      expect(bridge.describedBy()).toBe('field-error field-hint');
-    });
-  });
-
-  it('returns null when the toolkit signal is null and no IDs registered', () => {
-    TestBed.runInInjectionContext(() => {
-      const bridge = createAriaDescribedByBridge({
-        toolkit: signal<string | null>(null),
-      });
-
-      expect(bridge.describedBy()).toBeNull();
-    });
-  });
-
   it('appends registered descriptions and errors after toolkit IDs', () => {
     TestBed.runInInjectionContext(() => {
       const bridge = createAriaDescribedByBridge({

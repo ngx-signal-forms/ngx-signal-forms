@@ -12,24 +12,10 @@ test.describe('Advanced Scenarios - Cross-Field Validation', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('should display cross-field validation form', async ({ page }) => {
-    await expect(page.locator('form').first()).toBeVisible();
-  });
-
-  test('should validate fields depend on each other', async ({ page }) => {
-    await test.step('Find date or password fields for cross-validation', async () => {
-      const checkInInput = page.getByLabel('Check-In');
-      const checkOutInput = page.getByLabel('Check-Out');
-
-      await expect(checkInInput).toBeVisible();
-      await expect(checkOutInput).toBeVisible();
-    });
-  });
-
   test('should show error when cross-field validation fails', async ({
     page,
   }) => {
-    await test.step('Test date range validation OR password mismatch', async () => {
+    await test.step('Check-out before check-in shows the date range error', async () => {
       const checkInInput = page.getByLabel('Check-In');
       const checkOutInput = page.getByLabel('Check-Out');
 
@@ -47,7 +33,7 @@ test.describe('Advanced Scenarios - Cross-Field Validation', () => {
   test('should clear error when cross-field validation passes', async ({
     page,
   }) => {
-    await test.step('Fix validation by matching fields', async () => {
+    await test.step('A valid date range shows no error', async () => {
       const checkInInput = page.getByLabel('Check-In');
       const checkOutInput = page.getByLabel('Check-Out');
 

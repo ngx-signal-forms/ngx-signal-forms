@@ -103,7 +103,9 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
       const validationErrorsHeader = debuggerPanel.getByText(
         /Validation Errors \d+\/\d+/u,
       );
-      await expect(validationErrorsHeader).toBeVisible();
+      await expect(validationErrorsHeader).toContainText(
+        /Validation Errors 1\/\d+/u,
+      );
 
       const headerText = await validationErrorsHeader.textContent();
       const { visible, total } = parseValidationCounts(headerText);
@@ -160,11 +162,8 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
       await lastNameInput.focus();
       await lastNameInput.blur();
 
-      let headerText = await debuggerPanel
-        .getByText(/Validation Errors \d+\/\d+/u)
-        .textContent();
-      let counts = parseValidationCounts(headerText);
-      expect(counts.visible).toBe(1);
+      const header = debuggerPanel.getByText(/Validation Errors \d+\/\d+/u);
+      await expect(header).toContainText(/Validation Errors 1\/\d+/u);
 
       // Touch Email (using role to be specific)
       const emailInput = page.getByRole('textbox', {
@@ -173,23 +172,13 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
       });
       await emailInput.focus();
       await emailInput.blur();
-
-      headerText = await debuggerPanel
-        .getByText(/Validation Errors \d+\/\d+/u)
-        .textContent();
-      counts = parseValidationCounts(headerText);
-      expect(counts.visible).toBe(2);
+      await expect(header).toContainText(/Validation Errors 2\/\d+/u);
 
       // Touch Street Address
       const streetInput = page.locator('#street');
       await streetInput.focus();
       await streetInput.blur();
-
-      headerText = await debuggerPanel
-        .getByText(/Validation Errors \d+\/\d+/u)
-        .textContent();
-      counts = parseValidationCounts(headerText);
-      expect(counts.visible).toBe(3);
+      await expect(header).toContainText(/Validation Errors 3\/\d+/u);
     });
   });
 

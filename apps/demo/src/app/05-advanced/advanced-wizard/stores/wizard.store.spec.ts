@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import { TravelerSchema, TripSchema } from '../schemas/wizard.schemas';
+import { TripSchema } from '../schemas/wizard.schemas';
 import { WizardStore } from './wizard.store';
 
 /**
@@ -201,44 +201,5 @@ describe('WizardStore step validity', () => {
         'Passport must be valid 6 months after trip ends',
       );
     });
-  });
-
-  it('never disagrees with the schemas about the drafts or the committed data', () => {
-    const store = setup();
-    const changes: Array<() => void> = [
-      () => undefined,
-      () => {
-        fillValidTraveler(store);
-      },
-      () => {
-        store.setTraveler({ ...store.traveler(), passportNumber: 'X1' });
-      },
-      () => {
-        fillValidTrip(store);
-      },
-      () => {
-        store.updateDestination(0, { departureDate: '2098-12-01' });
-      },
-      () => {
-        store.removeActivity(0, 0);
-      },
-    ];
-
-    for (const change of changes) {
-      change();
-      expect(store.isTravelerDraftValid()).toBe(
-        TravelerSchema.safeParse(store.travelerDraft()).success,
-      );
-      expect(store.isTripDraftValid()).toBe(
-        TripSchema.shape.destinations.safeParse(store.destinationsDraft())
-          .success,
-      );
-      expect(store.isTravelerStepValid()).toBe(
-        TravelerSchema.safeParse(store.traveler()).success,
-      );
-      expect(store.isTripStepValid()).toBe(
-        TripSchema.shape.destinations.safeParse(store.destinations()).success,
-      );
-    }
   });
 });

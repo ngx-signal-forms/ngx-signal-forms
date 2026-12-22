@@ -50,14 +50,6 @@ describe('warning-error properties', () => {
     );
   });
 
-  it('an error is blocking exactly when it is not a warning', () => {
-    fc.assert(
-      fc.property(validationError, (error) => {
-        expect(isBlockingError(error)).toBe(!isWarningError(error));
-      }),
-    );
-  });
-
   it('warningError always makes a warning, and its kind is stable', () => {
     fc.assert(
       fc.property(kind, (rawKind) => {

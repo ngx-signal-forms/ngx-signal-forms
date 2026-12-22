@@ -5,15 +5,12 @@ import {
   getOrientationLabel,
   isOrientationDisabledForAppearance,
   normalizeOrientationForAppearance,
-  ORIENTATION_LABELS,
 } from './orientation.constants';
 
 describe('orientation.constants', () => {
   it('returns the label for supported orientations', () => {
-    expect(getOrientationLabel('vertical')).toBe(ORIENTATION_LABELS.vertical);
-    expect(getOrientationLabel('horizontal')).toBe(
-      ORIENTATION_LABELS.horizontal,
-    );
+    expect(getOrientationLabel('vertical')).toBe('Vertical');
+    expect(getOrientationLabel('horizontal')).toBe('Horizontal');
   });
 
   it('disables horizontal orientation only for outline appearance', () => {

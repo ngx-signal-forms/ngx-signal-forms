@@ -18,28 +18,20 @@ test.describe('Warning Support Demo', () => {
   test('should NOT show errors on initial load (CRITICAL BUG CHECK)', async ({
     page: playwrightPage,
   }) => {
-    // oxlint-disable-next-line @typescript-eslint/no-confusing-void-expression -- sentinel assertion; fixture throws on failure
-    const result = await verifyNoErrorsOnInitialLoad(playwrightPage, {
+    await verifyNoErrorsOnInitialLoad(playwrightPage, {
       visibleFieldSelectors: [
         'input#username',
         'input#email',
         'input#password',
       ],
     });
-    expect(result).toBeUndefined(); // Fixture throws if errors found
-  });
-
-  test.describe('Field Structure', () => {
-    test('should display all required form fields', async () => {
-      await expect(page.usernameInput).toBeVisible();
-      await expect(page.emailInput).toBeVisible();
-      await expect(page.passwordInput).toBeVisible();
-      await expect(page.submitButton).toBeVisible();
-    });
   });
 
   test.describe('Progressive Error Disclosure', () => {
     test('should NOT show errors in on-touch mode until field is touched', async () => {
+      await expect(page.usernameInput).toBeVisible();
+      await expect(page.errorAlerts).toHaveCount(0);
+
       // Focus and blur without entering data
       await page.usernameInput.focus();
       await page.usernameInput.blur();
@@ -123,21 +115,6 @@ test.describe('Warning Support Demo', () => {
       const errors = page.page.locator(ROLE_ALERT_SELECTOR);
       await expect(errors.first()).toBeVisible();
       await expect(errors.first()).toContainText(/required/iu);
-    });
-
-    test('should use correct ARIA roles for errors vs warnings', async () => {
-      // Fill to trigger both error and warning
-      await page.usernameInput.fill('usr'); // Triggers warning
-      await page.passwordInput.fill('short'); // Less than 8 chars - triggers error
-      await page.passwordInput.blur();
-
-      // Errors use role="alert" (assertive)
-      const alerts = page.page.locator(ROLE_ALERT_SELECTOR);
-      await expect(alerts.first()).toBeVisible();
-
-      // Warnings use role="status" (polite)
-      const statuses = page.page.locator(ROLE_STATUS_SELECTOR);
-      await expect(statuses.first()).toBeVisible();
     });
 
     test('should apply warning CSS class when only warnings exist (no blocking errors)', async () => {
@@ -259,7 +236,8 @@ test.describe('Warning Support Demo', () => {
 
       await page.submit();
 
-      // Success message should NOT appear because form is invalid
+      // The submit was processed (errors are revealed), and nothing succeeded.
+      await expect(page.usernameInput).toHaveAttribute('aria-invalid', 'true');
       await expect(page.successMessage).toBeHidden();
     });
   });

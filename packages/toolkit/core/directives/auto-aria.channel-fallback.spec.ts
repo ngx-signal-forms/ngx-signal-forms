@@ -173,21 +173,6 @@ describe('auto-aria: a partially-driven identity does not claim the strategy cha
     expect(describedBy).not.toContain('password-error');
     expect(describedBy).not.toContain('password-warning');
   });
-
-  it('resolves the two strategy channels independently (ADR-0007)', async () => {
-    // One channel published by the registry, the other suppressed — the
-    // channels must not be decided together.
-    const { describedBy } = await renderStrategyHost({
-      errorStrategy: 'on-submit',
-      fieldStrategy: 'immediate',
-      fieldWarningStrategy: 'immediate',
-    });
-
-    // A blocking error suppresses the warning region in the default
-    // renderer, so only the error id may appear.
-    expect(describedBy).toContain('password-error');
-    expect(describedBy).not.toContain('password-warning');
-  });
 });
 
 // ---------------------------------------------------------------------------

@@ -79,19 +79,32 @@ describe('Fieldset preview feedback', () => {
 
   it('validates the appearance example without requiring controls from the feedback example', async () => {
     const user = userEvent.setup();
-    const { container } = await render(FieldsetFormComponent, {
+    const { fixture } = await render(FieldsetFormComponent, {
       inputs: { example: 'appearance' },
       providers: [provideZonelessChangeDetection()],
     });
-    await user.click(screen.getByRole('button', { name: 'Fill valid values' }));
-    await user.click(screen.getByRole('button', { name: 'Validate preview' }));
+    const preview = fixture.componentInstance.placementPreviewForm;
 
+    // Submitting the empty preview shows the address errors.
+    await user.click(screen.getByRole('button', { name: 'Validate preview' }));
+    expect(await screen.findAllByText('Street is required')).not.toHaveLength(
+      0,
+    );
+    expect(preview().valid()).toBe(false);
+
+    // The email and delivery controls are not rendered in this example, and
+    // their empty values do not keep the form invalid.
     expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Street' }),
+      'Keizersgracht 120',
+    );
+    await user.type(screen.getByRole('textbox', { name: 'City' }), 'Amsterdam');
     await waitFor(() => {
-      const alerts = Array.from(container.querySelectorAll('[role="alert"]'));
-      expect(alerts.every((el) => !el.textContent?.trim())).toBe(true);
+      expect(preview().valid()).toBe(true);
     });
+    expect(preview.email().value()).toBe('');
   });
 });
 
@@ -129,11 +142,5 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
       'checkbox',
     );
     expect(wrapper).toHaveClass('ngx-signal-form-field-wrapper--checkbox');
-
-    // Sanity: this is the same wrapper markup used elsewhere in this demo
-    // for `preferences`-style checkboxes, not a bespoke one-off.
-    expect(
-      container.querySelectorAll('ngx-form-field-wrapper').length,
-    ).toBeGreaterThan(1);
   });
 });

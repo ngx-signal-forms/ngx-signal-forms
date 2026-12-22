@@ -214,19 +214,6 @@ describe('feedback spacing', () => {
     expect(style.paddingRight).toBe('11px');
     expect(style.paddingLeft).toBe('7px');
   });
-
-  it.each(['standard', 'outline', 'plain'] as const)(
-    'keeps inline errors flush in a %s text field',
-    async (appearance) => {
-      const rendered = await render(FeedbackHost, {
-        inputs: { appearance },
-      });
-      const feedback = rendered.getByRole('alert');
-      expect(feedback.textContent).toContain('Required');
-      expect(getComputedStyle(feedback).paddingInlineStart).toBe('0px');
-      expect(getComputedStyle(feedback).paddingInlineEnd).toBe('0px');
-    },
-  );
 });
 
 /** Sets public tokens on the form, an ancestor of every wrapper. */

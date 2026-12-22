@@ -47,7 +47,7 @@ function requireElement<T extends Element>(
  * unavailable, which is exactly the jsdom case — see
  * `packages/toolkit/core/services/field-identity.ts`. `aria-required` and
  * `aria-describedby` never depend on layout at all. Existing jsdom specs
- * (`form-field-wrapper.spec.ts`) already assert real `aria-required` on
+ * (`form-field-wrapper.marker.spec.ts`) already assert real `aria-required` on
  * wrapped inputs on this basis.
  */
 describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibility (#472)', () => {

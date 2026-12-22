@@ -18,9 +18,7 @@ export class FieldsetAppearancePage extends BaseFormPage {
   readonly autoFeedbackButton: Locator;
   readonly plainFeedbackButton: Locator;
   readonly notificationFeedbackButton: Locator;
-  readonly defaultToneButton: Locator;
   readonly successToneButton: Locator;
-  readonly messageOnlyButton: Locator;
   readonly tintSurfaceButton: Locator;
   readonly topPlacementButton: Locator;
   readonly bottomPlacementButton: Locator;
@@ -105,16 +103,10 @@ export class FieldsetAppearancePage extends BaseFormPage {
       },
     );
 
-    this.defaultToneButton = toneGroup.getByRole('button', {
-      name: 'Default',
-    });
     this.successToneButton = toneGroup.getByRole('button', {
       name: 'Success',
     });
 
-    this.messageOnlyButton = validationSurfaceGroup.getByRole('button', {
-      name: 'Message only',
-    });
     this.tintSurfaceButton = validationSurfaceGroup.getByRole('button', {
       name: 'Tint surface',
     });
@@ -198,10 +190,6 @@ export class FieldsetAppearancePage extends BaseFormPage {
     await this.outlineWrapperButton.click();
   }
 
-  async showBorderedShell(): Promise<void> {
-    await this.borderedShellButton.click();
-  }
-
   async showPlainFeedback(): Promise<void> {
     await this.plainFeedbackButton.click();
   }
@@ -220,10 +208,6 @@ export class FieldsetAppearancePage extends BaseFormPage {
 
   async showTopPlacement(): Promise<void> {
     await this.topPlacementButton.click();
-  }
-
-  async showBottomPlacement(): Promise<void> {
-    await this.bottomPlacementButton.click();
   }
 
   async showGroupOnlyAggregation(): Promise<void> {

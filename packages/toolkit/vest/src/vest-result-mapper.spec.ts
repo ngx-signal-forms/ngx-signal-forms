@@ -157,6 +157,34 @@ describe('mapVestValidationResult', () => {
     });
   });
 
+  describe('segment truncation', () => {
+    const options = { includeErrors: true, includeWarnings: false } as const;
+
+    it('cuts a long message to 48 characters and appends a hash of the whole message', () => {
+      const result = fakeResult({ email: ['a'.repeat(60)] });
+
+      const [mapped] = mapVestValidationResult(result, fieldTree, options);
+
+      expect(mapped?.kind).toMatch(/^vest:email:a{48}-[0-9a-f]{4}:0$/u);
+    });
+
+    it('gives two messages that share their first 48 characters on one field distinct kinds', () => {
+      const prefix = 'a'.repeat(48);
+      const result = fakeResult({
+        email: [`${prefix}-alpha is required`, `${prefix}-bravo is required`],
+      });
+
+      const kinds = mapVestValidationResult(result, fieldTree, options).map(
+        (entry) => entry.kind,
+      );
+
+      expect(new Set(kinds).size).toBe(2);
+      for (const kind of kinds) {
+        expect(kind).toMatch(/^vest:email:a{48}-[0-9a-f]{4}:0$/u);
+      }
+    });
+  });
+
   describe('occurrence-key dedup', () => {
     it('numbers repeated identical messages on the same field 0, 1, 2, ...', () => {
       // Same message repeated three times -> same rendered segment each

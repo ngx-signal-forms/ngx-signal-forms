@@ -24,6 +24,16 @@ import { NgxFormFieldErrorSummary } from './form-field-error-summary';
       [maxLength]="10"
       [showLimitColors]="false"
     />
+    <ngx-form-field-character-count
+      [formField]="testForm.text"
+      [maxLength]="10"
+      liveAnnounce
+    />
+    <ngx-form-field-character-count
+      [formField]="testForm.text"
+      [maxLength]="10"
+      liveAnnounce="false"
+    />
     <ngx-form-field-error-summary [formTree]="testForm" autoFocus />
     <ngx-form-field-error-summary [formTree]="testForm" autoFocus="false" />
     <ngx-form-field-error-summary [formTree]="testForm" [autoFocus]="false" />
@@ -39,7 +49,14 @@ describe('assistive boolean attributes', () => {
     const counts = container.querySelectorAll('ngx-form-field-character-count');
     expect(
       Array.from(counts, (count) => count.getAttribute('data-limit-state')),
-    ).toEqual(['danger', 'disabled', 'disabled']);
+    ).toEqual(['danger', 'disabled', 'disabled', 'danger', 'danger']);
+    expect(
+      Array.from(
+        counts,
+        (count) =>
+          count.querySelector('.ngx-signal-form-field-char-count__sr') === null,
+      ),
+    ).toEqual([true, true, true, false, true]);
     const summaries = fixture.debugElement.queryAll(
       By.directive(NgxFormFieldErrorSummary),
     );

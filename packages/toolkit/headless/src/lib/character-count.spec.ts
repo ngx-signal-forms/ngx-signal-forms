@@ -339,7 +339,7 @@ describe('NgxHeadlessCharacterCount', () => {
       expect(screen.getByTestId('limit-state').textContent).toBe('danger');
     });
 
-    it('should be "exceeded" state when at or over 100%', async () => {
+    it('should be "exceeded" state when over 100%', async () => {
       @Component({
         selector: 'ngx-test-exceeded-state',
         imports: [FormField, NgxHeadlessCharacterCount],
@@ -368,6 +368,39 @@ describe('NgxHeadlessCharacterCount', () => {
       await render(TestComponent);
 
       expect(screen.getByTestId('limit-state').textContent).toBe('exceeded');
+    });
+
+    it('should stay in "danger" state when exactly at the limit', async () => {
+      @Component({
+        selector: 'ngx-test-exact-limit',
+        imports: [FormField, NgxHeadlessCharacterCount],
+
+        template: `
+          <div>
+            <textarea id="bio" [formField]="contactForm.bio"></textarea>
+            <div
+              ngxHeadlessCharacterCount
+              #charCount="characterCount"
+              [field]="contactForm.bio"
+              [maxLength]="10"
+            >
+              <span data-testid="limit-state">{{
+                charCount.limitState()
+              }}</span>
+              <span data-testid="exceeded">{{ charCount.isExceeded() }}</span>
+            </div>
+          </div>
+        `,
+      })
+      class TestComponent {
+        readonly #model = signal({ bio: '1234567890' });
+        readonly contactForm = form(this.#model);
+      }
+
+      await render(TestComponent);
+
+      expect(screen.getByTestId('limit-state').textContent).toBe('danger');
+      expect(screen.getByTestId('exceeded').textContent).toBe('false');
     });
 
     it('should align limitState with isExceeded and remaining when maxLength is 0', async () => {
@@ -492,10 +525,10 @@ describe('NgxHeadlessCharacterCount', () => {
     });
   });
 
-  describe('custom template rendering', () => {
-    it('should allow custom character count display', async () => {
+  describe('reactive inputs', () => {
+    it('recomputes the state when maxLength and thresholds change', async () => {
       @Component({
-        selector: 'ngx-test-custom-display',
+        selector: 'ngx-test-reactive-inputs',
         imports: [FormField, NgxHeadlessCharacterCount],
 
         template: `
@@ -505,30 +538,38 @@ describe('NgxHeadlessCharacterCount', () => {
               ngxHeadlessCharacterCount
               #charCount="characterCount"
               [field]="contactForm.bio"
-              [maxLength]="100"
+              [maxLength]="maxLength()"
+              [warningThreshold]="warningThreshold()"
             >
-              <div class="custom-counter" [class]="charCount.limitState()">
-                <span data-testid="count">
-                  {{ charCount.currentLength() }} /
-                  {{ charCount.resolvedMaxLength() }}
-                </span>
-                @if (charCount.isExceeded()) {
-                  <span data-testid="over-limit">Over limit!</span>
-                }
-              </div>
+              <span data-testid="limit-state">{{
+                charCount.limitState()
+              }}</span>
+              <span data-testid="remaining">{{ charCount.remaining() }}</span>
             </div>
           </div>
         `,
       })
       class TestComponent {
-        readonly #model = signal({ bio: 'Hello' });
+        readonly #model = signal({ bio: '12345' });
         readonly contactForm = form(this.#model);
+        readonly maxLength = signal(100);
+        readonly warningThreshold = signal(0.8);
       }
 
-      await render(TestComponent);
+      const { fixture } = await render(TestComponent);
 
-      expect(screen.getByTestId('count').textContent?.trim()).toBe('5 / 100');
-      expect(screen.queryByTestId('over-limit')).toBeFalsy();
+      expect(screen.getByTestId('limit-state').textContent).toBe('ok');
+
+      fixture.componentInstance.warningThreshold.set(0.05);
+      fixture.detectChanges();
+
+      expect(screen.getByTestId('limit-state').textContent).toBe('warning');
+
+      fixture.componentInstance.maxLength.set(4);
+      fixture.detectChanges();
+
+      expect(screen.getByTestId('limit-state').textContent).toBe('exceeded');
+      expect(screen.getByTestId('remaining').textContent).toBe('-1');
     });
   });
 
@@ -655,9 +696,10 @@ describe('NgxHeadlessCharacterCount', () => {
 
       // Type some text
       const textarea = screen.getByRole('textbox');
-      await user.type(textarea, 'Hello World');
+      await user.type(textarea, 'Hello World 12345');
 
-      expect(screen.getByTestId('current-length').textContent).toBe('11');
+      expect(screen.getByTestId('current-length').textContent).toBe('17');
+      expect(screen.getByTestId('limit-state').textContent).toBe('warning');
     });
   });
 });

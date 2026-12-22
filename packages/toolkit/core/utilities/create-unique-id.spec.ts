@@ -60,26 +60,6 @@ describe('createUniqueId', () => {
     expect(serverIds).toEqual(['hint-1', 'hint-2', 'fieldset-3']);
   });
 
-  it('mints monotonically increasing ids within a single injector', () => {
-    const injector = makeFreshRootInjector();
-
-    const ids = [
-      runInInjector(injector, () => createUniqueId('id')),
-      runInInjector(injector, () => createUniqueId('id')),
-      runInInjector(injector, () => createUniqueId('id')),
-    ];
-
-    expect(ids).toEqual(['id-1', 'id-2', 'id-3']);
-  });
-
-  it('service exposes next() directly for advanced callers', () => {
-    const injector = makeFreshRootInjector();
-    const counter = injector.get(NgxSignalFormIdCounter);
-
-    expect(counter.next('x')).toBe('x-1');
-    expect(counter.next('y')).toBe('y-2');
-  });
-
   it('falls back to a module-scoped counter when called outside injection context', () => {
     allowConsole(
       'warn',

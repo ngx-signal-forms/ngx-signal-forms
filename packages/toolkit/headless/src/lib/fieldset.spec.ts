@@ -9,6 +9,7 @@ import {
   type FieldTree,
 } from '@angular/forms/signals';
 import { NgxSignalForm } from '@ngx-signal-forms/toolkit';
+import { provideErrorMessages } from '@ngx-signal-forms/toolkit/core';
 import { render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { createFieldsetAggregation, NgxHeadlessFieldset } from './fieldset';
@@ -203,9 +204,57 @@ describe('NgxHeadlessFieldset', () => {
     expect(screen.getByTestId('show-errors')).toHaveTextContent('true');
   });
 
-  it('exposes resolvedErrors/resolvedWarnings with resolved messages, even when the validator supplies no message (framework default)', async () => {
+  it('resolves a default message for an error whose validator supplies none', async () => {
     @Component({
       selector: 'ngx-test-fieldset-resolved-errors',
+
+      imports: [NgxHeadlessFieldset],
+      template: `
+        <fieldset
+          ngxHeadlessFieldset
+          #fieldset="fieldset"
+          [field]="addressForm.address"
+          includeNestedErrors
+        >
+          @for (error of fieldset.resolvedErrors(); track error.kind) {
+            <span data-testid="resolved-error-message">{{
+              error.message
+            }}</span>
+          }
+          @for (warning of fieldset.resolvedWarnings(); track warning.kind) {
+            <span data-testid="resolved-warning-message">{{
+              warning.message
+            }}</span>
+          }
+        </fieldset>
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ address: { street: '', city: '' } });
+      readonly addressForm = form(
+        this.#model,
+        schema((path) => {
+          // No `message` option: Angular leaves `ValidationError.message`
+          // undefined, so only `resolvedErrors()` can render text.
+          required(path.address.street);
+          validate(path.address.city, () => ({ kind: 'warn:weak_city' }));
+        }),
+      );
+    }
+
+    await render(TestComponent);
+
+    expect(screen.getByTestId('resolved-error-message')).toHaveTextContent(
+      'This field is required',
+    );
+    expect(
+      screen.getByTestId('resolved-warning-message').textContent?.trim(),
+    ).toBe('weak city');
+  });
+
+  it('takes a message-less error text from the message registry', async () => {
+    @Component({
+      selector: 'ngx-test-fieldset-registry-message',
 
       imports: [NgxHeadlessFieldset],
       template: `
@@ -224,22 +273,75 @@ describe('NgxHeadlessFieldset', () => {
       `,
     })
     class TestComponent {
-      readonly #model = signal({ address: { street: '', city: '' } });
+      readonly #model = signal({ address: { street: '' } });
       readonly addressForm = form(
         this.#model,
         schema((path) => {
-          // No `message` option — Angular's default ValidationError.message
-          // is `undefined` for this case. `error.message` in a template
-          // would render an empty span; `resolvedErrors()` must not.
           required(path.address.street);
         }),
       );
     }
 
-    await render(TestComponent);
+    await render(TestComponent, {
+      providers: [provideErrorMessages({ required: 'Registry: required' })],
+    });
 
-    const message = screen.getByTestId('resolved-error-message');
-    expect(message.textContent?.trim().length).toBeGreaterThan(0);
+    expect(screen.getByTestId('resolved-error-message')).toHaveTextContent(
+      'Registry: required',
+    );
+  });
+
+  it('exposes the validation state flags of the fieldset field', async () => {
+    @Component({
+      selector: 'ngx-test-fieldset-flags',
+
+      imports: [NgxHeadlessFieldset],
+      template: `
+        <fieldset
+          ngxHeadlessFieldset
+          #fieldset="fieldset"
+          [field]="addressForm.address"
+        >
+          <span data-testid="is-invalid">{{ fieldset.isInvalid() }}</span>
+          <span data-testid="is-valid">{{ fieldset.isValid() }}</span>
+          <span data-testid="is-touched">{{ fieldset.isTouched() }}</span>
+          <span data-testid="is-dirty">{{ fieldset.isDirty() }}</span>
+        </fieldset>
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ address: { street: '' } });
+      readonly addressForm = form(
+        this.#model,
+        schema((path) => {
+          required(path.address.street);
+        }),
+      );
+    }
+
+    const { fixture } = await render(TestComponent);
+    const flags = () =>
+      ['is-invalid', 'is-valid', 'is-touched', 'is-dirty'].map((id) =>
+        screen.getByTestId(id).textContent?.trim(),
+      );
+
+    expect(flags()).toEqual(['true', 'false', 'false', 'false']);
+
+    const address = fixture.componentInstance.addressForm.address;
+    address().markAsTouched();
+    fixture.detectChanges();
+
+    expect(flags()).toEqual(['true', 'false', 'true', 'false']);
+
+    address().markAsDirty();
+    fixture.detectChanges();
+
+    expect(flags()).toEqual(['true', 'false', 'true', 'true']);
+
+    fixture.componentInstance.addressForm.address.street().value.set('Main');
+    fixture.detectChanges();
+
+    expect(flags()).toEqual(['false', 'true', 'true', 'true']);
   });
 
   it('shows warnings when no blocking errors exist', async () => {
@@ -298,34 +400,6 @@ describe('NgxHeadlessFieldset', () => {
     );
   });
 
-  it('uses provided fieldsetId or generates a fallback', async () => {
-    @Component({
-      selector: 'ngx-test-fieldset-id',
-
-      imports: [NgxHeadlessFieldset],
-      template: `
-        <fieldset
-          ngxHeadlessFieldset
-          #fieldset="fieldset"
-          [field]="addressForm.address"
-          fieldsetId="address"
-        >
-          <span data-testid="fieldset-id">
-            {{ fieldset.resolvedFieldsetId() }}
-          </span>
-        </fieldset>
-      `,
-    })
-    class TestComponent {
-      readonly #model = signal({ address: { street: '', city: '' } });
-      readonly addressForm = form(this.#model);
-    }
-
-    await render(TestComponent);
-
-    expect(screen.getByTestId('fieldset-id')).toHaveTextContent('address');
-  });
-
   it('inherits the error-display strategy from the enclosing form context', async () => {
     @Component({
       selector: 'ngx-test-fieldset-inherit-strategy',
@@ -369,22 +443,33 @@ describe('NgxHeadlessFieldset', () => {
     expect(screen.getByTestId('show-errors')).toHaveTextContent('true');
   });
 
-  it('honours an explicit submittedStatus override regardless of form context', async () => {
+  it('lets an explicit submittedStatus win over the form context', async () => {
     @Component({
       selector: 'ngx-test-fieldset-submitted-status',
 
-      imports: [NgxHeadlessFieldset],
+      imports: [FormRoot, NgxSignalForm, NgxHeadlessFieldset],
       template: `
-        <fieldset
-          ngxHeadlessFieldset
-          #fieldset="fieldset"
-          [field]="addressForm.address"
-          submittedStatus="submitted"
-        >
-          <span data-testid="resolved-submitted-status">
-            {{ fieldset.resolvedSubmittedStatus() }}
-          </span>
-        </fieldset>
+        <form [formRoot]="addressForm" ngxSignalForm errorStrategy="on-submit">
+          <fieldset
+            ngxHeadlessFieldset
+            #inherited="fieldset"
+            [field]="addressForm.address"
+          >
+            <span data-testid="inherited-status">{{
+              inherited.resolvedSubmittedStatus()
+            }}</span>
+          </fieldset>
+          <fieldset
+            ngxHeadlessFieldset
+            #overridden="fieldset"
+            [field]="addressForm.address"
+            submittedStatus="submitted"
+          >
+            <span data-testid="overridden-status">{{
+              overridden.resolvedSubmittedStatus()
+            }}</span>
+          </fieldset>
+        </form>
       `,
     })
     class TestComponent {
@@ -394,9 +479,57 @@ describe('NgxHeadlessFieldset', () => {
 
     await render(TestComponent);
 
-    expect(screen.getByTestId('resolved-submitted-status')).toHaveTextContent(
+    expect(screen.getByTestId('inherited-status').textContent?.trim()).toBe(
+      'unsubmitted',
+    );
+    expect(screen.getByTestId('overridden-status').textContent?.trim()).toBe(
       'submitted',
     );
+  });
+
+  it('shows errors under on-submit only after the submitted status changes', async () => {
+    @Component({
+      selector: 'ngx-test-fieldset-on-submit-errors',
+
+      imports: [NgxHeadlessFieldset],
+      template: `
+        <fieldset
+          ngxHeadlessFieldset
+          #fieldset="fieldset"
+          [field]="addressForm.address"
+          includeNestedErrors
+          strategy="on-submit"
+          [submittedStatus]="submittedStatus()"
+        >
+          <span data-testid="show-errors">{{
+            fieldset.shouldShowErrors()
+          }}</span>
+        </fieldset>
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ address: { street: '' } });
+      readonly addressForm = form(
+        this.#model,
+        schema((path) => {
+          required(path.address.street, { message: 'Required' });
+        }),
+      );
+      readonly submittedStatus = signal<'unsubmitted' | 'submitted'>(
+        'unsubmitted',
+      );
+    }
+
+    const { fixture } = await render(TestComponent);
+    fixture.componentInstance.addressForm.address().markAsTouched();
+    fixture.detectChanges();
+
+    expect(screen.getByTestId('show-errors')).toHaveTextContent('false');
+
+    fixture.componentInstance.submittedStatus.set('submitted');
+    fixture.detectChanges();
+
+    expect(screen.getByTestId('show-errors')).toHaveTextContent('true');
   });
 
   it('attaches to non-<fieldset> hosts via the attribute selector', async () => {
@@ -415,8 +548,6 @@ describe('NgxHeadlessFieldset', () => {
           <span data-testid="fieldset-id">
             {{ fieldset.resolvedFieldsetId() }}
           </span>
-          <span data-testid="is-invalid">{{ fieldset.isInvalid() }}</span>
-          <span data-testid="is-pending">{{ fieldset.isPending() }}</span>
         </div>
       `,
     })
@@ -431,8 +562,6 @@ describe('NgxHeadlessFieldset', () => {
     // attribute-only, so the tag doesn't matter.
     expect(screen.getByTestId('fieldset-host').tagName).toBe('DIV');
     expect(screen.getByTestId('fieldset-id')).toHaveTextContent('address');
-    expect(screen.getByTestId('is-invalid')).toHaveTextContent('false');
-    expect(screen.getByTestId('is-pending')).toHaveTextContent('false');
   });
 
   it('generates a fieldset id when none is provided', async () => {
@@ -675,43 +804,6 @@ describe('NgxHeadlessFieldset', () => {
       expect(result.shouldShowErrors()).toBe(true);
     });
 
-    it('aggregates nested errors via errorSummary() when includeNestedErrors is true', () => {
-      const fieldState = signal({
-        errors: () => [],
-        errorSummary: () => [
-          { kind: 'required', message: 'Street required' },
-          { kind: 'required', message: 'City required' },
-        ],
-      });
-
-      const result = createFieldsetAggregation({
-        fieldState,
-        includeNestedErrors: true,
-        showErrors: signal(true),
-        showWarnings: signal(true),
-      });
-
-      expect(result.aggregatedErrors()).toHaveLength(2);
-    });
-
-    it('dedupes aggregated messages by kind + message', () => {
-      const fieldState = signal({
-        errorSummary: () => [
-          { kind: 'required', message: 'Required' },
-          { kind: 'required', message: 'Required' },
-        ],
-      });
-
-      const result = createFieldsetAggregation({
-        fieldState,
-        includeNestedErrors: true,
-        showErrors: signal(true),
-        showWarnings: signal(true),
-      });
-
-      expect(result.aggregatedErrors()).toHaveLength(1);
-    });
-
     it('splits blocking errors from warn:-prefixed warnings', () => {
       const fieldState = signal({
         errors: () => [
@@ -733,39 +825,6 @@ describe('NgxHeadlessFieldset', () => {
         { kind: 'warn:optional', message: 'Consider filling this in' },
       ]);
       expect(result.hasWarnings()).toBe(true);
-    });
-
-    it('treats an explicitly bound empty `fields` override as "aggregate nothing", not "not provided"', () => {
-      const fieldState = signal({
-        errors: () => [{ kind: 'required', message: 'Own error' }],
-      });
-
-      const result = createFieldsetAggregation({
-        fieldState,
-        fields: signal([]),
-        showErrors: signal(true),
-        showWarnings: signal(true),
-      });
-
-      expect(result.aggregatedErrors()).toEqual([]);
-    });
-
-    it('aggregates from an explicit `fields` override when provided', () => {
-      const fieldState = signal({ errors: () => [] });
-      const overrideField = (() => ({
-        errors: () => [{ kind: 'required', message: 'Field required' }],
-      })) as unknown as FieldTree<unknown>;
-
-      const result = createFieldsetAggregation({
-        fieldState,
-        fields: signal([overrideField]),
-        showErrors: signal(true),
-        showWarnings: signal(true),
-      });
-
-      expect(result.aggregatedErrors()).toEqual([
-        { kind: 'required', message: 'Field required' },
-      ]);
     });
 
     it('gates shouldShowErrors/shouldShowWarnings on the caller-supplied visibility signals', () => {

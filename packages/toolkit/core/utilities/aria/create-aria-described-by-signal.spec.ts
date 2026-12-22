@@ -319,22 +319,6 @@ describe('createAriaDescribedBySignal', () => {
     expect(ariaDescribedBy()).toBe(' notes  notes ');
   });
 
-  it('deduplicates duplicate hint IDs supplied by the input signal', () => {
-    const fieldState = fieldStateSignal([]);
-    const hintIds = signal<readonly string[]>(['hint-a', 'hint-a', 'hint-b']);
-    const visibility = signal(false);
-
-    const ariaDescribedBy = createAriaDescribedBySignal({
-      fieldState,
-      hintIds,
-      visibility,
-      preservedIds: () => null,
-      fieldName: () => 'email',
-    });
-
-    expect(ariaDescribedBy()).toBe('hint-a hint-b');
-  });
-
   it('returns null when nothing accumulates', () => {
     const fieldState = fieldStateSignal([]);
     const hintIds = signal<readonly string[]>([]);

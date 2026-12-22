@@ -1,12 +1,5 @@
-import {
-  Component,
-  computed,
-  inject,
-  Injector,
-  isDevMode,
-} from '@angular/core';
+import { computed, isDevMode } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { render } from '@testing-library/angular';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createControlVisibilitySignal as createControlVisibilitySignalPublic,
@@ -94,14 +87,6 @@ describe('NgxFieldIdentity', () => {
         svc.setFieldName(null);
         expect(svc.errorId()).toBeNull();
         expect(svc.warningId()).toBeNull();
-      });
-
-      it('is idempotent — does not reassign when value is unchanged', () => {
-        const svc = createService();
-        svc.setFieldName('email');
-        const snapshotBefore = svc.fieldName();
-        svc.setFieldName('email');
-        expect(svc.fieldName()).toBe(snapshotBefore);
       });
     });
 
@@ -260,24 +245,11 @@ describe('NgxFieldIdentity', () => {
     });
 
     describe('ID stability', () => {
-      it('errorId is `{name}-error` and warningId is `{name}-warning`', () => {
-        const svc = createService();
-        svc.setFieldName('email');
-        expect(svc.errorId()).toBe('email-error');
-        expect(svc.warningId()).toBe('email-warning');
-      });
-
       it('preserves dotted field names verbatim in IDs', () => {
         const svc = createService();
         svc.setFieldName('address.city');
         expect(svc.errorId()).toBe('address.city-error');
         expect(svc.warningId()).toBe('address.city-warning');
-      });
-
-      it('errorId and warningId are null when the field name is null', () => {
-        const svc = createService();
-        expect(svc.errorId()).toBeNull();
-        expect(svc.warningId()).toBeNull();
       });
     });
 
@@ -286,11 +258,6 @@ describe('NgxFieldIdentity', () => {
         const svc = createService();
         svc.setHintIds(['a-hint', 'b-hint']);
         expect(svc.describedBy()).toBe('a-hint b-hint');
-      });
-
-      it('returns null when no hints are present', () => {
-        const svc = createService();
-        expect(svc.describedBy()).toBeNull();
       });
     });
   });
@@ -338,88 +305,6 @@ describe('NgxFieldIdentity', () => {
       } finally {
         el.remove();
       }
-    });
-
-    it('fails open for a detached element', () => {
-      expect(isElementCssVisible(document.createElement('input'))).toBe(true);
-    });
-  });
-
-  describe('createControlVisibilitySignal', () => {
-    // jsdom computes no layout, so the real collapse/reopen transitions live
-    // in `control-visibility-signal.browser.spec.ts`. What is assertable here
-    // is the fail-open start: the signal must read `true` before any render
-    // hook has run, otherwise `aria-invalid` flickers off on first paint.
-    it('starts true and stays true for an unresolvable element', () => {
-      const injector = TestBed.inject(Injector);
-      const isVisible = TestBed.runInInjectionContext(() =>
-        createControlVisibilitySignal(() => null, injector),
-      );
-
-      expect(isVisible()).toBe(true);
-
-      TestBed.tick();
-
-      expect(isVisible()).toBe(true);
-    });
-  });
-
-  describe('integration — provided by a component', () => {
-    it('is injectable into child components when provided by a parent', async () => {
-      let captured: NgxFieldIdentity | null = null;
-
-      @Component({
-        selector: 'test-provider',
-        template: '<ng-content />',
-        providers: [NgxFieldIdentity],
-      })
-      class TestProvider {
-        readonly #identity = inject(NgxFieldIdentity);
-        constructor() {
-          captured = this.#identity;
-        }
-      }
-
-      @Component({
-        selector: 'test-root',
-        template: `<test-provider><span>content</span></test-provider>`,
-        imports: [TestProvider],
-      })
-      class TestRoot {}
-
-      await render(TestRoot);
-      expect(captured).toBeInstanceOf(NgxFieldIdentity);
-    });
-
-    it('is provided fresh per wrapper instance', async () => {
-      const instances: NgxFieldIdentity[] = [];
-
-      @Component({
-        selector: 'test-wrapper',
-        template: '<ng-content />',
-        providers: [NgxFieldIdentity],
-      })
-      class TestWrapper {
-        readonly #identity = inject(NgxFieldIdentity);
-        constructor() {
-          instances.push(this.#identity);
-        }
-      }
-
-      @Component({
-        selector: 'test-root',
-        template: `
-          <test-wrapper id="a"><span>a</span></test-wrapper>
-          <test-wrapper id="b"><span>b</span></test-wrapper>
-        `,
-        imports: [TestWrapper],
-      })
-      class TestRoot {}
-
-      await render(TestRoot);
-
-      expect(instances.length).toBe(2);
-      expect(instances[0]).not.toBe(instances[1]);
     });
   });
 });

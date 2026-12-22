@@ -108,11 +108,40 @@ describe('NgxFieldVisibilityRegistry reactivity', () => {
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(warnSpy.mock.calls[0]?.[0]).toContain('password');
 
-    // A third registration for the same field name doesn't spam the console
+    // A third surface for the same field name doesn't spam the console
     // again — the guard is one-shot per field name.
-    registry.register(second);
+    registry.register({
+      fieldName: 'password',
+      errorContainerVisible: signal(false),
+      warningContainerVisible: signal(false),
+    });
     expect(warnSpy).toHaveBeenCalledTimes(1);
 
+    warnSpy.mockRestore();
+  });
+
+  it('keeps a newer descriptor when an older one unregisters late', () => {
+    const registry = createRegistry();
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const entryFor = computed(() => registry.get('password'));
+
+    const unregisterFirst = registry.register({
+      fieldName: 'password',
+      errorContainerVisible: signal(false),
+      warningContainerVisible: signal(false),
+    });
+    const second = {
+      fieldName: 'password',
+      errorContainerVisible: signal(true),
+      warningContainerVisible: signal(false),
+    };
+    const unregisterSecond = registry.register(second);
+
+    unregisterFirst();
+    expect(entryFor()).toBe(second);
+
+    unregisterSecond();
+    expect(entryFor()).toBeUndefined();
     warnSpy.mockRestore();
   });
 

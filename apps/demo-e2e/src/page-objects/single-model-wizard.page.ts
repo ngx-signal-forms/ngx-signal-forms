@@ -87,11 +87,6 @@ export class SingleModelWizardPage extends BaseFormPage {
     await this.postalCodeInput.fill(postalCode);
   }
 
-  /** The always-visible running total in the status row. */
-  get orderTotal(): Locator {
-    return this.page.locator('.order-total');
-  }
-
   /** The read-only order summary shown on the Review step. */
   get orderSummary(): Locator {
     return this.page.locator('.order-summary');
@@ -104,11 +99,6 @@ export class SingleModelWizardPage extends BaseFormPage {
   /** The shared `ngx-wizard`'s progress-bar fill (`completedSteps.length / steps.length`). */
   get progressFill(): Locator {
     return this.page.locator('.wizard-progress-fill');
-  }
-
-  /** The review step's "some details still need attention" alert. */
-  get reviewError(): Locator {
-    return this.page.locator('.review-error');
   }
 
   /** A progress-header step button, by its visible label. */

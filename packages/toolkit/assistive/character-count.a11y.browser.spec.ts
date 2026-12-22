@@ -271,6 +271,7 @@ function expectColorClose(
 const OK_COLOR = { r: 50, g: 65, b: 85, a: 0.75 }; // rgba(50, 65, 85, 0.75)
 const WARNING_COLOR = { r: 161, g: 98, b: 7 }; // #a16207
 const DANGER_COLOR = { r: 219, g: 24, b: 24 }; // #db1818
+const EXCEEDED_COLOR = { r: 153, g: 27, b: 27 }; // #991b1b
 
 describe('NgxFormFieldCharacterCount — CSS custom property threshold contract (#355)', () => {
   // `colorThresholds` was removed pre-v1 — thresholds are CSS-only now via
@@ -406,5 +407,63 @@ describe('NgxFormFieldCharacterCount — CSS custom property threshold contract 
     // CSS-only threshold override, proving the two are decoupled.
     expectColorClose(getComputedStyle(host).color, WARNING_COLOR);
     expect(host).toHaveAttribute('data-limit-state', 'ok');
+  });
+
+  it('renders the exceeded color and a bold weight above 100%', async () => {
+    @Component({
+      selector: 'ngx-test-css-threshold-exceeded',
+      imports: [FormField, NgxFormFieldCharacterCount],
+      template: `
+        <textarea aria-label="bio" [formField]="testForm.bio"></textarea>
+        <ngx-form-field-character-count [formField]="testForm.bio" />
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ bio: 'a'.repeat(101) });
+      readonly testForm = form(this.#model, (path) => {
+        maxLength(path.bio, 100);
+      });
+    }
+
+    const { container } = await render(TestComponent);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const host = container.querySelector(
+      'ngx-form-field-character-count',
+    ) as HTMLElement;
+
+    expectColorClose(getComputedStyle(host).color, EXCEEDED_COLOR);
+    expect(getComputedStyle(host).fontWeight).toBe('600');
+    expect(host).toHaveAttribute('data-limit-state', 'exceeded');
+  });
+
+  it('keeps the neutral color near the limit when showLimitColors is off', async () => {
+    @Component({
+      selector: 'ngx-test-css-threshold-colors-off',
+      imports: [FormField, NgxFormFieldCharacterCount],
+      template: `
+        <textarea aria-label="bio" [formField]="testForm.bio"></textarea>
+        <ngx-form-field-character-count
+          [formField]="testForm.bio"
+          [showLimitColors]="false"
+        />
+      `,
+    })
+    class TestComponent {
+      readonly #model = signal({ bio: 'a'.repeat(90) });
+      readonly testForm = form(this.#model, (path) => {
+        maxLength(path.bio, 100);
+      });
+    }
+
+    const { container } = await render(TestComponent);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const host = container.querySelector(
+      'ngx-form-field-character-count',
+    ) as HTMLElement;
+
+    expectColorClose(getComputedStyle(host).color, OK_COLOR);
+    expect(host).toHaveAttribute('data-limit-state', 'disabled');
   });
 });

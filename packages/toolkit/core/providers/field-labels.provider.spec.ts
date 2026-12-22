@@ -38,19 +38,6 @@ describe('Field Label Provider', () => {
       expect(resolver('ng.form0.email')).toBe('Email');
     });
 
-    it('should prefer mapped labels over humanized fallback', () => {
-      TestBed.configureTestingModule({
-        providers: [
-          provideFieldLabels({
-            'address.postalCode': 'Postcode',
-          }),
-        ],
-      });
-
-      const resolver = TestBed.inject(NGX_FIELD_LABEL_RESOLVER);
-      expect(resolver('address.postalCode')).toBe('Postcode');
-    });
-
     it('should not resolve inherited Object.prototype members as map entries', () => {
       // 'constructor'/'toString'/etc. are not own properties of the map
       // object, but plain-object property access resolves them anyway via

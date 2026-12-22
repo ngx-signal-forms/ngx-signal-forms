@@ -214,11 +214,9 @@ describe('NgxFormFieldErrorSummary — WCAG 2.2 AA conformance', () => {
  * accessible name, and clicking an entry must move focus onto the real
  * field. jsdom's accessible-name computation and focus handling are close
  * enough to a real browser for most specs, but a WCAG 1.3.1/2.4.3/2.4.6/4.1.2
- * fix like this one is exactly the kind of thing that can pass in jsdom and
- * fail in Chrome (or a real screen reader) — `form-field-error-summary.
- * spec.ts` already covers the same contract in jsdom; this file is the real-
- * browser twin. See `form-field-error-summary.spec.ts:260-358` for the
- * jsdom-only focus-movement coverage this complements.
+ * fix like this one can pass in jsdom and fail in Chrome (or a real screen
+ * reader). Focus movement is asserted only here; `form-field-error-summary.
+ * spec.ts` covers the heading markup and the focus-failure warning in jsdom.
  */
 describe('NgxFormFieldErrorSummary — heading, accessible name, and focus movement (#497)', () => {
   it('renders the label as a level-2 heading and names the focused summary after it', async () => {
@@ -329,23 +327,16 @@ describe('NgxFormFieldErrorSummary — heading, accessible name, and focus movem
   });
 
   /**
-   * Browser twin of `form-field-error-summary.spec.ts`'s "moves focus to the
-   * summary host the first time entries appear" (issue #501 — moving that
-   * jsdom-only focus-movement coverage to a real browser). Same GOV.UK / WAI
-   * error-summary pattern as #497 above: focus should move to the summary
-   * host the first time it gains entries, and NOT be stolen again on a later
-   * update — jsdom's focus handling is close enough to Chrome for most
-   * specs, but this exact contract already shipped one regression (#497)
-   * that jsdom alone did not catch.
+   * Same GOV.UK / WAI error-summary pattern as #497 above: focus moves to the
+   * summary host the first time it gains entries, and is NOT stolen again on a
+   * later update.
    *
    * The "not again" half needs an update that actually *changes* the entry
-   * list — fixing one of two invalid fields, so the summary re-renders with
-   * one fewer entry — not a no-op re-render. A no-op update can't fail this
-   * assertion regardless of whether the "only focus once" guard works, since
-   * nothing would trigger a refocus attempt either way; the fix below moves
-   * focus into the very field the user is correcting, so a stolen-focus
-   * regression is directly observable as focus landing back on the summary
-   * instead of staying in the input.
+   * list: fixing one of two invalid fields, so the summary re-renders with one
+   * fewer entry. A no-op update cannot fail this assertion, since nothing would
+   * trigger a refocus attempt either way. The fix moves focus into the very
+   * field the user is correcting, so a stolen-focus regression shows as focus
+   * landing back on the summary instead of staying in the input.
    */
   it('moves focus to the summary host the first time entries appear, and not again when the entry list changes on a later update', async () => {
     @Component({
@@ -601,13 +592,7 @@ describe('NgxFormFieldErrorSummary — heading, accessible name, and focus movem
     expect(document.activeElement).toBe(nameInput);
   });
 
-  /**
-   * Browser twin of `form-field-error-summary.spec.ts`'s "focuses the bound
-   * control when an entry is activated via keyboard" (issue #501). Native
-   * `<button>` Enter/Space activation is close enough in jsdom for most
-   * specs, but this file exists precisely because "close enough" has missed
-   * real focus-movement bugs before (#497) — pin the keyboard path here too.
-   */
+  /** A native `<button>` entry must activate from the keyboard too. */
   it('focuses the bound control when a summary entry is activated with Enter or Space', async () => {
     @Component({
       selector: 'ngx-test-a11y-summary-keyboard',

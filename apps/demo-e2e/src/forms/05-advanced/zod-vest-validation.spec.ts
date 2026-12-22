@@ -26,19 +26,6 @@ test.describe('Validation - Zod + Vest Validation', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('Zod + Vest Validation - renders form controls', async ({ page }) => {
-    await test.step('Verify the form fields are available', async () => {
-      await expect(
-        page.getByLabel('First name', { exact: true }),
-      ).toBeVisible();
-      await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
-      await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Provision account' }),
-      ).toBeVisible();
-    });
-  });
-
   test('Zod + Vest Validation - shows baseline Zod errors for empty submission', async ({
     page,
   }) => {

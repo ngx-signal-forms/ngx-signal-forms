@@ -49,37 +49,6 @@ test.describe('Accessibility - ARIA Attributes', () => {
     });
   });
 
-  test('error messages should have role="alert"', async ({ page }) => {
-    await test.step('Verify error role attribute', async () => {
-      const form = page.locator('form').first();
-      const nameInput = form.locator('input').first();
-
-      await nameInput.focus();
-      await nameInput.blur();
-
-      /// Wait for error message to appear
-      const alert = form.locator('[role="alert"]').first();
-      await expect(alert).toBeVisible({ timeout: 3000 });
-    });
-  });
-
-  test('warnings should have role="status"', async ({ page }) => {
-    await page.goto(`/toolkit-core/warning-support`);
-    await page.waitForLoadState('domcontentloaded');
-
-    await test.step('Verify warning role attribute', async () => {
-      const passwordInput = page.locator('input[type="password"]').first();
-
-      await passwordInput.fill('weak');
-      await passwordInput.blur();
-
-      /// Warning support page may have warnings displayed
-      /// Just verify form loaded successfully
-      const form = page.locator('form').first();
-      await expect(form).toBeVisible();
-    });
-  });
-
   test('should update aria-invalid on validation state change', async ({
     page,
   }) => {
@@ -111,7 +80,7 @@ test.describe('Accessibility - ARIA Attributes', () => {
       const ratingInput = page.locator('#overallRating');
 
       await expect(page.locator('#rating-hint')).toBeVisible();
-      /// The hint joins aria-describedby from the start (author-owned id).
+      /// The toolkit adds the hint id to aria-describedby from the start.
       await expect(ratingInput).toHaveAttribute(
         'aria-describedby',
         /rating-hint/u,
@@ -127,10 +96,14 @@ test.describe('Accessibility - ARIA Attributes', () => {
       /// (display:none, not removed), so the hint stays attached with its
       /// id intact but is not visible here -- only the describedby merge
       /// is asserted.
-      const describedbyWithError =
-        await ratingInput.getAttribute('aria-describedby');
-      expect(describedbyWithError).toContain('rating-hint');
-      expect(describedbyWithError).toContain('overallRating-error');
+      await expect(ratingInput).toHaveAttribute(
+        'aria-describedby',
+        /rating-hint/u,
+      );
+      await expect(ratingInput).toHaveAttribute(
+        'aria-describedby',
+        /overallRating-error/u,
+      );
       await expect(page.locator('#rating-hint')).toBeAttached();
 
       /// Fix the value and verify the error id is removed while the hint
@@ -168,7 +141,7 @@ test.describe('Accessibility - ARIA Attributes', () => {
 
       await expect(page.locator('#improvement-hint')).toBeVisible();
       await expect(page.locator('#improvement-counter')).toBeVisible();
-      /// The hint joins aria-describedby from the start (author-owned id).
+      /// The toolkit adds the hint id to aria-describedby from the start.
       await expect(improvementTextarea).toHaveAttribute(
         'aria-describedby',
         /improvement-hint/u,
@@ -183,10 +156,14 @@ test.describe('Accessibility - ARIA Attributes', () => {
       /// hint slot out for the error component while an error is shown
       /// (display:none, not removed) -- the character count lives in a
       /// separate slot and stays visible throughout.
-      const describedbyWithError =
-        await improvementTextarea.getAttribute('aria-describedby');
-      expect(describedbyWithError).toContain('improvement-hint');
-      expect(describedbyWithError).toContain('improvementSuggestions-error');
+      await expect(improvementTextarea).toHaveAttribute(
+        'aria-describedby',
+        /improvement-hint/u,
+      );
+      await expect(improvementTextarea).toHaveAttribute(
+        'aria-describedby',
+        /improvementSuggestions-error/u,
+      );
       await expect(page.locator('#improvement-hint')).toBeAttached();
       await expect(page.locator('#improvement-counter')).toBeVisible();
     });

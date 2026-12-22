@@ -317,14 +317,14 @@ test.describe('Advanced Wizard Demo', () => {
       await dest1.getByLabel(/Country/iu).fill('Germany');
       await dest1.getByLabel(/City/iu).fill('Berlin');
 
-      // Trip: June 1st to June 10th
+      // Trip: 1 to 10 August of the trip year
       await dest1.getByLabel(/Arrival Date/iu).fill(tripDates.arrival);
       await dest1.getByLabel(/Departure Date/iu).fill(tripDates.departure);
 
       const activity1 = dest1.locator('.activity-card').first();
       await activity1.getByLabel('Activity Name').fill('Museum');
 
-      // Invalid Date: Outside range (June 15th)
+      // Invalid Date: Outside range (15 August)
       await activity1
         .getByLabel('Date', { exact: true })
         .fill(tripDates.activityOutsideRange);
@@ -337,7 +337,7 @@ test.describe('Advanced Wizard Demo', () => {
       });
       await expect(activityAlert).toBeVisible();
 
-      // Fix: Inside range (June 5th)
+      // Fix: Inside range (2 August)
       await activity1
         .getByLabel('Date', { exact: true })
         .fill(tripDates.activity);

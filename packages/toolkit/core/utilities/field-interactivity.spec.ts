@@ -4,6 +4,7 @@ import {
   isFieldStateDisabled,
   isFieldStateHidden,
   isFieldStateInteractive,
+  isFieldStateRequired,
 } from './field-interactivity';
 
 describe('isFieldStateInteractive', () => {
@@ -35,7 +36,7 @@ describe('isFieldStateInteractive', () => {
     expect(isFieldStateInteractive(fieldState)).toBe(false);
   });
 
-  it('checks hidden() before disabled() but either alone is sufficient to short-circuit to false', () => {
+  it('returns false when both hidden() and disabled() report true', () => {
     const fieldState = {
       hidden: () => true,
       disabled: () => true,
@@ -113,5 +114,19 @@ describe('isFieldStateDisabled', () => {
       typeof isFieldStateDisabled
     >[0];
     expect(isFieldStateDisabled(fieldState)).toBe(false);
+  });
+});
+
+describe('isFieldStateRequired', () => {
+  it('reads required()', () => {
+    expect(isFieldStateRequired({ required: signal(true) })).toBe(true);
+    expect(isFieldStateRequired({ required: signal(false) })).toBe(false);
+  });
+
+  it('returns false for a partial shape without a required() function', () => {
+    const fieldState = {} as unknown as Parameters<
+      typeof isFieldStateRequired
+    >[0];
+    expect(isFieldStateRequired(fieldState)).toBe(false);
   });
 });
