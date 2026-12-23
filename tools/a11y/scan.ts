@@ -123,7 +123,9 @@ async function waitForRenderedApp(page: Page): Promise<void> {
   try {
     await page.waitForFunction(
       (quietMs: number) => {
-        const marked = window as Window & { a11yQuietSince?: number };
+        const marked = window as Window & {
+          a11yQuietSince?: number | undefined;
+        };
         const running = document
           .getAnimations()
           .some((animation) => animation.playState === 'running');

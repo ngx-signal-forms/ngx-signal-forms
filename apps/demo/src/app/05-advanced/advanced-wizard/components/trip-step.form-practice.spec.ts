@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { render, screen } from '@testing-library/angular';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { dayAfter, todayPlainDate } from '../schemas/wizard.schemas';
 import { WizardStore } from '../stores/wizard.store';
@@ -56,6 +56,7 @@ describe('TripStepComponent form practice', () => {
     expect(screen.getByLabelText('Date')).not.toHaveAttribute('max');
 
     const [first] = store.destinationsDraft();
+    assert(first);
     store.setDestinations([
       { ...first, arrivalDate: '2099-03-10', departureDate: '2099-03-15' },
     ]);

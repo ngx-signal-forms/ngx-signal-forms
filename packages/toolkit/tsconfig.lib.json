@@ -5,9 +5,7 @@
     "declaration": true,
     "declarationMap": true,
     "inlineSources": true,
-    "types": [],
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true
+    "types": []
   },
   "exclude": [
     // Committed baseline snapshots of built `.d.ts` output (#514) — raw

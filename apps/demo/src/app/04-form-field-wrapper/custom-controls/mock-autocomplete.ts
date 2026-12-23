@@ -261,9 +261,10 @@ export class MockAutocompleteComponent {
       case 'Enter': {
         const options = this.filteredOptions();
         const index = this.activeIndex();
-        if (index >= 0 && index < options.length) {
+        const option = options[index];
+        if (option) {
           event.preventDefault();
-          this.selectOption(options[index]);
+          this.selectOption(option);
         }
       }
     }
