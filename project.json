@@ -115,6 +115,7 @@
       "cache": true,
       "inputs": [
         "sharedGlobals",
+        "^production",
         "{projectRoot}/*.mts",
         "{projectRoot}/tools/**/*.{ts,cjs}",
         "{projectRoot}/tools/tsconfig.json",
@@ -127,11 +128,12 @@
     "lint": {
       "executor": "nx:run-commands",
       "inputs": [
+        "...",
         "{projectRoot}/**/*.{js,cjs,mjs,ts,cts,mts}",
         "{projectRoot}/**/tsconfig*.json"
       ],
       "options": {
-        "command": "oxlint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**'"
+        "command": "oxlint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' --ignore-pattern 'tools/e2e/**'"
       }
     },
     "lint-fix": {
