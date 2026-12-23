@@ -150,9 +150,12 @@ export class NgxThemeSwitcherComponent implements OnInit, OnDestroy {
   }
 
   cyclePreference(): void {
-    const order: ('system' | 'light' | 'dark')[] = ['system', 'light', 'dark'];
-    const index = order.indexOf(this.preference());
-    const next = order[(index + 1) % order.length];
+    const nextPreference = {
+      system: 'light',
+      light: 'dark',
+      dark: 'system',
+    } as const;
+    const next = nextPreference[this.preference()];
     this.preference.set(next);
     if (next === 'system') {
       localStorage.removeItem('color-theme');

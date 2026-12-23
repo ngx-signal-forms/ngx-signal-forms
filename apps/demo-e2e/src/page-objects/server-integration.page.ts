@@ -147,7 +147,11 @@ export class ServerIntegrationPage extends BaseFormPage {
   /** Releases the `setTimeout` held by {@link holdPrefillTimer}, letting the prefill resolve. */
   async releasePrefillTimer(): Promise<void> {
     await this.page.evaluate((releaseHookName) => {
-      (window as unknown as Record<string, () => void>)[releaseHookName]();
+      const release = (
+        window as unknown as Record<string, (() => void) | undefined>
+      )[releaseHookName];
+      if (!release) throw new Error(`Missing release hook ${releaseHookName}`);
+      release();
     }, RELEASE_HOOK);
   }
 

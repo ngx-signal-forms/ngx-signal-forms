@@ -29,9 +29,9 @@ export class NavTreeComponent {
   readonly #currentPath = toSignal(
     this.#router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map(() => this.#router.url.split('?')[0]),
+      map(() => this.#router.url.split('?')[0] ?? ''),
     ),
-    { initialValue: this.#router.url.split('?')[0] },
+    { initialValue: this.#router.url.split('?')[0] ?? '' },
   );
 
   protected readonly expandedId = linkedSignal(

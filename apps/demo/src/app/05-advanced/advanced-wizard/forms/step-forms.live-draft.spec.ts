@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { WizardStore } from '../stores/wizard.store';
 import { createTravelerStepForm } from './traveler-step.form';
@@ -41,11 +41,13 @@ describe('step forms write back to the store draft', () => {
       createTripStepForm(store),
     );
 
-    form.destinations[0].city().value.set('Tokyo');
+    const destination = form.destinations[0];
+    assert(destination);
+    destination.city().value.set('Tokyo');
     TestBed.tick();
 
-    expect(store.destinationsDraft()[0].city).toBe('Tokyo');
-    expect(store.destinations()[0].city).toBe('');
+    expect(store.destinationsDraft()[0]?.city).toBe('Tokyo');
+    expect(store.destinations()[0]?.city).toBe('');
 
     const afterWriteBack = model();
     TestBed.tick();
@@ -92,9 +94,11 @@ describe('step forms write back to the store draft', () => {
       createTripStepForm(store),
     );
 
-    form.destinations[0].city().value.set('Tokyo');
-    form.destinations[0].city().markAsTouched();
-    form.destinations[0].city().markAsDirty();
+    const destination = form.destinations[0];
+    assert(destination);
+    destination.city().value.set('Tokyo');
+    destination.city().markAsTouched();
+    destination.city().markAsDirty();
     TestBed.tick();
 
     const before = model();
@@ -102,7 +106,8 @@ describe('step forms write back to the store draft', () => {
     TestBed.tick();
 
     expect(model()).toBe(before);
-    expect(form.destinations[0].city().touched()).toBe(true);
-    expect(form.destinations[0].city().dirty()).toBe(true);
+    // Re-read the field: a commit that replaced it must fail here.
+    expect(form.destinations[0]?.city().touched()).toBe(true);
+    expect(form.destinations[0]?.city().dirty()).toBe(true);
   });
 });

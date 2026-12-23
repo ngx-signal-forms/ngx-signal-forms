@@ -245,8 +245,8 @@ function syncEmbeddedViews<TItem, TContext extends object>(
   while (vcr.length > items.length) {
     vcr.remove(vcr.length - 1);
   }
-  for (let index = 0; index < items.length; index++) {
-    const context = toContext(items[index]);
+  for (const [index, item] of items.entries()) {
+    const context = toContext(item);
     if (index < vcr.length) {
       const view = vcr.get(index) as EmbeddedViewRef<TContext> | null;
       if (view) {
