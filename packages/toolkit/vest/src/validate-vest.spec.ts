@@ -1,5 +1,11 @@
-import { ApplicationRef, Component, signal } from '@angular/core';
-import { form, FormField, required } from '@angular/forms/signals';
+import { ApplicationRef, Component, resource, signal } from '@angular/core';
+import {
+  form,
+  FormField,
+  hidden,
+  required,
+  validateAsync,
+} from '@angular/forms/signals';
 import { TestBed } from '@angular/core/testing';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
@@ -1916,5 +1922,354 @@ describe('option defaults and focus tracking', () => {
 
     expect(f.username().pending()).toBe(false);
     expect(f.username().errors()).toHaveLength(0);
+  });
+});
+
+describe('async warnings of a warning-only registration (issue #952)', () => {
+  interface Model {
+    email: string;
+    bio: string;
+  }
+
+  const messages = (errors: readonly { message?: string }[]) =>
+    errors.map((error) => error.message);
+
+  const nextMacrotask = () =>
+    new Promise<void>((resolve) => {
+      setTimeout(resolve);
+    });
+
+  /**
+   * One async `warn()` test on `email` and one sync `warn()` test on `bio`.
+   * The async test waits until the spec releases the gate for its email value.
+   */
+  function gatedSuite() {
+    const gates = new Map<string, () => void>();
+    const suite = create((data: Model) => {
+      test('email', 'Async warning', async () => {
+        warn();
+        const { email } = data;
+        await new Promise<void>((resolve) => {
+          gates.set(email, resolve);
+        });
+        enforce(email).notEquals('admin');
+      });
+      test('bio', 'Sync warning', () => {
+        warn();
+        enforce(data.bio.length >= 5).isTruthy();
+      });
+    });
+    const waitForRun = (email: string) =>
+      vi.waitFor(() => {
+        expect(gates.has(email)).toBe(true);
+      });
+
+    return { suite, gates, waitForRun };
+  }
+
+  it('shows the async warning while another field has a sync warning', async () => {
+    const suite = create((data: Model) => {
+      test('email', 'Async warning', async () => {
+        warn();
+        await Promise.resolve();
+        enforce(data.email).isNotBlank();
+      });
+      test('bio', 'Sync warning', () => {
+        warn();
+        enforce(data.bio.length >= 5).isTruthy();
+      });
+    });
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-sync-and-async',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: '', bio: 'x' });
+      readonly f = form(this.model, (path) => {
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f } = fixture.componentInstance;
+
+    await vi.waitFor(() => {
+      expect(messages(f.email().errors())).toEqual(['Async warning']);
+    });
+    expect(messages(f.bio().errors())).toEqual(['Sync warning']);
+    expect(f.email().errors()[0]?.kind).toMatch(/^warn:vest:/u);
+  });
+
+  it('shows the sync warning at once and the async warning after a blocked subtree settles', async () => {
+    const { suite, gates, waitForRun } = gatedSuite();
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-blocked-subtree',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal({ email: 'admin', bio: 'x', username: '' });
+      readonly f = form(this.model, (path) => {
+        required(path.username, { message: 'Username is required' });
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f } = fixture.componentInstance;
+    await waitForRun('admin');
+
+    expect(messages(f.bio().errors())).toEqual(['Sync warning']);
+    expect(f.email().errors()).toHaveLength(0);
+
+    gates.get('admin')?.();
+    await vi.waitFor(() => {
+      expect(messages(f.email().errors())).toEqual(['Async warning']);
+    });
+    expect(messages(f.bio().errors())).toEqual(['Sync warning']);
+    expect(messages(f.username().errors())).toEqual(['Username is required']);
+  });
+
+  it("keeps another validator's blocking async error when the async warning arrives", async () => {
+    // Angular drops the result of `validateAsync` when its field gets a sync
+    // error. An async warning published as a sync error would therefore hide
+    // the blocking error and let warning-aware submission through.
+    const { suite, gates, waitForRun } = gatedSuite();
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-keep-blocking-async',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: 'admin', bio: 'x' });
+      readonly f = form(this.model, (path) => {
+        validateAsync(path.email, {
+          params: ({ value }) => value(),
+          factory: (email) =>
+            resource({
+              params: email,
+              loader: () => Promise.resolve('taken'),
+            }),
+          onSuccess: () => ({ kind: 'taken', message: 'Email is taken' }),
+          onError: () => undefined,
+        });
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f } = fixture.componentInstance;
+    await waitForRun('admin');
+    await vi.waitFor(() => {
+      expect(messages(f.email().errors())).toEqual(['Email is taken']);
+    });
+
+    gates.get('admin')?.();
+    await vi.waitFor(() => {
+      expect(new Set(messages(f.email().errors()))).toEqual(
+        new Set(['Async warning', 'Email is taken']),
+      );
+    });
+  });
+
+  it('stays pending while only async warnings are outstanding', async () => {
+    const { suite, gates, waitForRun } = gatedSuite();
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-pending',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: 'admin', bio: 'long enough' });
+      readonly f = form(this.model, (path) => {
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f } = fixture.componentInstance;
+    await waitForRun('admin');
+    expect(f().pending()).toBe(true);
+
+    gates.get('admin')?.();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(f().pending()).toBe(false);
+    expect(messages(f.email().errors())).toEqual(['Async warning']);
+  });
+
+  it('drops the async warning of an older value', async () => {
+    // Hand-rolled, so that the older run can settle on its own while the newer
+    // one is pending. A real suite reports both only when the last one ends.
+    const release = new Map<string, () => void>();
+    const suite: VestRunnableSuite<Model> = {
+      run: ({ email }) => {
+        const settled: VestResultLike = {
+          isPending: () => false,
+          getErrors: () => ({}),
+          getWarnings: () => ({
+            bio: ['Sync warning'],
+            email: [`Warning for ${email}`],
+          }),
+        } as unknown as VestResultLike;
+        const run = new Promise<VestResultLike>((resolve) => {
+          release.set(email, () => {
+            resolve(settled);
+          });
+        });
+        return Object.assign(run, {
+          isPending: () => true,
+          getErrors: () => ({}),
+          getWarnings: () => ({ bio: ['Sync warning'] }),
+        });
+      },
+    };
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-stale',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: 'old', bio: 'x' });
+      readonly f = form(this.model, (path) => {
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f, model } = fixture.componentInstance;
+
+    model.set({ email: 'new', bio: 'x' });
+    await TestBed.inject(ApplicationRef).whenStable();
+    release.get('old')?.();
+    await nextMacrotask();
+    expect(f.email().errors()).toHaveLength(0);
+    expect(messages(f.bio().errors())).toEqual(['Sync warning']);
+
+    release.get('new')?.();
+    await vi.waitFor(() => {
+      expect(messages(f.email().errors())).toEqual(['Warning for new']);
+    });
+
+    // A settled warning disappears as soon as the value changes.
+    model.set({ email: 'newest', bio: 'x' });
+    expect(f.email().errors()).toHaveLength(0);
+    expect(messages(f.bio().errors())).toEqual(['Sync warning']);
+  });
+
+  it('logs a rejected run, keeps the sync warning and adds no error', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const failure = new Error('advice service is down');
+    const suite: VestRunnableSuite<Model> = {
+      run: () =>
+        Object.assign(Promise.reject(failure), {
+          isPending: () => true,
+          getErrors: () => ({}),
+          getWarnings: () => ({ bio: ['Sync warning'] }),
+        }),
+    };
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-rejected',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: '', bio: 'x' });
+      readonly f = form(this.model, (path) => {
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    await nextMacrotask();
+    const { f } = fixture.componentInstance;
+
+    expect(messages(f().errorSummary())).toEqual(['Sync warning']);
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('Vest async validation failed'),
+      failure,
+    );
+    consoleError.mockRestore();
+  });
+
+  it('ignores a run that settles after the form is destroyed', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { suite, gates, waitForRun } = gatedSuite();
+    const reset = vi.spyOn(suite, 'reset');
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-destroyed',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: 'admin', bio: 'x' });
+      readonly f = form(this.model, (path) => {
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f } = fixture.componentInstance;
+    const appRef = TestBed.inject(ApplicationRef);
+    await waitForRun('admin');
+
+    fixture.destroy();
+    expect(reset).toHaveBeenCalledOnce();
+    // The pending run must not keep the application unstable.
+    await appRef.whenStable();
+
+    gates.get('admin')?.();
+    await nextMacrotask();
+
+    expect(f.email().errors()).toHaveLength(0);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it('does not run the suite for a hidden path', async () => {
+    const run = vi.fn();
+    const suite = create((data: Model) => {
+      run();
+      test('email', 'Async warning', async () => {
+        warn();
+        await Promise.resolve();
+        enforce(data.email).isNotBlank();
+      });
+    });
+    const isHidden = signal(true);
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-hidden',
+      template: '',
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: '', bio: 'x' });
+      readonly f = form(this.model, (path) => {
+        hidden(path, { when: () => isHidden() });
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f } = fixture.componentInstance;
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(run).not.toHaveBeenCalled();
+
+    isHidden.set(false);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(run).toHaveBeenCalledOnce();
+    expect(messages(f.email().errors())).toEqual(['Async warning']);
   });
 });

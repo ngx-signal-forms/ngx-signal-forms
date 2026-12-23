@@ -350,8 +350,11 @@ request-scoped provider.
   when the field has no sync errors, and a warning counts as an error there.
   So while async tests are pending, `validateVest` holds back its warnings
   and shows them with the final result. A warning can therefore appear one
-  step later than a sync error. `validateVestWarnings` has no blocking
-  errors, so it shows warnings at once.
+  step later than a sync error. `validateVestWarnings` does not hold back
+  warnings. It shows sync warnings at once and adds the async warnings when
+  the suite settles, also when a field under the bound path has a sync warning
+  or a sync error. The bound field is `pending()` during that wait only when
+  no field under the bound path has a sync warning or a sync error.
 
 ### Focused `only()` runs
 
