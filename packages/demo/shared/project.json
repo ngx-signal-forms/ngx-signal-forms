@@ -5,6 +5,19 @@
   "projectType": "library",
   "tags": ["scope:demo", "type:lib"],
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "options": {
+        "command": "pnpm exec tsc6 -p packages/demo/shared/tsconfig.lib.json --noEmit && pnpm exec tsc6 -p packages/demo/shared/tsconfig.spec.json --noEmit",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "build": {
       "executor": "@nx/js:tsc",
       "outputs": ["{options.outputPath}"],
