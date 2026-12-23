@@ -1,9 +1,13 @@
 import { DEMO_CATEGORIES } from '@ngx-signal-forms/demo-shared';
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
+type DemoLink = (typeof DEMO_CATEGORIES)[number]['links'][number];
+
 test.describe('Demo Application - Page Chrome & Content', () => {
   test('should keep app chrome visible across all routes', async ({ page }) => {
-    const allLinks = DEMO_CATEGORIES.flatMap((category) => category.links);
+    const allLinks = DEMO_CATEGORIES.flatMap<DemoLink>(
+      (category) => category.links,
+    );
 
     for (const link of allLinks) {
       await page.goto(link.path);

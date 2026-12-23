@@ -38,7 +38,9 @@ export interface StandardSchemaLike<TInput = unknown> {
  */
 export interface StandardSchemaLikeIssue {
   readonly message: string;
-  readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }>;
+  readonly path?:
+    | ReadonlyArray<PropertyKey | { readonly key: PropertyKey }>
+    | undefined;
 }
 
 /**
@@ -49,8 +51,8 @@ export interface StandardSchemaLikeIssue {
  * @public
  */
 export interface StandardSchemaLikeResult<TInput> {
-  readonly issues?: ReadonlyArray<StandardSchemaLikeIssue>;
-  readonly value?: TInput;
+  readonly issues?: ReadonlyArray<StandardSchemaLikeIssue> | undefined;
+  readonly value?: TInput | undefined;
 }
 
 function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
