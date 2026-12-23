@@ -106,7 +106,8 @@ describe('step forms write back to the store draft', () => {
     TestBed.tick();
 
     expect(model()).toBe(before);
-    expect(destination.city().touched()).toBe(true);
-    expect(destination.city().dirty()).toBe(true);
+    // Re-read the field: a commit that replaced it must fail here.
+    expect(form.destinations[0]?.city().touched()).toBe(true);
+    expect(form.destinations[0]?.city().dirty()).toBe(true);
   });
 });
