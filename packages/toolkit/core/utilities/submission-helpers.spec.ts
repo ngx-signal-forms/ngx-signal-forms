@@ -495,13 +495,15 @@ describe('submitWithWarnings re-entrancy and refusal', () => {
     // The summary can lag one microtask behind `markAsTouched()` when the
     // active control is mid-blur. A blocking error that lands in that gap
     // must still refuse the submit.
-    const summary = signal<readonly ValidationError[]>([]);
+    const summary = signal<ValidationError.WithFieldTree[]>([]);
     const action = vi.fn(async () => {});
-    const formTree = createMockForm({
+    const formTree: FieldTree<unknown> = createMockForm({
       errorSummary: summary,
       markAsTouched: () => {
         queueMicrotask(() => {
-          summary.set([{ kind: 'required', message: 'Required' }]);
+          summary.set([
+            { kind: 'required', message: 'Required', fieldTree: formTree },
+          ]);
         });
       },
     });
