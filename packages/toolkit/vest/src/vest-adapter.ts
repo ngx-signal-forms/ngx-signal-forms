@@ -151,12 +151,13 @@ function fieldEffect(
   formDestroyRef: DestroyRef,
   run: (onCleanup: EffectCleanupRegisterFn) => void,
 ): void {
-  const ref = effect(run);
+  // A field can first appear after its form is destroyed. `effect` would then
+  // throw, because it needs the destroyed injector.
   if (formDestroyRef.destroyed) {
-    ref.destroy();
     return;
   }
 
+  const ref = effect(run);
   const unregister = formDestroyRef.onDestroy(() => {
     ref.destroy();
   });
@@ -177,9 +178,12 @@ class WaitingResource implements Resource<true> {
     value: true,
   }));
 
-  constructor(isWaiting: () => boolean, formDestroyRef: DestroyRef) {
+  constructor(
+    isWaiting: () => boolean,
+    formDestroyRef: DestroyRef,
+    pendingTasks: PendingTasks,
+  ) {
     this.isLoading = computed(isWaiting);
-    const pendingTasks = inject(PendingTasks);
     fieldEffect(formDestroyRef, (onCleanup) => {
       if (this.isLoading()) {
         onCleanup(pendingTasks.add());
@@ -746,8 +750,10 @@ export function createVestAdapter(
      * the same field, including a blocking error.
      */
     function registerSettledWarnings(): void {
-      // The schema runs in the injector of the form.
+      // The schema runs in the injector of the form. A field can appear after
+      // that injector is destroyed, so get both here and not for each field.
       const formDestroyRef = inject(DestroyRef);
+      const pendingTasks = inject(PendingTasks);
 
       const WARNING_RUN = createManagedMetadataKey<
         Signal<WarningRunState>,
@@ -768,7 +774,11 @@ export function createVestAdapter(
         // unstable while the run is outstanding. Sync errors stop it, so a
         // suite that never settles cannot block a form that is already invalid.
         factory: (run) =>
-          new WaitingResource(() => run()?.() === 'waiting', formDestroyRef),
+          new WaitingResource(
+            () => run()?.() === 'waiting',
+            formDestroyRef,
+            pendingTasks,
+          ),
         onSuccess: (_ready, ctx) => {
           const run = ctx.state.metadata(WARNING_RUN)?.();
           return run === undefined || run === 'waiting' || run === 'failed'

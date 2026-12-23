@@ -23,7 +23,7 @@ import { TestBed } from '@angular/core/testing';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { create, enforce, only, test, warn } from 'vest';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
 import { validateVest, validateVestWarnings } from './validate-vest';
 import {
   type VestFieldExclusion,
@@ -1958,6 +1958,16 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     }
   };
 
+  const spyOnUnhandledRejections = () => {
+    const unhandled = vi.fn<() => void>();
+    process.on('unhandledRejection', unhandled);
+    // This also runs when an assertion fails.
+    onTestFinished(() => {
+      process.off('unhandledRejection', unhandled);
+    });
+    return unhandled;
+  };
+
   /**
    * One async `warn()` test on `email` and one sync `warn()` test on `bio`.
    * The async test waits until the spec releases the gate for its email value.
@@ -2358,6 +2368,26 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     expect(f().errorSummary()).toHaveLength(0);
   });
 
+  it('allows a field that first appears after the environment injector of the form is destroyed', () => {
+    const { suite } = releasableSuite({});
+    const scope = createEnvironmentInjector(
+      [],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const model = signal<{ items: Model[] }>({ items: [] });
+    const f = runInInjectionContext(scope.get(Injector), () =>
+      form(model, (path) => {
+        applyEach(path.items, (item) => {
+          validateVestWarnings(item, suite);
+        });
+      }),
+    );
+
+    scope.destroy();
+    model.set({ items: [{ email: 'late', bio: 'x' }] });
+    expect(f().errorSummary()).toHaveLength(0);
+  });
+
   it('keeps the async warning when a sync error goes away without a new value', async () => {
     const { suite, release } = releasableSuite({});
     const isUsernameRequired = signal(true);
@@ -2413,8 +2443,7 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
   });
 
   it('settles quietly when its array item is removed first', async () => {
-    const unhandled = vi.fn<() => void>();
-    process.on('unhandledRejection', unhandled);
+    const unhandled = spyOnUnhandledRejections();
     const { suite, release } = releasableSuite({});
 
     @Component({
@@ -2450,13 +2479,11 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
       expect(messages(f().errorSummary())).toEqual(['Warning for kept']);
     });
     await TestBed.inject(ApplicationRef).whenStable();
-    process.off('unhandledRejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();
   });
 
   it('settles quietly while the suite throws for a newer value', async () => {
-    const unhandled = vi.fn<() => void>();
-    process.on('unhandledRejection', unhandled);
+    const unhandled = spyOnUnhandledRejections();
     const { suite, release } = releasableSuite({});
     const selectFocus = signal<() => string | undefined>(() => undefined);
 
@@ -2485,7 +2512,6 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     // Recover before the effects run, so that only the settled run can fail.
     selectFocus.set(() => undefined);
     await TestBed.inject(ApplicationRef).whenStable();
-    process.off('unhandledRejection', unhandled);
 
     expect(unhandled).not.toHaveBeenCalled();
     expect(messages(f.email().errors())).toEqual(['Warning for admin']);
