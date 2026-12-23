@@ -742,9 +742,9 @@ export function createVestAdapter(
      * the wait when `pendingTasks` is given. Call it in an injection context.
      *
      * This is an effect and not a `resource`, because reading `pendingRun` can
-     * create the child fields of the bound path. Angular 22.0.0 throws NG0992
-     * when the `params` of a resource create a child field that has its own
-     * `validateAsync`. Angular 22.3.0 no longer does.
+     * create the child fields of the bound path. Before 22.0.7, Angular throws
+     * NG0992 when the `params` of a resource create a child field that has its
+     * own `validateAsync`.
      */
     function watchRun(
       pendingRun: Signal<PendingVestValidationPayload | undefined>,
