@@ -7,6 +7,7 @@ import { NgxSignalFormAutoAria } from '../../directives/auto-aria';
 import {
   requiredFromStandardSchema,
   type StandardSchemaLike,
+  type StandardSchemaLikeIssue,
 } from './required-from-standard-schema';
 
 /**
@@ -33,6 +34,20 @@ function createFakeStandardSchema<T extends Record<string, unknown>>(
 }
 
 describe('requiredFromStandardSchema', () => {
+  // The Standard Schema spec declares these properties `| undefined`. Without
+  // it, `exactOptionalPropertyTypes` consumers cannot pass a Zod schema. The
+  // type check is the assertion.
+  it('accepts a schema whose result holds explicit undefined properties', () => {
+    const schema: StandardSchemaLike<{ email: string }> = {
+      '~standard': {
+        validate: () => ({ issues: undefined, value: undefined }),
+      },
+    };
+    const issue: StandardSchemaLikeIssue = { message: 'x', path: undefined };
+
+    expect([schema, issue]).toHaveLength(2);
+  });
+
   it("sets FieldState.required() to true for a key the schema rejects when it's undefined", async () => {
     const schema = createFakeStandardSchema<{
       firstName: string;

@@ -29,7 +29,6 @@ export default defineConfig({
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
   ],
   use: {
-    ...preset.use,
     baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
