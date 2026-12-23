@@ -2313,6 +2313,7 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
       fixture.destroy();
       // The pending run must not keep the application unstable.
       await TestBed.inject(ApplicationRef).whenStable();
+      expect(f().pending()).toBe(false);
 
       release.get('admin')?.();
       await nextMacrotask();
@@ -2338,6 +2339,7 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
 
     scope.destroy();
     await appRef.whenStable();
+    expect(f().pending()).toBe(false);
 
     release.get('admin')?.();
     await nextMacrotask();
@@ -2366,6 +2368,7 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     fixture.destroy();
     model.set({ items: [{ email: 'late', bio: 'x' }] });
     expect(f().errorSummary()).toHaveLength(0);
+    expect(f().pending()).toBe(false);
   });
 
   it('allows a field that first appears after the environment injector of the form is destroyed', () => {
@@ -2386,6 +2389,7 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     scope.destroy();
     model.set({ items: [{ email: 'late', bio: 'x' }] });
     expect(f().errorSummary()).toHaveLength(0);
+    expect(f().pending()).toBe(false);
   });
 
   it('keeps the async warning when a sync error goes away without a new value', async () => {

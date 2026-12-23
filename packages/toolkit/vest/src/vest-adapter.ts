@@ -754,6 +754,10 @@ export function createVestAdapter(
       // that injector is destroyed, so get both here and not for each field.
       const formDestroyRef = inject(DestroyRef);
       const pendingTasks = inject(PendingTasks);
+      const isFormDestroyed = signal(false);
+      formDestroyRef.onDestroy(() => {
+        isFormDestroyed.set(true);
+      });
 
       const WARNING_RUN = createManagedMetadataKey<
         Signal<WarningRunState>,
@@ -773,9 +777,11 @@ export function createVestAdapter(
         // This resource only reports `pending()` and keeps the application
         // unstable while the run is outstanding. Sync errors stop it, so a
         // suite that never settles cannot block a form that is already invalid.
+        // Nothing records the outcome of a run after the form is destroyed, so
+        // a kept form must not stay `pending()`.
         factory: (run) =>
           new WaitingResource(
-            () => run()?.() === 'waiting',
+            () => !isFormDestroyed() && run()?.() === 'waiting',
             formDestroyRef,
             pendingTasks,
           ),
