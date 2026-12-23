@@ -1,13 +1,16 @@
 import {
+  computed,
   DestroyRef,
   effect,
+  type EffectCleanupRegisterFn,
   inject,
   isDevMode,
-  linkedSignal,
   PendingTasks,
+  type Resource,
   resource,
-  resourceFromSnapshots,
+  type ResourceSnapshot,
   type Signal,
+  signal,
   untracked,
 } from '@angular/core';
 import {
@@ -118,11 +121,9 @@ interface ResolvedVestValidationPayload {
  * State of the pending run of a warning-only registration. `undefined` when
  * the suite has no pending run.
  */
-type WarningRunState =
-  | 'waiting'
-  | { readonly payload: ResolvedVestValidationPayload }
-  | { readonly error: unknown }
-  | undefined;
+type WarningRunState = 'waiting' | WarningRunOutcome | undefined;
+
+type WarningRunOutcome = 'failed' | ResolvedVestValidationPayload;
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {
   return (
@@ -138,6 +139,56 @@ function logAsyncFailure(error: unknown): void {
       '[ngx-signal-forms] Vest async validation failed. Check the suite implementation for thrown errors, misconfigured `enforce`, or rejected async predicates.',
       error,
     );
+  }
+}
+
+/**
+ * Creates an effect in the injection context of a field and also ends it with
+ * the form. Angular destroys the injector of a field when the field goes away,
+ * but not when the environment injector of the form is destroyed.
+ */
+function fieldEffect(
+  formDestroyRef: DestroyRef,
+  run: (onCleanup: EffectCleanupRegisterFn) => void,
+): void {
+  const ref = effect(run);
+  if (formDestroyRef.destroyed) {
+    ref.destroy();
+    return;
+  }
+
+  const unregister = formDestroyRef.onDestroy(() => {
+    ref.destroy();
+  });
+  inject(DestroyRef).onDestroy(unregister);
+}
+
+/**
+ * A resource that is `loading` while `isWaiting` returns `true`, and `resolved`
+ * otherwise. It holds a pending task while it is `loading`.
+ */
+class WaitingResource implements Resource<true> {
+  readonly value = signal(true as const).asReadonly();
+  readonly error = signal(undefined).asReadonly();
+  readonly isLoading: Signal<boolean>;
+  readonly status = computed(() => this.snapshot().status);
+  readonly snapshot = computed<ResourceSnapshot<true>>(() => ({
+    status: this.isLoading() ? 'loading' : 'resolved',
+    value: true,
+  }));
+
+  constructor(isWaiting: () => boolean, formDestroyRef: DestroyRef) {
+    this.isLoading = computed(isWaiting);
+    const pendingTasks = inject(PendingTasks);
+    fieldEffect(formDestroyRef, (onCleanup) => {
+      if (this.isLoading()) {
+        onCleanup(pendingTasks.add());
+      }
+    });
+  }
+
+  hasValue(): this is Resource<true> {
+    return true;
   }
 }
 
@@ -678,21 +729,30 @@ export function createVestAdapter(
     /**
      * Publishes the settled warnings of a warning-only registration.
      *
-     * `validateAsync` starts its resource only when the bound subtree has no
-     * sync errors, and a sync warning counts as one. So managed metadata, which
-     * has no such condition, waits for the run and keeps its outcome.
+     * Angular runs async validation only when sync validation passes, and a
+     * sync warning counts as a sync error. Angular does this by passing
+     * `undefined` to the `factory` of `validateAsync`. So managed metadata,
+     * which has no such condition, waits for the run and keeps its outcome.
      *
-     * `validateAsync` stays as the output. Its error rule reports what
-     * `onSuccess` returns even when the subtree has sync errors. The settled
-     * warnings must not go through `validateTree`: as sync errors they would
-     * make Angular drop the result of every other `validateAsync` on the same
-     * field, including a blocking error.
+     * `validateAsync` stays as the output. This relies on one detail: its error
+     * rule does not check for sync errors again. The resource below is also
+     * `resolved` for `undefined` params, so `onSuccess` always runs. If Angular
+     * changes this, the specs "shows the async warning while another field has a
+     * sync warning" and "shows the sync warning at once and the async warning
+     * after a blocked subtree settles" fail.
+     *
+     * The settled warnings must not go through `validateTree`: as sync errors
+     * they would make Angular drop the result of every other `validateAsync` on
+     * the same field, including a blocking error.
      */
     function registerSettledWarnings(): void {
+      // The schema runs in the injector of the form.
+      const formDestroyRef = inject(DestroyRef);
+
       const WARNING_RUN = createManagedMetadataKey<
         Signal<WarningRunState>,
         PendingVestValidationPayload | undefined
-      >((_state, pendingRun) => watchRun(pendingRun));
+      >((_state, pendingRun) => watchRun(pendingRun, formDestroyRef));
 
       metadata(path, WARNING_RUN, (ctx) => {
         const { state } = ctx;
@@ -703,43 +763,31 @@ export function createVestAdapter(
       });
 
       validateAsync(path, {
-        params: getPendingPayload,
-        // This watch only reports `pending()` and keeps the application
+        params: ({ state }) => state.metadata(WARNING_RUN),
+        // This resource only reports `pending()` and keeps the application
         // unstable while the run is outstanding. Sync errors stop it, so a
         // suite that never settles cannot block a form that is already invalid.
-        factory: (pendingRun) => {
-          const run = watchRun(pendingRun, inject(PendingTasks));
-          return resourceFromSnapshots(() =>
-            run() === 'waiting'
-              ? { status: 'loading', value: undefined }
-              : { status: 'resolved', value: true },
-          );
-        },
+        factory: (run) =>
+          new WaitingResource(() => run()?.() === 'waiting', formDestroyRef),
         onSuccess: (_ready, ctx) => {
           const run = ctx.state.metadata(WARNING_RUN)?.();
-          if (run === undefined || run === 'waiting') {
-            return [];
-          }
-          if ('error' in run) {
-            logAsyncFailure(run.error);
-            return [];
-          }
-
-          return mapVestValidationResult(
-            run.payload.result,
-            ctx.fieldTree,
-            validationOptions,
-            run.payload.initialSnapshot,
-          );
+          return run === undefined || run === 'waiting' || run === 'failed'
+            ? []
+            : mapVestValidationResult(
+                run.result,
+                ctx.fieldTree,
+                validationOptions,
+                run.initialSnapshot,
+              );
         },
-        // The snapshots above never have the status `error`.
+        // The resource above never has the status `error`.
         onError: () => [],
       });
     }
 
     /**
-     * Waits for `pendingRun` and returns its state. Holds a pending task during
-     * the wait when `pendingTasks` is given. Call it in an injection context.
+     * Waits for `pendingRun` and returns its state. Call it in the injection
+     * context of the field.
      *
      * This is an effect and not a `resource`, because reading `pendingRun` can
      * create the child fields of the bound path. Before 22.0.7, Angular throws
@@ -748,52 +796,56 @@ export function createVestAdapter(
      */
     function watchRun(
       pendingRun: Signal<PendingVestValidationPayload | undefined>,
-      pendingTasks?: PendingTasks,
+      formDestroyRef: DestroyRef,
     ): Signal<WarningRunState> {
-      // A new run resets the state in the same read, before the effect.
-      const state = linkedSignal<
-        PendingVestValidationPayload | undefined,
-        WarningRunState
-      >({
-        source: pendingRun,
-        computation: (pending) => (pending ? 'waiting' : undefined),
-      });
+      const lastSettled = signal<
+        | { run: PendingVestValidationPayload; outcome: WarningRunOutcome }
+        | undefined
+      >(undefined);
 
-      effect((onCleanup) => {
-        const pending = pendingRun();
-        if (!pending) {
+      fieldEffect(formDestroyRef, (onCleanup) => {
+        const run = pendingRun();
+        if (!run) {
           return;
         }
 
-        const endTask = pendingTasks?.add();
         // Cleanup runs when a newer run replaces this one and on destroy.
         let isCurrent = true;
         onCleanup(() => {
           isCurrent = false;
-          endTask?.();
         });
-        const settle = (settled: WarningRunState): void => {
-          // A run can settle after the value changes but before this effect
-          // runs again. `state.set` would then undo the reset to `waiting`.
-          // The cleanup ends the task of such a run.
-          if (isCurrent && untracked(pendingRun) === pending) {
-            state.set(settled);
-            endTask?.();
+        // These callbacks must not read `pendingRun`. The field can be gone
+        // from its array by now, and then the read throws.
+        const settle = (outcome: WarningRunOutcome): void => {
+          if (isCurrent) {
+            lastSettled.set({ run, outcome });
           }
         };
-        void untracked(() => loadSettledRun(pending)).then(
+        void untracked(() => loadSettledRun(run)).then(
           (payload) => {
-            settle({ payload });
+            settle(payload);
             return undefined;
           },
           (error: unknown) => {
-            settle({ error });
+            if (isCurrent) {
+              logAsyncFailure(error);
+              settle('failed');
+            }
             return undefined;
           },
         );
       });
 
-      return state.asReadonly();
+      // An old run can settle after the value changes but before the effect
+      // runs again. The comparison ignores its outcome.
+      return computed(() => {
+        const run = pendingRun();
+        if (!run) {
+          return undefined;
+        }
+        const settled = lastSettled();
+        return settled?.run === run ? settled.outcome : 'waiting';
+      });
     }
   }
 
