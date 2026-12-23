@@ -4273,7 +4273,7 @@ interface StandardSchemaLikeIssue {
   readonly message: string;
   readonly path?: ReadonlyArray<PropertyKey | {
     readonly key: PropertyKey;
-  }>;
+  }> | undefined;
 }
 /**
  * Result shape returned by `~standard.validate`. A successful validation
@@ -4283,8 +4283,8 @@ interface StandardSchemaLikeIssue {
  * @public
  */
 interface StandardSchemaLikeResult<TInput> {
-  readonly issues?: ReadonlyArray<StandardSchemaLikeIssue>;
-  readonly value?: TInput;
+  readonly issues?: ReadonlyArray<StandardSchemaLikeIssue> | undefined;
+  readonly value?: TInput | undefined;
 }
 /**
  * Derives `aria-required` for a Standard Schema (Zod, Valibot, ArkType, …)
