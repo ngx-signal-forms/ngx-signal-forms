@@ -3,5 +3,19 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "tools/e2e",
-  "tags": ["scope:demo", "type:lib"]
+  "tags": ["scope:demo", "type:lib"],
+  "targets": {
+    "e2e": {
+      "parallelism": true
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/tsconfig.base.json"],
+      "options": {
+        "command": "pnpm exec tsc6 -p tools/e2e/tsconfig.json --noEmit",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
 }
