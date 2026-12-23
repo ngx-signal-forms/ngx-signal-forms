@@ -24,8 +24,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  playwright-image:
+    name: Playwright image
+    uses: ./.github/workflows/playwright-image.yml
+    permissions:
+      contents: read
+
+  # The browser jobs run in the Playwright image. Its comments on `--user` and
+  # `shell` apply to each of them: uid 1001 is the runner user, which owns the
+  # checkout, and `run` steps in a container default to `sh`.
   main:
+    needs: playwright-image
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 15
     # The `nx-cloud-write` environment holds the read-write Nx Cloud token and
     # accepts only runs on `main`. Other runs use no environment and get the
@@ -48,11 +64,6 @@ jobs:
       # install. This step makes them visible.
       - name: Check peer dependencies
         run: pnpm peers check
-
-      # Every e2e and browser spec in this job runs in Chromium.
-      - uses: ./.github/actions/playwright
-        with:
-          browsers: chromium
 
       # The only job that uses Nx Cloud: each connected workflow run costs 500 of
       # the 50,000 free credits a month. Without credits Nx prints a warning and
@@ -145,7 +156,14 @@ jobs:
 
   demo-e2e-sharded:
     name: Demo E2E (sharded)
+    needs: playwright-image
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -165,10 +183,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup
-
-      - uses: ./.github/actions/playwright
-        with:
-          browsers: chromium
 
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c
 
@@ -267,7 +281,14 @@ jobs:
   # packages/toolkit/vitest.browser.config.mts).
   coverage:
     name: Coverage thresholds
+    needs: playwright-image
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 15
     env:
       NX_NO_CLOUD: 'true'
@@ -280,10 +301,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup
-
-      - uses: ./.github/actions/playwright
-        with:
-          browsers: chromium
 
       - name: Run coverage
         run: pnpm exec nx run workspace:coverage --outputStyle=static
@@ -310,7 +327,14 @@ jobs:
   # `main` branch build.
   a11y:
     name: Accessibility (WCAG 2.2 AA demo scan)
+    needs: playwright-image
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 25
     continue-on-error: ${{ github.event_name != 'pull_request' }}
     permissions:
@@ -326,12 +350,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup
-
-      # Both engines: the scan runs in Chromium + Firefox for cross-engine
-      # accessibility coverage of the last-2-versions browser policy.
-      - uses: ./.github/actions/playwright
-        with:
-          browsers: chromium firefox
 
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c
 
@@ -414,6 +432,7 @@ jobs:
     if: ${{ always() }}
     needs:
       [
+        playwright-image,
         main,
         demo-e2e-sharded,
         toolkit-isolation,

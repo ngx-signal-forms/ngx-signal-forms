@@ -1,0 +1,44 @@
+name: Playwright image
+
+# Names the Playwright container image for the jobs that run browsers. The
+# image holds the browsers and their system libraries, so those jobs download
+# neither. The tag comes from pnpm-lock.yaml, so a Playwright bump needs no
+# edit here. Each Playwright version runs only its own browser builds.
+
+on:
+  workflow_call:
+    outputs:
+      image:
+        description: The image for `jobs.<job_id>.container.image`.
+        value: ${{ jobs.image.outputs.image }}
+
+permissions: {}
+
+jobs:
+  image:
+    name: Read the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: pnpm-lock.yaml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # Reads the `playwright` catalog entry, which is indented four spaces.
+      # `resolute` is Ubuntu 26.04, the same release as `ubuntu-latest`.
+      - name: Make the image name
+        id: image
+        run: |
+          version=$(awk '/^    \047@playwright\/test\047:$/ { found = 1; next } found && $1 == "version:" { print $2; exit }' pnpm-lock.yaml)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Found no @playwright/test version in pnpm-lock.yaml: '$version'"
+            exit 1
+          fi
+          echo "image=mcr.microsoft.com/playwright:v$version-resolute" | tee -a "$GITHUB_OUTPUT"
+        shell: bash

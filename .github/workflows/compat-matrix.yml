@@ -26,6 +26,7 @@ on:
       - 'tools/scripts/compat-matrix-override.mjs'
       - '.github/workflows/compat-matrix.yml'
       - '.github/actions/**'
+      - '.github/workflows/playwright-image.yml'
 
 permissions:
   contents: read
@@ -35,9 +36,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  playwright-image:
+    name: Playwright image
+    uses: ./.github/workflows/playwright-image.yml
+    permissions:
+      contents: read
+
   matrix:
     name: ${{ matrix.name }}
+    needs: playwright-image
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -117,12 +131,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           check-latest: ${{ matrix.name == 'node-lts-26' }}
-
-      # Playwright setup runs before any override, so every cell uses the
-      # Playwright version of the lockfile and shares one browser cache.
-      - uses: ./.github/actions/playwright
-        with:
-          browsers: chromium
 
       - name: Apply version override
         if: ${{ matrix.override != '' }}
