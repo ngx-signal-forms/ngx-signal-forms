@@ -15,7 +15,7 @@ runs:
     # One cache per browser set, runner image and Playwright version, because
     # each Playwright version pins its own browser builds. A key on the lockfile
     # would store the same browsers again after every dependency update.
-    # Example: `playwright-chromium-firefox-ubuntu26-X64-1.65.2`.
+    # Example: `playwright-chromium-firefox-ubuntu26-X64-1.66.1`.
     - name: Make the cache key
       id: browsers
       shell: bash
