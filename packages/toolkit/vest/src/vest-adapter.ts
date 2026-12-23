@@ -4,6 +4,7 @@ import {
   inject,
   isDevMode,
   linkedSignal,
+  PendingTasks,
   resource,
   resourceFromSnapshots,
   type Signal,
@@ -114,10 +115,11 @@ interface ResolvedVestValidationPayload {
 }
 
 /**
- * Outcome of the pending run of a warning-only registration. `undefined`
- * while that run has not settled.
+ * State of the pending run of a warning-only registration. `undefined` when
+ * the suite has no pending run.
  */
-type SettledWarningRun =
+type WarningRunState =
+  | 'waiting'
   | { readonly payload: ResolvedVestValidationPayload }
   | { readonly error: unknown }
   | undefined;
@@ -622,14 +624,6 @@ export function createVestAdapter(
       return { result, initialSnapshot };
     };
 
-    const createSettledRunResource = (
-      pendingRun: Signal<PendingVestValidationPayload | undefined>,
-    ) =>
-      resource({
-        params: pendingRun,
-        loader: ({ params }) => loadSettledRun(params),
-      });
-
     if (!validationOptions.includeErrors) {
       registerSettledWarnings();
       return;
@@ -637,7 +631,11 @@ export function createVestAdapter(
 
     validateAsync(path, {
       params: getPendingPayload,
-      factory: (pendingRun) => createSettledRunResource(pendingRun),
+      factory: (pendingRun) =>
+        resource({
+          params: pendingRun,
+          loader: ({ params }) => loadSettledRun(params),
+        }),
       onSuccess: (pendingResult, ctx) => {
         return mapVestValidationResult(
           pendingResult.result,
@@ -691,48 +689,12 @@ export function createVestAdapter(
      * field, including a blocking error.
      */
     function registerSettledWarnings(): void {
-      const SETTLED_RUN = createManagedMetadataKey<
-        Signal<SettledWarningRun>,
+      const WARNING_RUN = createManagedMetadataKey<
+        Signal<WarningRunState>,
         PendingVestValidationPayload | undefined
-      >((_state, pendingRun) => {
-        // A new run clears the outcome in the same read, before the effect.
-        const outcome = linkedSignal<
-          PendingVestValidationPayload | undefined,
-          SettledWarningRun
-        >({ source: pendingRun, computation: () => undefined });
+      >((_state, pendingRun) => watchRun(pendingRun));
 
-        effect((onCleanup) => {
-          const pending = pendingRun();
-          if (!pending) {
-            return;
-          }
-
-          // Cleanup runs when a newer run replaces this one and on destroy.
-          let isCurrent = true;
-          onCleanup(() => {
-            isCurrent = false;
-          });
-          const settle = (settled: SettledWarningRun): void => {
-            if (isCurrent) {
-              outcome.set(settled);
-            }
-          };
-          void untracked(() => loadSettledRun(pending)).then(
-            (payload) => {
-              settle({ payload });
-              return undefined;
-            },
-            (error: unknown) => {
-              settle({ error });
-              return undefined;
-            },
-          );
-        });
-
-        return outcome.asReadonly();
-      });
-
-      metadata(path, SETTLED_RUN, (ctx) => {
+      metadata(path, WARNING_RUN, (ctx) => {
         const { state } = ctx;
         // Angular skips validation for these fields. Metadata rules still run.
         return state.hidden() || state.disabled() || state.readonly()
@@ -742,37 +704,93 @@ export function createVestAdapter(
 
       validateAsync(path, {
         params: getPendingPayload,
-        // This resource only reports `pending()` and keeps the application
+        // This watch only reports `pending()` and keeps the application
         // unstable while the run is outstanding. Sync errors stop it, so a
         // suite that never settles cannot block a form that is already invalid.
         factory: (pendingRun) => {
-          const wait = createSettledRunResource(pendingRun);
+          const run = watchRun(pendingRun, inject(PendingTasks));
           return resourceFromSnapshots(() =>
-            wait.isLoading()
+            run() === 'waiting'
               ? { status: 'loading', value: undefined }
               : { status: 'resolved', value: true },
           );
         },
         onSuccess: (_ready, ctx) => {
-          const settled = ctx.state.metadata(SETTLED_RUN)?.();
-          if (!settled) {
+          const run = ctx.state.metadata(WARNING_RUN)?.();
+          if (run === undefined || run === 'waiting') {
             return [];
           }
-          if ('error' in settled) {
-            logAsyncFailure(settled.error);
+          if ('error' in run) {
+            logAsyncFailure(run.error);
             return [];
           }
 
           return mapVestValidationResult(
-            settled.payload.result,
+            run.payload.result,
             ctx.fieldTree,
             validationOptions,
-            settled.payload.initialSnapshot,
+            run.payload.initialSnapshot,
           );
         },
         // The snapshots above never have the status `error`.
         onError: () => [],
       });
+    }
+
+    /**
+     * Waits for `pendingRun` and returns its state. Holds a pending task during
+     * the wait when `pendingTasks` is given. Call it in an injection context.
+     *
+     * This is an effect and not a `resource`, because reading `pendingRun` can
+     * create the child fields of the bound path. Angular 22.0.0 throws NG0992
+     * when the `params` of a resource create a child field that has its own
+     * `validateAsync`. Angular 22.3.0 no longer does.
+     */
+    function watchRun(
+      pendingRun: Signal<PendingVestValidationPayload | undefined>,
+      pendingTasks?: PendingTasks,
+    ): Signal<WarningRunState> {
+      // A new run resets the state in the same read, before the effect.
+      const state = linkedSignal<
+        PendingVestValidationPayload | undefined,
+        WarningRunState
+      >({
+        source: pendingRun,
+        computation: (pending) => (pending ? 'waiting' : undefined),
+      });
+
+      effect((onCleanup) => {
+        const pending = pendingRun();
+        if (!pending) {
+          return;
+        }
+
+        const endTask = pendingTasks?.add();
+        // Cleanup runs when a newer run replaces this one and on destroy.
+        let isCurrent = true;
+        onCleanup(() => {
+          isCurrent = false;
+          endTask?.();
+        });
+        const settle = (settled: WarningRunState): void => {
+          if (isCurrent) {
+            state.set(settled);
+            endTask?.();
+          }
+        };
+        void untracked(() => loadSettledRun(pending)).then(
+          (payload) => {
+            settle({ payload });
+            return undefined;
+          },
+          (error: unknown) => {
+            settle({ error });
+            return undefined;
+          },
+        );
+      });
+
+      return state.asReadonly();
     }
   }
 

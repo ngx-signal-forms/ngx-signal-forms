@@ -2095,9 +2095,18 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     const { f } = fixture.componentInstance;
     await waitForRun('admin');
     expect(f().pending()).toBe(true);
+    let isStable = false;
+    const stable = TestBed.inject(ApplicationRef)
+      .whenStable()
+      .then(() => {
+        isStable = true;
+        return undefined;
+      });
+    await nextMacrotask();
+    expect(isStable).toBe(false);
 
     gates.get('admin')?.();
-    await TestBed.inject(ApplicationRef).whenStable();
+    await stable;
 
     expect(f().pending()).toBe(false);
     expect(messages(f.email().errors())).toEqual(['Async warning']);
@@ -2201,42 +2210,48 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     consoleError.mockRestore();
   });
 
-  it('ignores a run that settles after the form is destroyed', async () => {
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-    const { suite, gates, waitForRun } = gatedSuite();
-    const reset = vi.spyOn(suite, 'reset');
+  it.each([
+    { subtree: 'a sync warning', bio: 'x' },
+    { subtree: 'no sync warning', bio: 'long enough' },
+  ])(
+    'ignores a run that settles after a form with $subtree is destroyed',
+    async ({ bio }) => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      const { suite, gates, waitForRun } = gatedSuite();
+      const reset = vi.spyOn(suite, 'reset');
 
-    @Component({
-      selector: 'ngx-test-vest-warnings-destroyed',
-      imports: [FormField],
-      template: `<input [formField]="f.email" />`,
-    })
-    class TestComponent {
-      readonly model = signal<Model>({ email: 'admin', bio: 'x' });
-      readonly f = form(this.model, (path) => {
-        validateVestWarnings(path, suite);
-      });
-    }
+      @Component({
+        selector: 'ngx-test-vest-warnings-destroyed',
+        imports: [FormField],
+        template: `<input [formField]="f.email" />`,
+      })
+      class TestComponent {
+        readonly model = signal<Model>({ email: 'admin', bio });
+        readonly f = form(this.model, (path) => {
+          validateVestWarnings(path, suite);
+        });
+      }
 
-    const { fixture } = await render(TestComponent);
-    const { f } = fixture.componentInstance;
-    const appRef = TestBed.inject(ApplicationRef);
-    await waitForRun('admin');
+      const { fixture } = await render(TestComponent);
+      const { f } = fixture.componentInstance;
+      const appRef = TestBed.inject(ApplicationRef);
+      await waitForRun('admin');
 
-    fixture.destroy();
-    expect(reset).toHaveBeenCalledOnce();
-    // The pending run must not keep the application unstable.
-    await appRef.whenStable();
+      fixture.destroy();
+      expect(reset).toHaveBeenCalledOnce();
+      // The pending run must not keep the application unstable.
+      await appRef.whenStable();
 
-    gates.get('admin')?.();
-    await nextMacrotask();
+      gates.get('admin')?.();
+      await nextMacrotask();
 
-    expect(f.email().errors()).toHaveLength(0);
-    expect(consoleError).not.toHaveBeenCalled();
-    consoleError.mockRestore();
-  });
+      expect(f.email().errors()).toHaveLength(0);
+      expect(consoleError).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    },
+  );
 
   it('does not run the suite for a hidden path', async () => {
     const run = vi.fn();
