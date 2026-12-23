@@ -123,7 +123,11 @@ interface ResolvedVestValidationPayload {
  */
 type WarningRunState = 'waiting' | WarningRunOutcome | undefined;
 
-type WarningRunOutcome = 'failed' | ResolvedVestValidationPayload;
+type WarningRunOutcome = ResolvedVestValidationPayload | WarningRunFailure;
+
+interface WarningRunFailure {
+  readonly error: unknown;
+}
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {
   return (
@@ -787,7 +791,7 @@ export function createVestAdapter(
           ),
         onSuccess: (_ready, ctx) => {
           const run = ctx.state.metadata(WARNING_RUN)?.();
-          return run === undefined || run === 'waiting' || run === 'failed'
+          return run === undefined || run === 'waiting' || 'error' in run
             ? []
             : mapVestValidationResult(
                 run.result,
@@ -821,7 +825,8 @@ export function createVestAdapter(
 
       fieldEffect(formDestroyRef, (onCleanup) => {
         const run = pendingRun();
-        if (!run) {
+        // The same run comes back when a hidden path is shown again.
+        if (!run || untracked(lastSettled)?.run === run) {
           return;
         }
 
@@ -843,10 +848,7 @@ export function createVestAdapter(
             return undefined;
           },
           (error: unknown) => {
-            if (isCurrent) {
-              logAsyncFailure(error);
-              settle('failed');
-            }
+            settle({ error });
             return undefined;
           },
         );
@@ -854,7 +856,7 @@ export function createVestAdapter(
 
       // An old run can settle after the value changes but before the effect
       // runs again. The comparison ignores its outcome.
-      return computed(() => {
+      const state = computed((): WarningRunState => {
         const run = pendingRun();
         if (!run) {
           return undefined;
@@ -862,6 +864,17 @@ export function createVestAdapter(
         const settled = lastSettled();
         return settled?.run === run ? settled.outcome : 'waiting';
       });
+
+      let logged: WarningRunFailure | undefined;
+      fieldEffect(formDestroyRef, () => {
+        const run = state();
+        if (typeof run === 'object' && 'error' in run && run !== logged) {
+          logged = run;
+          logAsyncFailure(run.error);
+        }
+      });
+
+      return state;
     }
   }
 

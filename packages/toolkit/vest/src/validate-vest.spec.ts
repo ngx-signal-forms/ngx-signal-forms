@@ -2248,6 +2248,137 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     },
   );
 
+  it.each([
+    { from: 'admin', to: 'other', expected: [] },
+    { from: 'other', to: 'admin', expected: ['Async warning'] },
+  ])(
+    'shows only the result for "$to" when a create() suite still runs for "$from"',
+    async ({ from, to, expected }) => {
+      const { suite, gates, waitForRun } = gatedSuite();
+
+      @Component({
+        selector: 'ngx-test-vest-warnings-stale-real-suite',
+        imports: [FormField],
+        template: `<input [formField]="f.email" />`,
+      })
+      class TestComponent {
+        readonly model = signal<Model>({ email: from, bio: 'long enough' });
+        readonly f = form(this.model, (path) => {
+          validateVestWarnings(path, suite);
+        });
+      }
+
+      const { fixture } = await render(TestComponent);
+      const { f, model } = fixture.componentInstance;
+      await waitForRun(from);
+
+      model.set({ email: to, bio: 'long enough' });
+      TestBed.tick();
+      await waitForRun(to);
+      gates.get(from)?.();
+      await nextMacrotask();
+      expect(f.email().errors()).toHaveLength(0);
+      expect(f().pending()).toBe(true);
+
+      gates.get(to)?.();
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(messages(f.email().errors())).toEqual(expected);
+      expect(f().pending()).toBe(false);
+    },
+  );
+
+  it('does not log an older run that rejects before effects see the new value', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const reject = new Map<string, () => void>();
+    const suite: VestRunnableSuite<Model> = {
+      run: ({ email }) => {
+        const run = Promise.withResolvers<VestResultLike>();
+        reject.set(email, () => {
+          run.reject(new Error(`failure for ${email}`));
+        });
+        return Object.assign(run.promise, {
+          isPending: () => true,
+          getErrors: () => ({}),
+          getWarnings: () => ({}),
+        });
+      },
+    };
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-stale-rejection',
+      imports: [FormField],
+      template: `<input [formField]="f.email" />`,
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: 'old', bio: 'x' });
+      readonly f = form(this.model, (path) => {
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f, model } = fixture.componentInstance;
+
+    model.set({ email: 'new', bio: 'x' });
+    reject.get('old')?.();
+    await flushMicrotasks();
+    expect(f().pending()).toBe(true);
+    TestBed.tick();
+    expect(consoleError).not.toHaveBeenCalled();
+
+    reject.get('new')?.();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('Vest async validation failed'),
+      new Error('failure for new'),
+    );
+    consoleError.mockRestore();
+  });
+
+  it('logs a rejected run once when the path is hidden and shown again', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const suite: VestRunnableSuite<Model> = {
+      run: () =>
+        Object.assign(Promise.reject(new Error('advice service is down')), {
+          isPending: () => true,
+          getErrors: () => ({}),
+          getWarnings: () => ({}),
+        }),
+    };
+    const isHidden = signal(false);
+
+    @Component({
+      selector: 'ngx-test-vest-warnings-rejected-hidden',
+      template: '',
+    })
+    class TestComponent {
+      readonly model = signal<Model>({ email: '', bio: 'x' });
+      readonly f = form(this.model, (path) => {
+        hidden(path, { when: () => isHidden() });
+        validateVestWarnings(path, suite);
+      });
+    }
+
+    const { fixture } = await render(TestComponent);
+    const { f } = fixture.componentInstance;
+    const appRef = TestBed.inject(ApplicationRef);
+    expect(f().errors()).toHaveLength(0);
+    await appRef.whenStable();
+    expect(consoleError).toHaveBeenCalledOnce();
+
+    isHidden.set(true);
+    await appRef.whenStable();
+    isHidden.set(false);
+    expect(f().pending()).toBe(false);
+    await appRef.whenStable();
+    expect(consoleError).toHaveBeenCalledOnce();
+    consoleError.mockRestore();
+  });
+
   it('logs a rejected run, keeps the sync warning and adds no error', async () => {
     const consoleError = vi
       .spyOn(console, 'error')
