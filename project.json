@@ -126,6 +126,10 @@
     },
     "lint": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/**/*.{js,cjs,mjs,ts,cts,mts}",
+        "{projectRoot}/**/tsconfig*.json"
+      ],
       "options": {
         "command": "oxlint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**'"
       }
