@@ -19,9 +19,24 @@ concurrency:
 jobs:
   # Installs and builds third-party code, so it gets a read-only token and no
   # Pages or OIDC access. A manual run deploys only from `main`.
+  playwright-image:
+    name: Playwright image
+    if: ${{ github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/playwright-image.yml
+    permissions:
+      contents: read
+
   build:
+    needs: playwright-image
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    # The same image and options as the browser jobs in ci.yml.
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 10
     permissions:
       contents: read
@@ -34,9 +49,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup
-
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
 
       - name: Build and test the production demo under the Pages base path
         run: pnpm exec nx run demo-e2e:e2e-production

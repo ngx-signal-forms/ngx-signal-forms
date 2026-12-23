@@ -29,6 +29,17 @@ runs:
       with:
         run_install: false
 
+    # A container job mounts the workspace and the home directory apart, so pnpm
+    # cannot hard link from its default store. This names the store that pnpm
+    # falls back to, without the warning. Its path differs from the host one, so
+    # host jobs and container jobs keep separate caches.
+    - name: Set the pnpm store of a container job
+      shell: bash
+      run: |
+        if [ -f /.dockerenv ]; then
+          echo "pnpm_config_store_dir=$(dirname "$(dirname "$GITHUB_WORKSPACE")")/.pnpm-store" >> "$GITHUB_ENV"
+        fi
+
     - name: Set up Node
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
       with:

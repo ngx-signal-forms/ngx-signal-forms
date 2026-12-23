@@ -30,15 +30,34 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      # Reads the `playwright` catalog entry, which is indented four spaces.
-      # `resolute` is Ubuntu 26.04, the same release as `ubuntu-latest`.
+      # The container jobs run as `--user 1001`, so that they own the files that
+      # the runner user checks out. This job runs on the host, where a runner
+      # image with another uid fails here with the reason.
+      - name: Require the runner uid of the container jobs
+        run: |
+          if [[ "$(id -u)" != 1001 ]]; then
+            echo "::error::The runner uid is $(id -u), not 1001. Change '--user 1001' in each job that uses this workflow's image."
+            exit 1
+          fi
+        shell: bash
+
+      # Reads the resolved versions from the `packages` section, so a catalog or
+      # importer specifier cannot stand in for the installed version.
+      # `resolute` is Ubuntu 26.04. It does not need to match `ubuntu-latest`,
+      # because every step of a container job runs in the image.
       - name: Make the image name
         id: image
         run: |
-          version=$(awk '/^    \047@playwright\/test\047:$/ { found = 1; next } found && $1 == "version:" { print $2; exit }' pnpm-lock.yaml)
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Found no @playwright/test version in pnpm-lock.yaml: '$version'"
+          versions=$(awk '
+            /^[^ ]/ { section = $1 }
+            section == "packages:" && sub(/^  \047@playwright\/test@/, "") {
+              sub(/[(\047].*/, "")
+              print
+            }
+          ' pnpm-lock.yaml | sort -u)
+          if [[ ! "$versions" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::pnpm-lock.yaml must resolve exactly one @playwright/test version. Found: '${versions//$'\n'/ }'"
             exit 1
           fi
-          echo "image=mcr.microsoft.com/playwright:v$version-resolute" | tee -a "$GITHUB_OUTPUT"
+          echo "image=mcr.microsoft.com/playwright:v$versions-resolute" | tee -a "$GITHUB_OUTPUT"
         shell: bash
