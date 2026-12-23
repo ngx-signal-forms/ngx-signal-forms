@@ -8,7 +8,9 @@
     "src/**/*.ts",
     "src/**/*.spec.ts",
     "src/**/*.test.ts",
-    "test-setup.ts"
+    "test-setup.ts",
+    "vite.config.mts",
+    "vitest.config.mts"
   ],
   "exclude": []
 }

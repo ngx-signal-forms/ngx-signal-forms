@@ -106,7 +106,6 @@ const emulatePointer: BrowserCommand<['coarse' | 'fine' | 'reset']> = async (
     await cdp.send('Emulation.setTouchEmulationEnabled', {
       enabled: true,
       maxTouchPoints: 5,
-      configuration: 'mobile',
     });
     return;
   }
@@ -123,6 +122,8 @@ const emulatePointer: BrowserCommand<['coarse' | 'fine' | 'reset']> = async (
   }
 };
 
+const browserChannel = process.env['PLAYWRIGHT_BROWSER_CHANNEL'];
+
 export default defineConfig({
   ...toolkitSharedConfig,
   test: {
@@ -134,13 +135,12 @@ export default defineConfig({
     browser: {
       enabled: true,
       provider: playwright({
-        launchOptions: {
-          channel: process.env['PLAYWRIGHT_BROWSER_CHANNEL'],
-        },
+        launchOptions:
+          browserChannel === undefined ? {} : { channel: browserChannel },
       }),
-      headless: Boolean(process.env.CI),
+      headless: Boolean(process.env['CI']),
       // Experimental. The traces are embedded in the CI `html` report.
-      traceView: Boolean(process.env.CI),
+      traceView: Boolean(process.env['CI']),
       screenshotFailures: true,
       locators: {
         errorFormat: 'aria',

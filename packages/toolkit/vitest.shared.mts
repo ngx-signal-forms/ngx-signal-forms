@@ -2,7 +2,7 @@
 
 import { resolve } from 'node:path';
 import { angular } from '@analogjs/vite-plugin-angular';
-import { type UserWorkspaceConfig } from 'vitest/config';
+import type { UserWorkspaceConfig, ViteUserConfig } from 'vitest/config';
 
 process.env['NX_DAEMON'] ??= 'false';
 
@@ -47,7 +47,9 @@ export const toolkitEntryAliases = [
  * under `.vitest/report-<run>/`. Each run gets its own directory so the jsdom
  * and browser runs do not overwrite each other's `index.html`.
  */
-export const toolkitReporters = (run: string) =>
+export const toolkitReporters = (
+  run: string,
+): NonNullable<NonNullable<ViteUserConfig['test']>['reporters']> =>
   process.env['CI'] === 'true'
     ? [
         'default',
@@ -81,7 +83,7 @@ export const toolkitSharedConfig = {
   },
   test: {
     maxConcurrency: process.env['CI'] === 'true' ? 2 : 5,
-    maxWorkers: process.env['CI'] === 'true' ? 2 : undefined,
+    ...(process.env['CI'] === 'true' ? { maxWorkers: 2 } : {}),
     ...sharedProjectTestConfig,
     // Coverage is intentionally absent here. Vitest treats `coverage` as a
     // root-only option and silently ignores it in a project config, so the

@@ -110,6 +110,20 @@
         "command": "node --test tools/scripts/build-docs7-site.spec.mjs && node tools/scripts/build-docs7-site.mjs"
       }
     },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "sharedGlobals",
+        "{projectRoot}/*.mts",
+        "{projectRoot}/tools/**/*.{ts,cjs}",
+        "{projectRoot}/tools/tsconfig.json",
+        "{projectRoot}/tsconfig.base.json"
+      ],
+      "options": {
+        "command": "pnpm exec tsc6 -p tools/tsconfig.json --noEmit"
+      }
+    },
     "lint": {
       "executor": "nx:run-commands",
       "options": {
