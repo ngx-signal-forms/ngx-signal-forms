@@ -4,12 +4,6 @@
     "declaration": false,
     "emitDecoratorMetadata": true,
     "esModuleInterop": true,
-    // Specs, demos and e2e code get the same strictness as the toolkit code.
-    // A mock whose shape drifts from the real type is how a spec passes
-    // against a shape that Angular never emits. The toolkit also narrows
-    // validation errors by shape, not by `instanceof` (lint rule
-    // `no-validation-error-instanceof`), so only the type check finds that
-    // drift. See #286. Applies to `noUncheckedIndexedAccess` below too.
     "exactOptionalPropertyTypes": true,
     "experimentalDecorators": true,
     "forceConsistentCasingInFileNames": true,
