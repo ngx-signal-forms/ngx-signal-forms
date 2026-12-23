@@ -102,8 +102,12 @@ describe('NgxFormFieldWrapper slots', () => {
         '.ngx-signal-form-field-wrapper__assistive-right',
       );
 
-      expect(left?.querySelector('[data-testid="bio-hint"]')).toBeTruthy();
-      expect(right?.querySelector('[data-testid="bio-count"]')).toBeTruthy();
+      expect(left?.querySelector('[data-testid="bio-hint"]')).toHaveTextContent(
+        'Up to 10 chars',
+      );
+      expect(
+        right?.querySelector('[data-testid="bio-count"]'),
+      ).toHaveTextContent('0/10');
       // Character count must NOT fall through into the left slot — that would
       // mean the `<ng-content select="ngx-form-field-character-count, [characterCount]">`
       // slot selector regressed and the catch-all `<ng-content />` (used for the
@@ -139,9 +143,13 @@ describe('NgxFormFieldWrapper slots', () => {
         '.ngx-signal-form-field-wrapper__assistive-right',
       );
 
-      expect(right?.querySelector('[data-testid="right-custom"]')).toBeTruthy();
+      expect(
+        right?.querySelector('[data-testid="right-custom"]'),
+      ).toHaveTextContent('3 / 10');
       expect(left?.querySelector('[data-testid="right-custom"]')).toBeNull();
-      expect(left?.querySelector('[data-testid="left-hint"]')).toBeTruthy();
+      expect(
+        left?.querySelector('[data-testid="left-hint"]'),
+      ).toHaveTextContent('Hint');
     });
   });
 });

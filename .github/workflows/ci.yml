@@ -102,8 +102,13 @@ jobs:
       # its own inputs changed. A docs-only change selects nothing. A change to
       # this workflow or to `.github/actions` selects every task, through
       # `sharedGlobals` in nx.json.
+      # `typecheck` is cheap and needs no browser, so it also covers demo-e2e.
+      - name: Type-check affected projects
+        run: pnpm exec nx affected -t typecheck --outputStyle=static
+        timeout-minutes: 5
+
       - name: Run affected tasks (excluding demo-e2e)
-        run: pnpm exec nx affected -t lint typecheck test test-timezones test-browser build e2e --exclude=demo-e2e --parallel=2 --outputStyle=static
+        run: pnpm exec nx affected -t lint test test-timezones test-browser build e2e --exclude=demo-e2e --parallel=2 --outputStyle=static
         timeout-minutes: 10
 
       # Checks that no build, lint or test task covers, such as the docs, the

@@ -6,6 +6,21 @@
   "tags": ["scope:demo", "type:app"],
   "implicitDependencies": ["demo-primeng"],
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/tools/a11y/**/*",
+        "{workspaceRoot}/tools/e2e/**/*"
+      ],
+      "options": {
+        "command": "pnpm exec tsc6 -p apps/demo-primeng-e2e/tsconfig.json --noEmit",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "a11y": {
       "executor": "nx:run-commands",
       "cache": true,
