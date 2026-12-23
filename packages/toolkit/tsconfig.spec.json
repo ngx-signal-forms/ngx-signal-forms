@@ -2,6 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
+    // The strict flags come from `tsconfig.base.json`, which explains why specs
+    // get them too (#286).
     // `scripts/*.spec.ts` uses `Array#toSorted` (Node 20+) and imports the
     // `.mjs` release scripts. `allowJs` lets their JSDoc supply the types,
     // without checking the scripts themselves (`checkJs` stays off).
