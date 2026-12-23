@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": ["node"],
+    "strict": true,
+    "noPropertyAccessFromIndexSignature": true
+  },
+  "include": ["**/*.ts"]
+}
