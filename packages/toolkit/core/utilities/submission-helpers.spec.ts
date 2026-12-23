@@ -1,9 +1,15 @@
-import { ApplicationRef, signal, type WritableSignal } from '@angular/core';
+import {
+  ApplicationRef,
+  signal,
+  type Signal,
+  type WritableSignal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   form,
   schema,
   validate,
+  type FieldState,
   type FieldTree,
   type ValidationError,
 } from '@angular/forms/signals';
@@ -16,7 +22,7 @@ import {
   hasSubmitted,
   submitWithWarnings,
 } from './submission-helpers';
-import { createLooseMockFieldTree } from './testing/loose-mock-field-tree';
+import { createMockFieldTree } from './testing/mock-field-tree';
 import { warningError } from './warning-error';
 
 /**
@@ -31,37 +37,31 @@ const flush = async (): Promise<void> => {
   await TestBed.inject(ApplicationRef).whenStable();
 };
 
-/** A tree that only answers what the tracker and the gate helpers read. */
-function createMockForm(state: {
-  readonly submitting?: () => boolean;
-  readonly touched?: () => boolean;
-  readonly errorSummary?: () => readonly ValidationError[];
-  readonly markAsTouched?: () => void;
-}): FieldTree<unknown> {
-  return createLooseMockFieldTree({
-    value: () => ({}),
-    errors: () => [],
-    submitting: () => false,
-    touched: () => false,
-    errorSummary: () => [],
-    markAsTouched: () => undefined,
-    ...state,
-  });
+/** A typed mock tree with the members the tracker and gate helpers read replaced. */
+function createMockForm(
+  state: Partial<
+    Pick<
+      FieldState<unknown>,
+      'submitting' | 'touched' | 'pending' | 'errorSummary' | 'markAsTouched'
+    >
+  >,
+): FieldTree<unknown> {
+  const tree = createMockFieldTree<unknown>({ value: {} });
+  // `FieldState` members are read-only in the type, plain properties at run time.
+  Object.assign(tree(), state);
+  return tree;
 }
 
 describe('createSubmittedStatusTracker', () => {
   const makeMockForm = (
-    submitting: () => boolean,
-    touched: () => boolean,
+    submitting: Signal<boolean>,
+    touched: Signal<boolean>,
   ): FieldTree<unknown> => createMockForm({ submitting, touched });
 
   it('returns "unsubmitted" → "submitting" → "submitted" through a successful cycle', async () => {
     const submittingState = signal(false);
     const touchedState = signal(false);
-    const mockForm = makeMockForm(
-      () => submittingState(),
-      () => touchedState(),
-    );
+    const mockForm = makeMockForm(submittingState, touchedState);
 
     const status = TestBed.runInInjectionContext(() =>
       createSubmittedStatusTracker(mockForm),
@@ -86,10 +86,7 @@ describe('createSubmittedStatusTracker', () => {
     const submittingState = signal(false);
     const touchedState = signal(false);
     const submitAttempted: WritableSignal<boolean> = signal(false);
-    const mockForm = makeMockForm(
-      () => submittingState(),
-      () => touchedState(),
-    );
+    const mockForm = makeMockForm(submittingState, touchedState);
 
     const status = TestBed.runInInjectionContext(() =>
       createSubmittedStatusTracker(mockForm, submitAttempted),
@@ -109,10 +106,7 @@ describe('createSubmittedStatusTracker', () => {
     const submittingState = signal(false);
     const touchedState = signal(false);
     const submitAttempted: WritableSignal<boolean> = signal(false);
-    const mockForm = makeMockForm(
-      () => submittingState(),
-      () => touchedState(),
-    );
+    const mockForm = makeMockForm(submittingState, touchedState);
 
     const status = TestBed.runInInjectionContext(() =>
       createSubmittedStatusTracker(mockForm, submitAttempted),
@@ -146,10 +140,7 @@ describe('createSubmittedStatusTracker', () => {
     const submittingState = signal(false);
     const touchedState = signal(false);
     const submitAttempted: WritableSignal<boolean> = signal(false);
-    const mockForm = makeMockForm(
-      () => submittingState(),
-      () => touchedState(),
-    );
+    const mockForm = makeMockForm(submittingState, touchedState);
 
     const status = TestBed.runInInjectionContext(() =>
       createSubmittedStatusTracker(mockForm, submitAttempted),
@@ -180,10 +171,7 @@ describe('createSubmittedStatusTracker', () => {
     const submittingState = signal(false);
     const touchedState = signal(true);
     const submitAttempted: WritableSignal<boolean> = signal(false);
-    const mockForm = makeMockForm(
-      () => submittingState(),
-      () => touchedState(),
-    );
+    const mockForm = makeMockForm(submittingState, touchedState);
 
     const status = TestBed.runInInjectionContext(() =>
       createSubmittedStatusTracker(mockForm, submitAttempted),
@@ -201,10 +189,7 @@ describe('createSubmittedStatusTracker', () => {
   it('keeps reporting "submitting" when touched flips false during an in-flight submission', async () => {
     const submittingState = signal(false);
     const touchedState = signal(false);
-    const mockForm = makeMockForm(
-      () => submittingState(),
-      () => touchedState(),
-    );
+    const mockForm = makeMockForm(submittingState, touchedState);
 
     const status = TestBed.runInInjectionContext(() =>
       createSubmittedStatusTracker(mockForm),
@@ -240,7 +225,7 @@ describe('createSubmittedStatusTracker', () => {
 
 describe('hasSubmitted', () => {
   it('is false while the form is still submitting', () => {
-    const mockForm = createMockForm({ submitting: () => true });
+    const mockForm = createMockForm({ submitting: signal(true) });
 
     const result = TestBed.runInInjectionContext(() => hasSubmitted(mockForm));
 
@@ -251,8 +236,8 @@ describe('hasSubmitted', () => {
     const submittingState = signal(false);
     const touchedState = signal(false);
     const mockForm = createMockForm({
-      submitting: () => submittingState(),
-      touched: () => touchedState(),
+      submitting: submittingState,
+      touched: touchedState,
     });
 
     const result = TestBed.runInInjectionContext(() => hasSubmitted(mockForm));
@@ -447,14 +432,9 @@ describe('canSubmitWithWarnings', () => {
     // validators either, and `submitWithWarnings()` delegates to it.
     const submittingState = signal(false);
     const pendingState = signal(false);
-    const mockForm = createLooseMockFieldTree<unknown>({
-      value: () => ({}),
-      touched: () => false,
-      errors: () => [],
-      errorSummary: () => [],
-      markAsTouched: () => undefined,
-      pending: () => pendingState(),
-      submitting: () => submittingState(),
+    const mockForm = createMockForm({
+      pending: pendingState,
+      submitting: submittingState,
     });
 
     const canSubmit = TestBed.runInInjectionContext(() =>
@@ -503,7 +483,7 @@ describe('submitWithWarnings re-entrancy and refusal', () => {
 
   it('bails out without invoking the action when submitting() is already true', async () => {
     const action = vi.fn(async () => {});
-    const formTree = createMockForm({ submitting: () => true });
+    const formTree = createMockForm({ submitting: signal(true) });
 
     const result = await submitWithWarnings(formTree, action);
 
@@ -518,7 +498,7 @@ describe('submitWithWarnings re-entrancy and refusal', () => {
     const summary = signal<readonly ValidationError[]>([]);
     const action = vi.fn(async () => {});
     const formTree = createMockForm({
-      errorSummary: () => summary(),
+      errorSummary: summary,
       markAsTouched: () => {
         queueMicrotask(() => {
           summary.set([{ kind: 'required', message: 'Required' }]);

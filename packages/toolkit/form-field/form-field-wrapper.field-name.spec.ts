@@ -168,7 +168,13 @@ describe('NgxFormFieldWrapper field name', () => {
       const input = container.querySelector('input');
       expect(input).not.toBeNull();
       expect(input).not.toHaveAttribute('aria-describedby');
-      expect(getWrapper(container)).toBeTruthy();
+      const wrapper = getWrapper(container);
+      expect(
+        wrapper.querySelector('.ngx-signal-form-field-wrapper__label label'),
+      ).toHaveTextContent('Email');
+      expect(
+        wrapper.querySelector('.ngx-signal-form-field-wrapper__main input'),
+      ).toBe(input);
     });
   });
 
@@ -201,7 +207,9 @@ describe('NgxFormFieldWrapper field name', () => {
         'data-signal-field',
         'branch-a',
       );
-      expect(container.querySelector('[id="branch-a-error"]')).not.toBeNull();
+      expect(
+        container.querySelector('[id="branch-a-error"]'),
+      ).toHaveTextContent('Required');
 
       fixture.componentInstance.useBranchA.set(false);
       fixture.detectChanges();
@@ -211,7 +219,9 @@ describe('NgxFormFieldWrapper field name', () => {
         'data-signal-field',
         'branch-b',
       );
-      expect(container.querySelector('[id="branch-b-error"]')).not.toBeNull();
+      expect(
+        container.querySelector('[id="branch-b-error"]'),
+      ).toHaveTextContent('Required');
       expect(container.querySelector('[id="branch-a-error"]')).toBeNull();
     });
 
@@ -295,15 +305,20 @@ describe('NgxFormFieldWrapper field name', () => {
       const describedBy = container
         .querySelector('#email-control')
         ?.getAttribute('aria-describedby');
-      expect(describedBy).toBeTruthy();
-
-      const tokens = (describedBy ?? '').split(' ');
-      // The hint and the visible required error both contribute a token.
-      expect(tokens.length).toBeGreaterThan(1);
-      for (const token of tokens) {
-        expect(token).not.toMatch(/\s/u);
-        expect(container.querySelector(`#${token}`)).toBeTruthy();
-      }
+      const referenced = (describedBy ?? '')
+        .split(' ')
+        .map((id) =>
+          container.querySelector(`[id="${id}"]`)?.textContent?.trim(),
+        );
+      // The hint and the visible required error each contribute one token.
+      // The error text starts with a visually hidden prefix.
+      expect(referenced).toHaveLength(2);
+      expect(referenced).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('Email is required'),
+          'Use your work email',
+        ]),
+      );
     });
   });
 
@@ -351,7 +366,9 @@ describe('NgxFormFieldWrapper field name', () => {
       );
 
       // Sanity: the error renderer really mounted on the first pass.
-      expect(container.querySelector('[id="username2-error"]')).toBeTruthy();
+      expect(
+        container.querySelector('[id="username2-error"]'),
+      ).toHaveTextContent('Username is required');
       expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 

@@ -4,7 +4,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { SubmittedStatus } from '../types';
 import { createSubmittedStatusTracker } from './submission-helpers';
-import { createLooseMockFieldTree } from './testing/loose-mock-field-tree';
+import { createMockFieldTree } from './testing/mock-field-tree';
 
 /**
  * The rules that `createSubmittedStatusTracker()` documents, as a plain state
@@ -72,16 +72,11 @@ describe('createSubmittedStatusTracker model', () => {
           const submitting = signal(false);
           const touched = signal(false);
           const attempted = signal(false);
-          // The tracker reads `submitting` and `touched`. The other members
-          // only satisfy its field tree check.
-          const formTree = createLooseMockFieldTree<unknown>({
-            submitting,
-            touched,
-            value: () => ({}),
-            errors: () => [],
-            errorSummary: () => [],
-            markAsTouched: () => undefined,
-          });
+          // The tracker reads `submitting` and `touched`.
+          const formTree = createMockFieldTree<unknown>({ value: {} });
+          // `FieldState` members are read-only in the type, plain properties
+          // at run time.
+          Object.assign(formTree(), { submitting, touched });
           const status = TestBed.runInInjectionContext(() =>
             createSubmittedStatusTracker(formTree, attempted),
           );
