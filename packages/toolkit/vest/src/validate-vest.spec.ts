@@ -1939,6 +1939,12 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
       setTimeout(resolve);
     });
 
+  const flushMicrotasks = async () => {
+    for (let turn = 0; turn < 20; turn += 1) {
+      await Promise.resolve();
+    }
+  };
+
   /**
    * One async `warn()` test on `email` and one sync `warn()` test on `bio`.
    * The async test waits until the spec releases the gate for its email value.
@@ -1965,6 +1971,38 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
       });
 
     return { suite, gates, waitForRun };
+  }
+
+  /**
+   * Hand-rolled, so that an older run can settle on its own while a newer one is
+   * pending. A real suite reports both only when the last one ends.
+   */
+  function releasableSuite(syncWarnings: Record<string, string[]>) {
+    const release = new Map<string, () => void>();
+    const suite: VestRunnableSuite<Model> = {
+      run: ({ email }) => {
+        const settled: VestResultLike = {
+          isPending: () => false,
+          getErrors: () => ({}),
+          getWarnings: () => ({
+            ...syncWarnings,
+            email: [`Warning for ${email}`],
+          }),
+        } as unknown as VestResultLike;
+        const run = new Promise<VestResultLike>((resolve) => {
+          release.set(email, () => {
+            resolve(settled);
+          });
+        });
+        return Object.assign(run, {
+          isPending: () => true,
+          getErrors: () => ({}),
+          getWarnings: () => syncWarnings,
+        });
+      },
+    };
+
+    return { suite, release };
   }
 
   it('shows the async warning while another field has a sync warning', async () => {
@@ -2113,31 +2151,7 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
   });
 
   it('drops the async warning of an older value', async () => {
-    // Hand-rolled, so that the older run can settle on its own while the newer
-    // one is pending. A real suite reports both only when the last one ends.
-    const release = new Map<string, () => void>();
-    const suite: VestRunnableSuite<Model> = {
-      run: ({ email }) => {
-        const settled: VestResultLike = {
-          isPending: () => false,
-          getErrors: () => ({}),
-          getWarnings: () => ({
-            bio: ['Sync warning'],
-            email: [`Warning for ${email}`],
-          }),
-        } as unknown as VestResultLike;
-        const run = new Promise<VestResultLike>((resolve) => {
-          release.set(email, () => {
-            resolve(settled);
-          });
-        });
-        return Object.assign(run, {
-          isPending: () => true,
-          getErrors: () => ({}),
-          getWarnings: () => ({ bio: ['Sync warning'] }),
-        });
-      },
-    };
+    const { suite, release } = releasableSuite({ bio: ['Sync warning'] });
 
     @Component({
       selector: 'ngx-test-vest-warnings-stale',
@@ -2171,6 +2185,44 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
     expect(f.email().errors()).toHaveLength(0);
     expect(messages(f.bio().errors())).toEqual(['Sync warning']);
   });
+
+  it.each([
+    { subtree: 'a sync warning', syncWarnings: { bio: ['Sync warning'] } },
+    { subtree: 'no sync warning', syncWarnings: {} },
+  ])(
+    'drops an older run that settles before effects see the new value, with $subtree',
+    async ({ syncWarnings }) => {
+      const { suite, release } = releasableSuite(syncWarnings);
+
+      @Component({
+        selector: 'ngx-test-vest-warnings-stale-before-flush',
+        imports: [FormField],
+        template: `<input [formField]="f.email" />`,
+      })
+      class TestComponent {
+        readonly model = signal<Model>({ email: 'old', bio: 'x' });
+        readonly f = form(this.model, (path) => {
+          validateVestWarnings(path, suite);
+        });
+      }
+
+      const { fixture } = await render(TestComponent);
+      const { f, model } = fixture.componentInstance;
+
+      model.set({ email: 'new', bio: 'x' });
+      release.get('old')?.();
+      // Angular flushes effects in a macrotask, so only promises run here.
+      await flushMicrotasks();
+      expect(f.email().errors()).toHaveLength(0);
+
+      release.get('new')?.();
+      await TestBed.inject(ApplicationRef).whenStable();
+      await vi.waitFor(() => {
+        expect(messages(f.email().errors())).toEqual(['Warning for new']);
+      });
+      expect(f().pending()).toBe(false);
+    },
+  );
 
   it('logs a rejected run, keeps the sync warning and adds no error', async () => {
     const consoleError = vi

@@ -773,7 +773,10 @@ export function createVestAdapter(
           endTask?.();
         });
         const settle = (settled: WarningRunState): void => {
-          if (isCurrent) {
+          // A run can settle after the value changes but before this effect
+          // runs again. `state.set` would then undo the reset to `waiting`.
+          // The cleanup ends the task of such a run.
+          if (isCurrent && untracked(pendingRun) === pending) {
             state.set(settled);
             endTask?.();
           }
