@@ -15,7 +15,7 @@ export const errorMessageSignal = defineExample({
     why: [
       'Use this signal when you want to render the messages yourself, for example in a component of your design system.',
       'It returns the messages that are visible now, each with its text and a stable `id`. When there is nothing to show, it returns an empty list, so the template needs only an `@for`.',
-      'The form shows the same field three times, once for each value of `includeWarnings`.',
+      'The form shows the messages of one password field three times, once for each value of `includeWarnings`.',
     ],
     features: [
       {

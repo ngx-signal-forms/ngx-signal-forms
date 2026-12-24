@@ -5,7 +5,7 @@ Routes:
 - `/toolkit-core/error-display-modes` shows the example overview.
 - `/toolkit-core/error-display-modes/live` shows the live example.
 
-This example compares `immediate`, `on-touch`, and `on-submit` message timing on a product feedback form. Switching modes in the page controls mounts a fresh form component so each strategy starts untouched.
+This example compares `immediate`, `on-touch`, and `on-submit` message timing on a product feedback form. Switching modes in the display controls mounts a fresh form component so each strategy starts untouched.
 
 ## What this example uses
 

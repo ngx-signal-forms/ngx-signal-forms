@@ -12,7 +12,8 @@ export const errorDisplayModes = defineExample({
     purpose:
       'One product feedback form in three error modes, so you can compare when the messages appear.',
     why: [
-      'The rules of a form say what is wrong. The error mode says when the reader sees it: `immediate` shows an error as soon as the value is invalid, `on-touch` waits until the reader leaves the field, and `on-submit` waits for the first submit.',
+      'The rules of a form say what is wrong. The error mode says when the reader sees it.',
+      '`immediate` shows an error as soon as the value is invalid. `on-touch` waits until the reader leaves the field. `on-submit` waits for the first submit.',
       'Start with `on-touch`, the default. Use `immediate` when the reader needs feedback on each keystroke, for example for password rules. Use `on-submit` for a short form that should not interrupt the reader.',
       'A change of mode starts a new, empty form here. Each mode then begins with untouched fields.',
     ],
@@ -45,7 +46,7 @@ export const errorDisplayModes = defineExample({
           '"Name must be at least 2 characters" appears when you leave the field, not while you type.',
       },
       {
-        action: 'Type "2" in Overall Rating, then press Tab.',
+        action: 'Change Overall Rating to "2", then press Tab.',
         watchFor:
           'A new required field appears. Type "meh" in it and press Tab to see "Please provide at least 10 characters of feedback".',
       },
@@ -69,7 +70,7 @@ export const errorDisplayModes = defineExample({
       {
         feature: 'formFieldWrapper',
         where:
-          'Around each text field, select and textarea. No wrapper sets its own error mode.',
+          'Around every field except the two checkboxes. No wrapper sets its own error mode.',
       },
       {
         feature: 'errorVisibility',

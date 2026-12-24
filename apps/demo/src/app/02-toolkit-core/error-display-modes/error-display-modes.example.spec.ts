@@ -1,10 +1,13 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { form } from '@angular/forms/signals';
+import { By } from '@angular/platform-browser';
+import { NgxSignalFormDebugger } from '@ngx-signal-forms/debugger';
 import { render, screen } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { errorDisplayModes } from './error-display-modes.example';
+import { ErrorDisplayModesFormComponent } from './error-display-modes.form';
 import { ErrorDisplayModesLiveComponent } from './error-display-modes.live';
 import {
   type ProductFeedbackModel,
@@ -61,5 +64,27 @@ describe('Error Display Modes example', () => {
 
     expect(name).not.toBeInTheDocument();
     expect(screen.getByLabelText(/full name/iu)).toHaveValue('');
+  });
+
+  it('gives the debugger the field tree and the error mode of the form', async () => {
+    const { fixture } = await render(ErrorDisplayModesLiveComponent, {
+      inputs: { errorDisplayMode: 'on-submit' },
+    });
+    const [debuggerBlock] = await fixture.getDeferBlocks();
+    await debuggerBlock?.render(DeferBlockState.Complete);
+
+    const formElement = fixture.debugElement.query(
+      By.directive(ErrorDisplayModesFormComponent),
+    );
+    const debuggerElement = fixture.debugElement.query(
+      By.directive(NgxSignalFormDebugger),
+    );
+    const { productForm } =
+      formElement.componentInstance as ErrorDisplayModesFormComponent;
+    const { formTree, errorStrategy } =
+      debuggerElement.componentInstance as NgxSignalFormDebugger;
+
+    expect(formTree()).toBe(productForm);
+    expect(errorStrategy()).toBe('on-submit');
   });
 });

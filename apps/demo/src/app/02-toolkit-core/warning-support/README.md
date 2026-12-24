@@ -12,7 +12,7 @@ This example pairs blocking validation errors with non-blocking warnings (`warn:
 - `warn:*` error kinds classify non-blocking warnings. Any `ValidationError` whose `kind` starts with `warn:` renders as a warning.
 - `NgxFormField` (`<ngx-form-field-wrapper>`) delegates to `NgxFormFieldError`, which renders blocking errors with `role="alert"` and warnings with `role="status"`.
 - Declarative submission combines `ignoreValidators: 'all'` with `hasOnlyWarnings(this.passwordForm().errorSummary())` so warnings do not block submit, while blocking errors call `createOnInvalidHandler()` and stop submit.
-- The page controls switch `[errorStrategy]` between `immediate` and `on-touch`. Warning timing stays on the default `on-touch` strategy.
+- The display controls switch `[errorStrategy]` between `immediate` and `on-touch`. Warning timing stays on the default `on-touch` strategy.
 
 ## Form model and rules
 

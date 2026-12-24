@@ -262,6 +262,8 @@ renders nothing:
 - `[ngxHeadlessErrorState]` gives `hasErrors()`, `shouldShowErrors()`,
   `resolvedErrors()`, `errorId()`, and `warningId()`.
 - `[ngxHeadlessFieldset]` combines the state of a group of fields.
+- `[ngxHeadlessFieldName]` gives the name of a field and its error and warning
+  ids.
 - `createErrorMessageSignal()`, `createErrorState()`,
   `createCharacterCount()`, and `createFieldStateFlags()` give the same state
   without a directive.

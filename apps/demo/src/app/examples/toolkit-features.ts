@@ -49,7 +49,7 @@ export const TOOLKIT_FEATURES = {
   },
   headlessFieldset: {
     name: '`ngxHeadlessFieldset`',
-    docs: { file: 'COMPLEX_NESTED_FORMS.md', label: 'Complex nested forms' },
+    docs: { file: 'FAQ.md', label: 'FAQ' },
   },
   headlessErrorState: {
     name: '`ngxHeadlessErrorState`',
@@ -57,7 +57,7 @@ export const TOOLKIT_FEATURES = {
   },
   headlessFieldName: {
     name: '`ngxHeadlessFieldName`',
-    docs: { file: 'CUSTOM_WRAPPERS.md', label: 'Custom wrappers' },
+    docs: { file: 'FAQ.md', label: 'FAQ' },
   },
   errorState: {
     name: '`createErrorState()`',
