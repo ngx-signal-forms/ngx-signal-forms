@@ -5,6 +5,7 @@ import type {
   FormFieldOrientation,
   ResolvedErrorDisplayStrategy,
 } from '@ngx-signal-forms/toolkit';
+import type { NgxFormFieldsetFeedbackAppearance } from '@ngx-signal-forms/toolkit/form-field';
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
@@ -47,6 +48,18 @@ class ExtraInputsComponent {
       this.phoneRequired(),
     ].join('|'),
   );
+}
+
+@Component({
+  selector: 'ngx-feedback',
+  template: `<output
+    >{{ feedbackAppearance() }}{{ notificationTitle() }}</output
+  >`,
+})
+class FeedbackComponent {
+  readonly feedbackAppearance =
+    input<NgxFormFieldsetFeedbackAppearance>('auto');
+  readonly notificationTitle = input<string | null>(null);
 }
 
 /** Shows the page beside its controls, as the app shell does. */
@@ -184,6 +197,43 @@ describe('LiveExamplePage', () => {
     expect(chips).toHaveTextContent('Placement: Top');
     expect(chips).toHaveTextContent('Required marker: None');
     expect(chips).toHaveTextContent('Phone: Required');
+  });
+
+  it('names a text control with a visible label', async () => {
+    const { user } = await setup(
+      defineExample({
+        ...base,
+        loadLiveArea: () => Promise.resolve(ExtraInputsComponent),
+        controls: { requiredMarker: { default: ' *' } },
+      }),
+      ExtraInputsComponent,
+    );
+
+    await user.click(
+      screen.getByText('Required marker', { selector: 'label' }),
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'Required marker' }),
+    ).toHaveFocus();
+  });
+
+  it('shows the title as hidden while the feedback is plain', async () => {
+    const { user } = await setup(
+      defineExample({
+        ...base,
+        loadLiveArea: () => Promise.resolve(FeedbackComponent),
+        controls: {
+          feedbackAppearance: { default: 'auto' },
+          notificationTitle: { default: 'Review the grouped fields below' },
+        },
+      }),
+      FeedbackComponent,
+    );
+    const chips = screen.getByLabelText('Current control settings');
+    expect(chips).toHaveTextContent('Title: On');
+
+    await user.click(screen.getByRole('button', { name: 'Plain' }));
+    expect(chips).toHaveTextContent('Title: Hidden');
   });
 
   it('puts the brand theme on the live area only', async () => {

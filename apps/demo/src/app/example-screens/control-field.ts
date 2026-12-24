@@ -1,56 +1,17 @@
 import { Component, input, model } from '@angular/core';
 import type { ChoiceEntry, TextEntry, ToggleEntry } from '../examples';
+import { SegmentedToggleComponent } from '../ui';
 
 /** Draws one standard display control: a choice, a checkbox or a text box. */
 @Component({
   selector: 'ngx-control-field',
+  imports: [SegmentedToggleComponent],
   styles: `
     :host {
       display: block;
       min-width: 0;
     }
 
-    .choice {
-      display: inline-flex;
-      max-width: 100%;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.25rem;
-      border: 1px solid var(--color-border);
-      border-radius: 1rem;
-      corner-shape: squircle;
-      background: var(--color-bg-elevated);
-      padding: 0.25rem;
-      box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
-    }
-
-    button {
-      border: 0;
-      border-radius: 0.75rem;
-      corner-shape: squircle;
-      background: transparent;
-      padding: 0.375rem 1rem;
-      font-size: var(--text-sm);
-      line-height: 1.25rem;
-      font-weight: 500;
-      color: var(--color-text-muted);
-      transition:
-        color 150ms ease,
-        background-color 150ms ease,
-        box-shadow 150ms ease;
-
-      &:hover {
-        color: var(--color-text);
-      }
-
-      &[aria-pressed='true'] {
-        background: var(--color-selected);
-        box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
-        color: var(--color-on-selected);
-      }
-    }
-
-    button:focus-visible,
     input:focus-visible {
       outline: 2px solid var(--color-border-focus);
       outline-offset: 2px;
@@ -81,29 +42,16 @@ import type { ChoiceEntry, TextEntry, ToggleEntry } from '../examples';
       color: var(--color-text);
       font-size: var(--text-base);
     }
-
-    @media (forced-colors: active) {
-      button[aria-pressed='true'] {
-        outline: 2px solid;
-        outline-offset: -2px;
-      }
-    }
   `,
   template: `
     @let control = entry();
     @switch (control.kind) {
       @case ('choice') {
-        <div class="choice" role="group" [attr.aria-label]="control.title">
-          @for (option of control.options; track option.value) {
-            <button
-              type="button"
-              [attr.aria-pressed]="option.value === value()"
-              (click)="value.set(option.value)"
-            >
-              {{ option.label }}
-            </button>
-          }
-        </div>
+        <ngx-segmented-toggle
+          [label]="control.title"
+          [options]="control.options"
+          [(value)]="value"
+        />
       }
       @case ('toggle') {
         <label>
@@ -120,7 +68,7 @@ import type { ChoiceEntry, TextEntry, ToggleEntry } from '../examples';
         <input
           #text
           type="text"
-          [attr.aria-label]="control.title"
+          [id]="inputId()"
           [value]="value()"
           (input)="value.set(text.value)"
         />
@@ -130,5 +78,7 @@ import type { ChoiceEntry, TextEntry, ToggleEntry } from '../examples';
 })
 export class ControlFieldComponent {
   readonly entry = input.required<ChoiceEntry | ToggleEntry | TextEntry>();
+  /** The id of the text box, for the label that names it. */
+  readonly inputId = input.required<string>();
   readonly value = model.required<unknown>();
 }

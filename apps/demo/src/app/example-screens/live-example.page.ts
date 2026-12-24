@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgxSignalFormDebugger } from '@ngx-signal-forms/debugger';
+import { BrandThemeAreaComponent } from '../04-form-field-wrapper/brand-theming/brand-theme-area';
 import {
   type ControlEntry,
   type ControlId,
@@ -44,7 +45,16 @@ const OWN_LABELS: Partial<Record<ControlId, Readonly<Record<string, string>>>> =
     orientation: ORIENTATION_LABELS,
   };
 
-function chipText(id: ControlId, entry: ControlEntry, value: unknown): string {
+function chipText(
+  id: ControlId,
+  entry: ControlEntry,
+  values: Partial<ControlValues>,
+): string {
+  // Plain feedback has no card, so it shows no title.
+  if (id === 'notificationTitle' && values.feedbackAppearance === 'plain') {
+    return 'Hidden';
+  }
+  const value = values[id];
   switch (entry.kind) {
     case 'choice': {
       const option = entry.options.find((item) => item.value === value);
@@ -86,6 +96,7 @@ function defaultsOf(controls: ExampleControls): Partial<ControlValues> {
   selector: 'ngx-live-example-page',
   imports: [
     AppearanceToggleComponent,
+    BrandThemeAreaComponent,
     ControlFieldComponent,
     DisplayControlsCardComponent,
     DisplayControlsSectionComponent,
@@ -98,9 +109,6 @@ function defaultsOf(controls: ExampleControls): Partial<ControlValues> {
     OrientationToggleComponent,
     SplitLayoutComponent,
   ],
-  // The palette of the brand theming example. It is a part of what that example
-  // teaches, so it lives with the example.
-  styleUrl: '../04-form-field-wrapper/brand-theming/brand-theming.theme.css',
   template: `
     @if (chips().length > 0) {
       <ng-template ngxPageControls>
@@ -117,12 +125,15 @@ function defaultsOf(controls: ExampleControls): Partial<ControlValues> {
           }
           @for (control of sections(); track control.id) {
             <ngx-display-controls-section
+              #section
               [title]="control.entry.title"
+              [labelsInput]="control.entry.kind === 'text'"
               [description]="control.entry.description"
             >
               @if (control.entry.kind !== 'own') {
                 <ngx-control-field
                   [entry]="control.entry"
+                  [inputId]="section.inputId"
                   [value]="control.value"
                   (valueChange)="setValue(control.id, $event)"
                 />
@@ -147,7 +158,7 @@ function defaultsOf(controls: ExampleControls): Partial<ControlValues> {
     <ngx-example-header [example]="example()" view="live" />
     <ngx-example-guide [content]="example().content" />
 
-    <div [attr.data-brand-theme]="values().brandTheme ?? null">
+    <ngx-brand-theme-area [brandTheme]="values().brandTheme ?? null">
       @if (example().fieldTree) {
         <ngx-split-layout>
           <div left>
@@ -179,7 +190,7 @@ function defaultsOf(controls: ExampleControls): Partial<ControlValues> {
           [ngComponentOutletInputs]="componentInputs()"
         />
       }
-    </div>
+    </ngx-brand-theme-area>
   `,
 })
 export class LiveExamplePage {
@@ -208,9 +219,9 @@ export class LiveExamplePage {
     this.#active().filter(({ id }) => id !== 'errorMode'),
   );
   protected readonly chips = computed(() =>
-    this.#active().map(({ id, entry, value }) => ({
+    this.#active().map(({ id, entry }) => ({
       label: entry.chip,
-      value: chipText(id, entry, value),
+      value: chipText(id, entry, this.values()),
     })),
   );
   protected readonly componentInputs = computed(() => ({

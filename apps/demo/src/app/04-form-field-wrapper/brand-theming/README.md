@@ -9,7 +9,7 @@ This example re-themes `ngx-form-field-wrapper` in light and dark mode using onl
 
 ## What this example uses
 
-- Scoped public token overrides live on `[data-brand-theme='true']` in [brand-theming.theme.css](brand-theming.theme.css), so switching between Brand theme and Stock theme affects only the live area. The live example screen sets that attribute from the `brandTheme` display control. Dark mode values attach to `:host-context(.dark) [data-brand-theme='true']` and follow the theme switcher at the bottom of the navigation (`NgxThemeSwitcherComponent`).
+- Scoped public token overrides live on `:host([data-brand-theme='true'])` in [brand-theming.theme.css](brand-theming.theme.css), so switching between Brand theme and Stock theme affects only the live area. The host is [`ngx-brand-theme-area`](brand-theme-area.ts), which the live example screen puts around the form and sets from the `brandTheme` display control. Dark mode values attach to `:host-context(.dark)[data-brand-theme='true']` and follow the theme switcher at the bottom of the navigation (`NgxThemeSwitcherComponent`).
 - Semantic color tokens (`--ngx-form-field-color-primary`, `-error`, `-warning`, `-text`, `-text-secondary`, `-surface`, `-border`, `-border-hover`, `-disabled`) and `--ngx-form-field-radius: 0.75rem`.
 - Feedback tokens kept in sync with the semantic colors: `--ngx-signal-form-error-color`, `--ngx-signal-form-warning-color`, and `--ngx-form-field-hint-color`.
 - Four workspace fields (`BrandThemingModel`) exercise every stateful color:
@@ -48,6 +48,7 @@ Every pair clears WCAG 2.2 AA against both the input background (`--ngx-form-fie
 
 ## Key files
 
+- [brand-theme-area.ts](brand-theme-area.ts) puts the palette on the live area.
 - [brand-theming.theme.css](brand-theming.theme.css) defines the scoped public token overrides.
 - [brand-theming.example.ts](brand-theming.example.ts) defines the overview text and the display controls.
 - [brand-theming.form.ts](brand-theming.form.ts) defines `brandThemingSchema` and `BrandThemingFormComponent`.
