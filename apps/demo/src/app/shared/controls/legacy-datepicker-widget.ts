@@ -55,31 +55,20 @@ import type { FormFieldAppearance } from '@ngx-signal-forms/toolkit';
       position: relative;
     }
 
-    /*
-     * Colors below are explicit (not opacity tricks) and chosen for
-     * conforming contrast in both themes:
-     *  - #6b7280 (gray-500) on white / #1f2937 (gray-800) borders: ~4.8:1 /
-     *    ~5.8:1 — clears the >=3:1 WCAG 1.4.11 non-text UI boundary minimum.
-     *  - #4b5563 (gray-600) muted day text on white: ~7.6:1 — clears the
-     *    >=4.5:1 WCAG 1.4.3 normal-text minimum (an opacity-based mute would
-     *    have silently dropped below that floor).
-     *  - #9ca3af (gray-400) muted day text / border on the dark popup
-     *    surface (#1f2937): ~5.8:1 — same floors, dark-theme pairing.
-     */
     .legacy-datepicker__input {
       flex: 1 1 auto;
       inline-size: auto;
       min-inline-size: 0;
       padding: 0.375rem 0.5rem;
-      border: 1px solid #6b7280;
+      border: 1px solid var(--color-control-border);
       border-radius: 0.25rem;
-      background-color: #ffffff;
-      color: #111827;
+      background-color: var(--color-bg-elevated);
+      color: var(--color-text);
       font: inherit;
     }
 
     .legacy-datepicker__input[aria-invalid='true'] {
-      border-color: #db1818;
+      border-color: var(--color-control-invalid);
     }
 
     .legacy-datepicker__input:disabled {
@@ -96,10 +85,10 @@ import type { FormFieldAppearance } from '@ngx-signal-forms/toolkit';
       inline-size: var(--legacy-datepicker-trigger-size);
       min-block-size: var(--legacy-datepicker-trigger-size);
       padding: 0.375rem 0.5rem;
-      border: 1px solid #6b7280;
+      border: 1px solid var(--color-control-border);
       border-radius: 0.25rem;
       background: transparent;
-      color: #111827;
+      color: var(--color-text);
       cursor: pointer;
       font-size: var(--text-base);
       line-height: 1;
@@ -135,7 +124,7 @@ import type { FormFieldAppearance } from '@ngx-signal-forms/toolkit';
     :host([data-appearance='outline'])
       .legacy-datepicker__trigger:focus-visible {
       outline: 2px solid
-        var(--ngx-form-field-color-primary, light-dark(#007bc7, #60a5fa));
+        var(--ngx-form-field-color-primary, var(--color-control));
       outline-offset: 1px;
     }
 
@@ -153,10 +142,10 @@ import type { FormFieldAppearance } from '@ngx-signal-forms/toolkit';
       inset: auto;
       margin: 0.375rem 0 0;
       padding: 0.75rem;
-      border: 1px solid #6b7280;
+      border: 1px solid var(--color-control-border);
       border-radius: 0.5rem;
-      background-color: #ffffff;
-      color: #111827;
+      background-color: var(--color-bg-elevated);
+      color: var(--color-text);
     }
 
     .legacy-datepicker__popup-header {
@@ -188,34 +177,16 @@ import type { FormFieldAppearance } from '@ngx-signal-forms/toolkit';
     /* Explicit color, not opacity: opacity multiplies the already-passing
        base text contrast down below the WCAG 1.4.3 floor (~2.8:1 at 0.4). */
     .legacy-datepicker__day--outside {
-      color: #4b5563;
+      color: var(--color-text-muted);
     }
 
     .legacy-datepicker__day[aria-current='date'] {
-      border-color: #007bc7;
+      border-color: var(--color-control);
     }
 
     .legacy-datepicker__day[aria-pressed='true'] {
-      background-color: #007bc7;
-      color: #fff;
-    }
-
-    :host-context(.dark) {
-      .legacy-datepicker__input,
-      .legacy-datepicker__trigger,
-      .legacy-datepicker__popup {
-        border-color: #9ca3af;
-        background-color: #1f2937;
-        color: #f3f4f6;
-      }
-
-      .legacy-datepicker__input[aria-invalid='true'] {
-        border-color: #fca5a5;
-      }
-
-      .legacy-datepicker__day--outside {
-        color: #9ca3af;
-      }
+      background-color: var(--color-control-fill);
+      color: var(--color-on-brand);
     }
   `,
   template: `
