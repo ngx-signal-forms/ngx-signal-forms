@@ -1,6 +1,9 @@
 # Error message signal
 
-Route: `/headless/error-message-signal`
+Routes:
+
+- `/headless/error-message-signal` shows the example overview.
+- `/headless/error-message-signal/live` shows the live example.
 
 This example binds one password field to three `createErrorMessageSignal()` instances, one per `includeWarnings` mode, and swaps an error-message registry at runtime. The form uses Angular `FormRoot` and `FormField` directly and owns `aria-invalid` and `aria-describedby` manually.
 
@@ -26,11 +29,11 @@ This example binds one password field to three `createErrorMessageSignal()` inst
 
 - [error-message-signal.form.ts](error-message-signal.form.ts) defines the schema, registries, three `createErrorMessageSignal()` calls, and `ariaDescribedByBlocking`.
 - [error-message-signal.form.html](error-message-signal.form.html) renders the registry toggle, password input, and three output sections.
-- [error-message-signal.page.ts](error-message-signal.page.ts) renders the example page and form debugger.
+- [error-message-signal.example.ts](error-message-signal.example.ts) is the example definition: the teaching text and the field tree for the debugger.
 
 ## How to verify
 
-1. Open `/headless/error-message-signal`.
+1. Open `/headless/error-message-signal/live`.
 2. Focus and blur the empty password input to see the `required` error in modes 1 and 2, while mode 3 stays empty.
 3. Type `abcdefgh` and blur to see `warn:weak-password` and `warn:no-special-chars` in modes 2 and 3, while mode 1 stays empty.
 4. Click Swap registry and verify that all visible messages switch between verbose and terse copy.

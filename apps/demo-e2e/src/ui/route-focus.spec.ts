@@ -1,4 +1,3 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import type { Page } from '@playwright/test';
 
@@ -10,9 +9,9 @@ import type { Page } from '@playwright/test';
  * or when only the query string or fragment changes.
  */
 
-const START_PATH = DEMO_PATHS.errorDisplayModes;
+const START_PATH = '/toolkit-core/error-display-modes';
 const TARGET_LABEL = 'Warning Support';
-const TARGET_PATH = DEMO_PATHS.warningSupport;
+const TARGET_PATH = '/toolkit-core/warning-support';
 
 interface UrlChange {
   readonly pathname?: string;

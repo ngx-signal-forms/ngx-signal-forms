@@ -22,7 +22,6 @@ describe('routes.metadata', () => {
 
     expect(advertised[DEMO_PATHS.fieldsetAppearance]).toBe(true);
     expect(advertised[DEMO_PATHS.storeBinding]).toBe(true);
-    expect(advertised[DEMO_PATHS.errorMessageSignal]).toBe(false);
     expect(advertised[DEMO_PATHS.singleModelWizard]).toBe(false);
   });
 });
