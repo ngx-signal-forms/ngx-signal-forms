@@ -31,9 +31,9 @@
     "provenance": true
   },
   "peerDependencies": {
-    "@angular/common": ">=22.0.0 <23.0.0",
-    "@angular/core": ">=22.0.0 <23.0.0",
-    "@angular/forms": ">=22.0.0 <23.0.0",
+    "@angular/common": ">=22.0.7 <23.0.0",
+    "@angular/core": ">=22.0.7 <23.0.0",
+    "@angular/forms": ">=22.0.7 <23.0.0",
     "axe-core": ">=4.13.0 <5",
     "vest": ">=6.3.0 <7.0.0"
   },

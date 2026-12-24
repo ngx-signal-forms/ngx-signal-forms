@@ -11,9 +11,9 @@ Per-version changes ship as [GitHub Releases](https://github.com/ngx-signal-form
 
 - Package: `@ngx-signal-forms/toolkit`
 - Current peer dependencies:
-  - `@angular/common >=22.0.0 <23.0.0`
-  - `@angular/core >=22.0.0 <23.0.0`
-  - `@angular/forms >=22.0.0 <23.0.0`
+  - `@angular/common >=22.0.7 <23.0.0`
+  - `@angular/core >=22.0.7 <23.0.0`
+  - `@angular/forms >=22.0.7 <23.0.0`
   - `axe-core >=4.13.0 <5` (optional)
   - `vest >=6.3.0 <7.0.0` (optional)
 
@@ -21,7 +21,11 @@ Per-version changes ship as [GitHub Releases](https://github.com/ngx-signal-form
 
 | Toolkit line | Angular range      | Status    | Notes                                                   |
 | ------------ | ------------------ | --------- | ------------------------------------------------------- |
-| `1.x`        | `>=22.0.0 <23.0.0` | Supported | Current peer dependency range for the published package |
+| `1.x`        | `>=22.0.7 <23.0.0` | Supported | Current peer dependency range for the published package |
+
+The floor is `22.0.7` because earlier versions throw `NG0992` when the form root
+has an async or schema validator, such as `validateVest()` or
+`validateStandardSchema()`, and a child field has its own `validateAsync()`.
 
 The `<23.0.0` ceiling is intentional. Even though Signal Forms is stable within
 Angular 22, a new Angular **major** can still reshape the Signal Forms API, so the
@@ -38,7 +42,7 @@ and `submit()`) that the toolkit builds on.
 
 That means:
 
-- Within `>=22.0.0 <23.0.0`, the upstream Signal Forms API is semver-protected;
+- Within `>=22.0.7 <23.0.0`, the upstream Signal Forms API is semver-protected;
   the toolkit relies on stable APIs such as `markAsTouched()` and `submit()`.
 - A new Angular **major** can still change Signal Forms; toolkit releases treat
   such changes as compatibility constraints, even when the toolkit's own public
@@ -122,6 +126,6 @@ to the repository.
 | Dimension | Versions tested                                                                    |
 | --------- | ---------------------------------------------------------------------------------- |
 | Node      | `22.23.4`, `24.22.1`, `26.12.1` (each declared `engines` floor), latest `26.x` LTS |
-| Angular   | `22.0.0` (declared floor), latest `22.x`                                           |
+| Angular   | `22.0.7` (declared floor), latest `22.x`                                           |
 | axe-core  | `4.13.0` (declared floor), latest `<5`                                             |
 | vest      | `6.3.0` (declared floor), latest `<7.0.0`                                          |
