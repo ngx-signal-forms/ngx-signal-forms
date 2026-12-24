@@ -134,20 +134,12 @@ const ERROR_PLACEMENT_LABELS: Record<NgxFormFieldErrorPlacement, string> = {
       flex-wrap: wrap;
       align-items: center;
       gap: 0.25rem;
-      border: 1px solid
-        light-dark(
-          color-mix(in oklab, var(--color-gray-200) 80%, transparent),
-          var(--color-gray-700)
-        );
+      border: 1px solid var(--color-border);
       border-radius: 1rem;
       corner-shape: squircle;
-      background: light-dark(
-        color-mix(in oklab, var(--color-white) 80%, transparent),
-        color-mix(in oklab, var(--color-gray-800) 90%, transparent)
-      );
+      background: var(--color-bg-elevated);
       padding: 0.25rem;
       box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
-      backdrop-filter: blur(10px);
     }
 
     .fieldset-appearance-form__control-button {
@@ -159,7 +151,7 @@ const ERROR_PLACEMENT_LABELS: Record<NgxFormFieldErrorPlacement, string> = {
       font-size: var(--text-sm);
       line-height: 1.25rem;
       font-weight: 500;
-      color: light-dark(var(--color-gray-600), var(--color-gray-300));
+      color: var(--color-text-muted);
       transition:
         color 150ms ease,
         background-color 150ms ease,
@@ -167,7 +159,7 @@ const ERROR_PLACEMENT_LABELS: Record<NgxFormFieldErrorPlacement, string> = {
     }
 
     .fieldset-appearance-form__control-button:hover {
-      color: light-dark(var(--color-gray-900), var(--color-white));
+      color: var(--color-text);
     }
 
     .fieldset-appearance-form__control-button:focus-visible {

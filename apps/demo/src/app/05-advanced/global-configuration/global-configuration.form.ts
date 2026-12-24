@@ -69,23 +69,17 @@ import { BusyButtonDirective } from '../../shared/busy-button.directive';
       class="form-container"
     >
       <!-- Info callout about global config -->
-      <div
-        class="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950"
-      >
+      <div class="border-info-border bg-info-soft mb-6 rounded-lg border p-4">
         <div class="flex items-start gap-3">
           <span class="text-2xl">ℹ️</span>
           <div>
-            <h3 class="mb-2 font-semibold text-blue-900 dark:text-blue-100">
+            <h3 class="text-info mb-2 font-semibold">
               Global Configuration Active
             </h3>
-            <p class="text-sm text-blue-800 dark:text-blue-200">
+            <p class="text-text text-sm">
               This demo app configures toolkit defaults in
-              <code class="rounded bg-blue-100 px-1 py-0.5 dark:bg-blue-900"
-                >apps/demo/src/main.ts</code
-              >. The global
-              <code class="rounded bg-blue-100 px-1 py-0.5 dark:bg-blue-900"
-                >defaultErrorStrategy</code
-              >
+              <code class="code-inline">apps/demo/src/main.ts</code>. The global
+              <code class="code-inline">defaultErrorStrategy</code>
               is "on-touch", and the app-level switch preset keeps the terms
               control on the compact inline layout with automatic ARIA. Use the
               selector below to override the timing for this form only.
@@ -197,40 +191,26 @@ import { BusyButtonDirective } from '../../shared/busy-button.directive';
       </div>
 
       <!-- Configuration info -->
-      <div
-        class="mt-8 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900"
-      >
-        <h3 class="mb-2 font-semibold text-gray-900 dark:text-gray-100">
-          Current Configuration
-        </h3>
+      <div class="border-border bg-bg mt-8 rounded-lg border p-4">
+        <h3 class="text-text mb-2 font-semibold">Current Configuration</h3>
         <dl class="space-y-2 text-sm">
           <div class="flex gap-2">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">
-              Error Strategy:
-            </dt>
-            <dd class="text-gray-600 dark:text-gray-400">
+            <dt class="text-text font-medium">Error Strategy:</dt>
+            <dd class="text-text-muted">
               {{ errorDisplayMode() }}
             </dd>
           </div>
           <div class="flex gap-2">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">
-              Auto ARIA:
-            </dt>
-            <dd class="text-gray-600 dark:text-gray-400">Enabled (global)</dd>
+            <dt class="text-text font-medium">Auto ARIA:</dt>
+            <dd class="text-text-muted">Enabled (global)</dd>
           </div>
           <div class="flex gap-2">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">
-              App-level preset:
-            </dt>
-            <dd class="text-gray-600 dark:text-gray-400">
-              switch → inline-control + auto ARIA
-            </dd>
+            <dt class="text-text font-medium">App-level preset:</dt>
+            <dd class="text-text-muted">switch → inline-control + auto ARIA</dd>
           </div>
           <div class="flex gap-2">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">
-              Field Resolution:
-            </dt>
-            <dd class="text-gray-600 dark:text-gray-400">
+            <dt class="text-text font-medium">Field Resolution:</dt>
+            <dd class="text-text-muted">
               Projected control id → deterministic field name
             </dd>
           </div>

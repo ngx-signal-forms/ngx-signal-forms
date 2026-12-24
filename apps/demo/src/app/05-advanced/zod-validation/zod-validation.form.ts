@@ -57,7 +57,7 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
       <h2 class="mb-4 text-xl font-semibold text-balance">
         Zod-Only Validation Demo
       </h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         This baseline keeps validation intentionally focused: one Zod schema
         supplies structural rules through Angular Signal Forms via
         <code>validateStandardSchema</code>. It is the clean reference before
@@ -166,7 +166,7 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
         </div>
 
         <div
-          class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100"
+          class="border-info-border bg-info-soft text-text rounded-lg border p-4 text-sm"
         >
           <p class="font-semibold">Zod baseline wiring</p>
           <pre
@@ -177,7 +177,7 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
 
         @if (submissionMessage()) {
           <div
-            class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100"
+            class="border-success-border bg-success-soft text-text rounded-lg border p-4 text-sm"
             role="status"
           >
             {{ submissionMessage() }}

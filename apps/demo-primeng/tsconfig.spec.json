@@ -20,6 +20,7 @@
     }
   },
   "include": [
+    "vite.config.mts",
     "vitest.config.mts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",

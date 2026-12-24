@@ -1,4 +1,4 @@
-import { defineConfig } from 'oxlint';
+import { defineConfig, type OxlintOverride } from 'oxlint';
 
 // NOTE: `options.typeAware` enables type-aware rules, which the `tsrs` package
 // runs (see https://oxc.rs/docs/guide/usage/linter/type-aware). Several rules in this
@@ -594,7 +594,7 @@ export default defineConfig({
     // `toolkitEntryLayers` and `visibilitySeamMessage` above. Specs and test
     // helpers are exempt: a spec may render a higher layer to prove a
     // contract across surfaces.
-    ...toolkitEntries.map((entry) => ({
+    ...toolkitEntries.map((entry): OxlintOverride => ({
       files: [toolkitEntryFiles(entry)],
       excludeFiles: toolkitTestFiles,
       rules: {
