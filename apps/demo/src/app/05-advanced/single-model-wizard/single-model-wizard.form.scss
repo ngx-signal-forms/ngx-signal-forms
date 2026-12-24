@@ -62,16 +62,10 @@
 
 .success-message {
   padding: 1rem;
-  background-color: #ecfdf5;
-  border: 1px solid #86efac;
+  background-color: var(--color-success-soft);
+  border: 1px solid var(--color-success-border);
   border-radius: 0.75rem;
-  color: #166534;
-}
-
-:host-context(.dark) .success-message {
-  background-color: rgb(20 83 45 / 0.25);
-  border-color: rgb(134 239 172 / 0.4);
-  color: #bbf7d0;
+  color: var(--color-success);
 }
 
 .success-message p {

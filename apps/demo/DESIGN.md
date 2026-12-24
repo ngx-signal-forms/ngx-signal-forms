@@ -13,20 +13,23 @@ The tokens live in `src/styles.scss` (`@theme` and `.dark`). The app-chrome toke
 
 ## Color
 
-| Token                                                | Light                   | Dark                    | Use                                      |
-| ---------------------------------------------------- | ----------------------- | ----------------------- | ---------------------------------------- |
-| `--color-bg`                                         | gray-50                 | gray-900                | Page background                          |
-| `--color-bg-elevated`                                | white                   | gray-800                | Cards, inputs, panels                    |
-| `--color-text`                                       | gray-900                | gray-100                | Body text                                |
-| `--color-text-muted`                                 | gray-600                | gray-400                | Hints, captions, secondary text          |
-| `--color-placeholder`                                | gray-500                | gray-400                | Input placeholders                       |
-| `--color-border`                                     | gray-200                | gray-700                | Borders, dividers                        |
-| `--color-border-focus`                               | indigo-600              | violet-400              | Focus outlines                           |
-| `--color-brand-strong`                               | indigo-600              | —                       | Brand text and links                     |
-| `--gradient-brand`                                   | indigo-600 → violet-600 | same                    | Primary button fill (white text ≥ 5.7:1) |
-| `--gradient-brand-text`                              | indigo-600 → violet-600 | indigo-400 → violet-300 | Logo and page title only                 |
-| `--color-error` / `-soft` / `-border`                | red-700 on `#fdebeb`    | red-300 on red-900/20   | Error text, alert surface and border     |
-| `--color-success`, `--color-warning`, `--color-info` | 700 shades              | 300 shades              | Status text                              |
+| Token                                                 | Light                   | Dark                    | Use                                      |
+| ----------------------------------------------------- | ----------------------- | ----------------------- | ---------------------------------------- |
+| `--color-bg`                                          | gray-50                 | gray-900                | Page background                          |
+| `--color-bg-elevated`                                 | white                   | gray-800                | Cards, inputs, panels                    |
+| `--color-text`                                        | gray-900                | gray-100                | Body text                                |
+| `--color-text-muted`                                  | gray-600                | gray-400                | Hints, captions, secondary text          |
+| `--color-placeholder`                                 | gray-500                | gray-400                | Input placeholders                       |
+| `--color-border`                                      | gray-200                | gray-700                | Borders, dividers                        |
+| `--color-border-focus`                                | indigo-600              | violet-400              | Focus outlines                           |
+| `--color-brand-strong`                                | indigo-600              | —                       | Brand text and links                     |
+| `--gradient-brand`                                    | indigo-600 → violet-600 | same                    | Primary button fill (white text ≥ 5.7:1) |
+| `--gradient-brand-text`                               | indigo-600 → violet-600 | indigo-400 → violet-300 | Logo and page title only                 |
+| `--color-error` / `-soft` / `-border`                 | red-700 on `#fdebeb`    | red-300 on red-900/20   | Error text, alert surface and border     |
+| `--color-success`, `--color-warning`, `--color-info`  | 700 shades              | 300 shades              | Status text                              |
+| `--color-success-soft`, `-warning-soft`, `-info-soft` | 50 or 100 shades        | 900 shades at 20–30%    | Status surface, under its status text    |
+| `--color-success-border`                              | green-300               | green-300 at 40%        | Border of a success message              |
+| `--color-success-fill`                                | green-700               | same                    | Fill under white text                    |
 
 ### App chrome
 

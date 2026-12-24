@@ -222,17 +222,12 @@ import { WizardStepInterface } from '../wizard-step.interface';
     }
 
     .badge {
-      background-color: #e0e7ff;
-      color: #3730a3;
+      background-color: var(--color-accent-soft);
+      color: var(--color-accent-text);
       padding: 0.25rem 0.75rem;
       border-radius: 9999px;
       font-size: var(--text-xs);
       font-weight: 500;
-    }
-
-    :host-context(.dark) .badge {
-      background-color: rgb(49 46 129 / 0.5);
-      color: #c7d2fe;
     }
 
     .activity-item {
