@@ -33,7 +33,8 @@ export interface ValidateVestOptions<
    * settled result once they finish — see the vest README's "Async caveats"
    * section for why. A warning-only registration (`validateVestWarnings`, or
    * `includeErrors: false`) has no blocking error of its own to protect and
-   * never defers: its warnings surface immediately.
+   * never defers: its sync warnings surface immediately, and the warnings of
+   * async tests follow when the suite settles.
    *
    * @default false
    */
