@@ -48,14 +48,13 @@
   &.active .wizard-step-number {
     border-color: var(--wizard-color-primary, var(--color-brand-strong));
     background-color: var(--wizard-color-primary, var(--color-brand-strong));
-    color: #fff;
+    color: var(--color-on-brand);
   }
 
-  /* green-700: white digits at 5.0:1 */
   &.completed .wizard-step-number {
-    border-color: var(--wizard-color-success, #15803d);
-    background-color: var(--wizard-color-success, #15803d);
-    color: #fff;
+    border-color: var(--wizard-color-success, var(--color-success-fill));
+    background-color: var(--wizard-color-success, var(--color-success-fill));
+    color: var(--color-on-brand);
   }
 }
 
