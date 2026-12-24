@@ -331,11 +331,14 @@ export default class ProjectChangelogRenderer extends DefaultChangelogRenderer {
 
     return Object.fromEntries(
       Object.entries(configuredTypes).map(([type, configuredType]) => {
-        if (!isRecord(configuredType) || !isRecord(configuredType.changelog)) {
+        if (
+          !isRecord(configuredType) ||
+          !isRecord(configuredType['changelog'])
+        ) {
           return [type, {}];
         }
 
-        const title = configuredType.changelog.title;
+        const title = configuredType['changelog']['title'];
         return [
           type,
           typeof title === 'string' ? { changelog: { title } } : {},

@@ -122,9 +122,10 @@ change can still select a build as a project-configuration change; use
   `apps/demo`.
 - To use installed Chrome instead of Playwright's bundled Chromium, prefix
   toolkit browser or demo e2e commands with `PLAYWRIGHT_BROWSER_CHANNEL=chrome`.
-- `pnpm nx run-many -t typecheck` type-checks the code and specs of every
-  project, including the four e2e projects. Vitest and Playwright do not check
-  types. The targets run `tsc`, which does not check Angular templates.
+- `pnpm nx run-many -t typecheck` type-checks the code, specs and config files
+  of every project, including the four e2e projects. `workspace:typecheck`
+  covers `tools` and the config files at the root. Vitest and Playwright do not
+  check types. The targets run `tsc`, which does not check Angular templates.
 - The demo end-to-end tests use a dev server on port 4600 that is already
   running, or start one.
 - Local and CI e2e tasks depend on an Nx continuous server task and wait for
