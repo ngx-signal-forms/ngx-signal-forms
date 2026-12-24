@@ -1,5 +1,5 @@
 import type { Routes } from '@angular/router';
-import { getRouteTitle } from '@ngx-signal-forms/demo-shared';
+import { getRouteTitle } from '../../examples';
 
 import { WorkshopApiService } from './routed-steps.api';
 import { BookingForm } from './routed-steps.booking';

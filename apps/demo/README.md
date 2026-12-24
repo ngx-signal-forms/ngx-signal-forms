@@ -1,6 +1,6 @@
 # `@ngx-signal-forms/toolkit` interactive demo
 
-Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each example pairs an example overview with a live example.
+Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each example pairs an example overview with a live example. Your First Form has a URL for each: the route in the table shows the overview, and `/live` after it shows the live example. The other examples still show both on one page.
 
 ## Demo sections
 
@@ -60,6 +60,20 @@ Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each
 | [server-integration](./src/app/05-advanced/server-integration/README.md)         | `/advanced-scenarios/server-integration`     | `resource()` prefill, submit, server `TreeValidationResult`, and `reset()`                             |
 | [autosave](./src/app/05-advanced/autosave/README.md)                             | `/advanced-scenarios/autosave`               | Debounced field-level PATCH saves with `debounce()` and live status                                    |
 | [i18n](./src/app/05-advanced/i18n/README.md)                                     | `/advanced-scenarios/i18n`                   | Runtime language switching with `provideErrorMessages()` and `provideFieldLabels()`                    |
+
+## Add an example
+
+An example is a form component plus a definition. The generic screens in [`example-screens/`](./src/app/example-screens/) render both URLs from it: the overview at the example path, and the live example at `<path>/live`.
+
+1. Write the form component with an input for each display control it supports: `errorDisplayMode`, `appearance`, `orientation`.
+2. Write `<name>.example.ts` next to it with `defineExample()`. [your-first-form.example.ts](./src/app/01-getting-started/your-first-form/your-first-form.example.ts) is a complete one. A control without a matching form input does not compile. In the text, backticks mark code, and no other markup works.
+3. Add it to [`examples/examples.ts`](./src/app/examples/examples.ts). The routes, navigation, page titles, and the e2e and a11y route lists follow from that list. The first example of a section also needs `...exampleRoutes('<section>')` in `app.routes.ts`.
+
+A definition must not import Angular code at the top level, because Playwright loads it in Node. Use `import type` and lazy `import()`.
+
+When the form and debugger layout does not fit, set `loadLiveArea` instead of `loadForm` and `fieldTree`. The component then fills that part of the live example and gets the same control inputs.
+
+The older examples still have their own page component and an entry in `packages/demo/shared/src/lib/routes.metadata.ts`. See [ADR-0016](../../docs/decisions/0016-demo-examples-are-definitions-with-overview-and-live-routes.md).
 
 ## Run the demo
 

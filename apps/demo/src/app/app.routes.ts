@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
-import { getRouteTitle, SITE_NAME } from '@ngx-signal-forms/demo-shared';
+import { exampleRoutes } from './example-screens/example.routes';
+import { getRouteTitle, SITE_NAME } from './examples';
 
 /**
  * Demo Application Routes
  *
- * The target shape, an overview route and a live route per example, is in
+ * `exampleRoutes()` makes an overview route and a live route for each example
+ * definition. The other routes move there later, see
  * docs/decisions/0016-demo-examples-are-definitions-with-overview-and-live-routes.md.
  *
  * Organized into sections showing progression from onboarding to advanced:
@@ -31,14 +33,7 @@ export const appRoutes: Routes = [
     path: 'getting-started',
     children: [
       { path: '', redirectTo: 'your-first-form', pathMatch: 'full' },
-      {
-        path: 'your-first-form',
-        loadComponent: () =>
-          import('./01-getting-started/your-first-form/your-first-form.page').then(
-            (m) => m.YourFirstFormPageComponent,
-          ),
-        title: getRouteTitle('/getting-started/your-first-form'),
-      },
+      ...exampleRoutes('getting-started'),
     ],
   },
 
