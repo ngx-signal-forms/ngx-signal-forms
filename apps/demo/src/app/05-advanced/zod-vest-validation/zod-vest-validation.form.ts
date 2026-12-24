@@ -55,7 +55,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
       <h2 class="mb-4 text-xl font-semibold text-balance">
         Zod + Vest Validation Demo
       </h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         Zod covers the contract shape. Vest adds business policy. Angular Signal
         Forms and the toolkit present both layers through one form tree, while
         the first-class Vest adapter keeps blocking errors and warnings in the
@@ -64,7 +64,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
 
       <div class="mb-6 grid gap-4">
         <section
-          class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100"
+          class="border-info-border bg-info-soft text-text rounded-lg border p-4 text-sm"
         >
           <p class="font-semibold">Zod handles the baseline</p>
           <ul class="mt-2 list-disc space-y-1 pl-5">
@@ -76,7 +76,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
         </section>
 
         <section
-          class="rounded-lg border border-fuchsia-200 bg-fuchsia-50 p-4 text-sm text-fuchsia-950 dark:border-fuchsia-900/60 dark:bg-fuchsia-950/30 dark:text-fuchsia-100"
+          class="border-accent-border bg-accent-soft text-text rounded-lg border p-4 text-sm"
         >
           <p class="font-semibold">Vest handles business policy</p>
           <ul class="mt-2 list-disc space-y-1 pl-5">
@@ -92,7 +92,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
       </div>
 
       <div
-        class="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100"
+        class="border-border bg-bg-elevated mb-6 rounded-lg border p-4 text-sm"
       >
         Try including your first or last name in the password to trigger a Vest
         business-policy error. Remove special characters or the VAT country
@@ -237,20 +237,18 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
         </div>
 
         <div
-          class="rounded-lg border border-gray-200 bg-gray-50 p-4 font-mono text-sm dark:border-gray-700 dark:bg-gray-900"
+          class="border-border bg-bg rounded-lg border p-4 font-mono text-sm"
         >
-          <div class="font-semibold text-gray-800 dark:text-gray-100">
-            Validation layering
-          </div>
+          <div class="text-text font-semibold">Validation layering</div>
           <pre
-            class="mt-2 overflow-x-auto text-gray-700 dark:text-gray-300"
+            class="text-text mt-2 overflow-x-auto"
             tabindex="0"
           ><code>{{ layeringCode }}</code></pre>
         </div>
 
         @if (submissionMessage()) {
           <div
-            class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100"
+            class="border-success-border bg-success-soft text-text rounded-lg border p-4 text-sm"
             role="status"
           >
             {{ submissionMessage() }}

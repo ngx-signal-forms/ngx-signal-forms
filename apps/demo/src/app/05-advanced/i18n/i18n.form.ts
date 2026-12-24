@@ -83,7 +83,7 @@ import { SubmitStatusComponent } from '../../ui/submit-status/submit-status';
       <h2 class="mb-4 text-xl font-semibold text-balance">
         Runtime Language Switch
       </h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         Every registry entry below is a function that reads
         <code>langService.lang()</code>. Flip the language while a field is
         invalid — the visible error text and the error-summary labels update
@@ -102,7 +102,7 @@ import { SubmitStatusComponent } from '../../ui/submit-status/submit-status';
       -->
       <div [attr.lang]="langService.lang()">
         <div
-          class="mb-6 inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-gray-200/80 bg-white/80 p-1 shadow-sm backdrop-blur-sm dark:border-gray-700 dark:bg-gray-800/90"
+          class="border-border bg-bg-elevated mb-6 inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border p-1 shadow-sm"
           role="group"
           [attr.aria-label]="uiStrings().languageGroupLabel"
         >
@@ -115,7 +115,8 @@ import { SubmitStatusComponent } from '../../ui/submit-status/submit-status';
               [class.bg-selected]="langService.lang() === lang"
               [class.shadow-sm]="langService.lang() === lang"
               [class.text-on-selected]="langService.lang() === lang"
-              class="focus-visible:outline-border-focus rounded-full px-3 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-gray-300 dark:hover:text-white"
+              [class.text-text-muted]="langService.lang() !== lang"
+              class="focus-visible:outline-border-focus hover:text-text rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               {{ langLabels[lang] }}
             </button>
