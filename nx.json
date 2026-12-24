@@ -29,6 +29,7 @@
       "{workspaceRoot}/.browserslistrc",
       "{workspaceRoot}/.postcssrc.json",
       "{workspaceRoot}/.github/workflows/ci.yml",
+      "{workspaceRoot}/.github/workflows/playwright-image.yml",
       "{workspaceRoot}/.github/actions/**/*"
     ]
   },

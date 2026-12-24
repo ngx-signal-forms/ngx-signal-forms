@@ -5,7 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { render, screen } from '@testing-library/angular';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { assert, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   createEmptyDestination,
@@ -72,6 +72,7 @@ describe('WizardContainerComponent draft resume', () => {
     const { fixture, request } = await setup();
     // `@defer` waits for idle; render the traveler step now.
     const [travelerStep] = await fixture.getDeferBlocks();
+    assert(travelerStep);
     await travelerStep.render(DeferBlockState.Complete);
 
     expect(screen.getByLabelText(/First Name/u)).toBeDisabled();

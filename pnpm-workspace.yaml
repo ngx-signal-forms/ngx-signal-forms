@@ -21,9 +21,10 @@ catalogMode: 'prefer'
 verifyDepsBeforeRun: false
 # One virtual store per machine instead of one per checkout. A worktree's
 # `node_modules` holds only symlinks into `$(pnpm store path)/links`, so
-# `new-worktree.sh` and agent worktrees install in seconds and share disk. pnpm
-# turns this off in CI, where it slows installs. Do not share a writable store
-# between mutually untrusted agents or users.
+# `new-worktree.sh` and agent worktrees install in seconds and share disk. It
+# stays on in CI, where the install log names `<store>/links` as the virtual
+# store. Do not share a writable store between mutually untrusted agents or
+# users.
 virtualStoreType: global
 # Supply-chain settings.
 # Refuse a version whose publish trust is weaker than earlier versions of the
@@ -95,6 +96,10 @@ overrides:
   'zod@<4.6.6': '^4.6.6'
   # GHSA-rfgr-cjwv-66j6, through @spartan-ng/cli, which pins 7.5.4.
   'semver@>=7.0.0 <7.8.6': '^7.8.6'
+  # Through @angular/build (beasties) and @spartan-ng/cli (node-html-parser,
+  # css-select 5). css-select 5 declares domutils ^3, but node-html-parser
+  # passes its own adapter, so no domutils function runs on that path.
+  'domutils@<4.1.0': '^4.1.0'
 catalogs:
   analogjs:
     '@analogjs/vite-plugin-angular': '3.1.0'
@@ -140,7 +145,7 @@ catalogs:
     '@nx/workspace': '24.1.1'
     nx: '24.1.1'
   playwright:
-    '@playwright/test': ^1.65.2
+    '@playwright/test': ^1.66.1
     eslint-plugin-playwright: '^2.12.2'
   primeng:
     '@primeuix/themes': '3.1.1'

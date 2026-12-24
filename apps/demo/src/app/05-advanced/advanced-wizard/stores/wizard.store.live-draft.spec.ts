@@ -5,7 +5,15 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  assert,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import {
   createEmptyDestination,
@@ -91,7 +99,7 @@ describe('WizardStore live draft', () => {
       TestBed.tick();
 
       expect(store.destinationsDraft()).toEqual(typedDestinations);
-      expect(store.destinations()[0].city).toBe('');
+      expect(store.destinations()[0]?.city).toBe('');
       expect(store.draftSummary().inProgress?.destinations).toEqual(
         typedDestinations,
       );
@@ -211,7 +219,7 @@ describe('WizardStore live draft', () => {
       const summary = store.draftSummary();
       expect(summary.traveler.firstName).toBe('');
       expect(summary.inProgress?.traveler.firstName).toBe('');
-      expect(summary.inProgress?.destinations[0].city).toBe('');
+      expect(summary.inProgress?.destinations[0]?.city).toBe('');
       expect(store.draftId()).toBeNull();
     });
   });
@@ -249,7 +257,7 @@ describe('WizardStore live draft', () => {
       const summary = next.store.draftSummary();
       expect(summary.traveler.firstName).toBe('');
       expect(summary.inProgress?.traveler.firstName).toBe('');
-      expect(summary.inProgress?.destinations[0].city).toBe('');
+      expect(summary.inProgress?.destinations[0]?.city).toBe('');
     });
   });
 
@@ -300,6 +308,7 @@ describe('WizardStore live draft', () => {
       await vi.advanceTimersByTimeAsync(2000);
 
       const [save] = saves(httpMock);
+      assert(save);
       expect(save.request.method).toBe('POST');
       save.flush({ draftId: 'draft-1', savedAt: new Date().toISOString() });
     });
@@ -307,7 +316,9 @@ describe('WizardStore live draft', () => {
     it('saves when a non-default requirement type is the only edit', async () => {
       const { store, httpMock } = setup();
       const [empty] = store.destinationsDraft();
+      assert(empty);
       const [activity] = empty.activities;
+      assert(activity);
       const typed = signal<Destination[]>(store.destinationsDraft());
       TestBed.runInInjectionContext(() => store.syncDestinationsDraft(typed));
       typed.set([
@@ -325,6 +336,7 @@ describe('WizardStore live draft', () => {
       await vi.advanceTimersByTimeAsync(2000);
 
       const [save] = saves(httpMock);
+      assert(save);
       expect(save.request.method).toBe('POST');
       save.flush({ draftId: 'draft-1', savedAt: new Date().toISOString() });
     });
@@ -332,7 +344,9 @@ describe('WizardStore live draft', () => {
     it('saves when ticking a requirement as completed is the only edit', async () => {
       const { store, httpMock } = setup();
       const [empty] = store.destinationsDraft();
+      assert(empty);
       const [activity] = empty.activities;
+      assert(activity);
       const typed = signal<Destination[]>(store.destinationsDraft());
       TestBed.runInInjectionContext(() => store.syncDestinationsDraft(typed));
       typed.set([
@@ -350,6 +364,7 @@ describe('WizardStore live draft', () => {
       await vi.advanceTimersByTimeAsync(2000);
 
       const [save] = saves(httpMock);
+      assert(save);
       expect(save.request.method).toBe('POST');
       save.flush({ draftId: 'draft-1', savedAt: new Date().toISOString() });
     });
@@ -373,6 +388,7 @@ describe('WizardStore live draft', () => {
       await vi.advanceTimersByTimeAsync(2000);
 
       const [save] = saves(httpMock);
+      assert(save);
       // The failed draft may be gone, so the save starts a new one.
       expect(save.request.method).toBe('POST');
       expect((save.request.body as WizardDraft).inProgress?.traveler).toEqual(
@@ -390,6 +406,7 @@ describe('WizardStore live draft', () => {
 
       vi.advanceTimersByTime(1);
       const [save] = saves(httpMock);
+      assert(save);
       expect((save.request.body as WizardDraft).inProgress?.traveler).toEqual(
         validTraveler,
       );
@@ -436,6 +453,7 @@ describe('WizardStore live draft', () => {
       await vi.advanceTimersByTimeAsync(2000);
 
       const [save] = saves(httpMock);
+      assert(save);
       expect(save.request.method).toBe('PUT');
       expect((save.request.body as WizardDraft).traveler.firstName).toBe('');
       save.flush({ draftId: 'draft-1', savedAt: new Date().toISOString() });

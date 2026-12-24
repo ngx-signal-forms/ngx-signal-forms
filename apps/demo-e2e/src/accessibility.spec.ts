@@ -1,4 +1,4 @@
-import { DEMO_PATHS, getRouteTitle } from '@ngx-signal-forms/demo-shared';
+import { DEMO_PAGES } from '@ngx-signal-forms/demo-examples';
 import { test } from '@ngx-signal-forms/e2e-testing';
 
 import { scanRoute } from '@ngx-signal-forms/a11y-testing';
@@ -14,8 +14,8 @@ import { scanRoute } from '@ngx-signal-forms/a11y-testing';
  * zero-violation WCAG gate.
  */
 test.describe('demo-e2e — WCAG 2.2 AA accessibility', () => {
-  for (const route of Object.values(DEMO_PATHS)) {
-    test(`${getRouteTitle(route)} (${route})`, async ({ page }, testInfo) => {
+  for (const { path: route, title } of DEMO_PAGES) {
+    test(`${title} (${route})`, async ({ page }, testInfo) => {
       await scanRoute({ page, testInfo, app: 'demo-e2e', route });
     });
   }

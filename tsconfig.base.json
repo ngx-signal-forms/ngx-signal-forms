@@ -4,6 +4,7 @@
     "declaration": false,
     "emitDecoratorMetadata": true,
     "esModuleInterop": true,
+    "exactOptionalPropertyTypes": true,
     "experimentalDecorators": true,
     "forceConsistentCasingInFileNames": true,
     "importHelpers": true,
@@ -11,6 +12,7 @@
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
     "rootDir": ".",
     "skipDefaultLibCheck": true,
     "skipLibCheck": true,
@@ -38,6 +40,9 @@
       ],
       "@ngx-signal-forms/toolkit/testing": [
         "./packages/toolkit/testing/index.ts"
+      ],
+      "@ngx-signal-forms/demo-examples": [
+        "./apps/demo/src/app/examples/index.ts"
       ],
       "@ngx-signal-forms/demo-shared": ["./packages/demo/shared/src/index.ts"],
       "@ngx-signal-forms/demo-shared/ui": [

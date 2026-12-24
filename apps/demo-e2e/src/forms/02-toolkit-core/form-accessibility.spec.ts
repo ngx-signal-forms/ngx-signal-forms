@@ -3,7 +3,7 @@ import { expect, test } from '@ngx-signal-forms/e2e-testing';
 import { ROLE_STATUS_SELECTOR } from '../../fixtures/aria-selectors';
 test.describe('Accessibility - Form Accessibility', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`/getting-started/your-first-form`);
+    await page.goto(`/getting-started/your-first-form/live`);
     await page.waitForLoadState('domcontentloaded');
   });
 

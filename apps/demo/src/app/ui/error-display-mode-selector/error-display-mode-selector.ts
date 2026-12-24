@@ -18,7 +18,11 @@ export const ERROR_DISPLAY_MODE_LABELS = {
   inherit: 'Inherited',
 } as const satisfies Record<ErrorDisplayStrategy, string>;
 
-export const ERROR_DISPLAY_MODES: ErrorDisplayModeConfig[] = [
+export const ERROR_DISPLAY_MODES: [
+  ErrorDisplayModeConfig,
+  ErrorDisplayModeConfig,
+  ErrorDisplayModeConfig,
+] = [
   {
     mode: 'immediate',
     label: 'Immediate',
@@ -208,13 +212,10 @@ export class ErrorDisplayModeSelectorComponent {
   protected readonly currentModeConfig = computed(() => {
     const availableModes = this.errorDisplayModes();
 
-    if (availableModes.length === 0) {
-      return ERROR_DISPLAY_MODES[1];
-    }
-
     return (
       availableModes.find((mode) => mode.mode === this.selectedMode()) ??
-      availableModes[0]
+      availableModes[0] ??
+      ERROR_DISPLAY_MODES[1]
     );
   });
 

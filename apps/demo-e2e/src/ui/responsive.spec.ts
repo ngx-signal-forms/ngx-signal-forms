@@ -3,7 +3,7 @@ import { expect, test } from '@ngx-signal-forms/e2e-testing';
 test.describe('Demo Application UI - Narrow viewport (< 900px)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(DEMO_PATHS.yourFirstForm);
+    await page.goto('/getting-started/your-first-form/live');
   });
 
   test('shell reflows without introducing horizontal scroll at 390px', async ({
@@ -91,7 +91,7 @@ test.describe('Demo Application UI - Narrow viewport (< 900px)', () => {
 });
 
 /**
- * The narrow-viewport suite above only ever visits `yourFirstForm`, the
+ * The narrow-viewport suite above only ever visits Your First Form, the
  * simplest routed page (one flat field stack, no nested groups). The
  * multi-step wizard is the app's most layout-dense page — a progress header
  * of step buttons plus grid-based destination/activity cards — and had never

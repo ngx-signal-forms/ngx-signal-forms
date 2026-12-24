@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { DEMO_CATEGORIES } from '@ngx-signal-forms/demo-shared';
+import { NAV_CATEGORIES } from '../examples';
 import { PageHeaderComponent } from '../ui';
 
 /**
@@ -39,7 +39,7 @@ import { PageHeaderComponent } from '../ui';
       <ul class="not-found__list">
         @for (category of categories; track category.id) {
           <li>
-            <a class="not-found__link" [routerLink]="category.links[0].path">
+            <a class="not-found__link" [routerLink]="'/' + category.id">
               {{ category.label }}
             </a>
             <span class="not-found__count">
@@ -109,5 +109,5 @@ export class NotFoundPageComponent {
     ),
     { initialValue: this.#router.url },
   );
-  protected readonly categories = DEMO_CATEGORIES;
+  protected readonly categories = NAV_CATEGORIES;
 }

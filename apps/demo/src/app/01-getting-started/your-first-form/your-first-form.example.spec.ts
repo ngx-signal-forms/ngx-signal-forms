@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { form } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
-import { YOUR_FIRST_FORM_CONTENT } from './your-first-form.content';
+import { yourFirstForm } from './your-first-form.example';
 import type { ContactFormModel } from './your-first-form.model';
 import { contactFormSchema } from './your-first-form.validations';
 
@@ -20,14 +20,9 @@ function messagesFor(model: ContactFormModel) {
 
 describe('Your First Form educational copy', () => {
   it('quotes the messages the schema produces', () => {
-    const copy = [
-      ...YOUR_FIRST_FORM_CONTENT.demonstrated.sections.flatMap(
-        (section) => section.items,
-      ),
-      ...YOUR_FIRST_FORM_CONTENT.learning.sections.flatMap(
-        (section) => section.items,
-      ),
-    ].join('\n');
+    const copy = yourFirstForm.content.tryThis
+      .map(({ watchFor }) => watchFor)
+      .join('\n');
 
     const empty = messagesFor({ name: '', email: '', message: '' });
     const short = messagesFor({ name: 'A', email: 'test', message: '' });

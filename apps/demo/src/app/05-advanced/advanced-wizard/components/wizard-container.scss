@@ -9,7 +9,7 @@
 }
 
 .saving-indicator {
-  color: #a16207;
+  color: var(--color-warning);
   font-size: var(--text-sm);
 }
 
@@ -44,24 +44,10 @@
 
 .success-message {
   padding: 1rem;
-  background-color: #ecfdf5;
-  border: 1px solid #86efac;
+  background-color: var(--color-success-soft);
+  border: 1px solid var(--color-success-border);
   border-radius: 0.75rem;
-  color: #166534;
-}
-
-:host-context(.dark) .success-message {
-  background-color: rgb(20 83 45 / 0.25);
-  border-color: rgb(134 239 172 / 0.4);
-  color: #bbf7d0;
-}
-
-:host-context(.dark) .success-message__details dt {
-  color: #86efac;
-}
-
-:host-context(.dark) .saving-indicator {
-  color: #fcd34d;
+  color: var(--color-success);
 }
 
 .success-message__title {
@@ -86,7 +72,6 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #15803d;
 }
 
 .success-message__details dd {

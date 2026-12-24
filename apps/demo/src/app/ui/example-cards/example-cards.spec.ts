@@ -45,9 +45,9 @@ describe('ExampleCardsComponent', () => {
     ) as NodeListOf<HTMLHeadingElement>;
 
     expect(headings).toHaveLength(2);
-    expect(headings[0].id).not.toBe(headings[1].id);
-    expect(headings[0].id).toMatch(/^example-cards-demonstrated/u);
-    expect(headings[1].id).toMatch(/^example-cards-demonstrated/u);
+    expect(headings[0]?.id).not.toBe(headings[1]?.id);
+    expect(headings[0]?.id).toMatch(/^example-cards-demonstrated/u);
+    expect(headings[1]?.id).toMatch(/^example-cards-demonstrated/u);
   });
 
   it('routes in-app next-step links through Angular routerLink', async () => {

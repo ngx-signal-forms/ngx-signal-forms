@@ -426,6 +426,8 @@ export default defineConfig({
               // by every e2e project. They are not Nx projects, so allow them
               // explicitly rather than tagging them.
               '^@ngx-signal-forms/(a11y|e2e)-testing$',
+              // The demo's page list. The e2e suite visits every page in it.
+              '^@ngx-signal-forms/demo-examples$',
             ],
             depConstraints: [
               // The published toolkit must never reach into demo-only code.

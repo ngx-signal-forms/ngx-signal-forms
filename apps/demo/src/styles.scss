@@ -28,11 +28,9 @@
   --color-gray-800: #1f2937;
   --color-gray-900: #111827;
 
-  /* Status colors, safe as text on white and on their -soft surface */
-  --color-success: #15803d; /* green-700 */
-  --color-warning: #a16207; /* yellow-700 */
+  /* Error colors, safe as text on white and on the -soft surface. The other
+     status colors are in the static block below. */
   --color-error: #b91c1c; /* red-700 */
-  --color-info: #1d4ed8; /* blue-700 */
   --color-error-border: rgb(219 24 24 / 0.5);
   --color-error-soft: #fdebeb;
 
@@ -73,7 +71,16 @@
   --color-accent-border: rgb(99 102 241 / 0.2); /* panel borders, dividers */
   --color-link: var(--color-brand-strong);
   --color-link-hover: #3730a3; /* indigo-800 */
+  --color-success: #15803d; /* green-700 */
+  --color-success-soft: #ecfdf5; /* emerald-50 */
+  --color-success-border: #86efac; /* green-300 */
+  --color-success-fill: #15803d; /* white text on it is 5.0:1 in both modes */
+  --color-warning: #a16207; /* yellow-700 */
+  --color-warning-soft: #fffbeb; /* amber-50 */
   --color-warning-border: rgb(245 158 11 / 0.38); /* amber-500 divider */
+  --color-info: #1d4ed8; /* blue-700 */
+  --color-info-soft: #dbeafe; /* blue-100 */
+  --color-info-border: #bfdbfe; /* blue-200 */
   --color-selected: #e8f4fb; /* selected segmented-toggle option */
   --color-on-selected: #005d96; /* 6.2:1 on --color-selected */
   --color-backdrop: rgb(17 24 39 / 0.4); /* gray-900 scrim */
@@ -128,9 +135,14 @@
   --color-on-selected: #93c5fd; /* blue-300: 5.7:1 on gray-700 */
   --color-shadow: #000000;
   --color-success: #86efac;
+  --color-success-soft: rgb(20 83 45 / 0.25); /* green-900 */
+  --color-success-border: rgb(134 239 172 / 0.4);
   --color-warning: #fcd34d;
+  --color-warning-soft: rgb(120 53 15 / 0.2); /* amber-900 */
   --color-error: #fca5a5;
   --color-info: #93c5fd;
+  --color-info-soft: rgb(30 58 138 / 0.3); /* blue-900 */
+  --color-info-border: rgb(147 197 253 / 0.35); /* blue-300 */
   --color-error-border: rgb(248 113 113 / 0.4);
   --color-error-soft: rgb(127 29 29 / 0.2);
   --gradient-brand-text: linear-gradient(135deg, #818cf8, #c4b5fd);

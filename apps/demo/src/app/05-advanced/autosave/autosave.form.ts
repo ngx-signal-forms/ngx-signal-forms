@@ -53,14 +53,14 @@ interface AutosavePatchResponse {
   template: `
     <div class="px-6 pt-0 pb-6">
       <h2 class="mb-4 text-xl font-semibold text-balance">Autosave Demo</h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         Edit a field and stop typing — there is no submit button. Each field
         debounces independently, then a changed, valid value is saved
         automatically.
       </p>
 
       <div
-        class="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100"
+        class="border-info-border bg-info-soft text-text mb-6 rounded-lg border p-4 text-sm"
       >
         <p class="font-semibold">Angular 22 pattern in use</p>
         <ul class="mt-2 list-disc space-y-1 pl-5">
@@ -141,10 +141,7 @@ interface AutosavePatchResponse {
           TODO(#267): adopt the toolkit's save-status announcement primitive
           here once it lands, instead of this hand-rolled pair.
         -->
-        <div
-          role="status"
-          class="min-h-6 text-sm text-gray-600 dark:text-gray-400"
-        >
+        <div role="status" class="text-text-muted min-h-6 text-sm">
           @if (saveStatus() === 'saving') {
             <span>Saving…</span>
           } @else if (saveStatus() === 'saved') {
@@ -155,7 +152,7 @@ interface AutosavePatchResponse {
         <div role="alert" class="min-h-6">
           @if (saveStatus() === 'error') {
             <div
-              class="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+              class="border-error-border bg-error-soft text-error flex flex-wrap items-center gap-3 rounded-lg border p-4 text-sm"
             >
               <span>Could not save your changes.</span>
               <button type="button" class="btn-secondary" (click)="retrySave()">
@@ -172,7 +169,7 @@ interface AutosavePatchResponse {
         </div>
 
         <div
-          class="rounded-lg border border-gray-200 bg-gray-50 p-4 font-mono text-xs dark:border-gray-700 dark:bg-gray-900"
+          class="border-border bg-bg rounded-lg border p-4 font-mono text-xs"
         >
           <div>
             displayName: dirty()={{ profileForm.displayName().dirty() }}
