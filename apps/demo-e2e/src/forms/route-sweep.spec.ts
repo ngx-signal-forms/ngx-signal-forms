@@ -1,7 +1,7 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
+import { DEMO_PAGES } from '@ngx-signal-forms/demo-examples';
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
-const DEMO_ROUTES = ['/', ...Object.values(DEMO_PATHS)] as const;
+const DEMO_ROUTES = ['/', ...DEMO_PAGES.map(({ path }) => path)];
 
 // The shared `test` fails each of these on a console or page error.
 test.describe('Demo route smoke sweep', () => {

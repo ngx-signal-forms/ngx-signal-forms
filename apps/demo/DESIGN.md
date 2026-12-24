@@ -115,6 +115,15 @@ The main column is not as wide as the window: the nav and the rail take a changi
   stay visible.
 - `shadow-sm` for cards and buttons. `shadow-lg` only for overlays (drawer, slide-over, pin).
 
+## Example screens
+
+Every example with a definition has two screens. The generic components in `src/app/example-screens/` render both, so an example supplies text and a form, not layout.
+
+- **Header, both screens:** a left-aligned `h1`, links to the two screens styled as a segmented toggle, and one line that says what the example is for. The links take the full width in a narrow container.
+- **Overview:** the reasons for the example with one primary button on the left, the toolkit features on the right. It has no controls panel and no pin.
+- **Live example:** the guide, then the form beside the debugger. The guide is a `<details>` element. It starts open, and one stored choice applies to all examples.
+- **Teaching text:** plain strings. Backticks mark code. Don't use `[innerHTML]`.
+
 ## Components
 
 - **Buttons:** use `.btn-primary` or `.btn-secondary`. They are at least 44px tall. Don't define local `.btn-*` classes in a component.

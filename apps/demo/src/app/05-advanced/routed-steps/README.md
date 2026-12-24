@@ -47,7 +47,7 @@ During submission, `BookingForm` compares the current form value with the submit
 
 - Each step and `StepErrorComponent` has an `h2` heading with `tabindex="-1"`. `focusHeadingOnStepChange()` focuses that heading after a step change, after **Try again**, and when a step fails, preventing focus from dropping to `<body>`.
 - When the visitor arrives from another example, `focusHeadingOnStepChange()` does nothing so the app shell moves focus to the page heading.
-- `getExamplePath()` in `packages/demo/shared` treats step URLs as the same example, so the app shell does not scroll to the top or move focus to the page heading on step changes.
+- `findPage()` in `apps/demo/src/app/examples/pages.ts` treats step URLs as the same page, so the app shell does not scroll to the top or move focus to the page heading on step changes.
 - After a successful submit, `ReviewStepComponent` moves focus to the confirmation message because the submit button disappears.
 
 ## What a router error boundary does not catch

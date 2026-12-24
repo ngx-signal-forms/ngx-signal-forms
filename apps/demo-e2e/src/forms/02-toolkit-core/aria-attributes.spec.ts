@@ -13,7 +13,7 @@ import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 test.describe('Accessibility - ARIA Attributes', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`/getting-started/your-first-form`);
+    await page.goto(`/getting-started/your-first-form/live`);
     await page.waitForLoadState('domcontentloaded');
   });
 

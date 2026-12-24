@@ -6,10 +6,8 @@ import {
   RouterLink,
   RouterLinkActive,
 } from '@angular/router';
-import { DEMO_CATEGORIES } from '@ngx-signal-forms/demo-shared';
 import { filter, map } from 'rxjs';
-
-type CategoryId = (typeof DEMO_CATEGORIES)[number]['id'];
+import { type CategoryId, NAV_CATEGORIES } from '../../examples';
 
 @Component({
   selector: 'ngx-nav-tree',
@@ -24,7 +22,7 @@ type CategoryId = (typeof DEMO_CATEGORIES)[number]['id'];
 export class NavTreeComponent {
   readonly #router = inject(Router);
 
-  protected readonly categories = DEMO_CATEGORIES;
+  protected readonly categories = NAV_CATEGORIES;
 
   readonly #currentPath = toSignal(
     this.#router.events.pipe(
@@ -35,7 +33,9 @@ export class NavTreeComponent {
   );
 
   protected readonly expandedId = linkedSignal(
-    () => DEMO_CATEGORIES.find((c) => c.pattern.test(this.#currentPath()))?.id,
+    () =>
+      NAV_CATEGORIES.find(({ id }) => this.#currentPath().startsWith(`/${id}/`))
+        ?.id,
   );
 
   protected isOpen(id: CategoryId): boolean {
