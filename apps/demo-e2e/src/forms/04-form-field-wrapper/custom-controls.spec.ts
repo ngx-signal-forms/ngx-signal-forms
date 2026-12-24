@@ -684,6 +684,10 @@ test.describe('Custom Signal Forms Controls', () => {
     });
 
     test('should pick an autocomplete option and close the popup', async () => {
+      // The popup opens below the field, so the field needs room there.
+      await page.frameworkInput.evaluate((input) => {
+        input.scrollIntoView({ block: 'center' });
+      });
       await page.frameworkInput.fill('Ang');
       await page.page.getByRole('option', { name: 'Angular' }).click();
 
@@ -695,6 +699,10 @@ test.describe('Custom Signal Forms Controls', () => {
     });
 
     test('should clear the picked value when the text no longer matches it', async () => {
+      // The popup opens below the field, so the field needs room there.
+      await page.frameworkInput.evaluate((input) => {
+        input.scrollIntoView({ block: 'center' });
+      });
       await page.frameworkInput.fill('Ang');
       await page.page.getByRole('option', { name: 'Angular' }).click();
       await page.frameworkInput.fill('zzz');

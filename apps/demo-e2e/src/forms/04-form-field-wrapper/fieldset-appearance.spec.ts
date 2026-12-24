@@ -1,4 +1,5 @@
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
+import type { Page } from '@playwright/test';
 
 import { requireValue } from './test-helpers';
 import { FieldsetAppearancePage } from '../../page-objects/fieldset-appearance.page';
@@ -35,6 +36,21 @@ function getMessagePlacement(
   });
 }
 
+/**
+ * Gives the form a fixed start on the page, so that a change in the teaching
+ * text above it cannot change a screenshot. The browser draws letters
+ * differently at a part of a pixel, so `offset` is the one that the baseline
+ * was taken at.
+ */
+async function fixFormStart(page: Page, offset: '0' | '0.5px'): Promise<void> {
+  await page.addStyleTag({
+    content: `
+      ngx-example-header, ngx-example-guide { display: none; }
+      ngx-split-layout { position: relative; top: ${offset}; }
+    `,
+  });
+}
+
 test.describe('Focused fieldset examples', () => {
   for (const path of [APPEARANCE_PATH, FEEDBACK_PATH, COMPOSITION_PATH]) {
     test(`keeps projected controls consistent with shared toggles in both themes (${path})`, async ({
@@ -61,6 +77,7 @@ test.describe('Focused fieldset examples', () => {
         );
         await page.reload();
         await expect(controls).toBeVisible();
+        await fixFormStart(page, '0.5px');
         await page.evaluate(() => document.fonts.ready);
         await expect(page.locator('ngx-fieldset-form form')).toHaveScreenshot(
           `${path.split('/').join('-')}-${dark ? 'dark' : 'light'}.png`,
@@ -202,6 +219,7 @@ test.describe('Focused fieldset examples', () => {
       /placementPreviewStreet-error/u,
     );
     await expect(groupedError).toHaveCSS('padding', '16px');
+    await fixFormStart(page, '0.5px');
     await page.evaluate(() => document.fonts.ready);
     await expect(groupedError).toHaveScreenshot('notification-errors.png', {
       maxDiffPixelRatio: 0.001,
@@ -232,6 +250,7 @@ test.describe('Focused fieldset examples', () => {
     await expect(warning).toContainText(
       'Express delivery may incur extra fees',
     );
+    await fixFormStart(page, '0');
     await expect(warning).toHaveScreenshot('notification-warning.png', {
       maxDiffPixelRatio: 0.001,
     });

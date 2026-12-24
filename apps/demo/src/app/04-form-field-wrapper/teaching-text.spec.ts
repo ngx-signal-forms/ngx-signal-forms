@@ -115,7 +115,7 @@ describe('form-field-wrapper teaching text', () => {
       labellessFields,
       LabellessFieldsFormComponent,
       ({ labellessForm }) => {
-        labellessForm.phoneNumber().value.set('555');
+        labellessForm.otp().value.set('12345');
         labellessForm.zipCode().value.set('1234');
       },
     );

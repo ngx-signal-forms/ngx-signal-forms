@@ -41,13 +41,13 @@ export const labellessFields = defineExample({
     tryThis: [
       {
         action:
-          'In the display controls, set Field orientation to Horizontal and look at section 4.',
+          'In the display controls, set Field appearance to Outline and look at section 4.',
         watchFor:
-          'The field with a label has a label column. The other field uses the full width.',
+          'The label moves inside its field. The other field is lower in height, because it keeps no space for a label.',
       },
       {
-        action: 'Type "555" in the middle phone number field, then press Tab.',
-        watchFor: '"Phone number must be at least 7 digits" appears below it.',
+        action: 'Type "12345" in One-time passcode, then press Tab.',
+        watchFor: '"Enter all six digits" appears below it.',
       },
       {
         action: 'Click the amount field, then press Tab.',
@@ -55,8 +55,7 @@ export const labellessFields = defineExample({
       },
       {
         action: 'Type "1234" in the zip field, then press Tab.',
-        watchFor:
-          '"Format: 12345 or 12345-6789" appears. The text is wider than the input.',
+        watchFor: '"Format: 12345 or 12345-6789" appears below the field.',
       },
     ],
     howItsUsed: [
