@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { getRouteTitle } from '@ngx-signal-forms/demo-shared';
+import { getRouteTitle } from '../../examples';
 import { WizardStore } from './stores/wizard.store';
 
 /**

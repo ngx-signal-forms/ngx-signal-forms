@@ -2,7 +2,12 @@
   // Typecheck/lint program for the browser-mode specs; see
   // `tsconfig.spec.jsdom.json` for why it is separate. No jest-dom types here.
   "extends": "./tsconfig.spec.json",
+  "compilerOptions": {
+    // The Vitest configs import `./vitest.shared.mts` by its full name.
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
   "include": ["./**/*.browser.spec.ts", "./**/*.d.ts"],
   "exclude": ["./api-reports/**"],
-  "files": ["test-setup.browser.ts"]
+  "files": ["test-setup.browser.ts", "vitest.browser.config.mts"]
 }

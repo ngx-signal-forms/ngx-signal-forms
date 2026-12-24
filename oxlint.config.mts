@@ -1,4 +1,4 @@
-import { defineConfig } from 'oxlint';
+import { defineConfig, type OxlintOverride } from 'oxlint';
 
 // NOTE: `options.typeAware` enables type-aware rules, which the `tsrs` package
 // runs (see https://oxc.rs/docs/guide/usage/linter/type-aware). Several rules in this
@@ -69,6 +69,16 @@ const visibilitySeamMessage =
   'Use createErrorVisibility() or createWarningVisibility(). The pure timing rules stay behind those two seams (ADR-0006, ADR-0007).';
 
 /**
+ * A field tree mock that takes any record lets a spec pass against a shape
+ * Angular never emits (#286). This stops one from coming back.
+ */
+const looseMockImport = {
+  group: ['**/loose-mock-field-tree'],
+  message:
+    'Use createMockFieldTree() from core/utilities/testing/mock-field-tree, or a real form().',
+};
+
+/**
  * `no-restricted-imports` options for the shipped source of one toolkit
  * entry. One override holds the full list, because a later override replaces
  * the rule options of an earlier one instead of merging them.
@@ -112,6 +122,7 @@ const entryImportRules = (entry: ToolkitEntry, { isSeam = false } = {}) => {
         message:
           'Import a sibling toolkit entry through its `@ngx-signal-forms/toolkit/<entry>` name, not through a relative path.',
       },
+      looseMockImport,
       // Inside `core`, they are reachable by file. Only a seam may read it.
       ...(entry === 'core' && !isSeam
         ? [
@@ -415,6 +426,8 @@ export default defineConfig({
               // by every e2e project. They are not Nx projects, so allow them
               // explicitly rather than tagging them.
               '^@ngx-signal-forms/(a11y|e2e)-testing$',
+              // The demo's page list. The e2e suite visits every page in it.
+              '^@ngx-signal-forms/demo-examples$',
             ],
             depConstraints: [
               // The published toolkit must never reach into demo-only code.
@@ -565,11 +578,23 @@ export default defineConfig({
         ],
       },
     },
+    {
+      // Toolkit specs and test helpers. The entry-layer overrides below skip
+      // them, so no later override replaces this one.
+      files: [
+        'packages/toolkit/**/*.spec.ts',
+        'packages/toolkit/**/*.fixture.ts',
+        'packages/toolkit/core/utilities/testing/**',
+      ],
+      rules: {
+        'no-restricted-imports': ['error', { patterns: [looseMockImport] }],
+      },
+    },
     // Toolkit entry-point layers and the visibility seam. See
     // `toolkitEntryLayers` and `visibilitySeamMessage` above. Specs and test
     // helpers are exempt: a spec may render a higher layer to prove a
     // contract across surfaces.
-    ...toolkitEntries.map((entry) => ({
+    ...toolkitEntries.map((entry): OxlintOverride => ({
       files: [toolkitEntryFiles(entry)],
       excludeFiles: toolkitTestFiles,
       rules: {

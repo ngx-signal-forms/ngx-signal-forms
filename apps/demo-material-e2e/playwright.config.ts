@@ -21,7 +21,7 @@ export default defineConfig({
   testIgnore: /[\\/]accessibility\.spec\.ts$/u,
   // Stops a hung run before the CI job timeout does, so the reporters still
   // write a report.
-  globalTimeout: isCI ? 5 * 60_000 : undefined,
+  ...(isCI ? { globalTimeout: 5 * 60_000 } : {}),
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: [
@@ -29,20 +29,21 @@ export default defineConfig({
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
   ],
   use: {
-    ...preset.use,
     baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
-  webServer: process.env['BASE_URL']
-    ? undefined
+  ...(process.env['BASE_URL']
+    ? {}
     : {
-        command: 'pnpm nx serve demo-material',
-        url: webServerAddress,
-        reuseExistingServer: true,
-        cwd: workspaceRoot,
-        timeout: 120_000,
-      },
+        webServer: {
+          command: 'pnpm nx serve demo-material',
+          url: webServerAddress,
+          reuseExistingServer: true,
+          cwd: workspaceRoot,
+          timeout: 120_000,
+        },
+      }),
   projects: [
     {
       name: 'chromium',

@@ -7,7 +7,7 @@ import { APPEARANCE_LABELS, APPEARANCE_OPTIONS } from './appearance.constants';
 
   template: `
     <div
-      class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-gray-200/80 bg-white/80 p-1 shadow-sm backdrop-blur-sm [corner-shape:squircle] dark:border-gray-700 dark:bg-gray-800/90"
+      class="border-border bg-bg-elevated inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border p-1 shadow-sm [corner-shape:squircle]"
       role="group"
       aria-label="Field appearance"
     >
@@ -19,7 +19,9 @@ import { APPEARANCE_LABELS, APPEARANCE_OPTIONS } from './appearance.constants';
           [class.bg-selected]="value() === appearance"
           [class.shadow-sm]="value() === appearance"
           [class.text-on-selected]="value() === appearance"
-          class="focus-visible:outline-border-focus rounded-xl px-3 py-1.5 text-sm font-medium text-gray-600 transition-colors [corner-shape:squircle] hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-gray-300 dark:hover:text-white"
+          [class.text-text-muted]="value() !== appearance"
+          [class.hover:text-text]="value() !== appearance"
+          class="focus-visible:outline-border-focus rounded-xl px-3 py-1.5 text-sm font-medium transition-colors [corner-shape:squircle] focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           {{ appearanceLabels[appearance] }}
         </button>

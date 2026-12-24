@@ -101,8 +101,8 @@ describe('NgxSignalFormDebugger', () => {
         ),
       );
       // Valid, Invalid, Dirty, Pending
-      expect(statusBadges[1].getAttribute('data-appearance')).toBe('danger'); // Invalid
-      expect(statusBadges[2].getAttribute('data-appearance')).toBe('neutral'); // Not Dirty
+      expect(statusBadges[1]?.getAttribute('data-appearance')).toBe('danger'); // Invalid
+      expect(statusBadges[2]?.getAttribute('data-appearance')).toBe('neutral'); // Not Dirty
     });
   });
 
@@ -121,7 +121,7 @@ describe('NgxSignalFormDebugger', () => {
           '.ngx-debugger__status-badges ngx-signal-form-debugger-badge',
         ),
       );
-      expect(statusBadges[0].getAttribute('data-appearance')).toBe('success'); // Valid
+      expect(statusBadges[0]?.getAttribute('data-appearance')).toBe('success'); // Valid
     });
   });
 
@@ -316,7 +316,7 @@ describe('NgxSignalFormDebugger', () => {
         '.ngx-debugger__error-item--warning',
       );
       expect(warningItems.length).toBeGreaterThanOrEqual(1);
-      expect(warningItems[0].textContent).toContain('Password is weak');
+      expect(warningItems[0]?.textContent).toContain('Password is weak');
     });
 
     it('should report Valid (not Invalid) for forms with only warn:* errors', () => {
@@ -336,8 +336,8 @@ describe('NgxSignalFormDebugger', () => {
         ),
       );
       // Valid, Invalid, Dirty, Pending, Status
-      expect(statusBadges[0].getAttribute('data-appearance')).toBe('success'); // Valid
-      expect(statusBadges[1].getAttribute('data-appearance')).toBe('neutral'); // Invalid inactive
+      expect(statusBadges[0]?.getAttribute('data-appearance')).toBe('success'); // Valid
+      expect(statusBadges[1]?.getAttribute('data-appearance')).toBe('neutral'); // Invalid inactive
 
       const warningBadge = warnEl.querySelector(
         'ngx-signal-form-debugger-badge[data-appearance="warning"]',
@@ -629,8 +629,8 @@ describe('NgxSignalFormDebugger', () => {
         ),
       );
       // Valid, Invalid, Dirty, Pending, Status
-      expect(statusBadges[0].getAttribute('data-appearance')).toBe('neutral'); // Valid inactive
-      expect(statusBadges[1].getAttribute('data-appearance')).toBe('danger'); // Invalid
+      expect(statusBadges[0]?.getAttribute('data-appearance')).toBe('neutral'); // Valid inactive
+      expect(statusBadges[1]?.getAttribute('data-appearance')).toBe('danger'); // Invalid
     });
   });
 });

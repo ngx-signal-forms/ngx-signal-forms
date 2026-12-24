@@ -110,10 +110,30 @@
         "command": "node --test tools/scripts/build-docs7-site.spec.mjs && node tools/scripts/build-docs7-site.mjs"
       }
     },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "sharedGlobals",
+        "^production",
+        "{projectRoot}/*.mts",
+        "{projectRoot}/tools/**/*.{ts,cjs}",
+        "{projectRoot}/tools/tsconfig.json",
+        "{projectRoot}/tsconfig.base.json"
+      ],
+      "options": {
+        "command": "pnpm exec tsc6 -p tools/tsconfig.json --noEmit"
+      }
+    },
     "lint": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "...",
+        "{projectRoot}/**/*.{js,cjs,mjs,ts,cts,mts}",
+        "{projectRoot}/**/tsconfig*.json"
+      ],
       "options": {
-        "command": "oxlint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**'"
+        "command": "oxlint . --ignore-pattern 'apps/**' --ignore-pattern 'packages/**' --ignore-pattern 'tools/e2e/**'"
       }
     },
     "lint-fix": {

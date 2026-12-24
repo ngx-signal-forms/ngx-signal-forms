@@ -23,11 +23,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, of, pairwise, startWith, switchMap, timer } from 'rxjs';
-import {
-  getExamplePath,
-  getRouteTitle,
-  SITE_NAME,
-} from '@ngx-signal-forms/demo-shared';
+import { DEMO_PAGES, findPage, getRouteTitle, SITE_NAME } from './examples';
 import { NavTreeComponent } from './ui/nav-tree';
 import { RightRailComponent } from './ui/right-rail';
 import { NgxThemeSwitcherComponent } from './ui/theme-switcher/theme-switcher';
@@ -656,41 +652,50 @@ import {
           </span>
         </div>
         <!-- Floating pin — reopens the controls panel (wide: expands the rail,
-             narrow: opens the slide-over). Hidden while the panel is visible. -->
-        <button
-          #pinButton
-          type="button"
-          class="shell__pin"
-          [class.is-rail-collapsed]="railCollapsed()"
-          [class.is-slideover-open]="panelOpen()"
-          aria-label="Open display controls"
-          [attr.aria-controls]="pinControls()"
-          (click)="reopenPanel()"
-        >
-          <svg
-            class="shell__pin-icon"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            aria-hidden="true"
+             narrow: opens the slide-over). Hidden while the panel is visible.
+             An example overview has no controls, so it has no pin. -->
+        @if (!onOverview()) {
+          <button
+            #pinButton
+            type="button"
+            class="shell__pin"
+            [class.is-rail-collapsed]="railCollapsed()"
+            [class.is-slideover-open]="panelOpen()"
+            aria-label="Open display controls"
+            [attr.aria-controls]="pinControls()"
+            (click)="reopenPanel()"
           >
-            <line x1="2.5" y1="4.5" x2="13.5" y2="4.5" />
-            <circle cx="6" cy="4.5" r="1.7" fill="currentColor" stroke="none" />
-            <line x1="2.5" y1="11.5" x2="13.5" y2="11.5" />
-            <circle
-              cx="10.5"
-              cy="11.5"
-              r="1.7"
-              fill="currentColor"
-              stroke="none"
-            />
-          </svg>
-          <span class="shell__pin-label" aria-hidden="true"
-            >Display Controls</span
-          >
-        </button>
+            <svg
+              class="shell__pin-icon"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <line x1="2.5" y1="4.5" x2="13.5" y2="4.5" />
+              <circle
+                cx="6"
+                cy="4.5"
+                r="1.7"
+                fill="currentColor"
+                stroke="none"
+              />
+              <line x1="2.5" y1="11.5" x2="13.5" y2="11.5" />
+              <circle
+                cx="10.5"
+                cy="11.5"
+                r="1.7"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+            <span class="shell__pin-label" aria-hidden="true"
+              >Display Controls</span
+            >
+          </button>
+        }
         <div #scrollContainer class="shell__scroll">
           <div class="shell__container">
             <!-- A page that throws while it renders shows the fallback
@@ -715,7 +720,7 @@ import {
         id="right-panel"
         class="shell__rail"
         [attr.inert]="drawerModal() ? '' : null"
-        [class.shell__rail--collapsed]="railCollapsed()"
+        [class.shell__rail--collapsed]="railCollapsed() || onOverview()"
         aria-label="Page configuration"
       >
         <ngx-right-rail variant="rail" />
@@ -786,7 +791,7 @@ export class AppComponent {
     const activeRoute = this.#router.routerState.snapshot.root.firstChild;
     return activeRoute?.routeConfig?.path === '**'
       ? path
-      : getExamplePath(path);
+      : (findPage(path)?.path ?? path);
   }
 
   /** The path of the current page. A change of only the query string, the
@@ -798,6 +803,30 @@ export class AppComponent {
     ),
     { initialValue: this.#pagePath() },
   );
+
+  /**
+   * Whether the page is an example overview, which has no controls panel. The
+   * first navigation is still in flight when the shell renders, so the first
+   * value comes from its target. Otherwise the panel would show and then go.
+   */
+  protected readonly onOverview = toSignal(
+    this.#router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => isOverview(this.#pagePath())),
+    ),
+    {
+      initialValue: isOverview(
+        (
+          this.#router.currentNavigation()?.finalUrl ?? this.#router.url
+        ).toString(),
+      ),
+    },
+  );
+
+  // oxlint-disable-next-line no-unused-private-class-members -- EffectRef is intentionally kept as a named field to document the side effect.
+  readonly #closePanelOnOverviewEffect = effect(() => {
+    if (this.onOverview()) this.#pageControls.closePanel();
+  });
 
   // Named Angular effect fields are intentionally unread.
   // Angular registers and destroys the effect for the component lifecycle.
@@ -1058,4 +1087,9 @@ export class AppComponent {
       this.closeNav();
     }
   }
+}
+
+function isOverview(url: string): boolean {
+  const path = url.split(/[?#]/u)[0];
+  return DEMO_PAGES.some((page) => page.isOverview && page.path === path);
 }

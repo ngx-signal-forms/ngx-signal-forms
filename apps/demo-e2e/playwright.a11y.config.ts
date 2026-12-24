@@ -14,7 +14,7 @@ import baseConfig from './playwright.config';
  */
 export default defineConfig({
   ...baseConfig,
-  testIgnore: undefined,
+  testIgnore: [],
   // Anchored on a path separator so it matches src/accessibility.spec.ts only,
   // not the existing forms/**/*-accessibility.spec.ts behavioral specs.
   testMatch: /[\\/]accessibility\.spec\.ts$/u,

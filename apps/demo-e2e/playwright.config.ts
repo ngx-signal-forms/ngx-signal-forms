@@ -45,10 +45,10 @@ export default defineConfig({
   updateSnapshots: isCI ? 'none' : 'missing',
   // Stops a hung run before the CI job timeout does, so the reporters still
   // write a report.
-  globalTimeout: isCI ? 15 * 60_000 : undefined,
+  ...(isCI ? { globalTimeout: 15 * 60_000 } : {}),
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
-  workers: isCI ? ciWorkers : undefined,
+  ...(isCI ? { workers: ciWorkers } : {}),
   reporter: [
     ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
@@ -82,22 +82,23 @@ export default defineConfig({
   },
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    ...preset.use,
     baseURL,
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
   /* Run your local dev server before starting the tests */
-  webServer: shouldStartWebServer
+  ...(shouldStartWebServer
     ? {
-        command: 'pnpm nx run demo:serve-e2e',
-        url: webServerAddress,
-        reuseExistingServer: true,
-        cwd: workspaceRoot,
-        timeout: 240000,
+        webServer: {
+          command: 'pnpm nx run demo:serve-e2e',
+          url: webServerAddress,
+          reuseExistingServer: true,
+          cwd: workspaceRoot,
+          timeout: 240000,
+        },
       }
-    : undefined,
+    : {}),
   projects: [
     {
       name: 'chromium',

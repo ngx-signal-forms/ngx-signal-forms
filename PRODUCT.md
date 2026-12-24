@@ -42,7 +42,7 @@ surface-specific design context.
 ## Capabilities and Constraints
 
 - The published package is `@ngx-signal-forms/toolkit`, licensed under MIT.
-- The supported Angular peer range is `>=22.0.0 <23.0.0`. Validate a new
+- The supported Angular peer range is `>=22.0.7 <23.0.0`. Validate a new
   Angular major before extending this range.
 - The package provides root, `/assistive`, `/form-field`, `/headless`, `/vest`,
   and `/testing` entry points. `vest` and `axe-core` are optional integrations.

@@ -91,8 +91,12 @@ import { createAriaInvalidSignal } from '@ngx-signal-forms/toolkit/headless';
     /* Forced-colors mode drops box-shadow but paints the transparent
        outline in a system color, so focus stays visible. */
     :host(:focus-visible) {
-      background-color: color-mix(in srgb, #fbbf24 10%, transparent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, #007bc7 55%, transparent);
+      background-color: color-mix(
+        in srgb,
+        var(--color-rating) 10%,
+        transparent
+      );
+      box-shadow: 0 0 0 3px var(--color-control);
       outline: 2px solid transparent;
       outline-offset: 2px;
     }
@@ -122,27 +126,21 @@ import { createAriaInvalidSignal } from '@ngx-signal-forms/toolkit/headless';
       .star:hover:not(.star--disabled) {
         transform: scale(1.14);
         filter: drop-shadow(
-          0 0 0.35rem color-mix(in srgb, #fbbf24 35%, transparent)
+          0 0 0.35rem color-mix(in srgb, var(--color-rating) 35%, transparent)
         );
       }
     }
 
     .star--filled {
-      color: #fbbf24;
+      color: var(--color-rating);
     }
 
     .star--empty {
-      color: #d1d5db;
+      color: var(--color-control-border);
     }
 
     .star--disabled {
       cursor: not-allowed;
-    }
-
-    :host-context(.dark) {
-      .star--empty {
-        color: #4b5563;
-      }
     }
   `,
   template: `

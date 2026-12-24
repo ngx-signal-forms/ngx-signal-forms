@@ -8,7 +8,7 @@ import { YourFirstFormPage } from '../../page-objects/your-first-form.page';
 
 /**
  * Tests for "Your First Form with Toolkit" demo
- * Route: /getting-started/your-first-form
+ * Route: /getting-started/your-first-form/live
  *
  * This example demonstrates the POM (Page Object Model) pattern with fixtures
  * for reusable test logic across the demo application.

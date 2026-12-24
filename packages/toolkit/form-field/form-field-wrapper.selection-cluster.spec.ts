@@ -58,7 +58,7 @@ describe('NgxFormFieldWrapper selection cluster', () => {
       container.querySelector('[id="delivery-method-error"]'),
     ).toHaveTextContent('Preferred contact method is required');
     // A <label> names one control; the group heading must not be one.
-    expect(heading).not.toBeNull();
+    expect(heading).toHaveTextContent('Delivery option');
     expect(heading).not.toBeInstanceOf(HTMLLabelElement);
   });
 
@@ -179,9 +179,12 @@ describe('NgxFormFieldWrapper selection cluster', () => {
     const describedBy = wrapper.getAttribute('aria-describedby');
     expect(labelledBy).toBe('x-other-id-label');
     expect(describedBy).toBe('x-other-id-error');
-    for (const token of [labelledBy, describedBy]) {
-      expect(container.querySelector(`#${token}`)).toBeTruthy();
-    }
+    expect(container.querySelector(`[id="${labelledBy}"]`)).toHaveTextContent(
+      'Delivery option',
+    );
+    expect(container.querySelector(`[id="${describedBy}"]`)).toHaveTextContent(
+      'Pick a delivery option',
+    );
   });
 
   it('does not make a cluster of a single checkbox', async () => {

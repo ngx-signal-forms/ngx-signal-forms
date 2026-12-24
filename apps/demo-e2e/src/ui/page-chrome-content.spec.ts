@@ -1,11 +1,9 @@
-import { DEMO_CATEGORIES } from '@ngx-signal-forms/demo-shared';
+import { DEMO_PAGES } from '@ngx-signal-forms/demo-examples';
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 test.describe('Demo Application - Page Chrome & Content', () => {
   test('should keep app chrome visible across all routes', async ({ page }) => {
-    const allLinks = DEMO_CATEGORIES.flatMap((category) => category.links);
-
-    for (const link of allLinks) {
+    for (const link of DEMO_PAGES) {
       await page.goto(link.path);
       await page.waitForLoadState('domcontentloaded');
 
@@ -22,11 +20,7 @@ test.describe('Demo Application - Page Chrome & Content', () => {
   test('should render display configuration panel on routes that expose controls', async ({
     page,
   }) => {
-    const controlledLinks = DEMO_CATEGORIES.flatMap((category) =>
-      category.links.filter((link) => link.hasControls),
-    );
-
-    for (const link of controlledLinks) {
+    for (const link of DEMO_PAGES.filter(({ hasControls }) => hasControls)) {
       await page.goto(link.path);
       await page.waitForLoadState('domcontentloaded');
 

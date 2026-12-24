@@ -1,0 +1,63 @@
+name: Playwright image
+
+# Names the Playwright container image for the jobs that run browsers. The
+# image holds the browsers and their system libraries, so those jobs download
+# neither. The tag comes from pnpm-lock.yaml, so a Playwright bump needs no
+# edit here. Each Playwright version runs only its own browser builds.
+
+on:
+  workflow_call:
+    outputs:
+      image:
+        description: The image for `jobs.<job_id>.container.image`.
+        value: ${{ jobs.image.outputs.image }}
+
+permissions: {}
+
+jobs:
+  image:
+    name: Read the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: pnpm-lock.yaml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # The container jobs run as `--user 1001`, so that they own the files that
+      # the runner user checks out. This job runs on the host, where a runner
+      # image with another uid fails here with the reason.
+      - name: Require the runner uid of the container jobs
+        run: |
+          if [[ "$(id -u)" != 1001 ]]; then
+            echo "::error::The runner uid is $(id -u), not 1001. Change '--user 1001' in each job that uses this workflow's image."
+            exit 1
+          fi
+        shell: bash
+
+      # Reads the resolved versions from the `packages` section, so a catalog or
+      # importer specifier cannot stand in for the installed version.
+      # `resolute` is Ubuntu 26.04. It does not need to match `ubuntu-latest`,
+      # because every step of a container job runs in the image.
+      - name: Make the image name
+        id: image
+        run: |
+          versions=$(awk '
+            /^[^ ]/ { section = $1 }
+            section == "packages:" && sub(/^  \047@playwright\/test@/, "") {
+              sub(/[(\047].*/, "")
+              print
+            }
+          ' pnpm-lock.yaml | sort -u)
+          if [[ ! "$versions" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::pnpm-lock.yaml must resolve exactly one @playwright/test version. Found: '${versions//$'\n'/ }'"
+            exit 1
+          fi
+          echo "image=mcr.microsoft.com/playwright:v$versions-resolute" | tee -a "$GITHUB_OUTPUT"
+        shell: bash

@@ -10,6 +10,9 @@
   // two sets of types must not share a program.
   "extends": "./tsconfig.spec.json",
   "compilerOptions": {
+    // The Vitest configs import `./vitest.shared.mts` by its full name.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": [
       "vitest/globals",
       "vitest/importMeta",
@@ -19,5 +22,5 @@
     ]
   },
   "exclude": ["./**/*.browser.spec.ts", "./api-reports/**"],
-  "files": ["test-setup.ts"]
+  "files": ["test-setup.ts", "vitest.jsdom.config.mts"]
 }

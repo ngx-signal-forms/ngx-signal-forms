@@ -4,7 +4,7 @@ Playwright tests for `apps/demo`.
 
 ## Test organization
 
-- `ui/` tests the app shell and UI behavior (`navigation.spec.ts`, `page-chrome-content.spec.ts`, `responsive.spec.ts`, `route-focus.spec.ts`).
+- `ui/` tests the app shell and UI behavior (`example-screens.spec.ts`, `navigation.spec.ts`, `page-chrome-content.spec.ts`, `responsive.spec.ts`, `route-focus.spec.ts`).
 - `forms/` tests toolkit behavior grouped by demo section (`01-getting-started/`, `02-toolkit-core/`, `03-headless/`, `04-form-field-wrapper/`, `05-advanced/`) plus `route-sweep.spec.ts`, which checks every demo route renders with no browser errors.
 - `accessibility.spec.ts` runs the WCAG 2.2 AA route sweep against the a11y baseline. `demo-e2e:a11y` runs it, and `playwright.config.ts` excludes it from functional `e2e` runs.
 - `fixtures/` holds shared ARIA selectors (`aria-selectors.ts`) and form validation helpers (`form-validation.fixture.ts`).
