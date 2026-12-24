@@ -110,7 +110,7 @@ describe('WizardStore draft resume', () => {
     store.commitDestinations();
 
     expect(store.travelerDraft().firstName).toBe('Grace');
-    expect(store.destinations()[0].city).toBe('Osaka');
+    expect(store.destinations()[0]?.city).toBe('Osaka');
   });
 
   it('shows an error and stays empty and usable when the load fails', async () => {

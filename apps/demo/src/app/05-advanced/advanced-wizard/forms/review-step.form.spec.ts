@@ -266,10 +266,10 @@ describe('createReviewStepForm', () => {
 
       const form = setup(createEmptyTraveler(), [destination]);
 
-      expect(form.destinationsDisplay()[0].dates).toBe(
+      expect(form.destinationsDisplay()[0]?.dates).toBe(
         'Invalid date - Mar 20, 2031',
       );
-      expect(form.destinationsDisplay()[0].activities[0].date).toBe(
+      expect(form.destinationsDisplay()[0]?.activities[0]?.date).toBe(
         'Invalid date',
       );
     });

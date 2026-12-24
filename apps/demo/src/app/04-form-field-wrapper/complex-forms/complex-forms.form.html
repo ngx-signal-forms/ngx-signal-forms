@@ -207,14 +207,14 @@
       <ngx-form-field-wrapper
         [appearance]="appearance()"
         [orientation]="orientation()"
-        [formField]="complexForm.skills[i].name"
+        [formField]="skill.name"
         [fieldName]="'skill-' + i + '-name'"
       >
         <label [for]="'skill-' + i + '-name'">Skill Name</label>
         <input
           [id]="'skill-' + i + '-name'"
           type="text"
-          [formField]="complexForm.skills[i].name"
+          [formField]="skill.name"
           placeholder="e.g., Angular"
         />
         <button
@@ -231,7 +231,7 @@
       <ngx-form-field-wrapper
         [appearance]="appearance()"
         [orientation]="orientation()"
-        [formField]="complexForm.skills[i].level"
+        [formField]="skill.level"
         [fieldName]="'skill-' + i + '-level'"
       >
         <label [for]="'skill-' + i + '-level'">Level (1-10)</label>
@@ -239,7 +239,7 @@
           [id]="'skill-' + i + '-level'"
           type="number"
           inputmode="numeric"
-          [formField]="complexForm.skills[i].level"
+          [formField]="skill.level"
         />
       </ngx-form-field-wrapper>
     </div>
@@ -276,25 +276,22 @@
       <ngx-form-field-wrapper
         [appearance]="appearance()"
         [orientation]="orientation()"
-        [formField]="complexForm.contacts[i].type"
+        [formField]="contact.type"
         [fieldName]="'contact-' + i + '-type'"
       >
         <label [for]="'contact-' + i + '-type'">Type</label>
-        <select
-          [id]="'contact-' + i + '-type'"
-          [formField]="complexForm.contacts[i].type"
-        >
+        <select [id]="'contact-' + i + '-type'" [formField]="contact.type">
           <option value="">Select…</option>
           <option value="email">Email</option>
           <option value="phone">Phone</option>
         </select>
       </ngx-form-field-wrapper>
 
-      @let contactType = complexForm.contacts[i].type().value();
+      @let contactType = contact.type().value();
       <ngx-form-field-wrapper
         [appearance]="appearance()"
         [orientation]="orientation()"
-        [formField]="complexForm.contacts[i].value"
+        [formField]="contact.value"
         [fieldName]="'contact-' + i + '-value'"
       >
         @if (contactType === 'email') {
@@ -334,7 +331,7 @@
         <input
           [id]="'contact-' + i + '-value'"
           type="text"
-          [formField]="complexForm.contacts[i].value"
+          [formField]="contact.value"
           [placeholder]="
                   contactType === 'email'
                     ? 'user@example.com'

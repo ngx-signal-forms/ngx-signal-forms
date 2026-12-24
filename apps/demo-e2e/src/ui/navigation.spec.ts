@@ -1,6 +1,7 @@
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
-import { DEMO_CATEGORIES, DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
+import { NAV_CATEGORIES } from '@ngx-signal-forms/demo-examples';
+import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 test.describe('Demo Application - Navigation & Shell', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(`/`);
@@ -24,7 +25,7 @@ test.describe('Demo Application - Navigation & Shell', () => {
 
   test('should display all navigation categories', async ({ page }) => {
     await test.step('Verify all category headers are visible', async () => {
-      const categories = DEMO_CATEGORIES.map((c) => c.label);
+      const categories = NAV_CATEGORIES.map((c) => c.label);
       // The category buttons are in the nav-tree component which has its own nav
       const navTree = page.getByLabel('Documentation sections');
 
@@ -45,8 +46,8 @@ test.describe('Demo Application - Navigation & Shell', () => {
     await test.step('Verify links are accessible by navigating to each category', async () => {
       const navTree = page.getByLabel('Documentation sections');
 
-      for (const category of DEMO_CATEGORIES) {
-        await page.goto(category.links[0].path);
+      for (const category of NAV_CATEGORIES) {
+        await page.goto(`/${category.id}`);
         await page.waitForLoadState('domcontentloaded');
 
         await expect(navTree).toBeVisible();

@@ -29,9 +29,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
         <div
           class="empty-state rounded-lg border-2 border-dashed p-8 text-center"
         >
-          <p class="mb-4 text-gray-500 dark:text-gray-400">
-            No destinations added yet.
-          </p>
+          <p class="text-text-muted mb-4">No destinations added yet.</p>
           <button
             type="button"
             class="btn-primary"
@@ -48,346 +46,350 @@ import { WizardStepInterface } from '../wizard-step.interface';
         track destination.id;
         let destIdx = $index
       ) {
-        <fieldset class="destination-card mb-4 rounded-lg border p-4">
-          <legend class="px-2 text-lg font-medium">
-            Destination {{ destIdx + 1 }}
-          </legend>
+        @let destinationForm = tripForm.destinations[destIdx];
+        @if (destinationForm) {
+          <fieldset class="destination-card mb-4 rounded-lg border p-4">
+            <legend class="px-2 text-lg font-medium">
+              Destination {{ destIdx + 1 }}
+            </legend>
 
-          <div class="mb-4 flex items-center justify-end">
-            <button
-              type="button"
-              class="text-red-500 hover:text-red-700"
-              (click)="store.removeDestination(destIdx)"
-              [attr.aria-label]="'Remove destination ' + (destIdx + 1)"
-            >
-              Remove
-            </button>
-          </div>
-
-          <div class="mb-4 grid grid-cols-1 gap-4 @md:grid-cols-2">
-            <!-- Country -->
-            <ngx-form-field-wrapper
-              [formField]="tripForm.destinations[destIdx].country"
-              [appearance]="appearance()"
-              [orientation]="orientation()"
-            >
-              <label [for]="'dest-country-' + destIdx">Country</label>
-              <input
-                [id]="'dest-country-' + destIdx"
-                type="text"
-                [formField]="tripForm.destinations[destIdx].country"
-              />
-            </ngx-form-field-wrapper>
-
-            <!-- City -->
-            <ngx-form-field-wrapper
-              [formField]="tripForm.destinations[destIdx].city"
-              [appearance]="appearance()"
-              [orientation]="orientation()"
-            >
-              <label [for]="'dest-city-' + destIdx">City</label>
-              <input
-                [id]="'dest-city-' + destIdx"
-                type="text"
-                [formField]="tripForm.destinations[destIdx].city"
-              />
-            </ngx-form-field-wrapper>
-          </div>
-
-          <div class="mb-4 grid grid-cols-1 gap-4 @md:grid-cols-2">
-            <!-- Arrival Date -->
-            <ngx-form-field-wrapper
-              [formField]="tripForm.destinations[destIdx].arrivalDate"
-              [appearance]="appearance()"
-              [orientation]="orientation()"
-            >
-              <label [for]="'dest-arrival-' + destIdx">Arrival Date</label>
-              <input
-                [id]="'dest-arrival-' + destIdx"
-                type="date"
-                [attr.min]="today"
-                [formField]="tripForm.destinations[destIdx].arrivalDate"
-              />
-            </ngx-form-field-wrapper>
-
-            <!-- Departure Date -->
-            <ngx-form-field-wrapper
-              [formField]="tripForm.destinations[destIdx].departureDate"
-              [appearance]="appearance()"
-              [orientation]="orientation()"
-            >
-              <label [for]="'dest-departure-' + destIdx">
-                Departure Date
-              </label>
-              <input
-                [id]="'dest-departure-' + destIdx"
-                type="date"
-                [attr.min]="dayAfter(destination.arrivalDate)"
-                [formField]="tripForm.destinations[destIdx].departureDate"
-              />
-              <ngx-form-field-hint>
-                Must be after arrival date
-              </ngx-form-field-hint>
-            </ngx-form-field-wrapper>
-          </div>
-
-          <!-- Accommodation -->
-          <ngx-form-field-wrapper
-            [formField]="tripForm.destinations[destIdx].accommodation"
-            [appearance]="appearance()"
-            [orientation]="orientation()"
-            class="mb-4"
-          >
-            <label [for]="'dest-accommodation-' + destIdx">Accommodation</label>
-            <input
-              [id]="'dest-accommodation-' + destIdx"
-              type="text"
-              [formField]="tripForm.destinations[destIdx].accommodation"
-            />
-            <ngx-form-field-hint>
-              Hotel name, Airbnb address, etc.
-            </ngx-form-field-hint>
-          </ngx-form-field-wrapper>
-
-          <!-- Activities Section -->
-          <div class="activities-section mt-4 border-l-2 border-gray-200 pl-4">
-            <div class="mb-3 flex items-center justify-between">
-              <h4 class="font-medium">Activities</h4>
+            <div class="mb-4 flex items-center justify-end">
               <button
                 type="button"
-                class="text-sm text-blue-500 hover:text-blue-700"
-                (click)="store.addActivity(destIdx)"
+                class="text-error hover:underline"
+                (click)="store.removeDestination(destIdx)"
+                [attr.aria-label]="'Remove destination ' + (destIdx + 1)"
               >
-                + Add Activity
+                Remove
               </button>
             </div>
 
-            @for (
-              activity of destination.activities;
-              track activity.id;
-              let actIdx = $index
-            ) {
-              <div
-                class="activity-card mb-3 rounded bg-gray-50 p-3"
-                role="group"
-                [attr.aria-labelledby]="'act-label-' + destIdx + '-' + actIdx"
+            <div class="mb-4 grid grid-cols-1 gap-4 @md:grid-cols-2">
+              <!-- Country -->
+              <ngx-form-field-wrapper
+                [formField]="destinationForm.country"
+                [appearance]="appearance()"
+                [orientation]="orientation()"
               >
-                <div class="mb-2 flex items-start justify-between">
-                  <span
-                    class="text-sm text-gray-600 dark:text-gray-300"
-                    [id]="'act-label-' + destIdx + '-' + actIdx"
-                    >Activity {{ actIdx + 1 }}</span
-                  >
-                  <button
-                    type="button"
-                    class="text-sm text-red-400 hover:text-red-600"
-                    (click)="store.removeActivity(destIdx, actIdx)"
-                    [attr.aria-label]="
-                      'Remove activity ' +
-                      (actIdx + 1) +
-                      ' for destination ' +
-                      (destIdx + 1)
-                    "
-                  >
-                    Remove
-                  </button>
-                </div>
+                <label [for]="'dest-country-' + destIdx">Country</label>
+                <input
+                  [id]="'dest-country-' + destIdx"
+                  type="text"
+                  [formField]="destinationForm.country"
+                />
+              </ngx-form-field-wrapper>
 
-                <div class="mb-2 grid grid-cols-3 gap-2">
-                  <!-- Activity Name -->
-                  <ngx-form-field-wrapper
-                    [formField]="
-                      tripForm.destinations[destIdx].activities[actIdx].name
-                    "
-                    [appearance]="appearance()"
-                    [orientation]="orientation()"
-                  >
-                    <label
-                      [for]="'act-name-' + destIdx + '-' + actIdx"
-                      class="text-xs"
-                    >
-                      Activity Name
-                    </label>
-                    <input
-                      [id]="'act-name-' + destIdx + '-' + actIdx"
-                      type="text"
-                      [formField]="
-                        tripForm.destinations[destIdx].activities[actIdx].name
-                      "
-                    />
-                  </ngx-form-field-wrapper>
+              <!-- City -->
+              <ngx-form-field-wrapper
+                [formField]="destinationForm.city"
+                [appearance]="appearance()"
+                [orientation]="orientation()"
+              >
+                <label [for]="'dest-city-' + destIdx">City</label>
+                <input
+                  [id]="'dest-city-' + destIdx"
+                  type="text"
+                  [formField]="destinationForm.city"
+                />
+              </ngx-form-field-wrapper>
+            </div>
 
-                  <!-- Activity Date -->
-                  <ngx-form-field-wrapper
-                    [formField]="
-                      tripForm.destinations[destIdx].activities[actIdx].date
-                    "
-                    [appearance]="appearance()"
-                    [orientation]="orientation()"
-                  >
-                    <label
-                      [for]="'act-date-' + destIdx + '-' + actIdx"
-                      class="text-xs"
-                    >
-                      Date
-                    </label>
-                    <input
-                      [id]="'act-date-' + destIdx + '-' + actIdx"
-                      type="date"
-                      [attr.min]="destination.arrivalDate || null"
-                      [attr.max]="destination.departureDate || null"
-                      [formField]="
-                        tripForm.destinations[destIdx].activities[actIdx].date
-                      "
-                    />
-                  </ngx-form-field-wrapper>
+            <div class="mb-4 grid grid-cols-1 gap-4 @md:grid-cols-2">
+              <!-- Arrival Date -->
+              <ngx-form-field-wrapper
+                [formField]="destinationForm.arrivalDate"
+                [appearance]="appearance()"
+                [orientation]="orientation()"
+              >
+                <label [for]="'dest-arrival-' + destIdx">Arrival Date</label>
+                <input
+                  [id]="'dest-arrival-' + destIdx"
+                  type="date"
+                  [attr.min]="today"
+                  [formField]="destinationForm.arrivalDate"
+                />
+              </ngx-form-field-wrapper>
 
-                  <!-- Activity Duration -->
-                  <ngx-form-field-wrapper
-                    [formField]="
-                      tripForm.destinations[destIdx].activities[actIdx].duration
-                    "
-                    [appearance]="appearance()"
-                    [orientation]="orientation()"
-                  >
-                    <label
-                      [for]="'act-duration-' + destIdx + '-' + actIdx"
-                      class="text-xs"
-                    >
-                      Duration (hrs)
-                    </label>
-                    <input
-                      [id]="'act-duration-' + destIdx + '-' + actIdx"
-                      type="number"
-                      [formField]="
-                        tripForm.destinations[destIdx].activities[actIdx]
-                          .duration
-                      "
-                    />
-                  </ngx-form-field-wrapper>
-                </div>
+              <!-- Departure Date -->
+              <ngx-form-field-wrapper
+                [formField]="destinationForm.departureDate"
+                [appearance]="appearance()"
+                [orientation]="orientation()"
+              >
+                <label [for]="'dest-departure-' + destIdx">
+                  Departure Date
+                </label>
+                <input
+                  [id]="'dest-departure-' + destIdx"
+                  type="date"
+                  [attr.min]="dayAfter(destination.arrivalDate)"
+                  [formField]="destinationForm.departureDate"
+                />
+                <ngx-form-field-hint>
+                  Must be after arrival date
+                </ngx-form-field-hint>
+              </ngx-form-field-wrapper>
+            </div>
 
-                <!-- Requirements Section -->
-                <div
-                  class="requirements-section mt-2 border-l border-gray-300 pl-3"
-                  role="group"
-                  [attr.aria-labelledby]="'req-label-' + destIdx + '-' + actIdx"
+            <!-- Accommodation -->
+            <ngx-form-field-wrapper
+              [formField]="destinationForm.accommodation"
+              [appearance]="appearance()"
+              [orientation]="orientation()"
+              class="mb-4"
+            >
+              <label [for]="'dest-accommodation-' + destIdx"
+                >Accommodation</label
+              >
+              <input
+                [id]="'dest-accommodation-' + destIdx"
+                type="text"
+                [formField]="destinationForm.accommodation"
+              />
+              <ngx-form-field-hint>
+                Hotel name, Airbnb address, etc.
+              </ngx-form-field-hint>
+            </ngx-form-field-wrapper>
+
+            <!-- Activities Section -->
+            <div class="activities-section border-border mt-4 border-l-2 pl-4">
+              <div class="mb-3 flex items-center justify-between">
+                <h4 class="font-medium">Activities</h4>
+                <button
+                  type="button"
+                  class="text-link hover:text-link-hover text-sm"
+                  (click)="store.addActivity(destIdx)"
                 >
-                  <div class="mb-2 flex items-center justify-between">
-                    <span
-                      class="text-xs text-gray-500 dark:text-gray-400"
-                      [id]="'req-label-' + destIdx + '-' + actIdx"
-                      >Requirements</span
-                    >
-                    <button
-                      type="button"
-                      class="text-xs text-blue-400 hover:text-blue-600"
-                      (click)="store.addRequirement(destIdx, actIdx)"
-                    >
-                      + Add
-                    </button>
-                  </div>
+                  + Add Activity
+                </button>
+              </div>
 
-                  @for (
-                    req of activity.requirements;
-                    track req.id;
-                    let reqIdx = $index
-                  ) {
-                    <div class="requirement-item mb-1 flex gap-2">
-                      <label
-                        class="sr-only"
-                        [for]="
-                          'req-description-' +
-                          destIdx +
-                          '-' +
-                          actIdx +
-                          '-' +
-                          reqIdx
-                        "
+              @for (
+                activity of destination.activities;
+                track activity.id;
+                let actIdx = $index
+              ) {
+                @let activityForm = destinationForm.activities[actIdx];
+                @if (activityForm) {
+                  <div
+                    class="activity-card bg-bg mb-3 rounded p-3"
+                    role="group"
+                    [attr.aria-labelledby]="
+                      'act-label-' + destIdx + '-' + actIdx
+                    "
+                  >
+                    <div class="mb-2 flex items-start justify-between">
+                      <span
+                        class="text-text-muted text-sm"
+                        [id]="'act-label-' + destIdx + '-' + actIdx"
+                        >Activity {{ actIdx + 1 }}</span
                       >
-                        Requirement description
-                      </label>
-                      <input
-                        type="text"
-                        class="form-input-xs flex-1"
-                        placeholder="Description"
-                        [id]="
-                          'req-description-' +
-                          destIdx +
-                          '-' +
-                          actIdx +
-                          '-' +
-                          reqIdx
-                        "
-                        [formField]="
-                          tripForm.destinations[destIdx].activities[actIdx]
-                            .requirements[reqIdx].description
-                        "
-                      />
-                      <label
-                        class="sr-only"
-                        [for]="
-                          'req-type-' + destIdx + '-' + actIdx + '-' + reqIdx
-                        "
-                      >
-                        Requirement type
-                      </label>
-                      <select
-                        class="form-input-xs"
-                        [id]="
-                          'req-type-' + destIdx + '-' + actIdx + '-' + reqIdx
-                        "
-                        [formField]="
-                          tripForm.destinations[destIdx].activities[actIdx]
-                            .requirements[reqIdx].type
-                        "
-                      >
-                        <option value="visa">Visa</option>
-                        <option value="vaccination">Vaccination</option>
-                        <option value="insurance">Insurance</option>
-                        <option value="document">Document</option>
-                        <option value="other">Other</option>
-                      </select>
                       <button
                         type="button"
-                        class="text-xs text-red-400 hover:text-red-600"
-                        (click)="
-                          store.removeRequirement(destIdx, actIdx, reqIdx)
-                        "
+                        class="text-error text-sm hover:underline"
+                        (click)="store.removeActivity(destIdx, actIdx)"
                         [attr.aria-label]="
-                          'Remove requirement ' +
-                          (reqIdx + 1) +
-                          ' for activity ' +
-                          (actIdx + 1)
+                          'Remove activity ' +
+                          (actIdx + 1) +
+                          ' for destination ' +
+                          (destIdx + 1)
                         "
                       >
-                        ✕
+                        Remove
                       </button>
                     </div>
-                    <ngx-form-field-error
-                      [formField]="
-                        tripForm.destinations[destIdx].activities[actIdx]
-                          .requirements[reqIdx].description
+
+                    <div class="mb-2 grid grid-cols-3 gap-2">
+                      <!-- Activity Name -->
+                      <ngx-form-field-wrapper
+                        [formField]="activityForm.name"
+                        [appearance]="appearance()"
+                        [orientation]="orientation()"
+                      >
+                        <label
+                          [for]="'act-name-' + destIdx + '-' + actIdx"
+                          class="text-xs"
+                        >
+                          Activity Name
+                        </label>
+                        <input
+                          [id]="'act-name-' + destIdx + '-' + actIdx"
+                          type="text"
+                          [formField]="activityForm.name"
+                        />
+                      </ngx-form-field-wrapper>
+
+                      <!-- Activity Date -->
+                      <ngx-form-field-wrapper
+                        [formField]="activityForm.date"
+                        [appearance]="appearance()"
+                        [orientation]="orientation()"
+                      >
+                        <label
+                          [for]="'act-date-' + destIdx + '-' + actIdx"
+                          class="text-xs"
+                        >
+                          Date
+                        </label>
+                        <input
+                          [id]="'act-date-' + destIdx + '-' + actIdx"
+                          type="date"
+                          [attr.min]="destination.arrivalDate || null"
+                          [attr.max]="destination.departureDate || null"
+                          [formField]="activityForm.date"
+                        />
+                      </ngx-form-field-wrapper>
+
+                      <!-- Activity Duration -->
+                      <ngx-form-field-wrapper
+                        [formField]="activityForm.duration"
+                        [appearance]="appearance()"
+                        [orientation]="orientation()"
+                      >
+                        <label
+                          [for]="'act-duration-' + destIdx + '-' + actIdx"
+                          class="text-xs"
+                        >
+                          Duration (hrs)
+                        </label>
+                        <input
+                          [id]="'act-duration-' + destIdx + '-' + actIdx"
+                          type="number"
+                          [formField]="activityForm.duration"
+                        />
+                      </ngx-form-field-wrapper>
+                    </div>
+
+                    <!-- Requirements Section -->
+                    <div
+                      class="requirements-section border-border-strong mt-2 border-l pl-3"
+                      role="group"
+                      [attr.aria-labelledby]="
+                        'req-label-' + destIdx + '-' + actIdx
                       "
-                      [fieldName]="
-                        'req-description-' +
-                        destIdx +
-                        '-' +
-                        actIdx +
-                        '-' +
-                        reqIdx
-                      "
-                    />
-                  }
-                </div>
-              </div>
-            } @empty {
-              <p class="text-sm text-gray-500 italic dark:text-gray-400">
-                No activities added
-              </p>
-            }
-          </div>
-        </fieldset>
+                    >
+                      <div class="mb-2 flex items-center justify-between">
+                        <span
+                          class="text-text-muted text-xs"
+                          [id]="'req-label-' + destIdx + '-' + actIdx"
+                          >Requirements</span
+                        >
+                        <button
+                          type="button"
+                          class="text-link hover:text-link-hover text-xs"
+                          (click)="store.addRequirement(destIdx, actIdx)"
+                        >
+                          + Add
+                        </button>
+                      </div>
+
+                      @for (
+                        req of activity.requirements;
+                        track req.id;
+                        let reqIdx = $index
+                      ) {
+                        @let requirementForm =
+                          activityForm.requirements[reqIdx];
+                        @if (requirementForm) {
+                          <div class="requirement-item mb-1 flex gap-2">
+                            <label
+                              class="sr-only"
+                              [for]="
+                                'req-description-' +
+                                destIdx +
+                                '-' +
+                                actIdx +
+                                '-' +
+                                reqIdx
+                              "
+                            >
+                              Requirement description
+                            </label>
+                            <input
+                              type="text"
+                              class="form-input-xs flex-1"
+                              placeholder="Description"
+                              [id]="
+                                'req-description-' +
+                                destIdx +
+                                '-' +
+                                actIdx +
+                                '-' +
+                                reqIdx
+                              "
+                              [formField]="requirementForm.description"
+                            />
+                            <label
+                              class="sr-only"
+                              [for]="
+                                'req-type-' +
+                                destIdx +
+                                '-' +
+                                actIdx +
+                                '-' +
+                                reqIdx
+                              "
+                            >
+                              Requirement type
+                            </label>
+                            <select
+                              class="form-input-xs"
+                              [id]="
+                                'req-type-' +
+                                destIdx +
+                                '-' +
+                                actIdx +
+                                '-' +
+                                reqIdx
+                              "
+                              [formField]="requirementForm.type"
+                            >
+                              <option value="visa">Visa</option>
+                              <option value="vaccination">Vaccination</option>
+                              <option value="insurance">Insurance</option>
+                              <option value="document">Document</option>
+                              <option value="other">Other</option>
+                            </select>
+                            <button
+                              type="button"
+                              class="text-error text-xs hover:underline"
+                              (click)="
+                                store.removeRequirement(destIdx, actIdx, reqIdx)
+                              "
+                              [attr.aria-label]="
+                                'Remove requirement ' +
+                                (reqIdx + 1) +
+                                ' for activity ' +
+                                (actIdx + 1)
+                              "
+                            >
+                              ✕
+                            </button>
+                          </div>
+                          <ngx-form-field-error
+                            [formField]="requirementForm.description"
+                            [fieldName]="
+                              'req-description-' +
+                              destIdx +
+                              '-' +
+                              actIdx +
+                              '-' +
+                              reqIdx
+                            "
+                          />
+                        }
+                      }
+                    </div>
+                  </div>
+                }
+              } @empty {
+                <p class="text-text-muted text-sm italic">
+                  No activities added
+                </p>
+              }
+            </div>
+          </fieldset>
+        }
       }
 
       @if (hasDestinations()) {

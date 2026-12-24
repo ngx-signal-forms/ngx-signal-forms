@@ -13,20 +13,24 @@ The tokens live in `src/styles.scss` (`@theme` and `.dark`). The app-chrome toke
 
 ## Color
 
-| Token                                                | Light                   | Dark                    | Use                                      |
-| ---------------------------------------------------- | ----------------------- | ----------------------- | ---------------------------------------- |
-| `--color-bg`                                         | gray-50                 | gray-900                | Page background                          |
-| `--color-bg-elevated`                                | white                   | gray-800                | Cards, inputs, panels                    |
-| `--color-text`                                       | gray-900                | gray-100                | Body text                                |
-| `--color-text-muted`                                 | gray-600                | gray-400                | Hints, captions, secondary text          |
-| `--color-placeholder`                                | gray-500                | gray-400                | Input placeholders                       |
-| `--color-border`                                     | gray-200                | gray-700                | Borders, dividers                        |
-| `--color-border-focus`                               | indigo-600              | violet-400              | Focus outlines                           |
-| `--color-brand-strong`                               | indigo-600              | —                       | Brand text and links                     |
-| `--gradient-brand`                                   | indigo-600 → violet-600 | same                    | Primary button fill (white text ≥ 5.7:1) |
-| `--gradient-brand-text`                              | indigo-600 → violet-600 | indigo-400 → violet-300 | Logo and page title only                 |
-| `--color-error` / `-soft` / `-border`                | red-700 on `#fdebeb`    | red-300 on red-900/20   | Error text, alert surface and border     |
-| `--color-success`, `--color-warning`, `--color-info` | 700 shades              | 300 shades              | Status text                              |
+| Token                                                 | Light                   | Dark                    | Use                                      |
+| ----------------------------------------------------- | ----------------------- | ----------------------- | ---------------------------------------- |
+| `--color-bg`                                          | gray-50                 | gray-900                | Page background                          |
+| `--color-bg-elevated`                                 | white                   | gray-800                | Cards, inputs, panels                    |
+| `--color-text`                                        | gray-900                | gray-100                | Body text                                |
+| `--color-text-muted`                                  | gray-600                | gray-400                | Hints, captions, secondary text          |
+| `--color-placeholder`                                 | gray-500                | gray-400                | Input placeholders                       |
+| `--color-border`                                      | gray-200                | gray-700                | Borders, dividers                        |
+| `--color-border-focus`                                | indigo-600              | violet-400              | Focus outlines                           |
+| `--color-brand-strong`                                | indigo-600              | —                       | Brand text and links                     |
+| `--gradient-brand`                                    | indigo-600 → violet-600 | same                    | Primary button fill (white text ≥ 5.7:1) |
+| `--gradient-brand-text`                               | indigo-600 → violet-600 | indigo-400 → violet-300 | Logo and page title only                 |
+| `--color-error` / `-soft` / `-border`                 | red-700 on `#fdebeb`    | red-300 on red-900/20   | Error text, alert surface and border     |
+| `--color-success`, `--color-warning`, `--color-info`  | 700 shades              | 300 shades              | Status text                              |
+| `--color-success-soft`, `-warning-soft`, `-info-soft` | 50 or 100 shades        | 900 shades at 20–30%    | Status surface, under its status text    |
+| `--color-success-border`                              | green-300               | green-300 at 40%        | Border of a success message              |
+| `--color-info-border`                                 | blue-200                | blue-300 at 35%         | Border of an info note                   |
+| `--color-success-fill`                                | green-700               | same                    | Fill under white text                    |
 
 ### App chrome
 
@@ -46,8 +50,24 @@ The shell, nav tree, right rail and segmented toggles use the gray family, like 
 | `--color-warning-border`                   | amber-500 at 38%          | amber-400 at 34%              | Dashed warning divider                 |
 | `--color-backdrop`, `--color-shadow`       | gray-900 at 40%, gray-900 | same, black                   | Modal scrim; mix into shadows          |
 
+### Custom controls
+
+The switch, the star rating and the datepicker sit inside a toolkit field, so their accent is the toolkit's blue and not the brand indigo.
+
+| Token                     | Light     | Dark      | Use                                         |
+| ------------------------- | --------- | --------- | ------------------------------------------- |
+| `--color-control`         | `#007bc7` | blue-400  | Focus outline, border of today's date       |
+| `--color-control-fill`    | `#007bc7` | same      | Fill under white: switch on, selected day   |
+| `--color-control-off`     | gray-500  | same      | Switch track when off, under the white knob |
+| `--color-control-border`  | gray-500  | gray-400  | Input and button borders, empty stars (3:1) |
+| `--color-control-invalid` | `#db1818` | red-300   | Border of an invalid control                |
+| `--color-rating`          | amber-600 | amber-400 | Filled stars                                |
+
+### Color rules
+
 - Use the gradient only on the logo, the page title and the primary button. Use solid colors for everything else.
 - In dark mode, use gray-400 or lighter for muted text. gray-500 fails on gray-900.
+- On a status surface, write a short message in its status color and a longer note in `--color-text`.
 - Don't use `#db1818` as text on `#fdebeb` (4.39:1). Use `--color-error`.
 
 ## Type
@@ -114,6 +134,15 @@ The main column is not as wide as the window: the nav and the rail take a changi
 - Do not clip segmented toggles with `overflow: hidden`; focus outlines must
   stay visible.
 - `shadow-sm` for cards and buttons. `shadow-lg` only for overlays (drawer, slide-over, pin).
+
+## Example screens
+
+Every example with a definition has two screens. The generic components in `src/app/example-screens/` render both, so an example supplies text and a form, not layout.
+
+- **Header, both screens:** a left-aligned `h1`, links to the two screens styled as a segmented toggle, and one line that says what the example is for. The links take the full width in a narrow container.
+- **Overview:** the reasons for the example with one primary button on the left, the toolkit features on the right. It has no controls panel and no pin.
+- **Live example:** the guide, then the form beside the debugger. The guide is a `<details>` element. It starts open, and one stored choice applies to all examples.
+- **Teaching text:** plain strings. Backticks mark code. Don't use `[innerHTML]`.
 
 ## Components
 

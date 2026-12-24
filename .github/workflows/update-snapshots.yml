@@ -24,6 +24,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  playwright-image:
+    name: Playwright image
+    uses: ./.github/workflows/playwright-image.yml
+    permissions:
+      contents: read
+
+  # Runs in the same image as CI, so the baselines match what CI renders.
   update:
     # Runs the dispatched branch's install scripts, git hooks and tests, which
     # may come from a bot or a contributor. It gets a read-only token and hands
@@ -42,7 +49,14 @@ jobs:
         !startsWith(github.ref_name, 'rc/') &&
         github.ref_name != 'production'
       }}
+    needs: playwright-image
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 30
     permissions:
       contents: read
@@ -66,10 +80,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup
-
-      - uses: ./.github/actions/playwright
-        with:
-          browsers: chromium
 
       - name: Update Playwright snapshots
         if: ${{ inputs.scope == 'all' || inputs.scope == 'playwright' }}

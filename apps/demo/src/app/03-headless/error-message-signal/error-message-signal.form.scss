@@ -29,27 +29,13 @@
   border-radius: 0.25rem;
 
   &--blocking {
-    color: #b91c1c;
-    background: #fef2f2;
+    color: var(--color-error);
+    background: var(--color-error-soft);
   }
 
   &--warning {
-    color: #92400e;
-    background: #fffbeb;
-  }
-}
-
-:host-context(.dark) {
-  .error-item {
-    &--blocking {
-      color: #fca5a5;
-      background: rgb(127 29 29 / 0.2);
-    }
-
-    &--warning {
-      color: #fcd34d;
-      background: rgb(120 53 15 / 0.2);
-    }
+    color: var(--color-warning);
+    background: var(--color-warning-soft);
   }
 }
 
@@ -63,12 +49,12 @@
   letter-spacing: 0.05em;
 
   &--verbose {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--color-info-soft);
+    color: var(--color-info);
   }
 
   &--terse {
-    background: #d1fae5;
-    color: #065f46;
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 }

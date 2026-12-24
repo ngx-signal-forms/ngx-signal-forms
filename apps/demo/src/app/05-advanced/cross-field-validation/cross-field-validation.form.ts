@@ -98,7 +98,7 @@ const bookingSchema = schema<Booking>((path) => {
       <h2 class="mb-4 text-xl font-semibold text-balance">
         Cross-Field Validation
       </h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         Demonstrates validation rules that depend on multiple fields.
       </p>
 

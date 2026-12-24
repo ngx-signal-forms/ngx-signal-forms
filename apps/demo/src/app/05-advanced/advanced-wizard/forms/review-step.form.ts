@@ -180,11 +180,13 @@ export function createReviewStepForm(
     arrivals.sort();
     departures.sort();
 
-    if (arrivals.length === 0 || departures.length === 0) {
+    const firstArrival = arrivals[0];
+    const lastDeparture = departures.at(-1);
+    if (firstArrival === undefined || lastDeparture === undefined) {
       return 'Dates incomplete';
     }
 
-    return formatDateRange(arrivals[0], departures[departures.length - 1]);
+    return formatDateRange(firstArrival, lastDeparture);
   });
 
   return {

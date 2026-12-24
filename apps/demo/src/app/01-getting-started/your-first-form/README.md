@@ -1,6 +1,9 @@
 # Your first form
 
-Route: `/getting-started/your-first-form`
+Routes:
+
+- `/getting-started/your-first-form` shows the example overview.
+- `/getting-started/your-first-form/live` shows the live example.
 
 This example builds a three-field contact form with plain HTML inputs and the core toolkit directives. It adds automatic ARIA attributes and error rendering without adopting the form field wrapper.
 
@@ -26,11 +29,11 @@ This form has no warnings.
 - [your-first-form.form.ts](your-first-form.form.ts) defines the form component, model signal, and submit handler.
 - [your-first-form.validations.ts](your-first-form.validations.ts) defines `contactFormSchema`.
 - [your-first-form.model.ts](your-first-form.model.ts) defines `ContactFormModel`.
-- [your-first-form.page.ts](your-first-form.page.ts) renders the example page, timing controls, and form debugger.
+- [your-first-form.example.ts](your-first-form.example.ts) is the example definition: the teaching text, the display controls, and the field tree for the debugger.
 
 ## How to verify
 
-1. Open `/getting-started/your-first-form`.
+1. Open `/getting-started/your-first-form/live`.
 2. Inspect an input in browser developer tools and verify that `aria-required`, `aria-invalid`, and `aria-describedby` update automatically.
 3. Switch the timing control between On Touch, On Submit, and Immediate to compare when errors appear.
 4. Submit the empty form and verify that focus moves to the Name input.

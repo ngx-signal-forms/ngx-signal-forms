@@ -119,13 +119,13 @@ const registrationSchema = schema<Registration>((path) => {
       <h2 class="mb-4 text-xl font-semibold text-balance">
         Async Validation Demo
       </h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         Compare two remote-validation timings side by side: typed debounce vs
         blur debounce. Try "admin" in both fields.
       </p>
 
       <div
-        class="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100"
+        class="border-info-border bg-info-soft text-text mb-6 rounded-lg border p-4 text-sm"
       >
         <p class="font-semibold">Angular 22 pattern in use</p>
         <ul class="mt-2 list-disc space-y-1 pl-5">
@@ -179,10 +179,7 @@ const registrationSchema = schema<Registration>((path) => {
 
           <!-- Custom suffix for loading state -->
           @if (regForm.username().pending()) {
-            <span
-              suffix
-              class="animate-pulse text-sm text-gray-500 dark:text-gray-400"
-            >
+            <span suffix class="text-text-muted animate-pulse text-sm">
               Checking…
             </span>
           }
@@ -210,10 +207,7 @@ const registrationSchema = schema<Registration>((path) => {
           />
 
           @if (regForm.usernameOnBlur().pending()) {
-            <span
-              suffix
-              class="animate-pulse text-sm text-gray-500 dark:text-gray-400"
-            >
+            <span suffix class="text-text-muted animate-pulse text-sm">
               Checking…
             </span>
           }
@@ -260,7 +254,7 @@ const registrationSchema = schema<Registration>((path) => {
         <div role="status" class="empty:mb-0">
           @if (usernameTakenMessage(); as usernameTakenMessage) {
             <div
-              class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100"
+              class="border-warning-border bg-warning-soft text-text rounded-lg border p-4 text-sm"
             >
               Typing debounce async error via <code>getError()</code>:
               {{ usernameTakenMessage }}
@@ -271,7 +265,7 @@ const registrationSchema = schema<Registration>((path) => {
         <div role="status" class="empty:mb-0">
           @if (usernameTakenOnBlurMessage(); as usernameTakenOnBlurMessage) {
             <div
-              class="rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-100"
+              class="border-accent-border bg-accent-soft text-text rounded-lg border p-4 text-sm"
             >
               Blur debounce async error via <code>getError()</code>:
               {{ usernameTakenOnBlurMessage }}
@@ -282,9 +276,7 @@ const registrationSchema = schema<Registration>((path) => {
         <ngx-submit-status [message]="successMessage()" />
 
         <!-- State Debugger -->
-        <div
-          class="mt-8 rounded bg-gray-100 p-4 font-mono text-xs dark:bg-gray-800"
-        >
+        <div class="bg-surface-hover mt-8 rounded p-4 font-mono text-xs">
           <div>Typing-debounce pending: {{ regForm.username().pending() }}</div>
           <div>
             Blur-debounce pending: {{ regForm.usernameOnBlur().pending() }}

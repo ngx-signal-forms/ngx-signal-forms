@@ -26,21 +26,19 @@ import { WizardStepInterface } from '../wizard-step.interface';
         <div class="review-card">
           <dl class="grid grid-cols-2 gap-3">
             <div>
-              <dt class="text-sm text-gray-500 dark:text-gray-400">
-                Full Name
-              </dt>
+              <dt class="text-text-muted text-sm">Full Name</dt>
               <dd class="font-medium">
                 {{ reviewForm.travelerDisplay().fullName }}
               </dd>
             </div>
             <div>
-              <dt class="text-sm text-gray-500 dark:text-gray-400">Email</dt>
+              <dt class="text-text-muted text-sm">Email</dt>
               <dd class="font-medium">
                 {{ reviewForm.travelerDisplay().email }}
               </dd>
             </div>
             <div>
-              <dt class="text-sm text-gray-500 dark:text-gray-400">Age</dt>
+              <dt class="text-text-muted text-sm">Age</dt>
               <dd class="font-medium">
                 @if (reviewForm.travelerDisplay().age !== null) {
                   {{ reviewForm.travelerDisplay().age }} years old
@@ -50,31 +48,25 @@ import { WizardStepInterface } from '../wizard-step.interface';
               </dd>
             </div>
             <div>
-              <dt class="text-sm text-gray-500 dark:text-gray-400">
-                Passport Status
-              </dt>
+              <dt class="text-text-muted text-sm">Passport Status</dt>
               <dd class="font-medium">
                 @if (reviewForm.travelerDisplay().hasPassport) {
                   @switch (reviewForm.travelerDisplay().passportStatus) {
                     @case ('valid') {
-                      <span class="text-green-600">✓ Valid</span>
+                      <span class="text-success">✓ Valid</span>
                     }
                     @case ('expired') {
-                      <span class="text-red-600">✗ Expired</span>
+                      <span class="text-error">✗ Expired</span>
                     }
                     @case ('none') {
-                      <span class="text-red-600">✗ Expiry date missing</span>
+                      <span class="text-error">✗ Expiry date missing</span>
                     }
                     @default {
-                      <span class="text-red-600"
-                        >✗ Not valid for this trip</span
-                      >
+                      <span class="text-error">✗ Not valid for this trip</span>
                     }
                   }
                 } @else {
-                  <span class="text-gray-500 dark:text-gray-400"
-                    >Not provided</span
-                  >
+                  <span class="text-text-muted">Not provided</span>
                 }
               </dd>
             </div>
@@ -90,15 +82,11 @@ import { WizardStepInterface } from '../wizard-step.interface';
         <div class="review-card">
           <div class="mb-4 flex items-center justify-between">
             <div>
-              <span class="text-sm text-gray-500 dark:text-gray-400"
-                >Travel Dates</span
-              >
+              <span class="text-text-muted text-sm">Travel Dates</span>
               <p class="font-medium">{{ reviewForm.dateRange() }}</p>
             </div>
             <div class="text-right">
-              <span class="text-sm text-gray-500 dark:text-gray-400"
-                >Statistics</span
-              >
+              <span class="text-text-muted text-sm">Statistics</span>
               <p class="font-medium">
                 {{
                   reviewForm.destinationsDisplay().length
@@ -128,7 +116,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
             <div class="mb-3 flex items-start justify-between">
               <div>
                 <h4 class="text-lg font-medium">{{ dest.name }}</h4>
-                <p class="text-sm text-gray-500 dark:text-gray-400">
+                <p class="text-text-muted text-sm">
                   {{ dest.dates }}
                 </p>
               </div>
@@ -139,18 +127,14 @@ import { WizardStepInterface } from '../wizard-step.interface';
 
             @if (dest.accommodation) {
               <p class="mb-3 text-sm">
-                <span class="text-gray-500 dark:text-gray-400"
-                  >Accommodation:</span
-                >
+                <span class="text-text-muted">Accommodation:</span>
                 {{ dest.accommodation }}
               </p>
             }
 
             @if (dest.activities.length > 0) {
               <div class="activities-list">
-                <h5
-                  class="mb-2 text-sm font-medium text-gray-600 dark:text-gray-300"
-                >
+                <h5 class="text-text-muted mb-2 text-sm font-medium">
                   Activities:
                 </h5>
                 <ul class="space-y-2">
@@ -158,17 +142,14 @@ import { WizardStepInterface } from '../wizard-step.interface';
                     <li class="activity-item flex items-center justify-between">
                       <div>
                         <span class="font-medium">{{ activity.name }}</span>
-                        <span
-                          class="ml-2 text-sm text-gray-500 dark:text-gray-400"
-                          >{{ activity.date }}</span
-                        >
+                        <span class="text-text-muted ml-2 text-sm">{{
+                          activity.date
+                        }}</span>
                       </div>
                       <div class="text-right">
                         <span class="text-sm">{{ activity.cost }}</span>
                         @if (activity.requirementCount > 0) {
-                          <span
-                            class="ml-2 text-xs text-gray-500 dark:text-gray-400"
-                          >
+                          <span class="text-text-muted ml-2 text-xs">
                             ({{
                               activity.requirementCount
                                 | i18nPlural: plurals.requirements
@@ -184,7 +165,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
           </div>
         } @empty {
           <div
-            class="empty-state rounded border border-dashed p-4 text-center text-gray-500 dark:text-gray-400"
+            class="empty-state text-text-muted rounded border border-dashed p-4 text-center"
           >
             No destinations added
           </div>
@@ -193,9 +174,9 @@ import { WizardStepInterface } from '../wizard-step.interface';
 
       <!-- Confirmation Notice -->
       <div
-        class="confirmation-notice mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4"
+        class="confirmation-notice border-info-border bg-info-soft mt-6 rounded-lg border p-4"
       >
-        <p class="text-sm text-blue-800">
+        <p class="text-info text-sm">
           Please review your booking details above. By clicking "Confirm
           Booking", you agree to our terms and conditions.
         </p>
@@ -222,17 +203,12 @@ import { WizardStepInterface } from '../wizard-step.interface';
     }
 
     .badge {
-      background-color: #e0e7ff;
-      color: #3730a3;
+      background-color: var(--color-accent-soft);
+      color: var(--color-accent-text);
       padding: 0.25rem 0.75rem;
       border-radius: 9999px;
       font-size: var(--text-xs);
       font-weight: 500;
-    }
-
-    :host-context(.dark) .badge {
-      background-color: rgb(49 46 129 / 0.5);
-      color: #c7d2fe;
     }
 
     .activity-item {

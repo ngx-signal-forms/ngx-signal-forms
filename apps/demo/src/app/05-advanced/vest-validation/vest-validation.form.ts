@@ -50,7 +50,7 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
       <h2 class="mb-4 text-xl font-semibold text-balance">
         Vest-Only Validation Demo
       </h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         This form uses the toolkit's first-class Vest adapter, so one Vest suite
         drives blocking rules and advisory warnings through the same Angular
         Signal Forms tree. Vest warnings stay advisory and render through the
@@ -188,7 +188,7 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
         </ngx-form-field-wrapper>
 
         <div
-          class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100"
+          class="border-info-border bg-info-soft text-text rounded-lg border p-4 text-sm"
         >
           <p class="font-semibold">Why this is a Vest-friendly example</p>
           <ul class="mt-2 list-disc space-y-1 pl-5">
@@ -201,7 +201,7 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
         </div>
 
         <div
-          class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100"
+          class="border-warning-border bg-warning-soft text-text rounded-lg border p-4 text-sm"
         >
           <p class="font-semibold">Try the warning path</p>
           <ul class="mt-2 list-disc space-y-1 pl-5">
@@ -222,7 +222,7 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
 
         @if (submissionMessage()) {
           <div
-            class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100"
+            class="border-success-border bg-success-soft text-text rounded-lg border p-4 text-sm"
             role="status"
           >
             {{ submissionMessage() }}

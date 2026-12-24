@@ -15,7 +15,7 @@ import {
   template: `
     <button
       type="button"
-      class="theme-toggle group flex items-center justify-center rounded-md p-2 text-gray-800 transition-colors hover:bg-gray-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 dark:text-white dark:hover:bg-white/10 dark:focus-visible:ring-white/50"
+      class="theme-toggle group text-text hover:bg-surface-hover focus-visible:outline-border-focus flex items-center justify-center rounded-md p-2 transition-colors focus-visible:outline-2"
       (click)="cyclePreference()"
       [attr.aria-label]="'Change theme: ' + preference() + ' (click to change)'"
     >
@@ -150,9 +150,12 @@ export class NgxThemeSwitcherComponent implements OnInit, OnDestroy {
   }
 
   cyclePreference(): void {
-    const order: ('system' | 'light' | 'dark')[] = ['system', 'light', 'dark'];
-    const index = order.indexOf(this.preference());
-    const next = order[(index + 1) % order.length];
+    const nextPreference = {
+      system: 'light',
+      light: 'dark',
+      dark: 'system',
+    } as const;
+    const next = nextPreference[this.preference()];
     this.preference.set(next);
     if (next === 'system') {
       localStorage.removeItem('color-theme');

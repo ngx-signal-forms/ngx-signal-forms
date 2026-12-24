@@ -1,5 +1,8 @@
+/**
+ * The examples without a definition. An example that has one is in
+ * `apps/demo/src/app/examples/examples.ts` and must not be here too.
+ */
 export const DEMO_PATHS = {
-  yourFirstForm: '/getting-started/your-first-form',
   errorDisplayModes: '/toolkit-core/error-display-modes',
   warningSupport: '/toolkit-core/warning-support',
   fieldsetUtilities: '/headless/fieldset-utilities',
@@ -34,19 +37,11 @@ export const DEMO_CATEGORIES = [
   {
     id: 'getting-started',
     label: 'Getting Started',
-    pattern: /^\/getting-started\//u,
-    links: [
-      {
-        path: '/getting-started/your-first-form',
-        label: 'Your First Form',
-        hasControls: true,
-      },
-    ],
+    links: [],
   },
   {
     id: 'toolkit-core',
     label: 'Toolkit Core',
-    pattern: /^\/toolkit-core\//u,
     links: [
       {
         path: '/toolkit-core/error-display-modes',
@@ -63,7 +58,6 @@ export const DEMO_CATEGORIES = [
   {
     id: 'headless',
     label: 'Headless',
-    pattern: /^\/headless\//u,
     links: [
       {
         path: '/headless/fieldset-utilities',
@@ -80,7 +74,6 @@ export const DEMO_CATEGORIES = [
   {
     id: 'form-field-wrapper',
     label: 'Form Field Wrapper',
-    pattern: /^\/form-field-wrapper\//u,
     links: [
       {
         path: '/form-field-wrapper/complex-forms',
@@ -132,7 +125,6 @@ export const DEMO_CATEGORIES = [
   {
     id: 'validation',
     label: 'Validation',
-    pattern: /^\/validation\//u,
     links: [
       {
         path: '/validation/zod-validation',
@@ -154,7 +146,6 @@ export const DEMO_CATEGORIES = [
   {
     id: 'advanced-scenarios',
     label: 'Advanced Scenarios',
-    pattern: /^\/advanced-scenarios\//u,
     links: [
       {
         path: '/advanced-scenarios/global-configuration',
@@ -219,29 +210,3 @@ export const DEMO_CATEGORIES = [
     ],
   },
 ] as const;
-
-export const SITE_NAME = 'ngx-signal-forms';
-
-/** Document title for a demo route: `<page label> · ngx-signal-forms`. */
-export function getRouteTitle(path: string): string {
-  for (const category of DEMO_CATEGORIES) {
-    const link = category.links.find((l) => l.path === path);
-    if (link) return `${link.label} · ${SITE_NAME}`;
-  }
-  return SITE_NAME;
-}
-
-/**
- * The example that owns a URL path: the path itself, or the longest
- * registered example path above it. A child route of an example, such as a
- * routed form step, belongs to that example. An unknown path returns
- * unchanged.
- */
-export function getExamplePath(path: string): string {
-  let owner = '';
-  for (const examplePath of Object.values(DEMO_PATHS)) {
-    const owns = path === examplePath || path.startsWith(`${examplePath}/`);
-    if (owns && examplePath.length > owner.length) owner = examplePath;
-  }
-  return owner || path;
-}

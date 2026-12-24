@@ -1,10 +1,10 @@
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
+const START_PATH = '/getting-started/your-first-form';
 
 test.describe('Demo app navigation tree', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(DEMO_PATHS.yourFirstForm);
+    await page.goto(START_PATH);
     await page.waitForLoadState('domcontentloaded');
   });
 
@@ -48,7 +48,7 @@ test.describe('Demo app navigation tree', () => {
       ).toHaveAttribute('aria-current', 'page');
 
       await page.goBack();
-      await expect(page).toHaveURL(DEMO_PATHS.yourFirstForm);
+      await expect(page).toHaveURL(START_PATH);
       await expect(
         page.getByRole('heading', { name: 'Your First Form', level: 1 }),
       ).toBeVisible();

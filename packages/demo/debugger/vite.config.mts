@@ -30,6 +30,6 @@ export default defineConfig({
     reporters: ['default'],
     pool: 'forks',
     maxConcurrency: process.env['CI'] === 'true' ? 2 : 5,
-    maxWorkers: process.env['CI'] === 'true' ? 2 : undefined,
+    ...(process.env['CI'] === 'true' ? { maxWorkers: 2 } : {}),
   },
 });

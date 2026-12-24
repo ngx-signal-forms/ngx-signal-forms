@@ -203,7 +203,7 @@ export class WizardComponent {
       $implicit: idx,
       stepNumber: idx + 1,
       isActive: true,
-      isCompleted: this.isStepCompleted(step.stepId()),
+      isCompleted: step ? this.isStepCompleted(step.stepId()) : false,
       canNavigate: true,
     };
   });
@@ -258,8 +258,9 @@ export class WizardComponent {
   async next(): Promise<void> {
     const allSteps = this.steps();
     const nextIndex = this.currentStepIndex() + 1;
-    if (nextIndex < allSteps.length) {
-      await this.#navigateToStep(allSteps[nextIndex].stepId());
+    const nextStep = allSteps[nextIndex];
+    if (nextStep) {
+      await this.#navigateToStep(nextStep.stepId());
     }
   }
 
@@ -267,8 +268,9 @@ export class WizardComponent {
   async previous(): Promise<void> {
     const allSteps = this.steps();
     const prevIndex = this.currentStepIndex() - 1;
-    if (prevIndex >= 0) {
-      await this.#navigateToStep(allSteps[prevIndex].stepId());
+    const prevStep = allSteps[prevIndex];
+    if (prevStep) {
+      await this.#navigateToStep(prevStep.stepId());
     }
   }
 

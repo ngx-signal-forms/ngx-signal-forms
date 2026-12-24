@@ -1,9 +1,8 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import { Locator, Page } from '@playwright/test';
 import { ErrorStrategyFormPage } from './base-form.page';
 /**
  * Page Object for "Your First Form with Toolkit" demo
- * Route: /getting-started/your-first-form
+ * Route: /getting-started/your-first-form/live
  */
 export class YourFirstFormPage extends ErrorStrategyFormPage {
   /// Form field locators
@@ -21,7 +20,7 @@ export class YourFirstFormPage extends ErrorStrategyFormPage {
   }
 
   async goto(): Promise<void> {
-    await this.gotoRoute(DEMO_PATHS.yourFirstForm);
+    await this.gotoRoute('/getting-started/your-first-form/live');
   }
 
   /**

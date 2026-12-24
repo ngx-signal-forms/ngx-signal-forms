@@ -45,8 +45,8 @@ describe('review step calendar dates', () => {
     );
 
     expect(form.dateRange()).toBe('Mar 1 - Mar 5, 2031');
-    expect(form.destinationsDisplay()[0].dates).toBe('Mar 1 - Mar 5, 2031');
-    expect(form.destinationsDisplay()[0].activities[0].date).toBe('Mar 2');
+    expect(form.destinationsDisplay()[0]?.dates).toBe('Mar 1 - Mar 5, 2031');
+    expect(form.destinationsDisplay()[0]?.activities[0]?.date).toBe('Mar 2');
   });
 
   it('counts the new age from the birthday, not from the day before', () => {

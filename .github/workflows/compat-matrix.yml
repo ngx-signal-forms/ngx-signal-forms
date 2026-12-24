@@ -26,6 +26,7 @@ on:
       - 'tools/scripts/compat-matrix-override.mjs'
       - '.github/workflows/compat-matrix.yml'
       - '.github/actions/**'
+      - '.github/workflows/playwright-image.yml'
 
 permissions:
   contents: read
@@ -35,9 +36,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  playwright-image:
+    name: Playwright image
+    uses: ./.github/workflows/playwright-image.yml
+    permissions:
+      contents: read
+
   matrix:
     name: ${{ matrix.name }}
+    needs: playwright-image
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -61,7 +75,7 @@ jobs:
             node: '26'
             override: ''
             guard_pkg: ''
-          # Angular: peers declare `>=22.0.0 <23.0.0`. Override the whole
+          # Angular: peers declare `>=22.0.7 <23.0.0`. Override the whole
           # framework family so a cell never mixes a floor/ceiling runtime
           # with a different compiler-cli or router — pnpm's `overrides` is
           # workspace-wide, so this also keeps @angular/core to one single
@@ -72,17 +86,17 @@ jobs:
           # them. `@angular/build` is different: analog's vite plugin loads
           # `@angular/build/private` for JIT compilation, and it picks which
           # `@angular/build` API to call from the `@angular/compiler-cli`
-          # version. `@angular/build` 22.2 changed that API, so a 22.0.0
+          # version. `@angular/build` 22.2 changed that API, so a 22.0.7
           # compiler-cli next to a 22.2 `@angular/build` breaks every spec
           # file ("initializeHash() before use"). Override `@angular/build`
           # together with compiler-cli so the two always match.
           - name: angular-floor
             node: ''
-            override: '@angular/build@22.0.0,@angular/common@22.0.0,@angular/compiler@22.0.0,@angular/compiler-cli@22.0.0,@angular/core@22.0.0,@angular/forms@22.0.0,@angular/platform-browser@22.0.0,@angular/router@22.0.0,@angular/animations@22.0.0'
+            override: '@angular/build@22.0.7,@angular/common@22.0.7,@angular/compiler@22.0.7,@angular/compiler-cli@22.0.7,@angular/core@22.0.7,@angular/forms@22.0.7,@angular/platform-browser@22.0.7,@angular/router@22.0.7,@angular/animations@22.0.7'
             guard_pkg: '@angular/core'
           - name: angular-ceiling
             node: ''
-            override: '@angular/build@>=22.0.0 <23.0.0,@angular/common@>=22.0.0 <23.0.0,@angular/compiler@>=22.0.0 <23.0.0,@angular/compiler-cli@>=22.0.0 <23.0.0,@angular/core@>=22.0.0 <23.0.0,@angular/forms@>=22.0.0 <23.0.0,@angular/platform-browser@>=22.0.0 <23.0.0,@angular/router@>=22.0.0 <23.0.0,@angular/animations@>=22.0.0 <23.0.0'
+            override: '@angular/build@>=22.0.7 <23.0.0,@angular/common@>=22.0.7 <23.0.0,@angular/compiler@>=22.0.7 <23.0.0,@angular/compiler-cli@>=22.0.7 <23.0.0,@angular/core@>=22.0.7 <23.0.0,@angular/forms@>=22.0.7 <23.0.0,@angular/platform-browser@>=22.0.7 <23.0.0,@angular/router@>=22.0.7 <23.0.0,@angular/animations@>=22.0.7 <23.0.0'
             guard_pkg: '@angular/core'
           # axe-core: peer declares `>=4.13.0 <5`.
           - name: axe-core-floor
@@ -117,12 +131,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           check-latest: ${{ matrix.name == 'node-lts-26' }}
-
-      # Playwright setup runs before any override, so every cell uses the
-      # Playwright version of the lockfile and shares one browser cache.
-      - uses: ./.github/actions/playwright
-        with:
-          browsers: chromium
 
       - name: Apply version override
         if: ${{ matrix.override != '' }}

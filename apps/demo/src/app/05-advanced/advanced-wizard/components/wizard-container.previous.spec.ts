@@ -54,7 +54,7 @@ describe('WizardContainerComponent Previous', () => {
     expect(store.currentStep()).toBe('traveler');
     expect(store.stepValidation().trip).toBe(false);
     // The typed trip survives for the way back.
-    expect(store.destinationsDraft()[0].city).toBe('Tokyo');
+    expect(store.destinationsDraft()[0]?.city).toBe('Tokyo');
   });
 
   it('checks the passport against the typed trip, not the committed one, after Previous', async () => {
@@ -79,7 +79,7 @@ describe('WizardContainerComponent Previous', () => {
     }
     // The user edits the departure date and goes back without pressing Next.
     store.updateDestination(0, { departureDate: '2099-01-10' });
-    expect(store.destinations()[0].departureDate).toBe('');
+    expect(store.destinations()[0]?.departureDate).toBe('');
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
     expect(store.currentStep()).toBe('traveler');

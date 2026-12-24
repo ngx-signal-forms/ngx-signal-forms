@@ -8,7 +8,7 @@
 //
 // Usage: node compat-matrix-override.mjs "<pkg>@<spec>" ["<pkg>@<spec>" ...]
 // `<spec>` is an exact version ("6.3.0"), used as-is, or a semver range
-// (">=22.0.0 <23.0.0"), resolved to the highest published version in that
+// (">=22.0.7 <23.0.0"), resolved to the highest published version in that
 // range via `npm view` before it is written to the override. A range cannot
 // name a prerelease; give a prerelease as an exact version.
 //
