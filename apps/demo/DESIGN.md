@@ -50,6 +50,21 @@ The shell, nav tree, right rail and segmented toggles use the gray family, like 
 | `--color-warning-border`                   | amber-500 at 38%          | amber-400 at 34%              | Dashed warning divider                 |
 | `--color-backdrop`, `--color-shadow`       | gray-900 at 40%, gray-900 | same, black                   | Modal scrim; mix into shadows          |
 
+### Custom controls
+
+The switch, the star rating and the datepicker sit inside a toolkit field, so their accent is the toolkit's blue and not the brand indigo.
+
+| Token                     | Light     | Dark      | Use                                         |
+| ------------------------- | --------- | --------- | ------------------------------------------- |
+| `--color-control`         | `#007bc7` | blue-400  | Focus outline, border of today's date       |
+| `--color-control-fill`    | `#007bc7` | same      | Fill under white: switch on, selected day   |
+| `--color-control-off`     | gray-500  | same      | Switch track when off, under the white knob |
+| `--color-control-border`  | gray-500  | gray-400  | Input and button borders, empty stars (3:1) |
+| `--color-control-invalid` | `#db1818` | red-300   | Border of an invalid control                |
+| `--color-rating`          | amber-600 | amber-400 | Filled stars                                |
+
+### Color rules
+
 - Use the gradient only on the logo, the page title and the primary button. Use solid colors for everything else.
 - In dark mode, use gray-400 or lighter for muted text. gray-500 fails on gray-900.
 - On a status surface, write a short message in its status color and a longer note in `--color-text`.

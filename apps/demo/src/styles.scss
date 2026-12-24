@@ -83,6 +83,13 @@
   --color-info-border: #bfdbfe; /* blue-200 */
   --color-selected: #e8f4fb; /* selected segmented-toggle option */
   --color-on-selected: #005d96; /* 6.2:1 on --color-selected */
+  /* Custom controls sit inside a toolkit field, so they use its colors. */
+  --color-control: #007bc7; /* toolkit primary: focus outline, today */
+  --color-control-fill: #007bc7; /* white text on it is 4.5:1 in both modes */
+  --color-control-off: var(--color-gray-500); /* switch track, white knob */
+  --color-control-border: var(--color-gray-500); /* ≥3:1 on the surface */
+  --color-control-invalid: #db1818; /* toolkit error */
+  --color-rating: #d97706; /* amber-600: 3.2:1 on white */
   --color-backdrop: rgb(17 24 39 / 0.4); /* gray-900 scrim */
   --color-shadow: rgb(17 24 39); /* mix with transparent for shadows */
 }
@@ -133,6 +140,10 @@
   --color-warning-border: rgb(251 191 36 / 0.34); /* amber-400 */
   --color-selected: var(--color-gray-700);
   --color-on-selected: #93c5fd; /* blue-300: 5.7:1 on gray-700 */
+  --color-control: #60a5fa;
+  --color-control-border: var(--color-gray-400);
+  --color-control-invalid: #fca5a5;
+  --color-rating: #fbbf24; /* amber-400 */
   --color-shadow: #000000;
   --color-success: #86efac;
   --color-success-soft: rgb(20 83 45 / 0.25); /* green-900 */
@@ -278,15 +289,15 @@
 
   /* Error display mode selector wrappers */
   .error-mode-wrapper {
-    @apply mb-8 rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 p-6 dark:from-blue-900/20 dark:to-indigo-900/20;
+    @apply bg-accent-soft mb-8 rounded-xl p-6;
   }
 
   .error-mode-summary {
-    @apply rounded-lg bg-white/70 p-4 dark:bg-gray-800/70;
+    @apply bg-bg-elevated rounded-lg p-4;
   }
 
   .error-mode-instructions {
-    @apply mt-4 rounded-lg bg-amber-50 p-3 dark:bg-amber-900/20;
+    @apply bg-warning-soft mt-4 rounded-lg p-3;
   }
 
   /* Form controls with modern minimal style */
