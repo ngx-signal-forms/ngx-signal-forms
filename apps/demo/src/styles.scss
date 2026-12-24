@@ -80,6 +80,7 @@
   --color-warning-border: rgb(245 158 11 / 0.38); /* amber-500 divider */
   --color-info: #1d4ed8; /* blue-700 */
   --color-info-soft: #dbeafe; /* blue-100 */
+  --color-info-border: #bfdbfe; /* blue-200 */
   --color-selected: #e8f4fb; /* selected segmented-toggle option */
   --color-on-selected: #005d96; /* 6.2:1 on --color-selected */
   --color-backdrop: rgb(17 24 39 / 0.4); /* gray-900 scrim */
@@ -141,6 +142,7 @@
   --color-error: #fca5a5;
   --color-info: #93c5fd;
   --color-info-soft: rgb(30 58 138 / 0.3); /* blue-900 */
+  --color-info-border: rgb(147 197 253 / 0.35); /* blue-300 */
   --color-error-border: rgb(248 113 113 / 0.4);
   --color-error-soft: rgb(127 29 29 / 0.2);
   --gradient-brand-text: linear-gradient(135deg, #818cf8, #c4b5fd);

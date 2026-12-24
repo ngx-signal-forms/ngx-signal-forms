@@ -29,9 +29,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
         <div
           class="empty-state rounded-lg border-2 border-dashed p-8 text-center"
         >
-          <p class="mb-4 text-gray-500 dark:text-gray-400">
-            No destinations added yet.
-          </p>
+          <p class="text-text-muted mb-4">No destinations added yet.</p>
           <button
             type="button"
             class="btn-primary"
@@ -58,7 +56,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
             <div class="mb-4 flex items-center justify-end">
               <button
                 type="button"
-                class="text-red-500 hover:text-red-700"
+                class="text-error hover:underline"
                 (click)="store.removeDestination(destIdx)"
                 [attr.aria-label]="'Remove destination ' + (destIdx + 1)"
               >
@@ -154,14 +152,12 @@ import { WizardStepInterface } from '../wizard-step.interface';
             </ngx-form-field-wrapper>
 
             <!-- Activities Section -->
-            <div
-              class="activities-section mt-4 border-l-2 border-gray-200 pl-4"
-            >
+            <div class="activities-section border-border mt-4 border-l-2 pl-4">
               <div class="mb-3 flex items-center justify-between">
                 <h4 class="font-medium">Activities</h4>
                 <button
                   type="button"
-                  class="text-sm text-blue-500 hover:text-blue-700"
+                  class="text-link hover:text-link-hover text-sm"
                   (click)="store.addActivity(destIdx)"
                 >
                   + Add Activity
@@ -176,7 +172,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
                 @let activityForm = destinationForm.activities[actIdx];
                 @if (activityForm) {
                   <div
-                    class="activity-card mb-3 rounded bg-gray-50 p-3"
+                    class="activity-card bg-bg mb-3 rounded p-3"
                     role="group"
                     [attr.aria-labelledby]="
                       'act-label-' + destIdx + '-' + actIdx
@@ -184,13 +180,13 @@ import { WizardStepInterface } from '../wizard-step.interface';
                   >
                     <div class="mb-2 flex items-start justify-between">
                       <span
-                        class="text-sm text-gray-600 dark:text-gray-300"
+                        class="text-text-muted text-sm"
                         [id]="'act-label-' + destIdx + '-' + actIdx"
                         >Activity {{ actIdx + 1 }}</span
                       >
                       <button
                         type="button"
-                        class="text-sm text-red-400 hover:text-red-600"
+                        class="text-error text-sm hover:underline"
                         (click)="store.removeActivity(destIdx, actIdx)"
                         [attr.aria-label]="
                           'Remove activity ' +
@@ -266,7 +262,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
 
                     <!-- Requirements Section -->
                     <div
-                      class="requirements-section mt-2 border-l border-gray-300 pl-3"
+                      class="requirements-section border-border-strong mt-2 border-l pl-3"
                       role="group"
                       [attr.aria-labelledby]="
                         'req-label-' + destIdx + '-' + actIdx
@@ -274,13 +270,13 @@ import { WizardStepInterface } from '../wizard-step.interface';
                     >
                       <div class="mb-2 flex items-center justify-between">
                         <span
-                          class="text-xs text-gray-500 dark:text-gray-400"
+                          class="text-text-muted text-xs"
                           [id]="'req-label-' + destIdx + '-' + actIdx"
                           >Requirements</span
                         >
                         <button
                           type="button"
-                          class="text-xs text-blue-400 hover:text-blue-600"
+                          class="text-link hover:text-link-hover text-xs"
                           (click)="store.addRequirement(destIdx, actIdx)"
                         >
                           + Add
@@ -356,7 +352,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
                             </select>
                             <button
                               type="button"
-                              class="text-xs text-red-400 hover:text-red-600"
+                              class="text-error text-xs hover:underline"
                               (click)="
                                 store.removeRequirement(destIdx, actIdx, reqIdx)
                               "
@@ -387,7 +383,7 @@ import { WizardStepInterface } from '../wizard-step.interface';
                   </div>
                 }
               } @empty {
-                <p class="text-sm text-gray-500 italic dark:text-gray-400">
+                <p class="text-text-muted text-sm italic">
                   No activities added
                 </p>
               }

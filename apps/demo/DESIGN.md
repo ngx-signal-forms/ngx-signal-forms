@@ -29,6 +29,7 @@ The tokens live in `src/styles.scss` (`@theme` and `.dark`). The app-chrome toke
 | `--color-success`, `--color-warning`, `--color-info`  | 700 shades              | 300 shades              | Status text                              |
 | `--color-success-soft`, `-warning-soft`, `-info-soft` | 50 or 100 shades        | 900 shades at 20–30%    | Status surface, under its status text    |
 | `--color-success-border`                              | green-300               | green-300 at 40%        | Border of a success message              |
+| `--color-info-border`                                 | blue-200                | blue-300 at 35%         | Border of an info note                   |
 | `--color-success-fill`                                | green-700               | same                    | Fill under white text                    |
 
 ### App chrome
@@ -51,6 +52,7 @@ The shell, nav tree, right rail and segmented toggles use the gray family, like 
 
 - Use the gradient only on the logo, the page title and the primary button. Use solid colors for everything else.
 - In dark mode, use gray-400 or lighter for muted text. gray-500 fails on gray-900.
+- On a status surface, write a short message in its status color and a longer note in `--color-text`.
 - Don't use `#db1818` as text on `#fdebeb` (4.39:1). Use `--color-error`.
 
 ## Type

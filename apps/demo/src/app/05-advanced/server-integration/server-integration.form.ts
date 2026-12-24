@@ -63,14 +63,14 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
       <h2 class="mb-4 text-xl font-semibold text-balance">
         Server Integration Demo
       </h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         Prefill from a server record, submit an edit, and map server-side
         field/form errors back onto the form — the flow behind almost every
         "edit profile" screen.
       </p>
 
       <div
-        class="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100"
+        class="border-info-border bg-info-soft text-text mb-6 rounded-lg border p-4 text-sm"
       >
         <p class="font-semibold">Angular 22 pattern in use</p>
         <ul class="mt-2 list-disc space-y-1 pl-5">
@@ -107,15 +107,15 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
       <div role="alert">
         @if (loadFailed()) {
           <div
-            class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950"
+            class="border-error-border bg-error-soft mb-4 rounded-lg border p-4"
           >
             <div class="flex items-start gap-3">
               <span class="text-2xl" aria-hidden="true">⚠️</span>
               <div>
-                <h3 class="mb-1 font-semibold text-red-900 dark:text-red-100">
+                <h3 class="text-error mb-1 font-semibold">
                   Could not load profile
                 </h3>
-                <p class="text-sm text-red-800 dark:text-red-200">
+                <p class="text-error text-sm">
                   The server did not return your profile. Try again.
                 </p>
               </div>
@@ -135,11 +135,11 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
         </button>
       } @else if (isInitialLoad()) {
         <div
-          class="mb-6 flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900"
+          class="border-border bg-bg mb-6 flex items-center gap-3 rounded-lg border p-4"
           role="status"
         >
-          <span class="h-2 w-2 animate-pulse rounded-full bg-gray-400"></span>
-          <span class="text-sm text-gray-600 dark:text-gray-400">
+          <span class="bg-icon-muted h-2 w-2 animate-pulse rounded-full"></span>
+          <span class="text-text-muted text-sm">
             Loading profile from server…
           </span>
         </div>
@@ -154,17 +154,15 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
           <div role="status" class="empty:mb-0">
             @if (saveSucceeded()) {
               <div
-                class="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-950"
+                class="border-success-border bg-success-soft rounded-lg border p-4"
               >
                 <div class="flex items-start gap-3">
                   <span class="text-2xl" aria-hidden="true">✅</span>
                   <div>
-                    <h3
-                      class="mb-1 font-semibold text-green-900 dark:text-green-100"
-                    >
+                    <h3 class="text-success mb-1 font-semibold">
                       Profile saved
                     </h3>
-                    <p class="text-sm text-green-800 dark:text-green-200">
+                    <p class="text-success text-sm">
                       The server accepted the update.
                       <code>reset(value)</code> cleared <code>dirty</code>/<code
                         >touched</code
@@ -182,17 +180,15 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
           <div role="alert" class="empty:mb-0">
             @if (formLevelError(); as formLevelErrorMessage) {
               <div
-                class="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950"
+                class="border-error-border bg-error-soft rounded-lg border p-4"
               >
                 <div class="flex items-start gap-3">
                   <span class="text-2xl" aria-hidden="true">⚠️</span>
                   <div>
-                    <h3
-                      class="mb-1 font-semibold text-red-900 dark:text-red-100"
-                    >
+                    <h3 class="text-error mb-1 font-semibold">
                       Could not save profile
                     </h3>
-                    <p class="text-sm text-red-800 dark:text-red-200">
+                    <p class="text-error text-sm">
                       {{ formLevelErrorMessage }}
                     </p>
                   </div>
@@ -237,7 +233,7 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
           </ngx-form-field-wrapper>
 
           <div
-            class="rounded-lg border border-gray-200 bg-gray-50 p-4 font-mono text-xs dark:border-gray-700 dark:bg-gray-900"
+            class="border-border bg-bg rounded-lg border p-4 font-mono text-xs"
           >
             <div>invalid(): {{ profileForm().invalid() }}</div>
             <div>submitting(): {{ profileForm().submitting() }}</div>

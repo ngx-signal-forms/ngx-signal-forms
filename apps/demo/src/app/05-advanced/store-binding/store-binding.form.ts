@@ -23,7 +23,7 @@ import { type Settings, SettingsStore } from './settings.store';
       <h2 class="mb-4 text-xl font-semibold text-balance">
         Live Store Binding Demo
       </h2>
-      <p class="mb-6 text-gray-600 dark:text-gray-400">
+      <p class="text-text-muted mb-6">
         This form's model is a native
         <code>linkedSignal({{ '{' }} source, computation, set {{ '}' }})</code>
         handle over an <code>@ngrx/signals</code> store. Every edit flows
@@ -32,7 +32,7 @@ import { type Settings, SettingsStore } from './settings.store';
       </p>
 
       <div
-        class="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-100"
+        class="border-info-border bg-info-soft text-text mb-6 rounded-lg border p-4 text-sm"
       >
         Edit any field and watch the live store snapshot below update on every
         keystroke. Press <strong>Simulate remote sync</strong> to mutate the
@@ -99,7 +99,7 @@ import { type Settings, SettingsStore } from './settings.store';
         </div>
 
         <section
-          class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100"
+          class="border-success-border bg-success-soft text-text rounded-lg border p-4 text-sm"
         >
           <p class="mb-2 font-semibold">
             Live store snapshot (source of truth)

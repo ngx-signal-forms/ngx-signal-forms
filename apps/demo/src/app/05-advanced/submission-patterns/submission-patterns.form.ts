@@ -50,13 +50,11 @@ import { BusyButtonDirective } from '../../shared/busy-button.directive';
   selector: 'ngx-submission-state-indicator',
   template: `
     <div
-      class="mb-6 flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900"
+      class="border-border bg-bg mb-6 flex items-center gap-3 rounded-lg border p-4"
     >
       <span class="text-2xl" aria-hidden="true">📊</span>
       <div class="flex-1">
-        <div class="mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">
-          Submission State
-        </div>
+        <div class="text-text mb-1 text-sm font-medium">Submission State</div>
         <div
           class="flex items-center gap-2"
           data-testid="submission-state-badge"
@@ -64,37 +62,37 @@ import { BusyButtonDirective } from '../../shared/busy-button.directive';
           @switch (submittedStatus()) {
             @case ('unsubmitted') {
               <span
-                class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-800 dark:bg-gray-800 dark:text-gray-200"
+                class="bg-surface-hover text-text inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
               >
-                <span class="h-2 w-2 rounded-full bg-gray-400"></span>
+                <span class="bg-icon-muted h-2 w-2 rounded-full"></span>
                 Ready to Submit
               </span>
             }
             @case ('submitting') {
               <span
-                class="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-3 py-1 text-xs font-medium text-purple-800 dark:bg-purple-900 dark:text-purple-200"
+                class="bg-accent-soft text-accent-text inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
               >
                 <span
-                  class="h-2 w-2 animate-pulse rounded-full bg-purple-600"
+                  class="bg-accent h-2 w-2 animate-pulse rounded-full"
                 ></span>
                 Submitting…
               </span>
             }
             @case ('submitted') {
               <span
-                class="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-200"
+                class="bg-success-soft text-success inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
               >
-                <span class="h-2 w-2 rounded-full bg-green-600"></span>
+                <span class="bg-success h-2 w-2 rounded-full"></span>
                 Submitted
               </span>
             }
             @default {
-              <span class="text-xs text-red-700 dark:text-red-300">
+              <span class="text-error text-xs">
                 {{ unreachableSubmittedStatus(submittedStatus()) }}
               </span>
             }
           }
-          <span class="text-xs text-gray-500 dark:text-gray-400">
+          <span class="text-text-muted text-xs">
             (Automatically tracked by toolkit)
           </span>
         </div>
@@ -151,17 +149,15 @@ export class SubmissionStateIndicatorComponent {
       <div role="status">
         @if (submissionSuccess()) {
           <div
-            class="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-950"
+            class="border-success-border bg-success-soft mb-6 rounded-lg border p-4"
           >
             <div class="flex items-start gap-3">
               <span class="text-2xl" aria-hidden="true">✅</span>
               <div>
-                <p
-                  class="mb-1 font-semibold text-green-900 dark:text-green-100"
-                >
+                <p class="text-success mb-1 font-semibold">
                   Registration Successful!
                 </p>
-                <p class="text-sm text-green-800 dark:text-green-200">
+                <p class="text-success text-sm">
                   Account created for
                   <strong>{{ lastRegisteredUsername() }}</strong>
                 </p>
@@ -249,44 +245,32 @@ export class SubmissionStateIndicatorComponent {
       </div>
 
       <!-- Submission state info with helper values -->
-      <div
-        class="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900"
-      >
-        <h2
-          class="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100"
-        >
+      <div class="border-border bg-bg mt-6 rounded-lg border p-4">
+        <h2 class="text-text mb-2 text-base font-semibold">
           Submission State (Using Toolkit Helpers)
         </h2>
         <dl class="space-y-2 text-sm">
           <div class="flex gap-2">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">
-              Form Valid:
-            </dt>
-            <dd class="text-gray-600 dark:text-gray-400">
+            <dt class="text-text font-medium">Form Valid:</dt>
+            <dd class="text-text-muted">
               {{ registrationForm().valid() ? 'Yes' : 'No' }}
             </dd>
           </div>
           <div class="flex gap-2">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">
-              canSubmitWithWarnings():
-            </dt>
-            <dd class="text-gray-600 dark:text-gray-400">
+            <dt class="text-text font-medium">canSubmitWithWarnings():</dt>
+            <dd class="text-text-muted">
               {{ canSubmitForm() ? 'Yes' : 'No' }}
             </dd>
           </div>
           <div class="flex gap-2">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">
-              submitting():
-            </dt>
-            <dd class="text-gray-600 dark:text-gray-400">
+            <dt class="text-text font-medium">submitting():</dt>
+            <dd class="text-text-muted">
               {{ isFormSubmitting() ? 'Yes' : 'No' }}
             </dd>
           </div>
           <div class="flex gap-2">
-            <dt class="font-medium text-gray-700 dark:text-gray-300">
-              Error Strategy:
-            </dt>
-            <dd class="text-gray-600 dark:text-gray-400">
+            <dt class="text-text font-medium">Error Strategy:</dt>
+            <dd class="text-text-muted">
               {{ errorDisplayMode() }}
             </dd>
           </div>
@@ -318,13 +302,11 @@ export class SubmissionStateIndicatorComponent {
 
       <!-- Simulate server error toggle -->
       <div class="mt-6">
-        <label
-          class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
-        >
+        <label class="text-text flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             [formField]="registrationForm.simulateServerError"
-            class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500"
+            class="border-border-strong text-accent focus:ring-border-focus h-4 w-4 rounded focus:ring-2"
           />
           <span>Simulate server error (for testing)</span>
         </label>
