@@ -106,9 +106,7 @@ export const ERROR_DISPLAY_MODES: [
     >
       <div class="mb-4">
         <fieldset>
-          <legend
-            class="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100"
-          >
+          <legend class="text-text mb-3 text-sm font-semibold">
             Error Display Mode
           </legend>
           <div class="flex flex-wrap gap-4">
@@ -120,12 +118,11 @@ export const ERROR_DISPLAY_MODES: [
                   [value]="modeConfig.mode"
                   [checked]="selectedMode() === modeConfig.mode"
                   (change)="selectedMode.set(modeConfig.mode)"
-                  class="form-radio h-4 w-4 border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800"
+                  class="form-radio accent-accent h-4 w-4"
                 />
-                <span
-                  class="text-sm font-medium text-gray-700 dark:text-gray-300"
-                  >{{ modeConfig.label }}</span
-                >
+                <span class="text-text text-sm font-medium">{{
+                  modeConfig.label
+                }}</span>
               </label>
             }
           </div>
@@ -137,12 +134,10 @@ export const ERROR_DISPLAY_MODES: [
           class="error-mode-summary"
           [class.error-mode-summary--embedded]="embedded()"
         >
-          <div
-            class="mb-2 text-sm font-medium text-gray-900 dark:text-gray-100"
-          >
+          <div class="text-text mb-2 text-sm font-medium">
             {{ currentModeConfig().description }}
           </div>
-          <div class="text-xs text-gray-600 dark:text-gray-400">
+          <div class="text-text-muted text-xs">
             <strong>When to use:</strong> {{ currentModeConfig().whenToUse }}
           </div>
         </div>
@@ -152,10 +147,10 @@ export const ERROR_DISPLAY_MODES: [
           class="error-mode-instructions"
           [class.error-mode-instructions--embedded]="embedded()"
         >
-          <div class="text-sm font-medium text-amber-800 dark:text-amber-200">
+          <div class="text-warning text-sm font-medium">
             🧪 Try this with "{{ currentModeConfig().label }}":
           </div>
-          <div class="mt-1 text-xs text-amber-700 dark:text-amber-300">
+          <div class="text-text mt-1 text-xs">
             @switch (selectedMode()) {
               @case ('immediate') {
                 1. Start typing invalid data → 2. See feedback update instantly
