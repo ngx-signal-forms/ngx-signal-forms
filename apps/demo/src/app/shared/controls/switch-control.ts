@@ -20,18 +20,29 @@ import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
         var(--_switch-width) - var(--_switch-knob-size) -
           (var(--_switch-padding) * 2)
       );
-      --_switch-track-off-bg: #8298b2;
-      --_switch-track-off-bg-hover: #778aa2;
-      --_switch-track-on-bg: #007bc7;
-      --_switch-track-on-bg-hover: #0e70b5;
-      --_switch-knob-bg: #ffffff;
+      --_switch-track-off-bg: var(--color-control-off);
+      --_switch-track-off-bg-hover: color-mix(
+        in srgb,
+        var(--color-control-off) 88%,
+        var(--color-text)
+      );
+      --_switch-track-on-bg: var(--color-control-fill);
+      --_switch-track-on-bg-hover: color-mix(
+        in srgb,
+        var(--color-control-fill) 88%,
+        black
+      );
+      --_switch-knob-bg: var(--color-on-brand);
       --_switch-track-radius: 100px;
       --_switch-knob-radius: 1000px;
-      --_switch-focus-ring: 0 0 0 4px rgb(0 123 199 / 0.25);
-      --_switch-invalid-color: #db1818;
+      /* The gap keeps the ring apart from the track, which can be the same blue. */
+      --_switch-focus-ring:
+        0 0 0 2px var(--color-bg-elevated), 0 0 0 4px var(--color-control);
+      --_switch-invalid-color: var(--color-control-invalid);
       --_switch-invalid-ring: 0 0 0 1px var(--_switch-invalid-color);
       --_switch-invalid-focus-ring:
-        0 0 0 1px var(--_switch-invalid-color), 0 0 0 4px rgb(219 24 24 / 0.2);
+        0 0 0 2px var(--color-bg-elevated),
+        0 0 0 4px var(--_switch-invalid-color);
 
       display: inline-flex;
       align-items: center;
