@@ -1,9 +1,8 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import { expect, Locator, Page } from '@playwright/test';
 import { ErrorStrategyFormPage } from './base-form.page';
 /**
  * Page Object for "Error Display Modes" demo
- * Route: /toolkit-core/error-display-modes
+ * Route: /toolkit-core/error-display-modes/live
  */
 export class ErrorDisplayModesPage extends ErrorStrategyFormPage {
   #strategyValue(
@@ -38,7 +37,7 @@ export class ErrorDisplayModesPage extends ErrorStrategyFormPage {
   }
 
   async goto(): Promise<void> {
-    await this.gotoRoute(DEMO_PATHS.errorDisplayModes);
+    await this.gotoRoute('/toolkit-core/error-display-modes/live');
   }
 
   override async selectErrorMode(

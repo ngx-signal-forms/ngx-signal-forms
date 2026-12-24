@@ -73,7 +73,7 @@ test.describe('Accessibility - ARIA Attributes', () => {
   test('should preserve existing aria-describedby when adding error IDs', async ({
     page,
   }) => {
-    await page.goto(`/toolkit-core/error-display-modes`);
+    await page.goto(`/toolkit-core/error-display-modes/live`);
     await page.waitForLoadState('domcontentloaded');
 
     await test.step('Verify additive aria-describedby behavior', async () => {
@@ -126,7 +126,7 @@ test.describe('Accessibility - ARIA Attributes', () => {
   test('should preserve multiple existing aria-describedby IDs', async ({
     page,
   }) => {
-    await page.goto(`/toolkit-core/error-display-modes`);
+    await page.goto(`/toolkit-core/error-display-modes/live`);
     await page.waitForLoadState('domcontentloaded');
 
     await test.step('Verify multiple IDs are preserved', async () => {

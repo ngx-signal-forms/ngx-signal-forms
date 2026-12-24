@@ -1,9 +1,8 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import { Locator, Page } from '@playwright/test';
 import { ErrorStrategyFormPage } from './base-form.page';
 /**
  * Page Object for "Warning Support" demo
- * Route: /toolkit-core/warning-support
+ * Route: /toolkit-core/warning-support/live
  *
  * Demonstrates non-blocking warnings vs. blocking errors
  */
@@ -22,7 +21,7 @@ export class WarningSupportPage extends ErrorStrategyFormPage {
   }
 
   async goto(): Promise<void> {
-    await this.gotoRoute(DEMO_PATHS.warningSupport);
+    await this.gotoRoute('/toolkit-core/warning-support/live');
   }
 
   /**

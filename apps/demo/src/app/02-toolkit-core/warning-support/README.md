@@ -1,6 +1,9 @@
 # Warning support
 
-Route: `/toolkit-core/warning-support`
+Routes:
+
+- `/toolkit-core/warning-support` shows the example overview.
+- `/toolkit-core/warning-support/live` shows the live example.
 
 This example pairs blocking validation errors with non-blocking warnings (`warn:*`) on an account signup form. Warnings guide the user without preventing submission.
 
@@ -33,11 +36,11 @@ Warnings:
 - [warning-support.validations.ts](warning-support.validations.ts) defines `passwordFormSchema` with blocking rules and `warn:*` rules.
 - [warning-support.form.ts](warning-support.form.ts) configures warning-tolerant submission and field wrappers.
 - [warning-support.model.ts](warning-support.model.ts) defines `PasswordFormModel`.
-- [warning-support.page.ts](warning-support.page.ts) renders the timing switcher and form debugger.
+- [warning-support.example.ts](warning-support.example.ts) is the example definition: the teaching text, the display controls, and the field tree for the debugger.
 
 ## How to verify
 
-1. Open `/toolkit-core/warning-support`.
+1. Open `/toolkit-core/warning-support/live`.
 2. Enter `abcd` in Username and blur to see the `warn:short-username` warning.
 3. Enter `me@tempmail.com` in Email and blur to see `warn:disposable-email`.
 4. Enter `password123` in Password and blur to see `warn:weak-password` and `warn:simple-password`.

@@ -1,6 +1,9 @@
 # Headless fieldset and utilities
 
-Route: `/headless/fieldset-utilities`
+Routes:
+
+- `/headless/fieldset-utilities` shows the example overview.
+- `/headless/fieldset-utilities/live` shows the live example.
 
 This example builds a delivery form without `ngx-form-field-wrapper`. It combines renderless directives for form summaries, fieldsets, and field names with plain signal factories for a fully custom textarea section.
 
@@ -35,11 +38,11 @@ Warnings:
 
 - [fieldset-utilities.form.ts](fieldset-utilities.form.ts) defines `deliverySchema`, the headless utility signals, and submit handling.
 - [fieldset-utilities.form.html](fieldset-utilities.form.html) renders the headless summary, address fieldset, and delivery notes field.
-- [fieldset-utilities.page.ts](fieldset-utilities.page.ts) renders the timing controls, debugger, and wrapper-versus-headless guidance card.
+- [fieldset-utilities.example.ts](fieldset-utilities.example.ts) is the example definition: the teaching text with the wrapper-versus-headless guidance, the display controls, and the field tree for the debugger.
 
 ## How to verify
 
-1. Open `/headless/fieldset-utilities`.
+1. Open `/headless/fieldset-utilities/live`.
 2. Submit the empty form, verify that the summary lists every error, and click an entry to verify focus moves to that input.
 3. Enter `1234` in Postal code and blur to see the blocking minimum-length error hide the `warn:postal-format` warning on that field, then enter `ABCDE` to see the warning alone.
 4. Type fewer than 20 characters in Delivery notes and blur to trigger `warn:short-notes`, and verify that both character counters update as you type.

@@ -14,7 +14,7 @@ import { expect, test } from '@ngx-signal-forms/e2e-testing';
 
 test.describe('ARIA Strategy Integration', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`/toolkit-core/error-display-modes`);
+    await page.goto(`/toolkit-core/error-display-modes/live`);
     await page.waitForLoadState('domcontentloaded');
   });
 
