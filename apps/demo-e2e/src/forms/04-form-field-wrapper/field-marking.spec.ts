@@ -1,9 +1,8 @@
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 
 /**
  * Field Marking - E2E Tests
- * Route: /form-field-wrapper/field-marking
+ * Route: /form-field-wrapper/field-marking/live
  *
  * Tests required/optional field marking modes, marker text configuration,
  * the NgxFormMarkingLegend component, and error display on submit.
@@ -11,7 +10,7 @@ import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 
 test.describe('Form Field Wrapper - Field Marking', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(DEMO_PATHS.fieldMarking);
+    await page.goto('/form-field-wrapper/field-marking/live');
     await page.waitForLoadState('domcontentloaded');
   });
 

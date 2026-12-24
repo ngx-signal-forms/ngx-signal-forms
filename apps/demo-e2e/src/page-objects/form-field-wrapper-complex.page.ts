@@ -1,10 +1,9 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import { Locator, Page } from '@playwright/test';
 import { ROLE_ALERT_SELECTOR } from '../fixtures/aria-selectors';
 import { BaseFormPage } from './base-form.page';
 /**
  * Page Object for "Form Field Wrapper - Complex Forms" demo
- * Route: /form-field-wrapper/complex-forms
+ * Route: /form-field-wrapper/complex-forms/live
  *
  * Demonstrates complex form structures with nested fields and fieldset grouping
  */
@@ -27,7 +26,7 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
       name: /Add Skill/iu,
     });
     this.fieldsetSummaryPlacementGroup = this.page.getByRole('group', {
-      name: 'Grouped feedback placement',
+      name: 'Grouped message placement',
     });
     this.bottomFieldsetSummaryButton =
       this.fieldsetSummaryPlacementGroup.getByRole('button', {
@@ -61,7 +60,7 @@ export class FormFieldWrapperComplexPage extends BaseFormPage {
   }
 
   async goto(): Promise<void> {
-    await this.gotoRoute(DEMO_PATHS.complexForms);
+    await this.gotoRoute('/form-field-wrapper/complex-forms/live');
   }
 
   /**

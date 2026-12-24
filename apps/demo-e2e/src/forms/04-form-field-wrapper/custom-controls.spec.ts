@@ -26,7 +26,7 @@ async function readVisibleBorderColor(content: Locator): Promise<string> {
 
 /**
  * Tests for Custom Controls demo page.
- * Route: /form-field-wrapper/custom-controls
+ * Route: /form-field-wrapper/custom-controls/live
  *
  * Verifies that custom FormValueControl components (RatingControl) work
  * correctly with ngx-form-field-wrapper, including:

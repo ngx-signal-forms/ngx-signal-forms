@@ -17,16 +17,6 @@ function parseValidationCounts(headerText: string | null): {
   };
 }
 
-function getDebuggerByHeading(
-  page: import('@playwright/test').Page,
-  headingName: string,
-) {
-  const heading = page.getByRole('heading', { name: headingName });
-  return heading
-    .locator('xpath=ancestor::*[.//ngx-signal-form-debugger][1]')
-    .locator('ngx-signal-form-debugger');
-}
-
 /**
  * Signal Form Debugger Component Tests
  *
@@ -41,7 +31,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
    * Helper to get the debugger component
    */
   const getDebugger = (page: import('@playwright/test').Page) =>
-    getDebuggerByHeading(page, 'Complex Form State');
+    page.locator('ngx-signal-form-debugger');
 
   test.beforeEach(async ({ page }) => {
     const formPage = new FormFieldWrapperComplexPage(page);

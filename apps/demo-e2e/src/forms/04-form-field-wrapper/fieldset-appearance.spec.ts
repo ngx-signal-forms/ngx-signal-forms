@@ -1,8 +1,11 @@
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 
 import { requireValue } from './test-helpers';
 import { FieldsetAppearancePage } from '../../page-objects/fieldset-appearance.page';
+
+const APPEARANCE_PATH = '/form-field-wrapper/fieldset-appearance';
+const FEEDBACK_PATH = '/form-field-wrapper/fieldset-appearance/feedback';
+const COMPOSITION_PATH = '/form-field-wrapper/complex-forms/fieldset';
 
 function getMessagePlacement(
   fieldset: Parameters<FieldsetAppearancePage['getGroupedMessages']>[0],
@@ -33,18 +36,18 @@ function getMessagePlacement(
 }
 
 test.describe('Focused fieldset examples', () => {
-  for (const route of [
-    DEMO_PATHS.fieldsetAppearance,
-    DEMO_PATHS.groupedFeedback,
-    DEMO_PATHS.fieldsetComposition,
-  ]) {
-    test(`keeps projected controls consistent with shared toggles in both themes (${route})`, async ({
+  for (const path of [APPEARANCE_PATH, FEEDBACK_PATH, COMPOSITION_PATH]) {
+    test(`keeps projected controls consistent with shared toggles in both themes (${path})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 1440, height: 1000 });
-      await page.goto(route);
+      await page.goto(`${path}/live`);
+      // One choice control that the example has.
       const controls = page.getByRole('group', {
-        name: 'Error display mode',
+        name:
+          path === FEEDBACK_PATH
+            ? 'Grouped message placement'
+            : 'Fieldset appearance',
         exact: true,
       });
       await expect(controls).toBeVisible();
@@ -59,10 +62,8 @@ test.describe('Focused fieldset examples', () => {
         await page.reload();
         await expect(controls).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
-        await expect(
-          page.locator('ngx-fieldset-appearance-form form'),
-        ).toHaveScreenshot(
-          `${route.split('/').join('-')}-${dark ? 'dark' : 'light'}.png`,
+        await expect(page.locator('ngx-fieldset-form form')).toHaveScreenshot(
+          `${path.split('/').join('-')}-${dark ? 'dark' : 'light'}.png`,
           { maxDiffPixelRatio: 0.001 },
         );
 
@@ -72,7 +73,7 @@ test.describe('Focused fieldset examples', () => {
           ? /^(squircle|superellipse\(2\))$/u
           : /^$/u;
         const toggleGroups = page.locator(
-          '.fieldset-appearance-form__control-group, [aria-label="Field appearance"], [aria-label="Field orientation"]',
+          'ngx-control-field [role="group"], [aria-label="Field appearance"], [aria-label="Field orientation"]',
         );
         for (const group of await toggleGroups.all()) {
           await expect(group).toHaveCSS('border-radius', '16px');
@@ -97,7 +98,7 @@ test.describe('Focused fieldset examples', () => {
             ).color,
           }));
 
-        const groups = page.locator('.fieldset-appearance-form__control-group');
+        const groups = page.locator('ngx-control-field [role="group"]');
         for (const group of await groups.all()) {
           await expect(group).toHaveCSS(
             'background-color',
@@ -117,11 +118,7 @@ test.describe('Focused fieldset examples', () => {
             group.locator('[aria-pressed="false"]').first(),
           ).toHaveCSS('color', reference.text);
         }
-        await expect(controls).toHaveScreenshot(
-          `error-mode-${route.split('/').join('-')}-${dark ? 'dark' : 'light'}.png`,
-          { maxDiffPixelRatio: 0.001 },
-        );
-        if (route === DEMO_PATHS.fieldsetAppearance) {
+        if (path === APPEARANCE_PATH) {
           const tones = page.getByRole('group', {
             name: 'Fieldset surface tone',
             exact: true,
@@ -157,7 +154,7 @@ test.describe('Focused fieldset examples', () => {
   test('starts appearance quietly and keeps composition on a separate page', async ({
     page,
   }) => {
-    await page.goto(DEMO_PATHS.fieldsetAppearance);
+    await page.goto(`${APPEARANCE_PATH}/live`);
     await expect(
       page.getByRole('heading', { name: 'Fieldset Appearance', exact: true }),
     ).toBeVisible();
@@ -170,8 +167,8 @@ test.describe('Focused fieldset examples', () => {
     ).toHaveCount(0);
 
     await page
-      .getByRole('navigation', { name: 'Fieldset examples' })
-      .getByRole('link', { name: 'Composition', exact: true })
+      .getByRole('navigation', { name: 'Documentation sections' })
+      .getByRole('link', { name: 'Fieldset Composition' })
       .click();
     await expect(
       page.getByRole('heading', {
@@ -179,6 +176,7 @@ test.describe('Focused fieldset examples', () => {
         exact: true,
       }),
     ).toBeVisible();
+    await page.getByRole('link', { name: 'Open live example' }).click();
     await expect(
       page.getByRole('textbox', { name: 'Street Address', exact: true }),
     ).toBeVisible();
@@ -187,11 +185,8 @@ test.describe('Focused fieldset examples', () => {
   test('reveals preview feedback on submit with padded panels and linked control errors', async ({
     page,
   }) => {
-    await page.goto(DEMO_PATHS.groupedFeedback);
-    await page
-      .getByRole('group', { name: 'Error display mode', exact: true })
-      .getByRole('button', { name: 'On Submit', exact: true })
-      .click();
+    await page.goto(`${FEEDBACK_PATH}/live`);
+    await page.getByRole('radio', { name: 'On Submit', exact: true }).check();
     const street = page.getByRole('textbox', { name: 'Street', exact: true });
     const groupedError = page.locator('#placement-preview-address-error');
     await expect(groupedError).toHaveCount(0);

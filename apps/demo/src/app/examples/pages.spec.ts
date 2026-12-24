@@ -46,8 +46,14 @@ describe('demo pages', () => {
 describe('findPage', () => {
   it.each([
     [`${DEMO_PATHS.routedSteps}/time-slot`, DEMO_PATHS.routedSteps],
-    [DEMO_PATHS.fieldsetAppearance, DEMO_PATHS.fieldsetAppearance],
-    [`${DEMO_PATHS.groupedFeedback}/child`, DEMO_PATHS.groupedFeedback],
+    [
+      '/form-field-wrapper/fieldset-appearance',
+      '/form-field-wrapper/fieldset-appearance',
+    ],
+    [
+      '/form-field-wrapper/fieldset-appearance/feedback/child',
+      '/form-field-wrapper/fieldset-appearance/feedback',
+    ],
     [
       '/getting-started/your-first-form/live',
       '/getting-started/your-first-form/live',

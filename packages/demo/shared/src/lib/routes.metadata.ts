@@ -7,15 +7,6 @@ export const DEMO_PATHS = {
   warningSupport: '/toolkit-core/warning-support',
   fieldsetUtilities: '/headless/fieldset-utilities',
   errorMessageSignal: '/headless/error-message-signal',
-  complexForms: '/form-field-wrapper/complex-forms',
-  fieldsetAppearance: '/form-field-wrapper/fieldset-appearance',
-  groupedFeedback: '/form-field-wrapper/fieldset-appearance/feedback',
-  fieldsetComposition: '/form-field-wrapper/complex-forms/fieldset',
-  customControls: '/form-field-wrapper/custom-controls',
-  labellessFields: '/form-field-wrapper/labelless-fields',
-  fieldIdentity: '/form-field-wrapper/field-identity',
-  fieldMarking: '/form-field-wrapper/field-marking',
-  brandTheming: '/form-field-wrapper/brand-theming',
   zodValidation: '/validation/zod-validation',
   vestValidation: '/validation/vest-validation',
   zodVestValidation: '/validation/zod-vest-validation',
@@ -74,53 +65,7 @@ export const DEMO_CATEGORIES = [
   {
     id: 'form-field-wrapper',
     label: 'Form Field Wrapper',
-    links: [
-      {
-        path: '/form-field-wrapper/complex-forms',
-        label: 'Complex Forms (Nested + Arrays)',
-        hasControls: true,
-      },
-      {
-        path: '/form-field-wrapper/complex-forms/fieldset',
-        label: 'Fieldset Composition',
-        hasControls: true,
-      },
-      {
-        path: '/form-field-wrapper/fieldset-appearance',
-        label: 'Fieldset Appearance',
-        hasControls: true,
-      },
-      {
-        path: '/form-field-wrapper/fieldset-appearance/feedback',
-        label: 'Grouped Feedback and Placement',
-        hasControls: true,
-      },
-      {
-        path: '/form-field-wrapper/custom-controls',
-        label: 'Custom Controls',
-        hasControls: true,
-      },
-      {
-        path: '/form-field-wrapper/labelless-fields',
-        label: 'Labelless Fields',
-        hasControls: true,
-      },
-      {
-        path: '/form-field-wrapper/field-identity',
-        label: 'Field Identity (Custom Wrapper)',
-        hasControls: true,
-      },
-      {
-        path: '/form-field-wrapper/field-marking',
-        label: 'Required / Optional Marking',
-        hasControls: true,
-      },
-      {
-        path: '/form-field-wrapper/brand-theming',
-        label: 'Brand Theming',
-        hasControls: true,
-      },
-    ],
+    links: [],
   },
   {
     id: 'validation',
