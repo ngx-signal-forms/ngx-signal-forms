@@ -104,7 +104,6 @@ describe('NgxFormFieldWrapper — outline label tokens (#474)', () => {
     // the projected light-DOM label. No descendant selector is involved.
     applyAncestorTokens(container);
     const label = container.querySelector<HTMLElement>('label[for="name"]');
-    expect(label).toBeTruthy();
     const styles = getComputedStyle(label!);
     expect(styles.fontSize).toBe(overrideSize);
     expect(styles.color).toBe(overrideColor);
@@ -125,7 +124,6 @@ describe('NgxFormFieldWrapper — outline label tokens (#474)', () => {
     applyAncestorTokens(container);
 
     const label = container.querySelector<HTMLElement>('[ngxFormFieldLabel]');
-    expect(label).toBeTruthy();
     const styles = getComputedStyle(label!);
     expect(styles.fontSize).toBe(overrideSize);
     expect(styles.color).toBe(overrideColor);
@@ -171,7 +169,6 @@ describe('NgxFormFieldWrapper — checkbox/switch row label typography (#474)', 
     applyAncestorTokens(container);
 
     const label = container.querySelector<HTMLElement>('label[for="agree"]');
-    expect(label).toBeTruthy();
     const styles = getComputedStyle(label!);
     expect(styles.fontSize).toBe(overrideSize);
     expect(styles.color).toBe(overrideColor);
@@ -194,7 +191,6 @@ describe('NgxFormFieldWrapper — checkbox/switch row label typography (#474)', 
     const label = container.querySelector<HTMLElement>(
       'label[for="notifications"]',
     );
-    expect(label).toBeTruthy();
     const styles = getComputedStyle(label!);
     expect(styles.fontSize).toBe(overrideSize);
     expect(styles.color).toBe(overrideColor);
@@ -263,8 +259,8 @@ describe('NgxFormFieldWrapper — label token coverage (#476)', () => {
     const label = container.querySelector<HTMLLabelElement>(
       'label[for="plain-input"]',
     )!;
-    expect(label).toBeTruthy();
 
+    expect(label).toBeVisible();
     assertStandardLabelTokens(label, wrapper);
   });
 
@@ -289,8 +285,8 @@ describe('NgxFormFieldWrapper — label token coverage (#476)', () => {
     const label = container.querySelector<HTMLLabelElement>(
       'label[for="country"]',
     )!;
-    expect(label).toBeTruthy();
 
+    expect(label).toBeVisible();
     assertStandardLabelTokens(label, wrapper);
   });
 
@@ -366,8 +362,8 @@ describe('NgxFormFieldWrapper — label token coverage (#476)', () => {
     const label = container.querySelector<HTMLLabelElement>(
       'label[for="framework"]',
     )!;
-    expect(label).toBeTruthy();
 
+    expect(label).toBeVisible();
     assertStandardLabelTokens(label, wrapper);
   });
 });

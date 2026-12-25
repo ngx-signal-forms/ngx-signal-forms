@@ -278,7 +278,9 @@ describe('NgxFormFieldWrapper — assistive empty-row behavior (#297)', () => {
       'collapse',
     );
 
-    expect(container.querySelector('[id="agree-error"]')).toBeTruthy();
+    expect(container.querySelector('[id="agree-error"]')).toMatchTextContent(
+      'This field is required',
+    );
     expect(row.getBoundingClientRect().height).toBeGreaterThan(0);
     // The error text alone gives the row height. The reserved minimum proves
     // the collapse rule skipped this row.

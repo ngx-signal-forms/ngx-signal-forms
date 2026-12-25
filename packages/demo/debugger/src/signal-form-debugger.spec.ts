@@ -131,7 +131,6 @@ describe('NgxSignalFormDebugger', () => {
       fixture.detectChanges();
 
       const errorList = debuggerEl.querySelector('.ngx-debugger__error-list');
-      expect(errorList).toBeTruthy();
       expect(errorList?.textContent).toContain('Name is required');
 
       const item = errorList?.querySelector('.ngx-debugger__error-item');

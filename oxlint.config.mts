@@ -682,6 +682,14 @@ export default defineConfig({
       },
     },
     {
+      // An assertion on a DOM query checks content, not existence (#840 item 5).
+      files: ['**/*.spec.ts', '**/*.fixture.ts'],
+      jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
+      rules: {
+        'domain-invariants/no-truthy-dom-query-assertion': 'error',
+      },
+    },
+    {
       // Specs must not read source files to assert on text (#840 item 2).
       // Script unit specs and the structural JSDoc `@group` AST checker are
       // exempt.
@@ -697,8 +705,8 @@ export default defineConfig({
     },
     {
       // Toolkit component, service, dark-mode, and validation-error invariants
-      // (#840 items 2 and 3). `edited-control.ts` is the sole allowed root
-      // service in the toolkit.
+      // (#840 items 2 and 3). `edited-control.ts` and `create-unique-id.ts`
+      // hold the only root services the toolkit allows.
       files: ['packages/toolkit/**/*.ts'],
       excludeFiles: toolkitTestFiles,
       jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
@@ -712,6 +720,7 @@ export default defineConfig({
       excludeFiles: [
         ...toolkitTestFiles,
         'packages/toolkit/core/services/edited-control.ts',
+        'packages/toolkit/core/utilities/create-unique-id.ts',
       ],
       jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
       rules: {

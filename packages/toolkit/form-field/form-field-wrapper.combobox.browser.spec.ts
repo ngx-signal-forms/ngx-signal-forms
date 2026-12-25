@@ -35,8 +35,6 @@ describe('NgxFormFieldWrapper — combobox field chrome', () => {
     );
     const trigger = container.querySelector<HTMLElement>('#framework');
 
-    expect(content && trigger).toBeTruthy();
-
     const contentStyle = getComputedStyle(content!);
     expect(parseFloat(contentStyle.borderTopWidth)).toBeGreaterThan(0);
 
@@ -110,7 +108,6 @@ describe('NgxFormFieldWrapper — combobox field chrome', () => {
       '.ngx-signal-form-field-wrapper__content',
     );
 
-    expect(wrapper && content).toBeTruthy();
     expect(wrapper!.getAttribute('data-ngx-signal-form-control-kind')).toBe(
       'composite',
     );

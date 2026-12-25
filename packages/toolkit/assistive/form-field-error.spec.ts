@@ -576,7 +576,6 @@ describe('NgxFormFieldError', () => {
       // absent — toggling them off at the same tick content is inserted
       // would defeat the always-mounted pattern (see class-level docs).
       const alertContainer = container.querySelector('[role="alert"]');
-      expect(alertContainer).toBeTruthy();
       expect(
         alertContainer?.classList.contains('ngx-form-field-error--empty'),
       ).toBe(true);
@@ -592,7 +591,6 @@ describe('NgxFormFieldError', () => {
 
       // The same applies to the warning role="status" sibling.
       const statusContainer = container.querySelector('[role="status"]');
-      expect(statusContainer).toBeTruthy();
       expect(
         statusContainer?.classList.contains('ngx-form-field-error--empty'),
       ).toBe(true);
@@ -1034,7 +1032,7 @@ describe('NgxFormFieldError', () => {
       const errorElement = container.querySelector(
         '[id="context-provided-name-error"]',
       );
-      expect(errorElement).toBeTruthy();
+      expect(errorElement).toHaveTextContent('Email is required');
     });
 
     it('should prefer explicit fieldName input over DI context', async () => {
@@ -1081,7 +1079,7 @@ describe('NgxFormFieldError', () => {
       const errorElement = container.querySelector(
         '[id="explicit-name-error"]',
       );
-      expect(errorElement).toBeTruthy();
+      expect(errorElement).toHaveTextContent('Email is required');
 
       // Context name should NOT be used
       const contextError = container.querySelector('[id="context-name-error"]');
@@ -1183,14 +1181,18 @@ describe('NgxFormFieldError', () => {
       const { fixture, container } = await render(TestComponent);
 
       // Initial error ID
-      expect(container.querySelector('[id="initial-name-error"]')).toBeTruthy();
+      expect(
+        container.querySelector('[id="initial-name-error"]'),
+      ).toHaveTextContent('Email is required');
 
       // Update the signal
       fieldNameSignal.set('updated-name');
       fixture.detectChanges();
 
       // Error ID should update
-      expect(container.querySelector('[id="updated-name-error"]')).toBeTruthy();
+      expect(
+        container.querySelector('[id="updated-name-error"]'),
+      ).toHaveTextContent('Email is required');
     });
   });
 
@@ -1354,7 +1356,9 @@ describe('NgxFormFieldError', () => {
       );
 
       expect(screen.getByRole('alert')).toHaveTextContent('Validation errors');
-      expect(container.querySelector('#personal-info-error')).toBeTruthy();
+      expect(container.querySelector('#personal-info-error')).toHaveTextContent(
+        'Validation errors',
+      );
       expect(
         container.querySelectorAll('.ngx-form-field-error__list li'),
       ).toHaveLength(2);
