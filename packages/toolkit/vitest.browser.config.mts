@@ -1,8 +1,10 @@
 /// <reference types='vitest' />
 
+import { resolve } from 'node:path';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 import type { BrowserCommand } from 'vitest/node';
+import type { HydrationHostName } from './core/utilities/testing/hydration-host.fixture';
 import {
   toolkitBrowserSpecFiles,
   toolkitReporters,
@@ -122,6 +124,21 @@ const emulatePointer: BrowserCommand<['coarse' | 'fine' | 'reset']> = async (
   }
 };
 
+/**
+ * Renders the hydration fixture on the server and returns the HTML. The
+ * command runs in Node, and `project.import` compiles the module with this
+ * project's Vite config.
+ */
+const renderOnServer: BrowserCommand<[HydrationHostName]> = async (
+  { project },
+  host,
+) => {
+  const server = await project.import<
+    typeof import('./core/utilities/testing/render-on-server')
+  >(resolve(import.meta.dirname, 'core/utilities/testing/render-on-server.ts'));
+  return server.renderOnServer(host);
+};
+
 const browserChannel = process.env['PLAYWRIGHT_BROWSER_CHANNEL'];
 
 export default defineConfig({
@@ -151,6 +168,7 @@ export default defineConfig({
         emulateReducedMotion,
         emulateContrast,
         emulatePointer,
+        renderOnServer,
       },
       instances: [
         {

@@ -11,6 +11,8 @@ export const toolkitSpecRoots =
 export const toolkitSpecFiles = `${toolkitSpecRoots}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
 export const toolkitBrowserSpecFiles = `${toolkitSpecRoots}/**/*.browser.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
 
+export const toolkitNodeSpecFiles = `${toolkitSpecRoots}/**/*.node.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
+
 export const toolkitEntryAliases = [
   {
     find: /^@ngx-signal-forms\/toolkit\/assistive$/u,
@@ -44,8 +46,8 @@ export const toolkitEntryAliases = [
 
 /**
  * Reporters for one toolkit Vitest run. CI adds a self-contained HTML report
- * under `.vitest/report-<run>/`. Each run gets its own directory so the jsdom
- * and browser runs do not overwrite each other's `index.html`.
+ * under `.vitest/report-<run>/`. Each run gets its own directory, so the jsdom,
+ * Node and browser runs do not overwrite each other's `index.html`.
  */
 export const toolkitReporters = (
   run: string,

@@ -92,11 +92,11 @@ jobs:
           # together with compiler-cli so the two always match.
           - name: angular-floor
             node: ''
-            override: '@angular/build@22.0.7,@angular/common@22.0.7,@angular/compiler@22.0.7,@angular/compiler-cli@22.0.7,@angular/core@22.0.7,@angular/forms@22.0.7,@angular/platform-browser@22.0.7,@angular/router@22.0.7,@angular/animations@22.0.7'
+            override: '@angular/build@22.0.7,@angular/common@22.0.7,@angular/compiler@22.0.7,@angular/compiler-cli@22.0.7,@angular/core@22.0.7,@angular/forms@22.0.7,@angular/platform-browser@22.0.7,@angular/platform-server@22.0.7,@angular/router@22.0.7,@angular/animations@22.0.7'
             guard_pkg: '@angular/core'
           - name: angular-ceiling
             node: ''
-            override: '@angular/build@>=22.0.7 <23.0.0,@angular/common@>=22.0.7 <23.0.0,@angular/compiler@>=22.0.7 <23.0.0,@angular/compiler-cli@>=22.0.7 <23.0.0,@angular/core@>=22.0.7 <23.0.0,@angular/forms@>=22.0.7 <23.0.0,@angular/platform-browser@>=22.0.7 <23.0.0,@angular/router@>=22.0.7 <23.0.0,@angular/animations@>=22.0.7 <23.0.0'
+            override: '@angular/build@>=22.0.7 <23.0.0,@angular/common@>=22.0.7 <23.0.0,@angular/compiler@>=22.0.7 <23.0.0,@angular/compiler-cli@>=22.0.7 <23.0.0,@angular/core@>=22.0.7 <23.0.0,@angular/forms@>=22.0.7 <23.0.0,@angular/platform-browser@>=22.0.7 <23.0.0,@angular/platform-server@>=22.0.7 <23.0.0,@angular/router@>=22.0.7 <23.0.0,@angular/animations@>=22.0.7 <23.0.0'
             guard_pkg: '@angular/core'
           # axe-core: peer declares `>=4.13.0 <5`.
           - name: axe-core-floor

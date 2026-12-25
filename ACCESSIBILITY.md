@@ -203,7 +203,7 @@ Code in `apps` and `packages` must meet WCAG 2.2 AA. For each change:
   rendered configuration.
 - Test focus, accessible names, computed styles, and media queries in a
   browser spec. jsdom has no accessibility tree
-  ([repository testing guide](docs/CONTRIBUTING_TESTING.md#toolkit-specs-jsdom-or-browser)).
+  ([repository testing guide](docs/CONTRIBUTING_TESTING.md#toolkit-specs-jsdom-browser-or-node)).
 - Run `pnpm nx run toolkit:test-browser` and `pnpm a11y` before you open a
   pull request. `pnpm a11y` scans all four demos. To scan only the demo you
   changed, run `pnpm nx run <app>-e2e:a11y`, for example

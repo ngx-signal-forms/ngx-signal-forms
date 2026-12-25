@@ -16,9 +16,10 @@ It writes `coverage/lcov.info` (for reporting services), an HTML report at
 Toolkit source only: `core`, `assistive`, `form-field`, `headless`, `vest`,
 and `testing` under `packages/toolkit`. Every published entry point is listed;
 `testing` earns its place because `ng-package.json` makes it the public
-`@ngx-signal-forms/toolkit/testing` surface. Specs, barrel files (`index.ts`, `public_api.ts`), and
-test setup are excluded, as are the demo apps and build scripts. They are not
-part of the published package, and including them would dilute the figure.
+`@ngx-signal-forms/toolkit/testing` surface. Specs, barrel files (`index.ts`,
+`public_api.ts`), test setup and the test helpers in `core/utilities/testing`
+are excluded, as are the demo apps and build scripts. They are not part of the
+published package, and including them would dilute the figure.
 
 Three Vitest projects feed it, and all three are required:
 
@@ -32,7 +33,8 @@ Vitest instruments once across all three projects and emits a single merged
 report. There is no separate merge step.
 
 `demo-shared` is not listed: its one spec covers route metadata, not toolkit
-code.
+code. `toolkit-node` is not listed either: the hydration spec in
+`toolkit-browser` runs the same components.
 
 The run pins `--maxWorkers=2`. Vitest refuses to start two projects that share
 a `sequence.groupOrder` but resolve different `maxWorkers`, which these configs
@@ -52,10 +54,10 @@ See <https://vitest.dev/guide/projects.html#unsupported-options>.
 
 Coverage instruments the whole toolkit source tree, because the `include` list
 lives once in the root `vitest.coverage.config.mts`. Each project's own
-`test.include` then claims a slice of the specs. Note that the two toolkit
-globs do not partition on their own: `toolkitSpecFiles` matches the browser
-specs as well, so the jsdom project only leaves them to `toolkit-browser`
-because it also sets `exclude: [toolkitBrowserSpecFiles]`.
+`test.include` then claims a slice of the specs. The three toolkit globs
+overlap: `toolkitSpecFiles` also matches the browser and Node specs. The jsdom
+project leaves those to `toolkit-browser` and `toolkit-node` because it sets
+`exclude: [toolkitBrowserSpecFiles, toolkitNodeSpecFiles]`.
 
 The whole tree measured against one slice of the specs is a meaningless
 figure. Run alone, `toolkit-browser` reports around 70%, not because that
@@ -76,10 +78,10 @@ a reason in the pull request.
 
 Nx does not merge coverage; Vitest does. Each Nx test target runs one Vitest
 config and measures only its own slice of the specs. For that reason
-`toolkit:test` and `toolkit:test-browser` stay plain test targets, and coverage
-runs through the dedicated `workspace:coverage` target instead. That target
-runs Vitest once with `vitest.coverage.config.mts`, which lists every Vitest
-project that exercises toolkit code.
+`toolkit:test`, `toolkit:test-node` and `toolkit:test-browser` stay plain test
+targets, and coverage runs through the dedicated `workspace:coverage` target
+instead. That target runs Vitest once with `vitest.coverage.config.mts`, which
+lists every Vitest project that exercises toolkit code.
 
 The `demo-e2e` Playwright suite is not yet part of the number. It does drive
 toolkit code through the demo app, so counting it is coherent, but it needs
