@@ -27,7 +27,9 @@ void test('passes when styles use light-dark() and respect entry layers', () => 
       'packages/toolkit/form-field/wrapper.css':
         ':host { border-color: light-dark(#ccc, #444); }\n',
     },
-    (root) => assert.deepEqual(checkToolkitStyles(root), []),
+    (root) => {
+      assert.deepEqual(checkToolkitStyles(root), []);
+    },
   );
 });
 
@@ -95,7 +97,9 @@ void test('allows resolver outputs, geometry, focus targets and independent cont
       :host ::ng-deep button[suffix]:hover { color: blue; }
     `,
     },
-    (root) => assert.deepEqual(checkToolkitStyles(root), []),
+    (root) => {
+      assert.deepEqual(checkToolkitStyles(root), []);
+    },
   );
 });
 
@@ -140,6 +144,8 @@ void test('ignores interaction rules in other stylesheets that do not reach a wr
       'packages/toolkit/form-field/form-fieldset.css':
         ':host:hover { color: blue; }',
     },
-    (root) => assert.deepEqual(checkToolkitStyles(root), []),
+    (root) => {
+      assert.deepEqual(checkToolkitStyles(root), []);
+    },
   );
 });

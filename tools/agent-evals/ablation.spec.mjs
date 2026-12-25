@@ -347,12 +347,12 @@ void test(
   () => {
     const root = realpathSync(mkdtempSync(join(process.cwd(), '.fence-')));
     const inside = mkdtempSync(join(root, 'in-'));
-    const touch = (file) =>
+    const touch = (target) =>
       spawnSync('sandbox-exec', [
         '-p',
         writeFence([inside]),
         '/usr/bin/touch',
-        file,
+        target,
       ]).status;
     try {
       assert.equal(touch(join(inside, 'a')), 0);

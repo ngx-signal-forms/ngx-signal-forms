@@ -33,6 +33,14 @@ const LINK = /(!?\[(?:[^[\]\n]|\[[^\]\n]*\])*\]\()([^\s)]+)([^)]*\))/gu;
 const INLINE = /\\[\\`]|(`+)(?!`)(?:(.*?)(?<!`)\1(?!`))?/gsu;
 const REFERENCE = /^( {0,3}\[[^\]]+\]:[ \t]*)(?:<([^>]*)>|(\S+))/u;
 
+/** One `pages` list: a page path, or a nested group. */
+function collectPageList(items, pages) {
+  for (const item of items) {
+    if (typeof item === 'string') pages.push(item);
+    else collectPages(item, pages);
+  }
+}
+
 /** Every page path in a docs.json navigation tree, in order. */
 export function collectPages(node, pages = []) {
   if (Array.isArray(node)) {
@@ -40,10 +48,7 @@ export function collectPages(node, pages = []) {
   } else if (node && typeof node === 'object') {
     for (const [key, value] of Object.entries(node)) {
       if (key === 'pages') {
-        for (const item of value) {
-          if (typeof item === 'string') pages.push(item);
-          else collectPages(item, pages);
-        }
+        collectPageList(value, pages);
       } else if (typeof value === 'object') {
         collectPages(value, pages);
       }

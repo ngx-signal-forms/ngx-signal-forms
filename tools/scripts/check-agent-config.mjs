@@ -98,7 +98,8 @@ export function parseCodexServers(text) {
       const header = MCP_HEADER.exec(line);
       if (!header) throw fail('malformed mcp_servers table header');
       const [, bare, quoted, subtable] = header;
-      const name = bare ?? quoted;
+      // The group that did not match is `undefined`, which the types omit.
+      const name = bare || quoted;
       if (subtable) {
         current = undefined;
         return;
