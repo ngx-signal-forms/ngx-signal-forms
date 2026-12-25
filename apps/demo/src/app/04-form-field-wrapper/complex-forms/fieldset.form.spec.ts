@@ -130,13 +130,11 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
     expect(checkbox.id).toBeTruthy();
 
     const label = container.querySelector(`label[for="${checkbox.id}"]`);
-    expect(label).toBeTruthy();
     expect(label?.textContent).toMatch(
       /billing address is the same as shipping/iu,
     );
 
     const wrapper = checkbox.closest('ngx-form-field-wrapper');
-    expect(wrapper).toBeTruthy();
     expect(wrapper).toHaveAttribute(
       'data-ngx-signal-form-control-kind',
       'checkbox',

@@ -180,9 +180,15 @@ export async function renderFixture(
   // The wrapper hides a hint while its field shows an error or warning, so
   // the hint sits on a valid field.
   expect(container.querySelector('#bio-hint')).toBeVisible();
-  expect(container.querySelector('.ngx-form-marking-legend')).toBeTruthy();
-  expect(container.querySelector('[data-limit-state="exceeded"]')).toBeTruthy();
-  expect(container.querySelector('[data-limit-state="warning"]')).toBeTruthy();
+  expect(
+    container.querySelector('.ngx-form-marking-legend'),
+  ).toMatchTextContent(/required/iu);
+  expect(
+    container.querySelector('[data-limit-state="exceeded"]'),
+  ).toMatchTextContent(/\d/u);
+  expect(
+    container.querySelector('[data-limit-state="warning"]'),
+  ).toMatchTextContent(/\d/u);
   // The fieldset shows its group error (and tints its surface when asked),
   // and the summary lists the field errors.
   expect(

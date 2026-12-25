@@ -31,7 +31,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
     const labelDiv = container.querySelector<HTMLElement>(
       '.ngx-signal-form-field-wrapper__label',
     );
-    expect(labelDiv).toBeTruthy();
     expect(getComputedStyle(labelDiv!).display).toBe('none');
   });
 
@@ -49,7 +48,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
     const content = container.querySelector<HTMLElement>(
       '.ngx-signal-form-field-wrapper__content',
     );
-    expect(content).toBeTruthy();
     const paddingTop = parseFloat(getComputedStyle(content!).paddingTop);
     // With a label the stack is label-line-height (16px) + gap (0) +
     // padding-vertical (4px) = 20px. Without a label we want only the
@@ -70,7 +68,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
 
     const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
     const input = container.querySelector<HTMLInputElement>('#anon-h');
-    expect(host && input).toBeTruthy();
     // With a reserved label column, the input would sit ~8rem (128px) to
     // the right of the host. Without it, the input is flush left.
     const hostLeft = host!.getBoundingClientRect().left;
@@ -111,7 +108,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
     const content = container.querySelector<HTMLElement>(
       '.ngx-signal-form-field-wrapper__content',
     );
-    expect(content).toBeTruthy();
     const paddingTop = parseFloat(getComputedStyle(content!).paddingTop);
     // Labelled outline reserves label-line-height + padding-vertical.
     // Assert well above the labelless threshold to guard against a
@@ -133,7 +129,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
     const labelDiv = container.querySelector<HTMLElement>(
       '.ngx-signal-form-field-wrapper__label',
     );
-    expect(labelDiv).toBeTruthy();
     // Plain is a non-goal for the labelless collapse. If it regresses to
     // `display: none`, the spec's stated scope has drifted from the CSS.
     expect(getComputedStyle(labelDiv!).display).not.toBe('none');
@@ -152,7 +147,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
 
     const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
     const input = container.querySelector<HTMLInputElement>('#anon-h-top');
-    expect(host && input).toBeTruthy();
     // Without a reserved label column the input sits flush against the
     // wrapper's left edge. Use the same 24px threshold as the bottom
     // errorPlacement variant so both are consistent.
@@ -184,7 +178,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
 
     const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
     const input = container.querySelector<HTMLInputElement>('#labelled-h');
-    expect(host && input).toBeTruthy();
     // With a label column (~8rem / 128px) reserved, the input sits well
     // past the wrapper's left edge. Threshold comfortably above the
     // labelless guard (24px) so either regression fails loudly.
