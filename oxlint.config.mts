@@ -44,7 +44,10 @@ const toolkitEntryLayers = {
 
 type ToolkitEntry = keyof typeof toolkitEntryLayers;
 
-const toolkitEntries = Object.keys(toolkitEntryLayers) as ToolkitEntry[];
+const isToolkitEntry = (name: string): name is ToolkitEntry =>
+  Object.hasOwn(toolkitEntryLayers, name);
+
+const toolkitEntries = Object.keys(toolkitEntryLayers).filter(isToolkitEntry);
 
 /** The entries that have a folder below `packages/toolkit`. */
 const toolkitEntryFolders = toolkitEntries.filter((entry) => entry !== 'root');
@@ -804,6 +807,65 @@ export default defineConfig({
       },
     },
     {
+      // The demo apps, demo libraries and e2e projects have no hit left for
+      // these rules, specs included, so a new one is an error (#834).
+      files: ['apps/**/*.ts', 'packages/demo/**/*.ts'],
+      rules: {
+        '@typescript-eslint/ban-types': 'error',
+        '@typescript-eslint/consistent-return': 'error',
+        '@typescript-eslint/no-non-null-assertion': 'error',
+        '@typescript-eslint/no-unnecessary-type-assertion': 'error',
+        '@typescript-eslint/no-unsafe-argument': 'error',
+        '@typescript-eslint/no-unsafe-assignment': 'error',
+        '@typescript-eslint/no-unsafe-call': 'error',
+        '@typescript-eslint/no-unsafe-member-access': 'error',
+        '@typescript-eslint/no-unsafe-return': 'error',
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
+        '@typescript-eslint/strict-boolean-expressions': [
+          'error',
+          strictBooleanOptions,
+        ],
+        'max-depth': 'error',
+        'no-shadow': 'error',
+      },
+    },
+    {
+      // The same, for the two rules that specs turn off above.
+      files: ['apps/**/*.ts', 'packages/demo/**/*.ts'],
+      excludeFiles: ['apps/*-e2e/**', '**/*.spec.ts'],
+      rules: {
+        '@typescript-eslint/no-unnecessary-condition': 'error',
+        'unicorn/consistent-function-scoping': 'error',
+      },
+    },
+    {
+      // Repository tools (#834). `console-guard.spec.ts` keeps the spec rules.
+      files: ['tools/**/*.{ts,mts,js,mjs,cjs}'],
+      excludeFiles: ['**/*.spec.ts'],
+      rules: {
+        '@typescript-eslint/no-confusing-void-expression': 'error',
+        '@typescript-eslint/no-unnecessary-condition': 'error',
+        'max-depth': 'error',
+        'no-shadow': 'error',
+        'oxc/no-accumulating-spread': 'error',
+        'unicorn/consistent-function-scoping': 'error',
+      },
+    },
+    {
+      // Root config files (#834).
+      files: [
+        'commitlint.config.cjs',
+        'lint-staged.config.mjs',
+        'oxlint.config.mts',
+        'vite.config.mts',
+        'vitest.config.mts',
+        'vitest.coverage.config.mts',
+      ],
+      rules: {
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      },
+    },
+    {
       files: ['apps/*-e2e/**/*.ts'],
       jsPlugins: ['eslint-plugin-playwright'],
       rules: {
@@ -828,6 +890,20 @@ export default defineConfig({
         '@typescript-eslint/no-unsafe-type-assertion': 'off',
         '@typescript-eslint/no-unnecessary-condition': 'off',
         '@typescript-eslint/strict-void-return': 'off',
+      },
+    },
+    {
+      // In this vendored helper, `setupGlobalObserver` types `platformId` as
+      // `Object` and nests its observer callback five blocks deep, and
+      // `classes` reads an untyped `ElementRef`.
+      files: ['packages/demo/spartan-ui/utils/src/lib/hlm.ts'],
+      rules: {
+        '@typescript-eslint/ban-types': 'off',
+        '@typescript-eslint/no-unsafe-argument': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-call': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off',
+        'max-depth': 'off',
       },
     },
   ],

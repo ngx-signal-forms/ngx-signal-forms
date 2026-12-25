@@ -23,10 +23,10 @@ test.describe('Labelless Form Fields', () => {
     // Amount wrapper is labelless outline; compare it to the labelled
     // comparison wrapper (also outline once the toggle is set).
     const labellessHeight = await page.comparisonLabellessWrapper.evaluate(
-      (el) => (el as HTMLElement).offsetHeight,
+      (el: HTMLElement) => el.offsetHeight,
     );
     const labelledHeight = await page.comparisonLabelledWrapper.evaluate(
-      (el) => (el as HTMLElement).offsetHeight,
+      (el: HTMLElement) => el.offsetHeight,
     );
 
     // Labelled must be taller — at least the label's line-height worth.
@@ -39,7 +39,10 @@ test.describe('Labelless Form Fields', () => {
     const { wrapperLeft, inputLeft } =
       await page.labellessSearchWrapper.evaluate((el) => {
         const wrapperRect = el.getBoundingClientRect();
-        const input = el.querySelector('input') as HTMLInputElement;
+        const input = el.querySelector('input');
+        if (input === null) {
+          throw new Error('No input in the wrapper');
+        }
         const inputRect = input.getBoundingClientRect();
         return {
           wrapperLeft: wrapperRect.left,
@@ -112,11 +115,11 @@ test.describe('Labelless Form Fields', () => {
     await expect(page.comparisonLabellessWrapper).toBeVisible();
 
     const standardHeights = await Promise.all([
-      page.comparisonLabelledWrapper.evaluate((el) =>
-        Math.round((el as HTMLElement).offsetHeight),
+      page.comparisonLabelledWrapper.evaluate((el: HTMLElement) =>
+        Math.round(el.offsetHeight),
       ),
-      page.comparisonLabellessWrapper.evaluate((el) =>
-        Math.round((el as HTMLElement).offsetHeight),
+      page.comparisonLabellessWrapper.evaluate((el: HTMLElement) =>
+        Math.round(el.offsetHeight),
       ),
     ]);
     expect(standardHeights[0]).toBeGreaterThan(standardHeights[1]);
@@ -145,11 +148,11 @@ test.describe('Labelless Form Fields', () => {
     );
 
     const outlineHeights = await Promise.all([
-      page.comparisonLabelledWrapper.evaluate((el) =>
-        Math.round((el as HTMLElement).offsetHeight),
+      page.comparisonLabelledWrapper.evaluate((el: HTMLElement) =>
+        Math.round(el.offsetHeight),
       ),
-      page.comparisonLabellessWrapper.evaluate((el) =>
-        Math.round((el as HTMLElement).offsetHeight),
+      page.comparisonLabellessWrapper.evaluate((el: HTMLElement) =>
+        Math.round(el.offsetHeight),
       ),
     ]);
     expect(outlineHeights[0]).toBeGreaterThanOrEqual(outlineHeights[1]);

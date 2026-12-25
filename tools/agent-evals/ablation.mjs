@@ -855,13 +855,10 @@ function report(protocol, out) {
           ),
           runsWithoutResult: runs.filter((row) => row.endSubtype === null)
             .length,
-          endedBy: runs.reduce(
-            (counts, row) => ({
-              ...counts,
-              [row.endedBy]: (counts[row.endedBy] ?? 0) + 1,
-            }),
-            {},
-          ),
+          endedBy: runs.reduce((counts, row) => {
+            counts[row.endedBy] = (counts[row.endedBy] ?? 0) + 1;
+            return counts;
+          }, {}),
         },
       ];
     }),

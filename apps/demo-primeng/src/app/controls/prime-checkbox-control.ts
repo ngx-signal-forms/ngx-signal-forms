@@ -113,11 +113,9 @@ export class PrimeCheckboxControlComponent implements FormValueControl<boolean> 
    * Reactive view of the bound `FieldState`. Resolved from `FORM_FIELD` the
    * same way `PrimeSelectControlComponent` does.
    */
-  readonly #fieldState = computed<FieldState<unknown> | null>(() => {
+  readonly #fieldState = computed<FieldState<unknown>>(() => {
     const field = this.#formField.field();
-    const state =
-      typeof field === 'function' ? field() : this.#formField.state();
-    return state ?? null;
+    return typeof field === 'function' ? field() : this.#formField.state();
   });
 
   readonly #visibility = createErrorVisibility(this.#fieldState);
@@ -160,10 +158,10 @@ export class PrimeCheckboxControlComponent implements FormValueControl<boolean> 
   #nativeInput(): HTMLInputElement | null {
     const inputViewChild = this.checkboxControl().inputViewChild;
 
-    return (
-      (typeof inputViewChild === 'function' ? inputViewChild() : inputViewChild)
-        ?.nativeElement ?? null
-    );
+    const element: unknown = (
+      typeof inputViewChild === 'function' ? inputViewChild() : inputViewChild
+    )?.nativeElement;
+    return element instanceof HTMLInputElement ? element : null;
   }
 
   constructor() {

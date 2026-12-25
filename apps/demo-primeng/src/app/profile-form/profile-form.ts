@@ -289,7 +289,9 @@ export class ProfileFormComponent {
   protected readonly preferencesExpanded = signal(true);
 
   protected onPreferencesToggle(event: Event): void {
-    this.preferencesExpanded.set((event.target as HTMLDetailsElement).open);
+    if (event.target instanceof HTMLDetailsElement) {
+      this.preferencesExpanded.set(event.target.open);
+    }
   }
 
   /**

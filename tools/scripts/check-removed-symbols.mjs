@@ -81,9 +81,10 @@ function collectExportedNames(report, into) {
       )
     ) {
       if (ts.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations)
-          if (ts.isIdentifier(declaration.name))
-            into.add(declaration.name.text);
+        const names = statement.declarationList.declarations
+          .map((declaration) => declaration.name)
+          .filter((name) => ts.isIdentifier(name));
+        for (const name of names) into.add(name.text);
       } else if (statement.name && ts.isIdentifier(statement.name)) {
         into.add(statement.name.text);
       }
@@ -141,11 +142,12 @@ function tracked(...patterns) {
     .filter((path) => path && existsSync(path));
 }
 
+const read = (path) => readFileSync(path, 'utf8');
+
 function main() {
   const { symbols } = JSON.parse(
     readFileSync(new URL('removed-symbols.json', import.meta.url), 'utf8'),
   );
-  const read = (path) => readFileSync(path, 'utf8');
   const errors = checkRemovedSymbols({
     docs: new Map(tracked('*.md').map((path) => [path, read(path)])),
     sources: tracked('*.ts', '*.mts').map(read),

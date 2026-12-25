@@ -38,7 +38,10 @@ describe('WizardStore draft resume', () => {
   };
 
   // Empty factories stamp a fresh random id, so compare everything but that.
-  const emptyTraveler = { ...createEmptyTraveler(), id: expect.any(String) };
+  const emptyTraveler = {
+    ...createEmptyTraveler(),
+    id: expect.any(String) as unknown,
+  };
 
   beforeEach(() => {
     sessionStorage.clear();

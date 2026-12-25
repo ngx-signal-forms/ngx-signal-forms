@@ -4,6 +4,7 @@ import { provideNgxSignalFormsConfig } from '@ngx-signal-forms/toolkit';
 import { fireEvent, render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { ErrorDisplayModesFormComponent } from './error-display-modes.form';
+import { hostElement, requireElement } from '../../../testing/dom';
 
 /**
  * Regression coverage for two findings fixed on this page:
@@ -62,9 +63,11 @@ describe('ErrorDisplayModesFormComponent', () => {
     const { container } = await setup();
 
     // Improvement suggestions only render once the rating is low (1-3).
-    const ratingInput = container.querySelector(
+    const ratingInput = requireElement(
+      container,
       '#overallRating',
-    ) as HTMLInputElement;
+      HTMLInputElement,
+    );
     fireEvent.input(ratingInput, { target: { value: '2' } });
     fireEvent.blur(ratingInput);
 
@@ -113,11 +116,13 @@ describe('ErrorDisplayModesFormComponent', () => {
       }
     };
 
-    const root = fixture.nativeElement as HTMLElement;
-    const banner = root.querySelector('#submission-error') as HTMLElement;
-    const submitButton = root.querySelector(
+    const root = hostElement(fixture);
+    const banner = requireElement(root, '#submission-error', HTMLElement);
+    const submitButton = requireElement(
+      root,
       'button[type="submit"]',
-    ) as HTMLButtonElement;
+      HTMLButtonElement,
+    );
 
     // Starts hidden: no submit attempt yet.
     expect(banner.hidden).toBe(true);
@@ -138,9 +143,12 @@ describe('ErrorDisplayModesFormComponent', () => {
 
     // Fill in every required field with valid values.
     const setValue = (selector: string, value: string) => {
-      const el = root.querySelector(selector) as
-        | HTMLInputElement
-        | HTMLSelectElement;
+      const el = root.querySelector(selector);
+      if (!(
+        el instanceof HTMLInputElement || el instanceof HTMLSelectElement
+      )) {
+        throw new TypeError(`No input or select matches '${selector}'`);
+      }
       el.value = value;
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));

@@ -76,6 +76,14 @@ const withDebuggerMeta =
     path,
   });
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
+function isFunction(value: unknown): value is () => unknown {
+  return typeof value === 'function';
+}
+
 /**
  * Every method the component unconditionally calls on `rootState()` (see
  * `model`/`valid`/`invalid`/`dirty`/`pending`/`rootErrors` below, plus
@@ -89,12 +97,11 @@ const withDebuggerMeta =
  * narrower value/touched/errors/errorSummary/submitting/markAsTouched
  * surface).
  */
-function hasFieldStateMethods(value: unknown): boolean {
-  if (value === null || typeof value !== 'object') {
+function hasFieldStateMethods(state: unknown): boolean {
+  if (!isRecord(state)) {
     return false;
   }
 
-  const state = value as Record<string, unknown>;
   return (
     typeof state['value'] === 'function' &&
     typeof state['touched'] === 'function' &&
@@ -108,12 +115,12 @@ function hasFieldStateMethods(value: unknown): boolean {
 }
 
 function isFieldStateLike(value: unknown): value is FieldState<unknown> {
-  if (!hasFieldStateMethods(value)) {
+  if (!isRecord(value) || !hasFieldStateMethods(value)) {
     return false;
   }
 
-  const fieldTree = (value as Record<string, unknown>)['fieldTree'];
-  if (typeof fieldTree !== 'function') {
+  const fieldTree = value['fieldTree'];
+  if (!isFunction(fieldTree)) {
     return false;
   }
 
@@ -415,6 +422,9 @@ export class NgxSignalFormDebugger {
         strategy,
         submitted,
       );
+      // A hand-built stub passes the input guard, and its `errors()` can
+      // return nothing.
+      // oxlint-disable-next-line typescript/no-unnecessary-condition
       const errors = fieldState.errors() ?? [];
       for (const error of errors) {
         const key = `${path}|${error.kind}|${error.message ?? ''}`;
@@ -624,18 +634,18 @@ export class NgxSignalFormDebugger {
   readonly #submittedStatusWarningEffect = isDevMode()
     ? effect(() => {
         const status = this.submittedStatus();
-        if (
-          status === 'submitting' ||
-          status === 'submitted' ||
-          status === 'unsubmitted' ||
-          this.#warnedUnknownStatus
-        ) {
+        const known: readonly string[] = [
+          'submitting',
+          'submitted',
+          'unsubmitted',
+        ];
+        if (known.includes(status) || this.#warnedUnknownStatus) {
           return;
         }
 
         this.#warnedUnknownStatus = true;
         console.warn(
-          `[ngx-signal-forms] NgxSignalFormDebugger: unknown SubmittedStatus "${status as string}". ` +
+          `[ngx-signal-forms] NgxSignalFormDebugger: unknown SubmittedStatus "${status}". ` +
             'Update the debugger label switch to cover this value.',
         );
       })
@@ -650,7 +660,7 @@ export class NgxSignalFormDebugger {
   readonly #fieldTreeWarningEffect = isDevMode()
     ? effect(() => {
         const value = this.formTree() as unknown;
-        if (!value || typeof value !== 'object') {
+        if (value === null || typeof value !== 'object') {
           return;
         }
         if (this.#warnedTrees.has(value)) return;

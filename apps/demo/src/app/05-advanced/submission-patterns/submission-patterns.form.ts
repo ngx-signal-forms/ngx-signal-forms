@@ -345,7 +345,7 @@ export class SubmissionPatternsComponent {
         // validation feedback — warnings alone never block submission.
         if (!hasOnlyWarnings(this.registrationForm().errorSummary())) {
           this.#onInvalid(this.registrationForm);
-          return;
+          return undefined;
         }
 
         /// Clear previous state

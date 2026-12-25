@@ -22,7 +22,15 @@ import {
 import { NgxFormFieldHint } from '@ngx-signal-forms/toolkit/assistive';
 import { render, waitFor } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  expect,
+  it,
+  vi,
+  beforeEach,
+  afterEach,
+  type MockInstance,
+} from 'vitest';
 import {
   MatFormFieldWrapper,
   NgxMatFormBundle,
@@ -138,7 +146,7 @@ describe('MatFormFieldWrapper.toolkitAriaDescribedBy', () => {
     const user = userEvent.setup();
     const view = await setup();
 
-    const emailInput = view.getByLabelText(/email/iu) as HTMLInputElement;
+    const emailInput = view.getByLabelText<HTMLInputElement>(/email/iu);
 
     // Seed Material's `aria-describedby` chain by triggering touched +
     // invalid state. After blur Material registers its rendered <mat-error>
@@ -200,7 +208,7 @@ describe('MatFormFieldWrapper.toolkitAriaDescribedBy', () => {
    */
   it('reacts to the bound control’s aria-describedby changing outside the signal graph', async () => {
     const view = await setup();
-    const emailInput = view.getByLabelText(/email/iu) as HTMLInputElement;
+    const emailInput = view.getByLabelText<HTMLInputElement>(/email/iu);
     const wrapper = view.fixture.componentInstance.wrapper();
 
     // Let the bound-control content query settle so `preservedIds` has a
@@ -229,7 +237,7 @@ describe('MatFormFieldWrapper.toolkitAriaDescribedBy', () => {
 });
 
 describe('MatFormFieldWrapper dev-mode missing-control assertion', () => {
-  let consoleError: ReturnType<typeof vi.spyOn>;
+  let consoleError: MockInstance<typeof console.error>;
 
   beforeEach(() => {
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => {
@@ -252,7 +260,7 @@ describe('MatFormFieldWrapper dev-mode missing-control assertion', () => {
     });
 
     expect(consoleError).toHaveBeenCalledTimes(1);
-    const [message] = consoleError.mock.calls[0];
+    const message: unknown = consoleError.mock.calls[0]?.[0];
     expect(message).toContain('No NgxMatBoundControl directive matched');
     expect(message).toContain('contact-email');
     expect(message).toContain('ngxMatTextControl');

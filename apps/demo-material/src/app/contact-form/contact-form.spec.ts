@@ -40,7 +40,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
+    const nameInput = screen.getByLabelText<HTMLInputElement>(/name/iu);
     expect(nameInput).toBeInTheDocument();
 
     // Tab away from the field to trigger touched-state under the default
@@ -67,7 +67,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     // which doesn't get suppressed by Material's "(empty && required) ? null"
     // shortcut for aria-invalid (that branch only protects empty required
     // fields from announcing as invalid before the user has typed anything).
-    const emailInput = screen.getByLabelText(/email/iu) as HTMLInputElement;
+    const emailInput = screen.getByLabelText<HTMLInputElement>(/email/iu);
 
     await user.click(emailInput);
     await user.type(emailInput, 'not-an-email');
@@ -121,7 +121,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
+    const nameInput = screen.getByLabelText<HTMLInputElement>(/name/iu);
 
     // 3 chars trips minLength==2 (no error) AND warn:short-name.
     await user.click(nameInput);
@@ -199,7 +199,7 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const emailInput = screen.getByLabelText(/email/iu) as HTMLInputElement;
+    const emailInput = screen.getByLabelText<HTMLInputElement>(/email/iu);
 
     await user.click(emailInput);
     await user.type(emailInput, 'not-an-email');
@@ -256,11 +256,11 @@ describe('ContactFormComponent (Material reference, smoke)', () => {
     // 'Bob' passes minLength(2) but trips warn:short-name — a non-blocking
     // warning per the schema and the form's own intro copy ("short-but-valid
     // names surface as a gentle warning instead of a blocker").
-    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
+    const nameInput = screen.getByLabelText<HTMLInputElement>(/name/iu);
     await user.click(nameInput);
     await user.type(nameInput, 'Bob');
 
-    const emailInput = screen.getByLabelText(/email/iu) as HTMLInputElement;
+    const emailInput = screen.getByLabelText<HTMLInputElement>(/email/iu);
     await user.click(emailInput);
     await user.type(emailInput, 'bob@example.com');
 

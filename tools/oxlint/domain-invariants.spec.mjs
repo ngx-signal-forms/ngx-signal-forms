@@ -294,6 +294,13 @@ void test('no-root-provided-service fails on @Service() unless autoProvided is f
   assert.deepEqual(passing.diagnostics, []);
 });
 
+/** A component that imports `imports` and adds `metadata` to its decorator. */
+const component = (imports, metadata) => `
+  import { ${imports} } from '@angular/core';
+  @Component({ selector: 'ngx-x', template: ''${metadata} })
+  export class X {}
+`;
+
 void test('the configured change-detection rule fails on an explicit OnPush', async () => {
   const rule = '@angular-eslint/prefer-on-push-component-change-detection';
   // Read the options from the repository config, so dropping them fails here.
@@ -302,11 +309,6 @@ void test('the configured change-detection rule fails on an explicit OnPush', as
   const plugin = createRequire(import.meta.url).resolve(
     '@angular-eslint/eslint-plugin',
   );
-  const component = (imports, metadata) => `
-    import { ${imports} } from '@angular/core';
-    @Component({ selector: 'ngx-x', template: ''${metadata} })
-    export class X {}
-  `;
 
   const failing = lintWithRule(
     plugin,

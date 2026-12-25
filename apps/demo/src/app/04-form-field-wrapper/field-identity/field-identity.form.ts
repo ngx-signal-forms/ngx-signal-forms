@@ -73,6 +73,8 @@ export class FieldIdentityFormComponent {
   });
 
   protected onDeliveryToggle(event: Event): void {
-    this.deliveryExpanded.set((event.target as HTMLDetailsElement).open);
+    if (event.target instanceof HTMLDetailsElement) {
+      this.deliveryExpanded.set(event.target.open);
+    }
   }
 }

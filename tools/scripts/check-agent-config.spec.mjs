@@ -71,30 +71,34 @@ function withRepo(overrides, run) {
 }
 
 void test('passes when every file declares the same servers, and VS Code omits nx-mcp', () => {
-  withRepo({}, (root) => assert.deepEqual(checkAgentConfig(root), []));
+  withRepo({}, (root) => {
+    assert.deepEqual(checkAgentConfig(root), []);
+  });
 });
 
 void test('lets VS Code declare nx-mcp too, when it matches', () => {
   withRepo(
     { '.vscode/mcp.json': { 'nx-mcp': NX, 'angular-cli': NG } },
-    (root) => assert.deepEqual(checkAgentConfig(root), []),
+    (root) => {
+      assert.deepEqual(checkAgentConfig(root), []);
+    },
   );
 });
 
 void test('flags a server that one file lacks, and names the file', () => {
-  withRepo({ '.gemini/settings.json': { 'nx-mcp': NX } }, (root) =>
+  withRepo({ '.gemini/settings.json': { 'nx-mcp': NX } }, (root) => {
     assert.deepEqual(checkAgentConfig(root), [
       '.gemini/settings.json: missing MCP server angular-cli',
-    ]),
-  );
+    ]);
+  });
 });
 
 void test('flags a server that VS Code lacks, unless it is nx-mcp', () => {
-  withRepo({ '.vscode/mcp.json': {} }, (root) =>
+  withRepo({ '.vscode/mcp.json': {} }, (root) => {
     assert.deepEqual(checkAgentConfig(root), [
       '.vscode/mcp.json: missing MCP server angular-cli',
-    ]),
-  );
+    ]);
+  });
 });
 
 void test('flags a server that only VS Code declares', () => {
@@ -105,12 +109,13 @@ void test('flags a server that only VS Code declares', () => {
         extra: { command: 'npx', args: ['extra'] },
       },
     },
-    (root) =>
+    (root) => {
       assert.deepEqual(checkAgentConfig(root), [
         '.mcp.json: missing MCP server extra',
         '.codex/config.toml: missing MCP server extra',
         '.gemini/settings.json: missing MCP server extra',
-      ]),
+      ]);
+    },
   );
 });
 
@@ -122,12 +127,13 @@ void test('flags differing args and differing command, and reports both in one r
         'angular-cli': { command: 'npx', args: NG.args },
       },
     },
-    (root) =>
+    (root) => {
       assert.deepEqual(checkAgentConfig(root), [
         'MCP server angular-cli: command differs: .mcp.json has "pnpm", .codex/config.toml has "npx", .gemini/settings.json has "pnpm", .vscode/mcp.json has "pnpm"',
         'MCP server nx-mcp: args differs: .mcp.json has ["exec","nx","mcp"], .codex/config.toml has ["exec","nx","mcp","--x"], .gemini/settings.json has ["exec","nx","mcp"]',
         '.codex/config.toml: MCP server nx-mcp must use "pnpm" with ["exec","nx","mcp"], not "pnpm" ["exec","nx","mcp","--x"]',
-      ]),
+      ]);
+    },
   );
 });
 
@@ -138,10 +144,11 @@ void test('flags a VS Code server whose args differ', () => {
         'angular-cli': { command: 'pnpm', args: ['exec', 'ng'] },
       },
     },
-    (root) =>
+    (root) => {
       assert.deepEqual(checkAgentConfig(root), [
         'MCP server angular-cli: args differs: .mcp.json has ["exec","ng","mcp"], .codex/config.toml has ["exec","ng","mcp"], .gemini/settings.json has ["exec","ng","mcp"], .vscode/mcp.json has ["exec","ng"]',
-      ]),
+      ]);
+    },
   );
 });
 
@@ -175,7 +182,9 @@ void test('fails when a Claude delegate file exists, and points to AGENTS.md', (
 });
 
 void test('passes the delegate rule when none of the files exist', () => {
-  withRepo({}, (root) => assert.deepEqual(checkDelegateFiles(root), []));
+  withRepo({}, (root) => {
+    assert.deepEqual(checkDelegateFiles(root), []);
+  });
 });
 
 void test('parses codex tables, ignores other tables and unknown keys, and accepts comments', () => {

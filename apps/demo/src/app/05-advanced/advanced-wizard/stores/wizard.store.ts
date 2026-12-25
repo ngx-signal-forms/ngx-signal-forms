@@ -59,6 +59,10 @@ function hasUserData(value: unknown): boolean {
   return false;
 }
 
+function hasContent(part: WizardStepData): boolean {
+  return hasUserData(part.traveler) || hasUserData(part.destinations);
+}
+
 export type { WizardStep } from './features/navigation.feature';
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -311,8 +315,6 @@ export const WizardStore = signalStore(
           }
           // Skip only while there is nothing to save yet. Once a draft
           // exists, clearing a field must reach the server too.
-          const hasContent = (part: WizardStepData): boolean =>
-            hasUserData(part.traveler) || hasUserData(part.destinations);
           if (
             // A failed resume means no usable server draft, so the stale id
             // does not count: the blank initial emission must not replace it.

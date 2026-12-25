@@ -22,9 +22,11 @@ import { SIMULATED_LATENCY_MS } from './routed-steps.api';
 // `testTimeout`. With it, `waitFor` advances the fake clock, so its timeout
 // stays a bounded backstop. This file runs in its own VM context
 // (`pool: 'vmThreads'`), so the shim does not leak into other spec files.
-(globalThis as { jest?: unknown }).jest = {
-  advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms),
-};
+Object.assign(globalThis, {
+  jest: {
+    advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms),
+  },
+});
 
 /**
  * The routed-steps example keeps one `form()` above the outlet of its step

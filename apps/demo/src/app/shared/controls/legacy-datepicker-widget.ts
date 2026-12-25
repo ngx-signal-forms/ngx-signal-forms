@@ -361,8 +361,8 @@ export class LegacyDatepickerComponent {
     this.viewMonth.set(startOfMonth(typedDate ?? new Date()));
   }
 
-  protected onPopupToggle(event: Event): void {
-    if ((event as ToggleEvent).newState !== 'closed') return;
+  protected onPopupToggle(event: ToggleEvent): void {
+    if (event.newState !== 'closed') return;
 
     const popup = this.popupEl()?.nativeElement;
     if (popup?.contains(document.activeElement)) {

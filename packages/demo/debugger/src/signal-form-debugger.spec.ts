@@ -12,11 +12,27 @@ import {
   NGX_SIGNAL_FORM_CONTEXT,
   type ResolvedErrorDisplayStrategy,
 } from '@ngx-signal-forms/toolkit';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 // The guard is test-only and no toolkit entry point exports it.
 // oxlint-disable-next-line @nx/enforce-module-boundaries
 import { expectConsole } from '../../../toolkit/core/utilities/testing/console-guard';
 import { NgxSignalFormDebugger } from './signal-form-debugger';
+
+/** The host element of a fixture. Angular types `nativeElement` as `any`. */
+function hostElement(fixture: ComponentFixture<unknown>): HTMLElement {
+  const host: unknown = fixture.nativeElement;
+  assert(host instanceof HTMLElement);
+  return host;
+}
 
 describe('NgxSignalFormDebugger', () => {
   interface TestData {
@@ -70,7 +86,7 @@ describe('NgxSignalFormDebugger', () => {
     fixture = TestBed.createComponent(NgxSignalFormDebugger);
     component = fixture.componentInstance;
     componentRef = fixture.componentRef;
-    debuggerEl = fixture.nativeElement;
+    debuggerEl = hostElement(fixture);
 
     // Set required inputs
     componentRef.setInput('formTree', testForm);
@@ -230,7 +246,7 @@ describe('NgxSignalFormDebugger', () => {
   describe('Strategy inheritance from form context', () => {
     it('should inherit the strategy from the form context when the input is not set', () => {
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
       localFixture.componentRef.setInput('formTree', testForm);
       // Intentionally do NOT set `errorStrategy` — context provides 'on-touch'
       // above, so behaviour should match the default on-touch test.
@@ -244,7 +260,7 @@ describe('NgxSignalFormDebugger', () => {
 
     it('should react to context strategy changes when the input is not set', () => {
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
       localFixture.componentRef.setInput('formTree', testForm);
       localFixture.detectChanges();
 
@@ -259,7 +275,7 @@ describe('NgxSignalFormDebugger', () => {
 
     it('should let an explicit input override the context strategy', () => {
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
       localFixture.componentRef.setInput('formTree', testForm);
       localFixture.componentRef.setInput('errorStrategy', 'immediate');
       contextErrorStrategy.set('on-submit');
@@ -304,7 +320,7 @@ describe('NgxSignalFormDebugger', () => {
       );
 
       warnFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      warnEl = warnFixture.nativeElement;
+      warnEl = hostElement(warnFixture);
       warnFixture.componentRef.setInput('formTree', warnForm);
       warnFixture.componentRef.setInput('errorStrategy', 'immediate');
       warnFixture.detectChanges();
@@ -346,7 +362,7 @@ describe('NgxSignalFormDebugger', () => {
   });
 
   describe('Dev-mode diagnostics', () => {
-    let warnSpy: ReturnType<typeof vi.spyOn>;
+    let warnSpy: MockInstance<typeof console.warn>;
 
     const debuggerWarnings = (): readonly string[] => {
       const messages: string[] = [];
@@ -392,7 +408,7 @@ describe('NgxSignalFormDebugger', () => {
       localFixture.detectChanges();
 
       expect(
-        localFixture.nativeElement.querySelector('.ngx-debugger'),
+        hostElement(localFixture).querySelector('.ngx-debugger'),
       ).not.toBeNull();
       expect(debuggerWarnings()).toHaveLength(0);
     });
@@ -459,7 +475,7 @@ describe('NgxSignalFormDebugger', () => {
       );
 
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
       localFixture.componentRef.setInput('formTree', usersForm);
       localFixture.componentRef.setInput('errorStrategy', 'immediate');
       localFixture.detectChanges();
@@ -487,7 +503,7 @@ describe('NgxSignalFormDebugger', () => {
       );
 
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
       localFixture.componentRef.setInput('formTree', usersForm);
       localFixture.componentRef.setInput('errorStrategy', 'immediate');
       localFixture.detectChanges();
@@ -500,12 +516,10 @@ describe('NgxSignalFormDebugger', () => {
   describe('Malformed formTree inputs', () => {
     it('treats a non-state-like function as unusable and renders nothing', () => {
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
       // A plain `() => 42` is callable but does NOT return a FieldState-shaped
       // object, so it must be rejected by the runtime guard.
-      const malformed = (() => 42) as unknown as ReturnType<
-        typeof form<TestData>
-      >;
+      const malformed = () => 42;
       localFixture.componentRef.setInput('formTree', malformed);
       localFixture.detectChanges();
 
@@ -516,7 +530,7 @@ describe('NgxSignalFormDebugger', () => {
       // The stub is a FieldState, not a FieldTree function.
       expectConsole('warn', 'Pass the FieldTree function');
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
 
       // Satisfies the OLD (narrower) guard — fieldTree/value/touched/
       // invalid/errors are all functions — but is missing valid/dirty/
@@ -532,11 +546,8 @@ describe('NgxSignalFormDebugger', () => {
         errors: () => [],
       };
       partialStub['fieldTree'] = () => partialStub;
-      const malformed = partialStub as unknown as ReturnType<
-        typeof form<TestData>
-      >;
 
-      localFixture.componentRef.setInput('formTree', malformed);
+      localFixture.componentRef.setInput('formTree', partialStub);
 
       expect(() => {
         localFixture.detectChanges();
@@ -546,7 +557,7 @@ describe('NgxSignalFormDebugger', () => {
 
     it('treats a partially-stubbed FieldTree as unusable and renders nothing', () => {
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
 
       // Satisfies the toolkit's `isFieldTreeLike` contract (a callable whose
       // state exposes value/touched/errors/errorSummary/submitting/
@@ -565,11 +576,8 @@ describe('NgxSignalFormDebugger', () => {
       };
       const partialTree = (): Record<string, unknown> => partialState;
       partialState['fieldTree'] = partialTree;
-      const malformed = partialTree as unknown as ReturnType<
-        typeof form<TestData>
-      >;
 
-      localFixture.componentRef.setInput('formTree', malformed);
+      localFixture.componentRef.setInput('formTree', partialTree);
 
       expect(() => {
         localFixture.detectChanges();
@@ -583,7 +591,7 @@ describe('NgxSignalFormDebugger', () => {
       user: { name: string };
     }
 
-    let warnSpy: ReturnType<typeof vi.spyOn>;
+    let warnSpy: MockInstance<typeof console.warn>;
 
     beforeEach(() => {
       // Passing a FieldState (instead of the FieldTree function) triggers
@@ -608,7 +616,7 @@ describe('NgxSignalFormDebugger', () => {
       );
 
       const localFixture = TestBed.createComponent(NgxSignalFormDebugger);
-      const localEl: HTMLElement = localFixture.nativeElement;
+      const localEl = hostElement(localFixture);
       // Pass the resolved FieldState — its own `errors()` is empty (the
       // required error lives on `user.name`), so a validity check based on
       // root `errors()` would misreport Valid. `errorSummary()` aggregates

@@ -1,5 +1,20 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
+import { z } from 'zod';
+
+const travelerPart = z.object({ firstName: z.string() });
+const destinationsPart = z.array(z.object({ city: z.string() }));
+
+/** The parts of a draft or booking request body that the tests read. */
+const draftBody = z.object({
+  traveler: travelerPart,
+  destinations: destinationsPart,
+  inProgress: z
+    .object({ traveler: travelerPart, destinations: destinationsPart })
+    .optional(),
+});
+
+const savedDraft = z.object({ draftId: z.string() });
 
 const tripYear = new Date().getUTCFullYear() + 1;
 const tripDates = {
@@ -400,10 +415,9 @@ test.describe('Advanced Wizard Demo', () => {
     // The full network round-trip covers the effect → debounce → mutation →
     // MSW handler pipeline, rather than only a client-side timer.
     const initialResponse = await initialSave;
-    const initialPayload = (await initialResponse.json()) as {
-      draftId: string;
-      savedAt: string;
-    };
+    const initialPayload = savedDraft
+      .extend({ savedAt: z.string() })
+      .parse(await initialResponse.json());
     expect(initialPayload.draftId).toBeTruthy();
     expect(Number.isNaN(Date.parse(initialPayload.savedAt))).toBe(false);
 
@@ -423,10 +437,7 @@ test.describe('Advanced Wizard Demo', () => {
         ) {
           return false;
         }
-        const body = request.postDataJSON() as {
-          traveler: { firstName: string };
-          destinations: { city: string }[];
-        };
+        const body = draftBody.parse(request.postDataJSON());
         return (
           response.ok() &&
           body.traveler.firstName === 'John' &&
@@ -439,9 +450,7 @@ test.describe('Advanced Wizard Demo', () => {
     await page.getByRole('button', { name: 'Next' }).click();
     await fillTripStepMinimal(page);
     await page.getByRole('button', { name: 'Next' }).click();
-    const { draftId } = (await (await bothStepsSaved).json()) as {
-      draftId: string;
-    };
+    const { draftId } = savedDraft.parse(await (await bothStepsSaved).json());
 
     // Playwright can see the response before the store keeps the id. A reload
     // before that would leave nothing to resume.
@@ -478,10 +487,7 @@ test.describe('Advanced Wizard Demo', () => {
         ) {
           return false;
         }
-        const body = request.postDataJSON() as {
-          traveler: { firstName: string };
-          inProgress?: { traveler: { firstName: string } };
-        };
+        const body = draftBody.parse(request.postDataJSON());
         return (
           response.ok() &&
           body.traveler.firstName === '' &&
@@ -491,9 +497,7 @@ test.describe('Advanced Wizard Demo', () => {
       { timeout: 15000 },
     );
     await fillTravelerStep(page);
-    const { draftId } = (await (await typedSaved).json()) as {
-      draftId: string;
-    };
+    const { draftId } = savedDraft.parse(await (await typedSaved).json());
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -535,10 +539,7 @@ test.describe('Advanced Wizard Demo', () => {
         ) {
           return false;
         }
-        const body = request.postDataJSON() as {
-          destinations: { city: string }[];
-          inProgress?: { destinations: { city: string }[] };
-        };
+        const body = draftBody.parse(request.postDataJSON());
         return (
           response.ok() &&
           body.destinations[0]?.city === '' &&
@@ -548,9 +549,7 @@ test.describe('Advanced Wizard Demo', () => {
       { timeout: 15000 },
     );
     await fillTripStepMinimal(page);
-    const { draftId } = (await (await typedSaved).json()) as {
-      draftId: string;
-    };
+    const { draftId } = savedDraft.parse(await (await typedSaved).json());
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -712,19 +711,15 @@ test.describe('Advanced Wizard Demo', () => {
 
     // Request body must contain the committed tripData from the store.
     const request = await bookingRequest;
-    const body = request.postDataJSON() as {
-      traveler: { firstName: string };
-      destinations: { city: string }[];
-    };
+    const body = draftBody.parse(request.postDataJSON());
     expect(body.traveler.firstName).toBe('John');
     expect(body.destinations[0]?.city).toBe('Tokyo');
 
     const response = await bookingResponse;
     expect(response.status()).toBe(200);
-    const payload = (await response.json()) as {
-      bookingId: string;
-      status: string;
-    };
+    const payload = z
+      .object({ bookingId: z.string(), status: z.string() })
+      .parse(await response.json());
     expect(payload.status).toBe('confirmed');
     expect(payload.bookingId).toBeTruthy();
 
@@ -759,9 +754,7 @@ test.describe('Advanced Wizard Demo', () => {
     await page.getByRole('button', { name: 'Next' }).click();
     await fillTripStepMinimal(page);
     await page.getByRole('button', { name: 'Next' }).click();
-    const { draftId } = (await (await draftSaved).json()) as {
-      draftId: string;
-    };
+    const { draftId } = savedDraft.parse(await (await draftSaved).json());
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -996,9 +989,7 @@ test.describe('Advanced Wizard Demo', () => {
         request.method() === 'POST',
     );
     await page.getByRole('button', { name: 'Confirm Booking' }).click();
-    const booking = (await bookingRequest).postDataJSON() as {
-      traveler: { firstName: string };
-    };
+    const booking = draftBody.parse((await bookingRequest).postDataJSON());
     expect(booking.traveler.firstName).toBe('Johnny');
   });
 
@@ -1133,7 +1124,17 @@ test.describe('Advanced Wizard Demo', () => {
           ],
         }),
       });
-      const { draftId } = (await response.json()) as { draftId: string };
+      // This runs in the page, where the `zod` schemas above do not exist.
+      const saved: unknown = await response.json();
+      if (
+        typeof saved !== 'object' ||
+        saved === null ||
+        !('draftId' in saved) ||
+        typeof saved.draftId !== 'string'
+      ) {
+        throw new Error('The seed request returned no draftId');
+      }
+      const { draftId } = saved;
       sessionStorage.setItem(
         'ngx-demo:advanced-wizard-draft',
         JSON.stringify({ draftId }),

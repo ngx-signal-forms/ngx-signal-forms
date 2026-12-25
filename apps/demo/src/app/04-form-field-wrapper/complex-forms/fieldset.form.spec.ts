@@ -119,9 +119,9 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
       ],
     });
 
-    const checkbox = screen.getByRole('checkbox', {
+    const checkbox = screen.getByRole<HTMLInputElement>('checkbox', {
       name: /billing address is the same as shipping/iu,
-    }) as HTMLInputElement;
+    });
 
     expect(checkbox).toBeInTheDocument();
     expect(checkbox.type).toBe('checkbox');

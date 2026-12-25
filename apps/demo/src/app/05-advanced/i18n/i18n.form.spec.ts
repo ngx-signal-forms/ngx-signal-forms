@@ -3,6 +3,7 @@ import { fireEvent, render } from '@testing-library/angular';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nDemoComponent } from './i18n.form';
+import { requireElement } from '../../../testing/dom';
 
 describe('I18nDemoComponent', () => {
   afterEach(() => vi.useRealTimers());
@@ -12,14 +13,18 @@ describe('I18nDemoComponent', () => {
     const { container, fixture } = await render(I18nDemoComponent, {
       providers: [provideZonelessChangeDetection()],
     });
-    const form = container.querySelector('form')!;
-    const fullName = form.querySelector<HTMLInputElement>('#i18n-full-name')!;
-    const email = form.querySelector<HTMLInputElement>('#i18n-email')!;
-    const status = container.querySelector(
+    const form = requireElement(container, 'form', HTMLFormElement);
+    const fullName = requireElement(form, '#i18n-full-name', HTMLInputElement);
+    const email = requireElement(form, '#i18n-email', HTMLInputElement);
+    const status = requireElement(
+      container,
       'ngx-submit-status [role="status"]',
-    )!;
+      HTMLElement,
+    );
+    const languageButton = (lang: string) =>
+      requireElement(container, `button[lang="${lang}"]`, HTMLButtonElement);
 
-    fireEvent.click(container.querySelector('button[lang="nl"]')!);
+    fireEvent.click(languageButton('nl'));
     fireEvent.submit(form);
     fixture.detectChanges();
 
@@ -38,13 +43,13 @@ describe('I18nDemoComponent', () => {
     );
     expect(status.closest('[lang]')).toHaveAttribute('lang', 'nl');
 
-    fireEvent.click(container.querySelector('button[lang="ja"]')!);
+    fireEvent.click(languageButton('ja'));
     expect(status).toHaveTextContent(
       'フォームを送信しました。入力欄をリセットしました。',
     );
     expect(status.closest('[lang]')).toHaveAttribute('lang', 'ja');
 
-    fireEvent.click(container.querySelector('button[lang="en"]')!);
+    fireEvent.click(languageButton('en'));
     expect(status).toHaveTextContent('Form submitted. The fields were reset.');
     expect(status.closest('[lang]')).toHaveAttribute('lang', 'en');
   });

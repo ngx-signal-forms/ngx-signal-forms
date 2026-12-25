@@ -345,6 +345,8 @@ const hiddenInvalidField = () => ({
   `,
 })
 class HiddenFieldHostComponent {
+  // A real `form()` cannot build this state, see `hiddenInvalidField`.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   protected readonly field = hiddenInvalidField as unknown as FieldTree<string>;
 
   readonly wrapper = viewChild.required(PrimeFormFieldComponent<string>);

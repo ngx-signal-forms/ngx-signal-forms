@@ -37,6 +37,9 @@ const drafts = readStoredDrafts();
 function readStoredDrafts(): Map<string, StoredDraft> {
   try {
     return new Map(
+      // Only `persistDrafts` writes this key. A value that is not a list of
+      // entries makes `new Map` throw, and the `catch` drops it.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       JSON.parse(sessionStorage.getItem(DRAFTS_STORAGE_KEY) ?? '[]') as [
         string,
         StoredDraft,
@@ -75,12 +78,12 @@ function generateConfirmationNumber(): string {
 // ══════════════════════════════════════════════════════════════════════════════
 
 export const asyncValidationHandlers = [
-  http.get(
+  http.get<{ username: string }>(
     `${import.meta.env.BASE_URL}fake-api/check-user/:username`,
     async ({ params }) => {
       await delay(450);
 
-      const { username } = params as { username: string };
+      const { username } = params;
 
       return HttpResponse.json({
         username,
@@ -100,23 +103,26 @@ interface AutosaveProfilePatch {
 }
 
 export const autosaveHandlers = [
-  http.patch(AUTOSAVE_ENDPOINT, async ({ request }) => {
-    await delay(400);
+  http.patch<Record<string, never>, AutosaveProfilePatch>(
+    AUTOSAVE_ENDPOINT,
+    async ({ request }) => {
+      await delay(400);
 
-    const patch = (await request.json()) as AutosaveProfilePatch;
+      const patch = await request.json();
 
-    // Demo-only failure trigger: a bio containing the failure marker always
-    // rejects, so the failure + retry path is reachable without waiting on a
-    // real error.
-    if (patch.bio?.includes(AUTOSAVE_FAILURE_MARKER)) {
-      return HttpResponse.json(
-        { error: 'Could not persist this change.' },
-        { status: 500 },
-      );
-    }
+      // Demo-only failure trigger: a bio containing the failure marker always
+      // rejects, so the failure + retry path is reachable without waiting on a
+      // real error.
+      if (patch.bio?.includes(AUTOSAVE_FAILURE_MARKER)) {
+        return HttpResponse.json(
+          { error: 'Could not persist this change.' },
+          { status: 500 },
+        );
+      }
 
-    return HttpResponse.json({ savedAt: new Date().toISOString() });
-  }),
+      return HttpResponse.json({ savedAt: new Date().toISOString() });
+    },
+  ),
 ];
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -125,146 +131,167 @@ export const autosaveHandlers = [
 
 export const wizardHandlers = [
   // Create new draft
-  http.post('/api/wizard/draft', async ({ request }) => {
-    await delay(300); // Simulate network latency
+  http.post<Record<string, never>, DraftData>(
+    '/api/wizard/draft',
+    async ({ request }) => {
+      await delay(300); // Simulate network latency
 
-    const data = (await request.json()) as DraftData;
-    const draftId = generateId();
-    const savedAt = new Date().toISOString();
+      const data = await request.json();
+      const draftId = generateId();
+      const savedAt = new Date().toISOString();
 
-    const draft: StoredDraft = {
-      ...data,
-      draftId,
-      savedAt,
-    };
+      const draft: StoredDraft = {
+        ...data,
+        draftId,
+        savedAt,
+      };
 
-    drafts.set(draftId, draft);
-    persistDrafts();
+      drafts.set(draftId, draft);
+      persistDrafts();
 
-    console.log('[MSW] Created draft:', draftId);
+      console.log('[MSW] Created draft:', draftId);
 
-    return HttpResponse.json({
-      draftId,
-      savedAt,
-    });
-  }),
+      return HttpResponse.json({
+        draftId,
+        savedAt,
+      });
+    },
+  ),
 
   // Update existing draft
-  http.put('/api/wizard/draft/:draftId', async ({ params, request }) => {
-    await delay(200);
+  http.put<{ draftId: string }, DraftData>(
+    '/api/wizard/draft/:draftId',
+    async ({ params, request }) => {
+      await delay(200);
 
-    const { draftId } = params as { draftId: string };
-    const data = (await request.json()) as DraftData;
+      const { draftId } = params;
+      const data = await request.json();
 
-    if (!drafts.has(draftId)) {
-      return HttpResponse.json({ error: 'Draft not found' }, { status: 404 });
-    }
+      if (!drafts.has(draftId)) {
+        return HttpResponse.json({ error: 'Draft not found' }, { status: 404 });
+      }
 
-    const savedAt = new Date().toISOString();
-    const draft: StoredDraft = {
-      ...data,
-      draftId,
-      savedAt,
-    };
+      const savedAt = new Date().toISOString();
+      const draft: StoredDraft = {
+        ...data,
+        draftId,
+        savedAt,
+      };
 
-    drafts.set(draftId, draft);
-    persistDrafts();
+      drafts.set(draftId, draft);
+      persistDrafts();
 
-    console.log('[MSW] Updated draft:', draftId);
+      console.log('[MSW] Updated draft:', draftId);
 
-    return HttpResponse.json({
-      draftId,
-      savedAt,
-    });
-  }),
+      return HttpResponse.json({
+        draftId,
+        savedAt,
+      });
+    },
+  ),
 
   // Load draft
-  http.get('/api/wizard/draft/:draftId', async ({ params }) => {
-    await delay(200);
+  http.get<{ draftId: string }>(
+    '/api/wizard/draft/:draftId',
+    async ({ params }) => {
+      await delay(200);
 
-    const { draftId } = params as { draftId: string };
-    const draft = drafts.get(draftId);
+      const { draftId } = params;
+      const draft = drafts.get(draftId);
 
-    if (!draft) {
-      return HttpResponse.json({ error: 'Draft not found' }, { status: 404 });
-    }
+      if (!draft) {
+        return HttpResponse.json({ error: 'Draft not found' }, { status: 404 });
+      }
 
-    console.log('[MSW] Loaded draft:', draftId);
+      console.log('[MSW] Loaded draft:', draftId);
 
-    return HttpResponse.json({
-      traveler: draft.traveler,
-      destinations: draft.destinations,
-      inProgress: draft.inProgress,
-    });
-  }),
+      return HttpResponse.json({
+        traveler: draft.traveler,
+        destinations: draft.destinations,
+        inProgress: draft.inProgress,
+      });
+    },
+  ),
 
   // Delete draft
-  http.delete('/api/wizard/draft/:draftId', async ({ params }) => {
-    await delay(100);
+  http.delete<{ draftId: string }>(
+    '/api/wizard/draft/:draftId',
+    async ({ params }) => {
+      await delay(100);
 
-    const { draftId } = params as { draftId: string };
+      const { draftId } = params;
 
-    if (!drafts.has(draftId)) {
-      return HttpResponse.json({ error: 'Draft not found' }, { status: 404 });
-    }
+      if (!drafts.has(draftId)) {
+        return HttpResponse.json({ error: 'Draft not found' }, { status: 404 });
+      }
 
-    drafts.delete(draftId);
-    persistDrafts();
+      drafts.delete(draftId);
+      persistDrafts();
 
-    console.log('[MSW] Deleted draft:', draftId);
+      console.log('[MSW] Deleted draft:', draftId);
 
-    return HttpResponse.json({ success: true });
-  }),
+      return HttpResponse.json({ success: true });
+    },
+  ),
 
   // Submit booking
-  http.post('/api/wizard/booking', async ({ request }) => {
-    await delay(500); // Simulate longer processing time
+  http.post<Record<string, never>, DraftData>(
+    '/api/wizard/booking',
+    async ({ request }) => {
+      await delay(500); // Simulate longer processing time
 
-    const trip = (await request.json()) as DraftData;
+      const trip = await request.json();
 
-    // Basic validation
-    if (!trip.traveler.firstName || trip.destinations.length === 0) {
-      return HttpResponse.json(
-        { error: 'Invalid booking data' },
-        { status: 400 },
-      );
-    }
+      // Basic validation
+      if (!trip.traveler.firstName || trip.destinations.length === 0) {
+        return HttpResponse.json(
+          { error: 'Invalid booking data' },
+          { status: 400 },
+        );
+      }
 
-    const bookingId = generateId();
-    const confirmationNumber = generateConfirmationNumber();
+      const bookingId = generateId();
+      const confirmationNumber = generateConfirmationNumber();
 
-    const booking: StoredBooking = {
-      bookingId,
-      confirmationNumber,
-      status: 'confirmed',
-      trip,
-      createdAt: new Date().toISOString(),
-    };
+      const booking: StoredBooking = {
+        bookingId,
+        confirmationNumber,
+        status: 'confirmed',
+        trip,
+        createdAt: new Date().toISOString(),
+      };
 
-    bookings.set(bookingId, booking);
+      bookings.set(bookingId, booking);
 
-    console.log('[MSW] Created booking:', confirmationNumber);
+      console.log('[MSW] Created booking:', confirmationNumber);
 
-    return HttpResponse.json({
-      bookingId,
-      confirmationNumber,
-      status: 'confirmed',
-    });
-  }),
+      return HttpResponse.json({
+        bookingId,
+        confirmationNumber,
+        status: 'confirmed',
+      });
+    },
+  ),
 
   // Get booking status
-  http.get('/api/wizard/booking/:bookingId', async ({ params }) => {
-    await delay(150);
+  http.get<{ bookingId: string }>(
+    '/api/wizard/booking/:bookingId',
+    async ({ params }) => {
+      await delay(150);
 
-    const { bookingId } = params as { bookingId: string };
-    const booking = bookings.get(bookingId);
+      const { bookingId } = params;
+      const booking = bookings.get(bookingId);
 
-    if (!booking) {
-      return HttpResponse.json({ error: 'Booking not found' }, { status: 404 });
-    }
+      if (!booking) {
+        return HttpResponse.json(
+          { error: 'Booking not found' },
+          { status: 404 },
+        );
+      }
 
-    return HttpResponse.json(booking);
-  }),
+      return HttpResponse.json(booking);
+    },
+  ),
 
   // List user's drafts (for demo purposes)
   http.get('/api/wizard/drafts', async () => {

@@ -4,6 +4,7 @@ import { provideNgxSignalFormsConfig } from '@ngx-signal-forms/toolkit';
 import { fireEvent, within } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { CrossFieldValidationComponent } from './cross-field-validation.form';
+import { hostElement } from '../../../testing/dom';
 
 describe('CrossFieldValidationComponent', () => {
   async function setup() {
@@ -23,7 +24,7 @@ describe('CrossFieldValidationComponent', () => {
     };
     flush();
 
-    const root = fixture.nativeElement as HTMLElement;
+    const root = hostElement(fixture);
     return { fixture, flush, root, queries: within(root) };
   }
 
@@ -41,8 +42,8 @@ describe('CrossFieldValidationComponent', () => {
   it('rejects check-out on or before check-in by calendar date and clears when valid', async () => {
     const { flush, queries } = await setup();
 
-    const checkIn = queries.getByLabelText(/check-in/iu) as HTMLInputElement;
-    const checkOut = queries.getByLabelText(/check-out/iu) as HTMLInputElement;
+    const checkIn = queries.getByLabelText<HTMLInputElement>(/check-in/iu);
+    const checkOut = queries.getByLabelText<HTMLInputElement>(/check-out/iu);
 
     setValue(checkIn, '2026-08-10', flush);
     setValue(checkOut, '2026-08-10', flush);
@@ -67,8 +68,8 @@ describe('CrossFieldValidationComponent', () => {
   it('rejects SMALLGROUP promo when guests exceed 4 and resets cleanly', async () => {
     const { flush, queries } = await setup();
 
-    const guests = queries.getByLabelText(/guests/iu) as HTMLInputElement;
-    const promo = queries.getByLabelText(/promo code/iu) as HTMLInputElement;
+    const guests = queries.getByLabelText<HTMLInputElement>(/guests/iu);
+    const promo = queries.getByLabelText<HTMLInputElement>(/promo code/iu);
 
     setValue(guests, '5', flush);
     setValue(promo, 'SMALLGROUP', flush);

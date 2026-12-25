@@ -44,9 +44,8 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     const user = userEvent.setup();
     const { birthDate } = await setup();
 
-    const dateInput = screen.getByLabelText(
-      /date of birth/iu,
-    ) as HTMLInputElement;
+    const dateInput =
+      screen.getByLabelText<HTMLInputElement>(/date of birth/iu);
 
     await enterText(user, dateInput, '2020-05-17');
     leaveWidget(dateInput);
@@ -65,9 +64,8 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     const user = userEvent.setup();
     const { birthDate } = await setup();
 
-    const dateInput = screen.getByLabelText(
-      /date of birth/iu,
-    ) as HTMLInputElement;
+    const dateInput =
+      screen.getByLabelText<HTMLInputElement>(/date of birth/iu);
 
     await enterText(user, dateInput, 'not-a-date');
     leaveWidget(dateInput);
@@ -85,9 +83,8 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const dateInput = screen.getByLabelText(
-      /date of birth/iu,
-    ) as HTMLInputElement;
+    const dateInput =
+      screen.getByLabelText<HTMLInputElement>(/date of birth/iu);
 
     await enterText(user, dateInput, '2026-02-30');
     leaveWidget(dateInput);
@@ -101,9 +98,8 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const dateInput = screen.getByLabelText(
-      /date of birth/iu,
-    ) as HTMLInputElement;
+    const dateInput =
+      screen.getByLabelText<HTMLInputElement>(/date of birth/iu);
 
     await enterText(user, dateInput, 'garbage');
     leaveWidget(dateInput);
@@ -124,9 +120,8 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const dateInput = screen.getByLabelText(
-      /date of birth/iu,
-    ) as HTMLInputElement;
+    const dateInput =
+      screen.getByLabelText<HTMLInputElement>(/date of birth/iu);
     const triggerButton = screen.getByRole('button', { name: /choose date/iu });
     const productNameInput = screen.getByLabelText(/product name/iu);
 
@@ -167,9 +162,8 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     const user = userEvent.setup();
     const { birthDate } = await setup();
 
-    const dateInput = screen.getByLabelText(
-      /date of birth/iu,
-    ) as HTMLInputElement;
+    const dateInput =
+      screen.getByLabelText<HTMLInputElement>(/date of birth/iu);
 
     await enterText(user, dateInput, '2020-05-17');
     leaveWidget(dateInput);
@@ -190,9 +184,8 @@ describe('LegacyDatepickerAdapterComponent (custom-controls demo)', () => {
     const user = userEvent.setup();
     const { birthDate } = await setup();
 
-    const dateInput = screen.getByLabelText(
-      /date of birth/iu,
-    ) as HTMLInputElement;
+    const dateInput =
+      screen.getByLabelText<HTMLInputElement>(/date of birth/iu);
 
     await enterText(user, dateInput, '2020-05-17');
     leaveWidget(dateInput);

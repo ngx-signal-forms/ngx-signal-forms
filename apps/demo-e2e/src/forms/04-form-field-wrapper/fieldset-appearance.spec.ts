@@ -104,16 +104,22 @@ test.describe('Focused fieldset examples', () => {
 
         const reference = await page
           .getByRole('group', { name: 'Field appearance', exact: true })
-          .evaluate((group) => ({
-            background: getComputedStyle(group).backgroundColor,
-            border: getComputedStyle(group).borderTopColor,
-            selected: getComputedStyle(
-              group.querySelector('[aria-pressed="true"]')!,
-            ).backgroundColor,
-            text: getComputedStyle(
-              group.querySelector('[aria-pressed="false"]')!,
-            ).color,
-          }));
+          .evaluate((group) => {
+            const styleOf = (selector: string): CSSStyleDeclaration => {
+              const element = group.querySelector(selector);
+              if (element === null) {
+                throw new Error(`No ${selector} in the group`);
+              }
+              return getComputedStyle(element);
+            };
+
+            return {
+              background: getComputedStyle(group).backgroundColor,
+              border: getComputedStyle(group).borderTopColor,
+              selected: styleOf('[aria-pressed="true"]').backgroundColor,
+              text: styleOf('[aria-pressed="false"]').color,
+            };
+          });
 
         const groups = page.locator('ngx-control-field [role="group"]');
         for (const group of await groups.all()) {

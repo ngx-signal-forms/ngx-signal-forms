@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { ExampleCardsComponent } from './example-cards';
+import { hostElement } from '../../../testing/dom';
 
 const demonstrated = {
   icon: '🎯',
@@ -40,9 +41,9 @@ describe('ExampleCardsComponent', () => {
       providers: [provideZonelessChangeDetection(), provideRouter([])],
     });
 
-    const headings = fixture.nativeElement.querySelectorAll(
+    const headings = hostElement(fixture).querySelectorAll<HTMLHeadingElement>(
       'h2[id^="example-cards-demonstrated"]',
-    ) as NodeListOf<HTMLHeadingElement>;
+    );
 
     expect(headings).toHaveLength(2);
     expect(headings[0]?.id).not.toBe(headings[1]?.id);

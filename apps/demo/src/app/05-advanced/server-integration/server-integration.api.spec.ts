@@ -21,7 +21,7 @@ describe('ProfileApiService.failNextLoad', () => {
     await vi.runAllTimersAsync();
     expect(await failing).toEqual(
       expect.objectContaining({
-        message: expect.stringContaining('unavailable'),
+        message: expect.stringContaining('unavailable') as unknown,
       }),
     );
 

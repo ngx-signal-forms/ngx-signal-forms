@@ -153,11 +153,9 @@ export class PrimeSelectControlComponent implements FormValueControl<string> {
    * example does — see
    * `packages/toolkit/core/utilities/aria/composing-aria-primitives-docs-example.spec.ts`.
    */
-  readonly #fieldState = computed<FieldState<unknown> | null>(() => {
+  readonly #fieldState = computed<FieldState<unknown>>(() => {
     const field = this.#formField.field();
-    const state =
-      typeof field === 'function' ? field() : this.#formField.state();
-    return state ?? null;
+    return typeof field === 'function' ? field() : this.#formField.state();
   });
 
   readonly #visibility = createErrorVisibility(this.#fieldState);

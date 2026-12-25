@@ -291,6 +291,8 @@ export class AccountPreferencesForm {
   }
 
   protected onPlanToggle(event: Event): void {
-    this.planExpanded.set((event.target as HTMLDetailsElement).open);
+    if (event.target instanceof HTMLDetailsElement) {
+      this.planExpanded.set(event.target.open);
+    }
   }
 }

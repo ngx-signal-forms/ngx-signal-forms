@@ -16,8 +16,9 @@ class ResizeObserverStub {
   disconnect(): void {}
 }
 
-if (globalThis.ResizeObserver === undefined) {
-  globalThis.ResizeObserver = ResizeObserverStub;
+if (!('ResizeObserver' in globalThis)) {
+  // `globalThis` is `never` here to TypeScript, so assign through `Object`.
+  Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
 }
 
 installConsoleGuard();

@@ -79,10 +79,12 @@ describe('Error Display Modes example', () => {
     const debuggerElement = fixture.debugElement.query(
       By.directive(NgxSignalFormDebugger),
     );
-    const { productForm } =
-      formElement.componentInstance as ErrorDisplayModesFormComponent;
-    const { formTree, errorStrategy } =
-      debuggerElement.componentInstance as NgxSignalFormDebugger;
+    const { productForm } = formElement.injector.get(
+      ErrorDisplayModesFormComponent,
+    );
+    const { formTree, errorStrategy } = debuggerElement.injector.get(
+      NgxSignalFormDebugger,
+    );
 
     expect(formTree()).toBe(productForm);
     expect(errorStrategy()).toBe('on-submit');

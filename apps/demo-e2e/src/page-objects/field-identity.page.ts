@@ -74,7 +74,7 @@ export class FieldIdentityPage extends BaseFormPage {
   /** Collapse or expand the delivery section through the summary. */
   async setDeliveryExpanded(expanded: boolean): Promise<void> {
     const isOpen = await this.deliveryDetails.evaluate(
-      (el) => (el as HTMLDetailsElement).open,
+      (el: HTMLDetailsElement) => el.open,
     );
     if (isOpen !== expanded) {
       await this.deliverySummary.click();
