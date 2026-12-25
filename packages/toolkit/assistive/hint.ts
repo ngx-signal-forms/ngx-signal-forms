@@ -242,26 +242,23 @@ export class NgxFormFieldHint {
    * @internal
    */
   readonly usesGeneratedFallbackId = computed(() => {
+    // Here and in `resolvedId`, an empty id or field name means "not set".
+    // v1 freezes this.
     const bound = this.id();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string is "not set", same as below
     if (bound) return false;
 
     const explicit = this.#explicitId();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string id/fieldName is intentionally treated as "not set"; freezing semantic for v1
     return !explicit;
   });
 
   readonly resolvedId = computed(() => {
     const bound = this.id();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string is "not set", same as below
     if (bound) return bound;
 
     const explicit = this.#explicitId();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string id/fieldName is intentionally treated as "not set"; freezing semantic for v1
     if (explicit) return explicit;
 
     const fieldName = this.resolvedFieldName();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string id/fieldName is intentionally treated as "not set"; freezing semantic for v1
     if (fieldName) {
       // Ask the field context (typically the form-field wrapper) for this
       // hint's 0-based position among sibling hints that also need the

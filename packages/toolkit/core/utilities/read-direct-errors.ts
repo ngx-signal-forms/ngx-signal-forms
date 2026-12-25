@@ -20,7 +20,7 @@ function isValidationErrorArray(value: unknown): value is ValidationError[] {
  * @group Utility Functions
  */
 export function readDirectErrors(state: unknown): ValidationError[] {
-  if (!state || typeof state !== 'object') {
+  if (typeof state !== 'object' || state === null) {
     return [];
   }
 

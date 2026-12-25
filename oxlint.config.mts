@@ -149,6 +149,17 @@ const consumerCoreImport = {
     "Use '@ngx-signal-forms/toolkit'. The /core entry point is a build-time-only secondary entry, stripped from the published exports map and unavailable to consumers.",
 };
 
+/**
+ * An empty string and a missing string mean the same here ("not set"), and so
+ * do `false` and a missing boolean. The rule still reports `any`, `unknown`
+ * and a nullable number, where `0` is a real value. An override that sets
+ * only the severity drops these options, so each one passes them again.
+ */
+const strictBooleanOptions = {
+  allowNullableBoolean: true,
+  allowNullableString: true,
+};
+
 export default defineConfig({
   plugins: [
     'typescript',
@@ -275,6 +286,11 @@ export default defineConfig({
     // `FieldTree`) and the toolkit's config interfaces cannot be, so the rule
     // only produces noise.
     '@typescript-eslint/prefer-readonly-parameter-types': 'off',
+
+    '@typescript-eslint/strict-boolean-expressions': [
+      'warn',
+      strictBooleanOptions,
+    ],
 
     // `require-await` flags `async` callbacks without `await`. Signal Forms
     // types submit `action` as `(...) => Promise<TreeValidationResult>`, and
