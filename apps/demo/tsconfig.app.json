@@ -62,6 +62,7 @@
     "src/**/*.spec.js",
     "src/**/*.test.jsx",
     "src/**/*.spec.jsx",
+    "src/testing/**/*.ts",
     "../../packages/demo/shared/src/**/*.test.ts",
     "../../packages/demo/shared/src/**/*.spec.ts",
     "../../packages/toolkit/**/*.spec.ts",
