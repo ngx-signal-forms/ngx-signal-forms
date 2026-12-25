@@ -292,6 +292,11 @@ export default defineConfig({
       strictBooleanOptions,
     ],
 
+    // `no-array-callback-reference` wants `errors.some((e) => isBlocking(e))`
+    // for `errors.some(isBlocking)`. TypeScript checks the parameter
+    // types, and the shorter form is the house style for a named predicate.
+    'unicorn/no-array-callback-reference': 'off',
+
     // `require-await` flags `async` callbacks without `await`. Signal Forms
     // types submit `action` as `(...) => Promise<TreeValidationResult>`, and
     // the rule's suggestion (drop `async`) breaks that contract.
