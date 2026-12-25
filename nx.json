@@ -42,6 +42,7 @@
     },
     "lint": {
       "cache": true,
+      "options": { "args": ["--deny-warnings"] },
       "inputs": [
         "...",
         "^production",

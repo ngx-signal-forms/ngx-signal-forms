@@ -290,8 +290,9 @@ format and release-note safety.
 - The `commit-msg` hook runs commitlint with
   [`commitlint.config.cjs`](../commitlint.config.cjs). The hook does not
   change your message. Fix it and commit again.
-- The `pre-push` hook checks formatting, lint errors and peer dependencies.
+- The `pre-push` hook checks formatting, lint and peer dependencies.
   It takes a few seconds, and it skips a worktree that has no `node_modules`.
+  A lint warning fails the hook, the `pre-commit` hook and `pnpm nx lint`.
 - A squash merge uses the PR title as the subject. The
   [`PR Title`](../.github/workflows/pr-title.yml) workflow checks every PR
   title, except Dependabot PRs.
