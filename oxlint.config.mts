@@ -404,9 +404,6 @@ export default defineConfig({
       rules: {
         'unicorn/consistent-function-scoping': 'off',
         '@typescript-eslint/no-unnecessary-condition': 'off',
-        // A spec casts partial mocks and DOM query results on purpose. A wrong
-        // cast fails the test, not a user.
-        '@typescript-eslint/no-unsafe-type-assertion': 'off',
         // Most hits are validator callbacks in inline test forms, fallbacks such
         // as `?? []`, and null guards that throw.
         'vitest/no-conditional-in-test': 'off',

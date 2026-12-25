@@ -125,7 +125,7 @@ describe('focusFirstInvalid', () => {
 
     it('should return false when fieldTree returns invalid state', () => {
       expectConsole('warn', 'could not focus any of them');
-      // This test intentionally simulates a malformed runtime error payload.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- This test intentionally simulates a malformed runtime error payload.
       const errorWithNullFieldTree = {
         kind: 'required',
         message: 'Required',
@@ -490,7 +490,7 @@ function createMockFieldWithErrors(
   errors: readonly ValidationError.WithOptionalFieldTree[],
 ): FieldTree<unknown> {
   return createMockFieldTree({
-    // These edge-case tests intentionally feed malformed runtime errors into errorSummary().
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- These edge-case tests intentionally feed malformed runtime errors into errorSummary().
     errors: [...errors] as ValidationError.WithFieldTree[],
     valid: errors.length === 0,
     invalid: errors.length > 0,
