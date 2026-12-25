@@ -38,7 +38,9 @@ describe('warning-error utilities', () => {
 
     it('returns false for invalid inputs', () => {
       expect(isWarningError({ kind: '', message: 'Empty kind' })).toBe(false);
-      expect(isWarningError({} as ValidationError)).toBe(false);
+      // @ts-expect-error -- a malformed error has no `kind`.
+      const malformed: ValidationError = {};
+      expect(isWarningError(malformed)).toBe(false);
     });
   });
 
@@ -58,7 +60,9 @@ describe('warning-error utilities', () => {
       // blocking — including errors with empty or non-string kind values.
       // A malformed validator result must never silently allow submission.
       expect(isBlockingError({ kind: '', message: 'Empty kind' })).toBe(true);
-      expect(isBlockingError({} as ValidationError)).toBe(true);
+      // @ts-expect-error -- a malformed error has no `kind`.
+      const malformed: ValidationError = {};
+      expect(isBlockingError(malformed)).toBe(true);
     });
 
     it('returns true for well-formed blocking kinds', () => {

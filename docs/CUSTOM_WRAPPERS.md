@@ -775,7 +775,7 @@ export class MyDesignSystemAriaDirective {
     ]);
     const preserved = raw
       .split(' ')
-      .filter((id) => id && !managed.has(id))
+      .filter((id) => id !== '' && !managed.has(id))
       .join(' ');
 
     return {

@@ -32,6 +32,7 @@ import {
   allowConsole,
   expectConsole,
 } from '../core/utilities/testing/console-guard';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Test suite for NgxFormFieldCharacterCount.
@@ -302,9 +303,7 @@ describe('NgxFormFieldCharacterCount', () => {
         inputs: { textModel: 'a'.repeat(42), maxLength: 100 },
       });
 
-      const host = container.querySelector(
-        'ngx-form-field-character-count',
-      ) as HTMLElement;
+      const host = requireElement(container, 'ngx-form-field-character-count');
       expect(host.style.getPropertyValue('--_char-count-percent-used')).toBe(
         '42',
       );
@@ -315,9 +314,7 @@ describe('NgxFormFieldCharacterCount', () => {
         inputs: { textModel: 'a'.repeat(10), maxLength: 100 },
       });
 
-      const host = container.querySelector(
-        'ngx-form-field-character-count',
-      ) as HTMLElement;
+      const host = requireElement(container, 'ngx-form-field-character-count');
       expect(host.style.getPropertyValue('--_char-count-percent-used')).toBe(
         '10',
       );
@@ -337,9 +334,7 @@ describe('NgxFormFieldCharacterCount', () => {
         inputs: { textModel: 'a'.repeat(42), maxLength: 0 },
       });
 
-      const host = container.querySelector(
-        'ngx-form-field-character-count',
-      ) as HTMLElement;
+      const host = requireElement(container, 'ngx-form-field-character-count');
       expect(host.style.getPropertyValue('--_char-count-percent-used')).toBe(
         '0',
       );

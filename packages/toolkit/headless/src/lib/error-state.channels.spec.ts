@@ -21,6 +21,7 @@ import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { expectConsole } from '../../../core/utilities/testing/console-guard';
 import { NgxHeadlessErrorState } from './error-state';
+import { requireElement } from '../../../core/utilities/testing/require-element';
 
 type Channels = 'both' | 'errors' | 'warnings';
 
@@ -101,7 +102,7 @@ async function renderNickname(channels: Channels, nickname: '' | 'ab') {
   await TestBed.inject(ApplicationRef).whenStable();
   fixture.detectChanges();
   return {
-    input: container.querySelector<HTMLInputElement>('#nickname')!,
+    input: requireElement(container, '#nickname', HTMLInputElement),
     container,
   };
 }
@@ -219,7 +220,7 @@ describe('field visibility registry — shouldShowErrors (#644)', () => {
     registrantContainerVisible = errorContainerVisible;
     const { container } = await render(RegistryContractHost);
     await TestBed.inject(ApplicationRef).whenStable();
-    return container.querySelector<HTMLInputElement>('#nickname')!;
+    return requireElement(container, '#nickname', HTMLInputElement);
   }
 
   it('falls back to errorContainerVisible for aria-invalid when the signal is absent', async () => {

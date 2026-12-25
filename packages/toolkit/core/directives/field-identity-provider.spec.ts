@@ -77,8 +77,8 @@ describe('NgxFieldIdentityProvider', () => {
   it('makes auto-aria use the declared field name rather than the control id', async () => {
     const { container } = await render(CustomWrapperHost);
 
-    const input = container.querySelector('input#p-inputtext-42');
-    const describedBy = input?.getAttribute('aria-describedby') ?? '';
+    const control = container.querySelector('input#p-inputtext-42');
+    const describedBy = control?.getAttribute('aria-describedby') ?? '';
 
     expect(describedBy).toContain('emailAddress-error');
     expect(describedBy).not.toContain('p-inputtext-42-error');
@@ -248,11 +248,11 @@ describe('NgxFieldIdentityProvider — composed by NgxFormFieldWrapper', () => {
   }
 
   it('routes a consumer-bound fieldName through the directive (cascade tier 1)', async () => {
-    const { fixture } = await render(BuiltinWrapperHost, {
+    const { container } = await render(BuiltinWrapperHost, {
       inputs: { explicitName: 'account' },
     });
 
-    const describedBy = (fixture.nativeElement as HTMLElement)
+    const describedBy = container
       .querySelector('input#username-control')
       ?.getAttribute('aria-describedby');
 
@@ -265,11 +265,11 @@ describe('NgxFieldIdentityProvider — composed by NgxFormFieldWrapper', () => {
   it('still derives the name from the control id when nothing is bound (cascade tier 2)', async () => {
     // The directive stays inert here — a DOM-derived name is only known in the
     // wrapper's render write phase, so it can never arrive through an input.
-    const { fixture } = await render(BuiltinWrapperHost, {
+    const { container } = await render(BuiltinWrapperHost, {
       inputs: { explicitName: undefined },
     });
 
-    const describedBy = (fixture.nativeElement as HTMLElement)
+    const describedBy = container
       .querySelector('input#username-control')
       ?.getAttribute('aria-describedby');
 

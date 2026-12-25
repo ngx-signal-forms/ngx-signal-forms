@@ -31,7 +31,7 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
  * `FormControl` — to reflect the correct top-down migration pattern.
  */
 const requiredValidator: ValidatorFn = (control) =>
-  control.value ? null : { required: true };
+  control.value === '' ? { required: true } : null;
 
 /**
  * A distinctive message a schema-level `required()` on the control-backed

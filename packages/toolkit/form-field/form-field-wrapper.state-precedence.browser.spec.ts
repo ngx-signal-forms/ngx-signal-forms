@@ -13,6 +13,10 @@ import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { contrastRatio } from '../testing/contrast-internal';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import {
+  requireElement,
+  requireElementAt,
+} from '../core/utilities/testing/require-element';
 
 @Component({
   selector: 'ngx-test-state-precedence',
@@ -59,10 +63,8 @@ const settle = async (): Promise<void> => {
   await TestBed.inject(ApplicationRef).whenStable();
 };
 
-const boxOf = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>(
-    '.ngx-signal-form-field-wrapper__content',
-  )!;
+const boxOf = (container: HTMLElement, index = 0) =>
+  requireElementAt(container, '.ngx-signal-form-field-wrapper__content', index);
 
 const styles = (element: HTMLElement) => {
   const computed = getComputedStyle(element);
@@ -102,7 +104,7 @@ describe('field state precedence (#763)', () => {
       await fixture.whenStable();
       const box = boxOf(container);
       box.style.transition = 'none';
-      await userEvent.click(container.querySelector<HTMLElement>('#before')!);
+      await userEvent.click(requireElement(container, '#before'));
       const before = styles(box);
       await userEvent.tab();
       expect(document.activeElement?.id).toBe('prefix');
@@ -122,7 +124,7 @@ describe('field state precedence (#763)', () => {
       await fixture.whenStable();
       const box = boxOf(container);
       box.style.transition = 'none';
-      await userEvent.click(container.querySelector<HTMLElement>('#before')!);
+      await userEvent.click(requireElement(container, '#before'));
       const before = styles(box);
       expect(before.border).toBe(value ? 'rgb(140, 70, 0)' : 'rgb(170, 0, 0)');
       await userEvent.tab();
@@ -174,22 +176,22 @@ class DisabledFixture {
 describe('disabled field ownership (#763)', () => {
   it('styles disabled custom buttons while leaving an enabled field with a disabled suffix usable', async () => {
     const { container } = await render(DisabledFixture);
-    const boxes = container.querySelectorAll<HTMLElement>(
-      '.ngx-signal-form-field-wrapper__content',
+    const nativeBox = boxOf(container, 0);
+    const ariaBox = boxOf(container, 1);
+    const enabledBox = boxOf(container, 2);
+    expect(Number(getComputedStyle(nativeBox).opacity)).toBeLessThan(1);
+    expect(getComputedStyle(ariaBox).backgroundColor).toBe(
+      getComputedStyle(nativeBox).backgroundColor,
     );
-    expect(Number(getComputedStyle(boxes[0]!).opacity)).toBeLessThan(1);
-    expect(getComputedStyle(boxes[1]!).backgroundColor).toBe(
-      getComputedStyle(boxes[0]!).backgroundColor,
+    expect(getComputedStyle(ariaBox).backgroundColor).not.toBe(
+      getComputedStyle(enabledBox).backgroundColor,
     );
-    expect(getComputedStyle(boxes[1]!).backgroundColor).not.toBe(
-      getComputedStyle(boxes[2]!).backgroundColor,
-    );
-    expect(Number(getComputedStyle(boxes[2]!).opacity)).toBe(1);
+    expect(Number(getComputedStyle(enabledBox).opacity)).toBe(1);
 
-    await userEvent.click(container.querySelector<HTMLElement>('#anchor')!);
+    await userEvent.click(requireElement(container, '#anchor'));
     await userEvent.tab();
     expect(document.activeElement?.id).toBe('aria');
-    const outline = getComputedStyle(boxes[1]!);
+    const outline = getComputedStyle(ariaBox);
     expect(outline.outlineStyle).not.toBe('none');
     expect(outline.outlineWidth).not.toBe('0px');
     expect(container.textContent).toContain('ARIA required');
@@ -226,14 +228,11 @@ class NestedFixture {
 describe('nested field ownership (#763)', () => {
   it('keeps focus and disabled presentation on the owning wrapper', async () => {
     const { container } = await render(NestedFixture);
-    const boxes = container.querySelectorAll<HTMLElement>(
-      '.ngx-signal-form-field-wrapper__content',
-    );
-    const outer = boxes[0]!;
-    const inner = boxes[1]!;
+    const outer = boxOf(container, 0);
+    const inner = boxOf(container, 1);
     outer.style.transition = 'none';
     inner.style.transition = 'none';
-    await userEvent.click(container.querySelector<HTMLElement>('#start')!);
+    await userEvent.click(requireElement(container, '#start'));
     await userEvent.tab();
     expect(document.activeElement?.id).toBe('outer');
     expect(getComputedStyle(outer).outlineStyle).not.toBe('none');
@@ -244,7 +243,7 @@ describe('nested field ownership (#763)', () => {
     expect(getComputedStyle(inner).outlineStyle).not.toBe('none');
     expect(getComputedStyle(inner).outlineColor).toBe('rgb(0, 0, 170)');
 
-    const input = container.querySelector<HTMLInputElement>('#inner')!;
+    const input = requireElement(container, '#inner', HTMLInputElement);
     input.disabled = true;
     await expect
       .poll(() => Number(getComputedStyle(inner).opacity))
@@ -284,7 +283,7 @@ describe('independent feedback timing (#763)', () => {
     expect(getComputedStyle(box).borderColor).toBe('rgb(140, 70, 0)');
     expect(container.textContent).toContain('Warning');
     expect(container.textContent).not.toContain('Required');
-    await userEvent.click(container.querySelector<HTMLElement>('#timing')!);
+    await userEvent.click(requireElement(container, '#timing'));
     await userEvent.tab();
     await expect
       .poll(() => getComputedStyle(box).borderColor)
@@ -318,16 +317,14 @@ class PartlyDisabledGroupFixture {
 describe('partly disabled selection group (#763)', () => {
   it('keeps the enabled option usable and the group undimmed', async () => {
     const { container } = await render(PartlyDisabledGroupFixture);
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     expect(
       wrapper.classList.contains(
         'ngx-signal-form-field-wrapper--selection-group',
       ),
     ).toBe(true);
     expect(Number(getComputedStyle(boxOf(container)).opacity)).toBe(1);
-    const enabled = container.querySelector<HTMLInputElement>('#two')!;
+    const enabled = requireElement(container, '#two', HTMLInputElement);
     await userEvent.click(enabled);
     expect(enabled.checked).toBe(true);
   });
@@ -379,13 +376,11 @@ describe('textarea and select feedback (#763)', () => {
       await userEvent.hover(box);
       expect(getComputedStyle(box).borderColor).toBe('rgb(170, 0, 0)');
     }
-    await userEvent.click(
-      container.querySelector<HTMLElement>('#start-native')!,
-    );
+    await userEvent.click(requireElement(container, '#start-native'));
     for (const [index, id] of ['notes', 'choice'].entries()) {
       await userEvent.tab();
       expect(document.activeElement?.id).toBe(id);
-      const style = getComputedStyle(boxes[index]!);
+      const style = getComputedStyle(boxOf(container, index));
       expect(style.outlineStyle).not.toBe('none');
       expect(style.outlineColor).toBe('rgb(170, 0, 0)');
     }
@@ -411,7 +406,7 @@ describe('composite field reset (#763)', () => {
   it('removes native chrome from every input in the field, not only the focus target', async () => {
     const { container } = await render(CompositeFixture);
     for (const id of ['from', 'to']) {
-      const style = getComputedStyle(container.querySelector(`#${id}`)!);
+      const style = getComputedStyle(requireElement(container, `#${id}`));
       expect(style.borderTopStyle).toBe('none');
       expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     }
@@ -437,8 +432,11 @@ class SchemaDisabledFixture {
 describe('schema-disabled field (#763)', () => {
   it('sets the disabled class from the field state, without a disabled control', async () => {
     const { container } = await render(SchemaDisabledFixture);
-    const input =
-      container.querySelector<HTMLInputElement>('#schema-disabled')!;
+    const input = requireElement(
+      container,
+      '#schema-disabled',
+      HTMLInputElement,
+    );
     expect(input.disabled).toBe(false);
     expect(container.querySelector('ngx-form-field-wrapper')).toHaveClass(
       'ngx-signal-form-field-wrapper--disabled',
@@ -475,9 +473,7 @@ describe('composite field state (#763)', () => {
     const { container } = await render(CompositeStateFixture);
     const box = boxOf(container);
     box.style.transition = 'none';
-    await userEvent.click(
-      container.querySelector<HTMLElement>('#composite-start')!,
-    );
+    await userEvent.click(requireElement(container, '#composite-start'));
     await userEvent.tab();
     await userEvent.tab();
     expect(document.activeElement?.id).toBe('range-to');
@@ -487,9 +483,9 @@ describe('composite field state (#763)', () => {
 
   it('is disabled only when every input is disabled', async () => {
     const { container } = await render(CompositeStateFixture);
-    const wrapper = container.querySelector('ngx-form-field-wrapper')!;
-    const from = container.querySelector<HTMLInputElement>('#range-from')!;
-    const to = container.querySelector<HTMLInputElement>('#range-to')!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const from = requireElement(container, '#range-from', HTMLInputElement);
+    const to = requireElement(container, '#range-to', HTMLInputElement);
     from.disabled = true;
     await settle();
     expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
@@ -504,8 +500,8 @@ describe('composite field state (#763)', () => {
   for (const id of ['composite-fieldset', 'outer-fieldset']) {
     it(`follows a disabled ancestor fieldset (#${id}) changed outside Angular`, async () => {
       const { container } = await render(CompositeStateFixture);
-      const wrapper = container.querySelector('ngx-form-field-wrapper')!;
-      const fieldset = container.querySelector<HTMLFieldSetElement>(`#${id}`)!;
+      const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+      const fieldset = requireElement(container, `#${id}`, HTMLFieldSetElement);
       fieldset.disabled = true;
       await expect
         .poll(() =>
@@ -561,14 +557,15 @@ class CompositeWrappingHostFixture {
 describe('composite field with a declared control (#763)', () => {
   it('is disabled when the declared host that wraps the inputs is', async () => {
     const { container } = await render(CompositeWrappingHostFixture);
-    const wrapper = container.querySelector('ngx-form-field-wrapper')!;
-    const from = container.querySelector<HTMLInputElement>('#host-from')!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const from = requireElement(container, '#host-from', HTMLInputElement);
     from.disabled = true;
     await settle();
     expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
-    container
-      .querySelector<HTMLElement>('#range-host')!
-      .setAttribute('aria-disabled', 'true');
+    requireElement(container, '#range-host').setAttribute(
+      'aria-disabled',
+      'true',
+    );
     await expect
       .poll(() =>
         wrapper.classList.contains('ngx-signal-form-field-wrapper--disabled'),
@@ -578,9 +575,9 @@ describe('composite field with a declared control (#763)', () => {
 
   it('is disabled only when every input is disabled', async () => {
     const { container } = await render(CompositeMemberDeclarationFixture);
-    const wrapper = container.querySelector('ngx-form-field-wrapper')!;
-    const from = container.querySelector<HTMLInputElement>('#member-from')!;
-    const to = container.querySelector<HTMLInputElement>('#member-to')!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const from = requireElement(container, '#member-from', HTMLInputElement);
+    const to = requireElement(container, '#member-to', HTMLInputElement);
     from.disabled = true;
     await settle();
     expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--disabled');
@@ -620,13 +617,11 @@ class NestedPlainFixture {
 describe('plain field nested in a bordered field (#763)', () => {
   it('keeps the focus outline on every plain input', async () => {
     const { container } = await render(NestedPlainFixture);
-    await userEvent.click(
-      container.querySelector<HTMLElement>('#plain-start')!,
-    );
+    await userEvent.click(requireElement(container, '#plain-start'));
     await userEvent.tab();
     for (const id of ['plain-inner', 'plain-inner-to']) {
       await userEvent.tab();
-      const inner = container.querySelector<HTMLElement>(`#${id}`)!;
+      const inner = requireElement(container, `#${id}`);
       expect(document.activeElement).toBe(inner);
       expect(getComputedStyle(inner).outlineStyle).not.toBe('none');
       expect(getComputedStyle(inner).outlineWidth).toBe('2px');

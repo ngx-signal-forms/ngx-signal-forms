@@ -1,7 +1,11 @@
 import { type Signal, signal } from '@angular/core';
 import { render } from '@testing-library/angular';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import {
+  requireElement,
+  requireElementAt,
+} from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #473: the checkbox and switch rows fed their
@@ -38,7 +42,7 @@ describe('NgxFormFieldWrapper — selection row gap (#473)', () => {
       },
     );
 
-    return container.querySelector<HTMLElement>('ngx-form-field-wrapper')!;
+    return requireElement(container, 'ngx-form-field-wrapper');
   };
 
   const selectionRows = [
@@ -63,7 +67,8 @@ describe('NgxFormFieldWrapper — selection row gap (#473)', () => {
 
     it('resizes when --ngx-form-field-selection-row-gap is overridden on an ancestor', async () => {
       const wrapper = await renderRow(validField(), html);
-      const ancestor = wrapper.parentElement!;
+      const ancestor = wrapper.parentElement;
+      assert(ancestor !== null, 'expected the wrapper to have a parent');
       ancestor.style.setProperty(
         '--ngx-form-field-selection-row-gap',
         '0.5rem',
@@ -84,20 +89,19 @@ describe('NgxFormFieldWrapper — selection row gap (#473)', () => {
           componentProperties: { field },
         },
       );
-      const [ltr, rtl] = Array.from(
-        container.querySelectorAll<HTMLElement>('ngx-form-field-wrapper'),
-      );
+      const ltr = requireElementAt(container, 'ngx-form-field-wrapper', 0);
+      const rtl = requireElementAt(container, 'ngx-form-field-wrapper', 1);
       // 1 when the label starts after the control on screen, -1 before it.
-      const labelSide = (wrapper: HTMLElement | undefined): number => {
-        const input = wrapper!.querySelector('input')!;
-        const label = wrapper!.querySelector('label')!;
+      const labelSide = (wrapper: HTMLElement): number => {
+        const input = requireElement(wrapper, 'input', HTMLInputElement);
+        const label = requireElement(wrapper, 'label', HTMLLabelElement);
         return Math.sign(
           label.getBoundingClientRect().left -
             input.getBoundingClientRect().left,
         );
       };
 
-      expect(getComputedStyle(rtl!).columnGap).toBe('12px');
+      expect(getComputedStyle(rtl).columnGap).toBe('12px');
       expect(labelSide(ltr)).not.toBe(0);
       expect(labelSide(rtl)).toBe(-labelSide(ltr));
     });
@@ -118,9 +122,10 @@ describe('NgxFormFieldWrapper — selection row gap (#473)', () => {
         </label>
       </div>`,
     );
-    const main = wrapper.querySelector<HTMLElement>(
+    const main = requireElement(
+      wrapper,
       '.ngx-signal-form-field-wrapper__main',
-    )!;
+    );
     // Guard: the fixture must engage selection-group mode, or the
     // assertions below would pass for the wrong reason.
     expect(wrapper).toHaveClass(

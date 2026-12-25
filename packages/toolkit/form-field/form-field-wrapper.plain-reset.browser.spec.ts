@@ -3,6 +3,7 @@ import { render } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #557.
@@ -40,19 +41,18 @@ const renderPlainField = async () => {
     },
   );
 
-  const wrapper = container.querySelector<HTMLElement>(
-    'ngx-form-field-wrapper',
-  )!;
+  const wrapper = requireElement(container, 'ngx-form-field-wrapper');
   // Guard: the textual chrome rules apply only to textual wrappers. Without
   // this class the reset has nothing to beat and the spec proves nothing.
   expect(wrapper).toHaveClass('ngx-signal-form-field-wrapper--textual');
 
   return {
-    anchor: container.querySelector<HTMLButtonElement>('#plain-reset-anchor')!,
-    content: container.querySelector<HTMLElement>(
+    anchor: requireElement(container, '#plain-reset-anchor', HTMLButtonElement),
+    content: requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__content',
-    )!,
-    input: container.querySelector<HTMLInputElement>('#plain-reset-input')!,
+    ),
+    input: requireElement(container, '#plain-reset-input', HTMLInputElement),
   };
 };
 

@@ -1,31 +1,12 @@
 import { signal } from '@angular/core';
 import { describe, expect, it } from 'vitest';
-import type {
-  ResolvedErrorDisplayStrategy,
-  ResolvedWarningDisplayStrategy,
-  SubmittedStatus,
-} from '../types';
 import type { NgxSignalFormContext } from '../directives/ngx-signal-form';
 import {
   resolveStrategyFromContext,
   resolveSubmittedStatusFromContext,
   resolveWarningStrategyFromContext,
 } from './resolve-strategy';
-
-function createMockFormContext(
-  overrides: Partial<{
-    errorStrategy: ResolvedErrorDisplayStrategy | undefined;
-    warningStrategy: ResolvedWarningDisplayStrategy | undefined;
-    submittedStatus: SubmittedStatus | undefined;
-  }> = {},
-): NgxSignalFormContext {
-  return {
-    form: (() => ({})) as NgxSignalFormContext['form'],
-    errorStrategy: signal(overrides.errorStrategy),
-    warningStrategy: signal(overrides.warningStrategy),
-    submittedStatus: signal(overrides.submittedStatus),
-  } as unknown as NgxSignalFormContext;
-}
+import { createMockFormContext } from './testing/mock-form-context';
 
 describe('resolveStrategyFromContext', () => {
   it('should prefer explicit input strategy', () => {
@@ -61,7 +42,11 @@ describe('resolveStrategyFromContext', () => {
   });
 
   it('should fall through to config default when context has no error strategy', () => {
-    const context = createMockFormContext({ errorStrategy: undefined });
+    const context: NgxSignalFormContext = {
+      ...createMockFormContext(),
+      // @ts-expect-error -- `ngxSignalForm` always provides a strategy.
+      errorStrategy: signal(undefined),
+    };
     expect(resolveStrategyFromContext('inherit', context, 'immediate')).toBe(
       'immediate',
     );
@@ -142,7 +127,11 @@ describe('resolveWarningStrategyFromContext', () => {
   });
 
   it('should fall through to config default when context has no warning strategy', () => {
-    const context = createMockFormContext({ warningStrategy: undefined });
+    const context: NgxSignalFormContext = {
+      ...createMockFormContext(),
+      // @ts-expect-error -- `ngxSignalForm` always provides a strategy.
+      warningStrategy: signal(undefined),
+    };
     expect(
       resolveWarningStrategyFromContext(undefined, context, 'on-submit'),
     ).toBe('on-submit');

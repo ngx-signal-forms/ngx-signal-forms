@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -136,7 +136,7 @@ describe('strip-internal-exports.mjs', () => {
       join(fesmDir, 'ngx-signal-forms-toolkit.mjs'),
       'utf8',
     );
-    const pkg = JSON.parse(
+    const pkg: unknown = JSON.parse(
       readFileSync(join(distRoot, 'package.json'), 'utf8'),
     );
 
@@ -144,7 +144,9 @@ describe('strip-internal-exports.mjs', () => {
     expect(dts).toContain(`import("./ngx-signal-forms-toolkit-core.js").Foo`);
     expect(dts).not.toContain('@ngx-signal-forms/toolkit/core');
     // The rewrite succeeded, so it is safe to strip "./core" from exports.
-    expect(pkg.exports['./core']).toBeUndefined();
+    expect(pkg).toEqual({
+      exports: { '.': './fesm2022/ngx-signal-forms-toolkit.mjs' },
+    });
   });
 
   it('fails loudly instead of stripping "./core" when a dangling reference survives the rewrite', async () => {
@@ -184,31 +186,21 @@ describe('strip-internal-exports.mjs', () => {
       }),
     );
 
-    let failure: { status: number | null; stderr: string } | undefined;
-    try {
-      execFileSync(process.execPath, [scriptPath], {
-        cwd: workDir,
-        stdio: 'pipe',
-        encoding: 'utf8',
-      });
-    } catch (error) {
-      const execError = error as { status: number | null; stderr: string };
-      failure = { status: execError.status, stderr: execError.stderr };
-    }
+    const result = spawnSync(process.execPath, [scriptPath], {
+      cwd: workDir,
+      encoding: 'utf8',
+    });
 
-    // Assert on exit status and the script's own stderr report rather than
-    // Node's `execFileSync` error message, which is not stable across
-    // Node versions.
-    expect(failure).toBeDefined();
-    expect(failure?.status).not.toBe(0);
-    expect(failure?.stderr).toContain('dangling');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('dangling');
 
     // The exports map must survive untouched — stripping it while a dangling
     // reference remains would publish a package that breaks on import.
-    const pkg = JSON.parse(
+    const pkg: unknown = JSON.parse(
       readFileSync(join(distRoot, 'package.json'), 'utf8'),
     );
-    expect(pkg.exports['./core']).toBe(
+    expect(pkg).toHaveProperty(
+      ['exports', './core'],
       './fesm2022/ngx-signal-forms-toolkit-core.mjs',
     );
   });

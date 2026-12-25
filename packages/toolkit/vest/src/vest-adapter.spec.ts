@@ -531,7 +531,9 @@ describe('createVestAdapter', () => {
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({
-          reason: expect.stringMatching(/probing segment "street" threw: .+/u),
+          reason: expect.stringMatching(
+            /probing segment "street" threw: .+/u,
+          ) as unknown,
         }),
       );
 
@@ -700,7 +702,8 @@ describe('createVestAdapter', () => {
     // placeholder is safe here. Called straight from the test body -- no
     // `TestBed.runInInjectionContext`, no component construction -- so
     // `inject(DestroyRef)` throws NG0203.
-    const placeholderPath = {} as VestFieldPath<{ email: string }>;
+    // @ts-expect-error -- `{}` is not a schema path.
+    const placeholderPath: VestFieldPath<{ email: string }> = {};
     expect(() => {
       adapter.register(placeholderPath, suite, { resetOnDestroy: true });
     }).toThrow(/injection context/iu);

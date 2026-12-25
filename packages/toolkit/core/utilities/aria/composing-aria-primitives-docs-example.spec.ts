@@ -38,6 +38,7 @@ import {
   createHintIdsSignal,
   type HintIdsRegistryLike,
 } from '@ngx-signal-forms/toolkit/headless';
+import { requireElement } from '../testing/require-element';
 
 interface DomSnapshot {
   readonly fieldName: string | null;
@@ -140,7 +141,7 @@ class MyDesignSystemAriaDirective {
     ]);
     const preserved = raw
       .split(' ')
-      .filter((id) => id && !managed.has(id))
+      .filter((id) => id !== '' && !managed.has(id))
       .join(' ');
 
     return {
@@ -183,7 +184,7 @@ describe('docs/CUSTOM_WRAPPERS.md — Composing ARIA primitives example', () => 
   it('writes aria-required, aria-invalid and aria-describedby as an error and a warning show', async () => {
     const { container, fixture } = await render(DocsAriaHostComponent);
     const app = TestBed.inject(ApplicationRef);
-    const input = container.querySelector<HTMLInputElement>('input#email')!;
+    const input = requireElement(container, 'input#email', HTMLInputElement);
     const emailField = fixture.componentInstance.userForm.email;
 
     app.tick();

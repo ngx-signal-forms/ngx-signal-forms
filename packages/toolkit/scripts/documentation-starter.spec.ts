@@ -24,8 +24,8 @@ describe('documentation starter extraction', () => {
       `${markedStarter('const first = true;')}\n${markedStarter('const second = true;')}`,
     ],
   ])('rejects %s', (_, readme) => {
-    expect(() => documentationStarter(readme)).toThrow(
-      'README must contain exactly one marked TypeScript starter',
-    );
+    expect(() => {
+      documentationStarter(readme);
+    }).toThrow('README must contain exactly one marked TypeScript starter');
   });
 });

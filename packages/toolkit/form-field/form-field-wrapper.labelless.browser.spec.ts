@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 const mockField = () => {
   const fieldState = {
@@ -28,10 +29,11 @@ describe('NgxFormFieldWrapper — without a label', () => {
       },
     );
 
-    const labelDiv = container.querySelector<HTMLElement>(
+    const labelDiv = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
     );
-    expect(getComputedStyle(labelDiv!).display).toBe('none');
+    expect(getComputedStyle(labelDiv).display).toBe('none');
   });
 
   it('collapses top padding on the outline content container', async () => {
@@ -45,10 +47,11 @@ describe('NgxFormFieldWrapper — without a label', () => {
       },
     );
 
-    const content = container.querySelector<HTMLElement>(
+    const content = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__content',
     );
-    const paddingTop = parseFloat(getComputedStyle(content!).paddingTop);
+    const paddingTop = parseFloat(getComputedStyle(content).paddingTop);
     // With a label the stack is label-line-height (16px) + gap (0) +
     // padding-vertical (4px) = 20px. Without a label we want only the
     // 4px vertical padding. Assert well below the labelled value.
@@ -66,12 +69,12 @@ describe('NgxFormFieldWrapper — without a label', () => {
       },
     );
 
-    const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
-    const input = container.querySelector<HTMLInputElement>('#anon-h');
+    const host = requireElement(container, 'ngx-form-field-wrapper');
+    const input = requireElement(container, '#anon-h', HTMLInputElement);
     // With a reserved label column, the input would sit ~8rem (128px) to
     // the right of the host. Without it, the input is flush left.
-    const hostLeft = host!.getBoundingClientRect().left;
-    const inputLeft = input!.getBoundingClientRect().left;
+    const hostLeft = host.getBoundingClientRect().left;
+    const inputLeft = input.getBoundingClientRect().left;
     expect(inputLeft - hostLeft).toBeLessThan(24);
   });
 
@@ -87,10 +90,11 @@ describe('NgxFormFieldWrapper — without a label', () => {
       },
     );
 
-    const labelDiv = container.querySelector<HTMLElement>(
+    const labelDiv = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
     );
-    expect(getComputedStyle(labelDiv!).display).not.toBe('none');
+    expect(getComputedStyle(labelDiv).display).not.toBe('none');
   });
 
   it('keeps outline content padding when a label is projected', async () => {
@@ -105,10 +109,11 @@ describe('NgxFormFieldWrapper — without a label', () => {
       },
     );
 
-    const content = container.querySelector<HTMLElement>(
+    const content = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__content',
     );
-    const paddingTop = parseFloat(getComputedStyle(content!).paddingTop);
+    const paddingTop = parseFloat(getComputedStyle(content).paddingTop);
     // Labelled outline reserves label-line-height + padding-vertical.
     // Assert well above the labelless threshold to guard against a
     // future regression that collapses padding for labelled wrappers.
@@ -126,12 +131,13 @@ describe('NgxFormFieldWrapper — without a label', () => {
       },
     );
 
-    const labelDiv = container.querySelector<HTMLElement>(
+    const labelDiv = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
     );
     // Plain is a non-goal for the labelless collapse. If it regresses to
     // `display: none`, the spec's stated scope has drifted from the CSS.
-    expect(getComputedStyle(labelDiv!).display).not.toBe('none');
+    expect(getComputedStyle(labelDiv).display).not.toBe('none');
   });
 
   it('collapses the label column for horizontal + errorPlacement="top" without a label', async () => {
@@ -145,22 +151,23 @@ describe('NgxFormFieldWrapper — without a label', () => {
       },
     );
 
-    const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
-    const input = container.querySelector<HTMLInputElement>('#anon-h-top');
+    const host = requireElement(container, 'ngx-form-field-wrapper');
+    const input = requireElement(container, '#anon-h-top', HTMLInputElement);
     // Without a reserved label column the input sits flush against the
     // wrapper's left edge. Use the same 24px threshold as the bottom
     // errorPlacement variant so both are consistent.
-    const hostLeft = host!.getBoundingClientRect().left;
-    const inputLeft = input!.getBoundingClientRect().left;
+    const hostLeft = host.getBoundingClientRect().left;
+    const inputLeft = input.getBoundingClientRect().left;
     expect(inputLeft - hostLeft).toBeLessThan(24);
     // The grid should carry the messages-top area so errors render above
     // the content row rather than below. The grid itself lives on the
     // structural `__layout` child, not the host (#523) — see
     // form-field-wrapper.selection.css, "HORIZONTAL LAYOUT".
-    const layout = container.querySelector<HTMLElement>(
+    const layout = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__layout',
     );
-    const gridTemplateAreas = getComputedStyle(layout!).gridTemplateAreas;
+    const gridTemplateAreas = getComputedStyle(layout).gridTemplateAreas;
     expect(gridTemplateAreas).toMatch(/messages/u);
   });
 
@@ -176,13 +183,13 @@ describe('NgxFormFieldWrapper — without a label', () => {
       },
     );
 
-    const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
-    const input = container.querySelector<HTMLInputElement>('#labelled-h');
+    const host = requireElement(container, 'ngx-form-field-wrapper');
+    const input = requireElement(container, '#labelled-h', HTMLInputElement);
     // With a label column (~8rem / 128px) reserved, the input sits well
     // past the wrapper's left edge. Threshold comfortably above the
     // labelless guard (24px) so either regression fails loudly.
     const offset =
-      input!.getBoundingClientRect().left - host!.getBoundingClientRect().left;
+      input.getBoundingClientRect().left - host.getBoundingClientRect().left;
     expect(offset).toBeGreaterThan(64);
   });
 });

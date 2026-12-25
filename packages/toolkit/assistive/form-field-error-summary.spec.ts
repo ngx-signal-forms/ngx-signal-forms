@@ -31,12 +31,14 @@ import {
   expect,
   it,
   vi,
+  type MockInstance,
 } from 'vitest';
 import { NgxFormFieldError } from './form-field-error';
 import {
   NgxFormFieldErrorSummary,
   type NgxErrorSummaryHeadingLevel,
 } from './form-field-error-summary';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 describe('NgxFormFieldErrorSummary', () => {
   it('lists blocking errors and omits warnings', async () => {
@@ -587,7 +589,7 @@ describe('NgxFormFieldErrorSummary', () => {
   });
 
   describe('dev-mode focus-failure diagnostic', () => {
-    let warnSpy: ReturnType<typeof vi.spyOn>;
+    let warnSpy: MockInstance<typeof console.warn>;
 
     beforeEach(() => {
       warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -598,7 +600,7 @@ describe('NgxFormFieldErrorSummary', () => {
     });
 
     const getFocusFailureWarnings = (
-      spy: ReturnType<typeof vi.spyOn>,
+      spy: MockInstance<typeof console.warn>,
     ): readonly string[] => {
       const messages: string[] = [];
       for (const call of spy.mock.calls) {
@@ -642,14 +644,14 @@ describe('NgxFormFieldErrorSummary', () => {
         readonly submittedStatus = signal<SubmittedStatus>('unsubmitted');
       }
 
-      const { fixture } = await render(TestComponent);
+      const { container, fixture } = await render(TestComponent);
 
       // Find the summary host element and stub its focus() to a no-op so
       // the diagnostic's `document.activeElement !== host` check fires.
-      const summaryHost = fixture.nativeElement.querySelector(
+      const summaryHost = requireElement(
+        container,
         'ngx-form-field-error-summary',
-      ) as HTMLElement;
-      expect(summaryHost).toBeInstanceOf(HTMLElement);
+      );
       // `focus` is a prototype-level method; define an own-property override
       // on this single host so we don't pollute other tests/instances.
       Object.defineProperty(summaryHost, 'focus', {
@@ -660,7 +662,9 @@ describe('NgxFormFieldErrorSummary', () => {
       });
 
       // Make sure focus is on the body so the !== host check is meaningful.
-      (document.activeElement as HTMLElement | null)?.blur?.();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
 
       fixture.componentInstance.submittedStatus.set('submitted');
       fixture.detectChanges();

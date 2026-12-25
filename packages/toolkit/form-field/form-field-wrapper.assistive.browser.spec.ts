@@ -7,13 +7,19 @@ import {
   NgxFormFieldHint,
 } from '@ngx-signal-forms/toolkit/assistive';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Resolves the owning `<ngx-form-field-wrapper>` host for a row element, so
  * tests can set the wrapper-scoped CSS custom properties that control it.
  */
-const wrapperOf = (row: Element): HTMLElement =>
-  row.closest('ngx-form-field-wrapper') as HTMLElement;
+const closestWrapper = (row: Element): HTMLElement => {
+  const wrapper = row.closest<HTMLElement>('ngx-form-field-wrapper');
+  if (!wrapper) {
+    throw new Error('Expected the assistive row to sit inside a wrapper.');
+  }
+  return wrapper;
+};
 
 /**
  * Regression coverage for #246: the assistive row reserved 1.25rem plus
@@ -60,14 +66,6 @@ describe('NgxFormFieldWrapper — assistive row reserved space', () => {
     return row;
   };
 
-  const closestWrapper = (row: Element): HTMLElement => {
-    const wrapper = row.closest<HTMLElement>('ngx-form-field-wrapper');
-    if (!wrapper) {
-      throw new Error('Expected the assistive row to sit inside a wrapper.');
-    }
-    return wrapper;
-  };
-
   it('keeps the assistive row reserved even without assistive content', async () => {
     const { container } = await render(Host);
 
@@ -101,12 +99,9 @@ describe('NgxFormFieldWrapper — assistive row reserved space', () => {
   it('uses the body-2 line-height for standard textual controls', async () => {
     const { container } = await render(Host);
 
-    const input = container.querySelector<HTMLInputElement>('#hinted');
-    if (input === null) {
-      throw new Error('Expected the standard hinted input to render.');
-    }
+    const hintedInput = requireElement(container, '#hinted');
 
-    expect(getComputedStyle(input).lineHeight).toBe('20px');
+    expect(getComputedStyle(hintedInput).lineHeight).toBe('20px');
   });
 
   it('follows the shared feedback line-height token', async () => {
@@ -182,7 +177,7 @@ describe('NgxFormFieldWrapper — assistive empty-row behavior (#297)', () => {
 
     const [bare, hinted] = assistiveRows(container);
     assert(bare && hinted, 'expected bare and hinted to exist');
-    const wrapper = wrapperOf(bare);
+    const wrapper = closestWrapper(bare);
     // Disable the reservation transition (as the other override tests in
     // this file do) so the height change applies synchronously instead of
     // animating over 150ms.
@@ -201,7 +196,7 @@ describe('NgxFormFieldWrapper — assistive empty-row behavior (#297)', () => {
 
     const [bare] = assistiveRows(container);
     assert(bare, 'expected bare to exist');
-    const wrapper = wrapperOf(bare);
+    const wrapper = closestWrapper(bare);
     wrapper.style.setProperty('--ngx-form-field-assistive-transition', 'none');
     wrapper.style.setProperty('--ngx-form-field-assistive-margin-top', '4px');
     wrapper.style.setProperty(
@@ -227,7 +222,7 @@ describe('NgxFormFieldWrapper — assistive empty-row behavior (#297)', () => {
 
     const [bare] = assistiveRows(container);
     assert(bare, 'expected bare to exist');
-    const wrapper = wrapperOf(bare);
+    const wrapper = closestWrapper(bare);
     wrapper.style.setProperty('--ngx-form-field-assistive-transition', 'none');
     wrapper.style.setProperty(
       '--ngx-form-field-assistive-empty-behavior',
@@ -268,10 +263,11 @@ describe('NgxFormFieldWrapper — assistive empty-row behavior (#297)', () => {
       },
     );
 
-    const row = container.querySelector<HTMLElement>(
+    const row = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__assistive',
-    )!;
-    const wrapper = wrapperOf(row);
+    );
+    const wrapper = closestWrapper(row);
     wrapper.style.setProperty('--ngx-form-field-assistive-transition', 'none');
     wrapper.style.setProperty(
       '--ngx-form-field-assistive-empty-behavior',
@@ -308,14 +304,15 @@ describe('NgxFormFieldWrapper — assistive empty-row behavior (#297)', () => {
     );
 
     const wrapper = container.querySelector('ngx-form-field-wrapper');
-    const row = container.querySelector<HTMLElement>(
+    const row = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__assistive',
-    )!;
-    wrapperOf(row).style.setProperty(
+    );
+    closestWrapper(row).style.setProperty(
       '--ngx-form-field-assistive-transition',
       'none',
     );
-    wrapperOf(row).style.setProperty(
+    closestWrapper(row).style.setProperty(
       '--ngx-form-field-assistive-empty-behavior',
       'collapse',
     );
@@ -404,7 +401,10 @@ describe('NgxFormFieldWrapper — assistive row slots', () => {
 
     // A consumer asks for right-aligned hints on both fields.
     for (const hint of hints(container)) {
-      wrapperOf(hint).style.setProperty('--ngx-form-field-hint-align', 'right');
+      closestWrapper(hint).style.setProperty(
+        '--ngx-form-field-hint-align',
+        'right',
+      );
     }
 
     const [hintedHint, countedHint] = hints(container);
@@ -426,11 +426,11 @@ describe('NgxFormFieldWrapper — assistive row slots', () => {
       ),
     );
     for (const row of rows) {
-      wrapperOf(row).style.setProperty(
+      closestWrapper(row).style.setProperty(
         '--ngx-form-field-assistive-transition',
         'none',
       );
-      wrapperOf(row).style.setProperty(
+      closestWrapper(row).style.setProperty(
         '--ngx-form-field-assistive-empty-behavior',
         'collapse',
       );

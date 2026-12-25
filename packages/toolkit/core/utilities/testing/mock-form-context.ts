@@ -5,6 +5,7 @@ import type {
   ResolvedWarningDisplayStrategy,
   SubmittedStatus,
 } from '../../types';
+import { createMockFieldTree } from './mock-field-tree';
 
 /**
  * Builds the form context that `ngxSignalForm` provides, with writable
@@ -23,7 +24,7 @@ export function createMockFormContext(
   }> = {},
 ) {
   return {
-    form: (() => ({})) as NgxSignalFormContext['form'],
+    form: createMockFieldTree<unknown>({ value: {} }),
     errorStrategy: signal<ResolvedErrorDisplayStrategy>(
       overrides.errorStrategy ?? 'on-touch',
     ),
