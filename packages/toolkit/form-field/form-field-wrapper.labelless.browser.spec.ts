@@ -68,7 +68,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
 
     const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
     const input = container.querySelector<HTMLInputElement>('#anon-h');
-    expect(host && input).toBeTruthy();
     // With a reserved label column, the input would sit ~8rem (128px) to
     // the right of the host. Without it, the input is flush left.
     const hostLeft = host!.getBoundingClientRect().left;
@@ -148,7 +147,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
 
     const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
     const input = container.querySelector<HTMLInputElement>('#anon-h-top');
-    expect(host && input).toBeTruthy();
     // Without a reserved label column the input sits flush against the
     // wrapper's left edge. Use the same 24px threshold as the bottom
     // errorPlacement variant so both are consistent.
@@ -180,7 +178,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
 
     const host = container.querySelector<HTMLElement>('ngx-form-field-wrapper');
     const input = container.querySelector<HTMLInputElement>('#labelled-h');
-    expect(host && input).toBeTruthy();
     // With a label column (~8rem / 128px) reserved, the input sits well
     // past the wrapper's left edge. Threshold comfortably above the
     // labelless guard (24px) so either regression fails loudly.

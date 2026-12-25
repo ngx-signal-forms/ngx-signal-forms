@@ -25,7 +25,6 @@ const DOM_QUERIES = new Set([
   'getElementById',
   'closest',
 ]);
-// `toBeDefined()` is worse than `toBeTruthy()` here: it also passes on `null`.
 const EXISTENCE_ONLY_MATCHERS = new Set(['toBeTruthy', 'toBeDefined']);
 const EXPRESSION_WRAPPERS = new Set([
   'ChainExpression',
@@ -43,13 +42,28 @@ function unwrapExpression(node) {
   return current;
 }
 
-function isDomQueryCall(node) {
+/** The query method that `node` calls, such as `querySelector`. */
+function domQueryName(node) {
   const call = unwrapExpression(node);
-  if (call?.type !== 'CallExpression') return false;
+  if (call?.type !== 'CallExpression') return null;
   const { callee } = call;
-  return (
-    callee.type === 'MemberExpression' &&
-    DOM_QUERIES.has(propertyName(callee.property, callee.computed))
+  if (callee.type !== 'MemberExpression') return null;
+  const name = propertyName(callee.property, callee.computed);
+  return DOM_QUERIES.has(name) ? name : null;
+}
+
+/**
+ * The query method whose result `node` evaluates to: a call, a `const` bound
+ * to one, or the right side of `&&`. A left side only guards, so
+ * `el && el.textContent` asserts on the text.
+ */
+function assertedQueryName(context, node) {
+  const value = unwrapExpression(node);
+  if (value?.type === 'LogicalExpression' && value.operator === '&&') {
+    return assertedQueryName(context, value.right);
+  }
+  return domQueryName(
+    value?.type === 'Identifier' ? constInitializer(context, value) : value,
   );
 }
 
@@ -63,7 +77,11 @@ function constInitializer(context, node) {
     const variable = scope.set.get(node.name);
     if (!variable) continue;
     const [definition] = variable.defs;
-    return definition?.parent?.kind === 'const' ? definition.node.init : null;
+    // A destructured name holds a property of the initializer, not its value.
+    return definition?.parent?.kind === 'const' &&
+      definition.node.id.type === 'Identifier'
+      ? definition.node.init
+      : null;
   }
   return null;
 }
@@ -108,6 +126,30 @@ function findDecoratorObject(node, decoratorName) {
   }
   const [arg] = expr.arguments ?? [];
   return arg?.type === 'ObjectExpression' ? arg : null;
+}
+
+/** True for a decorator that puts its class in the root injector. */
+function isRootProvider(node) {
+  const injectable = findDecoratorObject(node, 'Injectable');
+  if (injectable) {
+    return injectable.properties.some(
+      (prop) =>
+        prop.type === 'Property' &&
+        propertyName(prop.key, prop.computed) === 'providedIn' &&
+        staticStringValue(prop.value) === 'root',
+    );
+  }
+  const call = node.expression;
+  if (call?.type !== 'CallExpression' || call.callee.name !== 'Service') {
+    return false;
+  }
+  const options = findDecoratorObject(node, 'Service');
+  return !options?.properties.some(
+    (prop) =>
+      prop.type === 'Property' &&
+      propertyName(prop.key, prop.computed) === 'autoProvided' &&
+      prop.value.value === false,
+  );
 }
 
 function collectStyleStrings(node) {
@@ -217,7 +259,7 @@ const plugin = {
         type: 'problem',
         docs: {
           description:
-            'Disallow toBeTruthy() and toBeDefined() on the result of a DOM query.',
+            'Disallow truthiness and definedness assertions on the result of a DOM query.',
         },
         schema: [],
       },
@@ -228,17 +270,29 @@ const plugin = {
             if (callee.type !== 'MemberExpression') return;
             const matcher = propertyName(callee.property, callee.computed);
             if (!EXISTENCE_ONLY_MATCHERS.has(matcher)) return;
-            // `callee.object` is the `expect()` call itself, so a negated
-            // assertion (`expect(x).not.toBeTruthy()`) does not match.
-            if (!isExpectCall(callee.object)) return;
-            let subject = unwrapExpression(callee.object.arguments[0]);
-            if (subject?.type === 'Identifier') {
-              subject = constInitializer(context, subject);
+
+            let target = callee.object;
+            const negated =
+              target.type === 'MemberExpression' &&
+              propertyName(target.property, target.computed) === 'not';
+            if (negated) target = target.object;
+            if (!isExpectCall(target)) return;
+
+            const query = assertedQueryName(context, target.arguments[0]);
+            if (!query) return;
+            // A missing element is `null` and an empty NodeList is truthy, so
+            // of the negated forms only `not.toBeTruthy()` on one element can
+            // pass.
+            if (
+              negated &&
+              matcher === 'toBeTruthy' &&
+              query !== 'querySelectorAll'
+            ) {
+              return;
             }
-            if (!isDomQueryCall(subject)) return;
             context.report({
               node,
-              message: `${matcher}() on a DOM query proves only that an element exists. Find it with getByRole, or assert on its content or attributes.`,
+              message: `${negated ? 'not.' : ''}${matcher}() on ${query}() does not check what was found: toBeDefined() passes on null, and an empty NodeList is truthy. Find the element with getByRole, or assert on its content, attributes or count.`,
             });
           },
         };
@@ -285,28 +339,19 @@ const plugin = {
         type: 'problem',
         docs: {
           description:
-            "Disallow new providedIn: 'root' services in packages/toolkit outside the allowlist.",
+            "Disallow new providedIn: 'root' and auto-provided @Service() classes in packages/toolkit outside the allowlist.",
         },
         schema: [],
       },
       create(context) {
         return {
           Decorator(node) {
-            const obj = findDecoratorObject(node, 'Injectable');
-            if (!obj) return;
-            for (const prop of obj.properties) {
-              if (
-                prop.type === 'Property' &&
-                propertyName(prop.key, prop.computed) === 'providedIn' &&
-                staticStringValue(prop.value) === 'root'
-              ) {
-                context.report({
-                  node: prop,
-                  message:
-                    "Do not add a providedIn: 'root' service in packages/toolkit. Scope state per form or allowlist an explicit exception in oxlint.config.mts.",
-                });
-              }
-            }
+            if (!isRootProvider(node)) return;
+            context.report({
+              node,
+              message:
+                'Do not add a root-provided service in packages/toolkit. Scope state per form with @Service({ autoProvided: false }), or allowlist an explicit exception in oxlint.config.mts.',
+            });
           },
         };
       },
