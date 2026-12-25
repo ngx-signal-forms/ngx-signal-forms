@@ -24,9 +24,9 @@ function createFieldStateStub(initialErrors: readonly ValidationError[] = []): {
 } {
   const errors = signal<ValidationError.WithFieldTree[]>([]);
   const stub: FieldStateStub = { errors };
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Narrowing a deliberate partial stub to the slice under test.
+  // Narrowing a deliberate partial stub to the slice under test.
   const state = stub as FieldState<unknown>;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- A FieldTree is callable; this stand-in only serves as the errors' back-reference.
+  // A FieldTree is callable; this stand-in only serves as the errors' back-reference.
   const fieldTree = (() => state) as unknown as ReadonlyFieldTree<unknown>;
   const setErrors = (next: readonly ValidationError[]): void => {
     errors.set(next.map((error) => ({ ...error, fieldTree })));

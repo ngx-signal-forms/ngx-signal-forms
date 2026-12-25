@@ -94,7 +94,7 @@ describe('NgxFormFieldWrapper + @angular/forms/signals/compat', () => {
         // so `required()` rejects it at compile time. This spec registers it
         // anyway on purpose: it pins what happens if a consumer bypasses that
         // type. This is the one deliberate type violation in the spec suite.
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- deliberately bypasses Angular's `Unsupported` rule marker to test the runtime behavior.
+        // Deliberately bypasses Angular's `Unsupported` rule marker to test the runtime behavior.
         required(name.last as unknown as SchemaPath<unknown>, {
           message: SCHEMA_VALIDATOR_SHOULD_NOT_SURFACE_MESSAGE,
         });
