@@ -35,7 +35,7 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
   it('shows no error before the field is touched', async () => {
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
+    const nameInput = screen.getByLabelText<HTMLInputElement>(/name/iu);
 
     // Blocking-error live region stays mounted (WCAG 4.1.3) but empty, so
     // assert on the visible text rather than the container's presence.
@@ -47,7 +47,7 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
+    const nameInput = screen.getByLabelText<HTMLInputElement>(/name/iu);
 
     // Drive the control the way a real user does: focus in, tab out. This
     // is what flips the field's `touched` signal — writing `model.set(...)`
@@ -86,7 +86,7 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
+    const nameInput = screen.getByLabelText<HTMLInputElement>(/name/iu);
 
     await user.click(nameInput);
     await user.tab();
@@ -122,9 +122,9 @@ describe('YourFirstFormComponent (unit-testing guide example)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const nameInput = screen.getByLabelText(/name/iu) as HTMLInputElement;
-    const emailInput = screen.getByLabelText(/email/iu) as HTMLInputElement;
-    const messageInput = screen.getByLabelText(/message/iu) as HTMLInputElement;
+    const nameInput = screen.getByLabelText<HTMLInputElement>(/name/iu);
+    const emailInput = screen.getByLabelText<HTMLInputElement>(/email/iu);
+    const messageInput = screen.getByLabelText<HTMLInputElement>(/message/iu);
 
     await user.type(nameInput, 'Ada Lovelace');
     await user.type(emailInput, 'ada@example.com');

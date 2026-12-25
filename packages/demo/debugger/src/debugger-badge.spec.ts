@@ -1,6 +1,7 @@
 import { ComponentRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgxSignalFormDebuggerBadge } from './debugger-badge';
+import { assert } from 'vitest';
 
 describe('NgxSignalFormDebuggerBadge', () => {
   let fixture: ComponentFixture<NgxSignalFormDebuggerBadge>;
@@ -14,7 +15,9 @@ describe('NgxSignalFormDebuggerBadge', () => {
 
     fixture = TestBed.createComponent(NgxSignalFormDebuggerBadge);
     componentRef = fixture.componentRef;
-    badgeEl = fixture.nativeElement;
+    const host: unknown = fixture.nativeElement;
+    assert(host instanceof HTMLElement);
+    badgeEl = host;
     fixture.detectChanges();
   });
 

@@ -193,12 +193,14 @@ describe('WizardStore live draft', () => {
 
       const save = store.saveDraft(store.draftSummary());
       const post = httpMock.expectOne('/api/wizard/draft');
-      const body = post.request.body as WizardDraft;
       post.flush({ draftId: 'draft-1', savedAt: new Date().toISOString() });
       await save;
 
-      expect(body.traveler.firstName).toBe('');
-      expect(body.inProgress?.traveler).toEqual(validTraveler);
+      expect(post.request.body).toHaveProperty('traveler.firstName', '');
+      expect(post.request.body).toHaveProperty(
+        'inProgress.traveler',
+        validTraveler,
+      );
     });
   });
 
@@ -391,7 +393,8 @@ describe('WizardStore live draft', () => {
       assert(save);
       // The failed draft may be gone, so the save starts a new one.
       expect(save.request.method).toBe('POST');
-      expect((save.request.body as WizardDraft).inProgress?.traveler).toEqual(
+      expect(save.request.body).toHaveProperty(
+        'inProgress.traveler',
         validTraveler,
       );
       save.flush({ draftId: 'draft-2', savedAt: new Date().toISOString() });
@@ -407,7 +410,8 @@ describe('WizardStore live draft', () => {
       vi.advanceTimersByTime(1);
       const [save] = saves(httpMock);
       assert(save);
-      expect((save.request.body as WizardDraft).inProgress?.traveler).toEqual(
+      expect(save.request.body).toHaveProperty(
+        'inProgress.traveler',
         validTraveler,
       );
       save.flush({ draftId: 'draft-1', savedAt: new Date().toISOString() });
@@ -455,7 +459,7 @@ describe('WizardStore live draft', () => {
       const [save] = saves(httpMock);
       assert(save);
       expect(save.request.method).toBe('PUT');
-      expect((save.request.body as WizardDraft).traveler.firstName).toBe('');
+      expect(save.request.body).toHaveProperty('traveler.firstName', '');
       save.flush({ draftId: 'draft-1', savedAt: new Date().toISOString() });
     });
 

@@ -65,7 +65,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
   it('never PATCHes before the debounce settles, then PATCHes exactly the settled value', async () => {
     const { fixture } = await setup();
 
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
     const settledValue = 'Historian of computing, and so much more.';
 
     fireEvent.input(bio, { target: { value: settledValue } });
@@ -98,7 +98,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
     fireEvent.input(bio, { target: { value: 'A settled edit.' } });
     fixture.detectChanges();
 
@@ -115,7 +115,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
   it('reaches the failure state on a settled value containing the failure marker, and Retry save reissues it', async () => {
     const { fixture } = await setup();
 
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
     fireEvent.input(bio, { target: { value: 'FAIL_SAVE this please' } });
     fixture.detectChanges();
 
@@ -151,7 +151,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
   it('succeeds on the next debounce cycle once the failure marker is removed', async () => {
     const { fixture } = await setup();
 
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
     fireEvent.input(bio, { target: { value: 'FAIL_SAVE this please' } });
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(500);
@@ -185,10 +185,9 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
   it('omits an invalid field without blocking a valid sibling from saving', async () => {
     const { fixture } = await setup();
 
-    const displayName = screen.getByLabelText(
-      /display name/iu,
-    ) as HTMLInputElement;
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const displayName =
+      screen.getByLabelText<HTMLInputElement>(/display name/iu);
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
 
     // Invalid: below the 2-character minimum.
     fireEvent.input(displayName, { target: { value: 'A' } });
@@ -209,7 +208,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
 
     // First edit settles and dispatches a PATCH.
     fireEvent.input(bio, { target: { value: 'First settled edit.' } });
@@ -261,10 +260,9 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const displayName = screen.getByLabelText(
-      /display name/iu,
-    ) as HTMLInputElement;
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const displayName =
+      screen.getByLabelText<HTMLInputElement>(/display name/iu);
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
 
     fireEvent.input(bio, { target: { value: 'Bio sent first.' } });
     fixture.detectChanges();
@@ -302,7 +300,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
     fireEvent.input(bio, { target: { value: 'A throwaway edit.' } });
     fixture.detectChanges();
 
@@ -329,7 +327,7 @@ describe('AutosaveComponent (#366 — settled-value autosave)', () => {
     const { fixture } = await setup();
     const component = fixture.componentInstance;
 
-    const bio = screen.getByLabelText(/bio/iu) as HTMLTextAreaElement;
+    const bio = screen.getByLabelText<HTMLTextAreaElement>(/bio/iu);
     fireEvent.input(bio, { target: { value: 'Saved, then reset.' } });
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(500);

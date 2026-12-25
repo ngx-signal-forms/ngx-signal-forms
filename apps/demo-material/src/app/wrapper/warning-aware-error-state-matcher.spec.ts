@@ -1,10 +1,5 @@
 import { signal } from '@angular/core';
-import {
-  FormControl,
-  type AbstractControl,
-  type FormGroupDirective,
-  type NgForm,
-} from '@angular/forms';
+import { FormControl, type AbstractControl, NgForm } from '@angular/forms';
 import {
   form as createForm,
   required,
@@ -147,7 +142,8 @@ describe('NgxMatWarningAwareErrorStateMatcher', () => {
       errors: { required: true },
       touched: false,
     });
-    const form = { submitted: true } as FormGroupDirective | NgForm;
+    const form = new NgForm([], []);
+    form.onSubmit(new Event('submit'));
     expect(matcher.isErrorState(control, form)).toBe(true);
   });
 

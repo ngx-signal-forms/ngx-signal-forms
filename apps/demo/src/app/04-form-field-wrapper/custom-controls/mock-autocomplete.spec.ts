@@ -46,7 +46,7 @@ describe('MockAutocompleteComponent (custom-controls demo, #475)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const input = screen.getByRole('combobox') as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>('combobox');
     await user.type(input, 'ger');
 
     expect(screen.getByRole('option', { name: 'Germany' })).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe('MockAutocompleteComponent (custom-controls demo, #475)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const input = screen.getByRole('combobox') as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>('combobox');
     await user.click(input);
     await user.keyboard('{ArrowDown}');
     await user.keyboard('{Enter}');
@@ -71,7 +71,7 @@ describe('MockAutocompleteComponent (custom-controls demo, #475)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const input = screen.getByRole('combobox') as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>('combobox');
     await user.click(input);
     await user.keyboard('{ArrowDown}');
 
@@ -87,7 +87,7 @@ describe('MockAutocompleteComponent (custom-controls demo, #475)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const input = screen.getByRole('combobox') as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>('combobox');
     await user.click(input);
     expect(input).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe('MockAutocompleteComponent (custom-controls demo, #475)', () => {
     const user = userEvent.setup();
     await setup();
 
-    const input = screen.getByRole('combobox') as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>('combobox');
     await user.click(input);
     await user.keyboard('{ArrowDown}{Enter}');
     expect(input).toHaveValue('Netherlands');
@@ -122,7 +122,7 @@ describe('MockAutocompleteComponent (custom-controls demo, #475)', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('');
 
-    const input = screen.getByRole('combobox') as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>('combobox');
     await user.type(input, 'nowhere-country');
 
     expect(await screen.findByRole('status')).toHaveTextContent(

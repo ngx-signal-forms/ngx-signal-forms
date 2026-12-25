@@ -1,5 +1,6 @@
 import { getResponse } from 'msw/utils/get-response';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 /**
  * `main.ts` awaits this module before it starts Angular. If reading the stored
@@ -54,7 +55,9 @@ describe('wizard mock drafts storage', () => {
         destinations: [],
       }),
     });
-    const { draftId } = (await created.json()) as { draftId: string };
+    const { draftId } = z
+      .object({ draftId: z.string() })
+      .parse(await created.json());
 
     // A reload runs the module again, with the same `sessionStorage`.
     vi.resetModules();

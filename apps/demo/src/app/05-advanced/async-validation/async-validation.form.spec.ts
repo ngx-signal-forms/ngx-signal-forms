@@ -9,6 +9,7 @@ import { fireEvent, render } from '@testing-library/angular';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AsyncValidationComponent } from './async-validation.form';
+import { requireElement } from '../../../testing/dom';
 
 describe('Async Validation submission', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -24,14 +25,23 @@ describe('Async Validation submission', () => {
       ],
     });
 
-    const form = container.querySelector('form')!;
-    const username = form.querySelector<HTMLInputElement>('#username')!;
-    const usernameOnBlur =
-      form.querySelector<HTMLInputElement>('#usernameOnBlur')!;
-    const submit = form.querySelector<HTMLButtonElement>(
+    const form = requireElement(container, 'form', HTMLFormElement);
+    const username = requireElement(form, '#username', HTMLInputElement);
+    const usernameOnBlur = requireElement(
+      form,
+      '#usernameOnBlur',
+      HTMLInputElement,
+    );
+    const submit = requireElement(
+      form,
       'button[type="submit"]',
-    )!;
-    const status = form.querySelector('ngx-submit-status [role="status"]')!;
+      HTMLButtonElement,
+    );
+    const status = requireElement(
+      form,
+      'ngx-submit-status [role="status"]',
+      HTMLElement,
+    );
     const http = TestBed.inject(HttpTestingController);
 
     async function tick(ms = 0) {

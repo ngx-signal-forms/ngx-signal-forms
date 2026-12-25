@@ -66,8 +66,7 @@ describe.each(EXAMPLES.map((example) => ({ title: example.title, example })))(
       const debuggerElement = harness.fixture.debugElement.query(
         By.directive(NgxSignalFormDebugger),
       );
-      const { formTree } =
-        debuggerElement.componentInstance as NgxSignalFormDebugger;
+      const { formTree } = debuggerElement.injector.get(NgxSignalFormDebugger);
       expect(formTree()).toBeTypeOf('function');
     });
   },
