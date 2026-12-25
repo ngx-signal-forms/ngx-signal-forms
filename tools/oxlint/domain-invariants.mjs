@@ -19,6 +19,67 @@ const FS_READ_NAMES = new Set(['readFileSync', 'readFile']);
 const LEGACY_DARK_MODE_RE =
   /prefers-color-scheme|:host-context\(\s*[^)]*\.dark/u;
 
+const DOM_QUERIES = new Set([
+  'querySelector',
+  'querySelectorAll',
+  'getElementById',
+  'closest',
+]);
+// `toBeDefined()` is worse than `toBeTruthy()` here: it also passes on `null`.
+const EXISTENCE_ONLY_MATCHERS = new Set(['toBeTruthy', 'toBeDefined']);
+const EXPRESSION_WRAPPERS = new Set([
+  'ChainExpression',
+  'ParenthesizedExpression',
+  'TSAsExpression',
+  'TSNonNullExpression',
+  'TSSatisfiesExpression',
+]);
+
+function unwrapExpression(node) {
+  let current = node;
+  while (current && EXPRESSION_WRAPPERS.has(current.type)) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function isDomQueryCall(node) {
+  const call = unwrapExpression(node);
+  if (call?.type !== 'CallExpression') return false;
+  const { callee } = call;
+  return (
+    callee.type === 'MemberExpression' &&
+    DOM_QUERIES.has(propertyName(callee.property, callee.computed))
+  );
+}
+
+/** The `const` initializer of a name, looked up from the scope of `node`. */
+function constInitializer(context, node) {
+  for (
+    let scope = context.sourceCode.getScope(node);
+    scope;
+    scope = scope.upper
+  ) {
+    const variable = scope.set.get(node.name);
+    if (!variable) continue;
+    const [definition] = variable.defs;
+    return definition?.parent?.kind === 'const' ? definition.node.init : null;
+  }
+  return null;
+}
+
+/** True for `expect(x)` and `expect.soft(x)`. */
+function isExpectCall(node) {
+  if (node?.type !== 'CallExpression') return false;
+  const { callee } = node;
+  const target =
+    callee.type === 'MemberExpression' &&
+    propertyName(callee.property, callee.computed) === 'soft'
+      ? callee.object
+      : callee;
+  return target.type === 'Identifier' && target.name === 'expect';
+}
+
 function propertyName(key, computed) {
   if (!key) return null;
   if (!computed && key.type === 'Identifier') return key.name;
@@ -146,6 +207,39 @@ const plugin = {
                 context.report({ node, message });
               }
             }
+          },
+        };
+      },
+    },
+
+    'no-truthy-dom-query-assertion': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description:
+            'Disallow toBeTruthy() and toBeDefined() on the result of a DOM query.',
+        },
+        schema: [],
+      },
+      create(context) {
+        return {
+          CallExpression(node) {
+            const { callee } = node;
+            if (callee.type !== 'MemberExpression') return;
+            const matcher = propertyName(callee.property, callee.computed);
+            if (!EXISTENCE_ONLY_MATCHERS.has(matcher)) return;
+            // `callee.object` is the `expect()` call itself, so a negated
+            // assertion (`expect(x).not.toBeTruthy()`) does not match.
+            if (!isExpectCall(callee.object)) return;
+            let subject = unwrapExpression(callee.object.arguments[0]);
+            if (subject?.type === 'Identifier') {
+              subject = constInitializer(context, subject);
+            }
+            if (!isDomQueryCall(subject)) return;
+            context.report({
+              node,
+              message: `${matcher}() on a DOM query proves only that an element exists. Find it with getByRole, or assert on its content or attributes.`,
+            });
           },
         };
       },

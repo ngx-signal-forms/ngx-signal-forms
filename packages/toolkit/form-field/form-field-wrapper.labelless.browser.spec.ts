@@ -31,7 +31,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
     const labelDiv = container.querySelector<HTMLElement>(
       '.ngx-signal-form-field-wrapper__label',
     );
-    expect(labelDiv).toBeTruthy();
     expect(getComputedStyle(labelDiv!).display).toBe('none');
   });
 
@@ -49,7 +48,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
     const content = container.querySelector<HTMLElement>(
       '.ngx-signal-form-field-wrapper__content',
     );
-    expect(content).toBeTruthy();
     const paddingTop = parseFloat(getComputedStyle(content!).paddingTop);
     // With a label the stack is label-line-height (16px) + gap (0) +
     // padding-vertical (4px) = 20px. Without a label we want only the
@@ -111,7 +109,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
     const content = container.querySelector<HTMLElement>(
       '.ngx-signal-form-field-wrapper__content',
     );
-    expect(content).toBeTruthy();
     const paddingTop = parseFloat(getComputedStyle(content!).paddingTop);
     // Labelled outline reserves label-line-height + padding-vertical.
     // Assert well above the labelless threshold to guard against a
@@ -133,7 +130,6 @@ describe('NgxFormFieldWrapper — without a label', () => {
     const labelDiv = container.querySelector<HTMLElement>(
       '.ngx-signal-form-field-wrapper__label',
     );
-    expect(labelDiv).toBeTruthy();
     // Plain is a non-goal for the labelless collapse. If it regresses to
     // `display: none`, the spec's stated scope has drifted from the CSS.
     expect(getComputedStyle(labelDiv!).display).not.toBe('none');

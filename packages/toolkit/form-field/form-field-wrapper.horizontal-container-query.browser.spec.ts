@@ -151,7 +151,7 @@ describe('NgxFormFieldWrapper — horizontal layout container query (#523)', () 
     )!;
 
     expect(getComputedStyle(label).display).not.toBe('none');
-    expect(marker).toBeTruthy();
+    expect(marker).toBeVisible();
     const labelRect = label.getBoundingClientRect();
     const inputRect = input.getBoundingClientRect();
 
@@ -195,7 +195,6 @@ describe('NgxFormFieldWrapper — horizontal layout container query (#523)', () 
 
     // The messages row renders above the control with no empty label row (or
     // its row-gap) in between.
-    expect(messages).toBeTruthy();
     const wrapperTop = wrapper.getBoundingClientRect().top;
     const messagesTop = messages.getBoundingClientRect().top;
     const contentTop = content.getBoundingClientRect().top;

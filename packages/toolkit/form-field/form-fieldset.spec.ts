@@ -118,9 +118,8 @@ describe('NgxFormFieldset', () => {
       container.querySelector(
         'ngx-form-field-error[data-presentation="panel"]',
       ),
-    ).toBeTruthy();
-    expect(errors[0]?.querySelector('ul')).toBeTruthy();
-    expect(errors[0]?.querySelectorAll('li')).toHaveLength(1);
+    ).toHaveTextContent('Street required');
+    expect(errors[0]?.querySelectorAll('ul > li')).toHaveLength(1);
   });
 
   it('suppresses warnings when errors are shown', async () => {
@@ -523,7 +522,7 @@ describe('NgxFormFieldset', () => {
       container.querySelector(
         'ngx-form-field-error[data-presentation="panel"]',
       ),
-    ).toBeTruthy();
+    ).toHaveTextContent('Street required');
     expect(
       container.querySelector(
         'ngx-form-field-error[data-presentation="inline"]',
@@ -702,7 +701,7 @@ describe('NgxFormFieldset', () => {
       for (const idList of [describedBy, labelledBy]) {
         for (const token of (idList ?? '').split(' ')) {
           expect(token).not.toMatch(/\s/u);
-          expect(container.querySelector(`#${token}`)).toBeTruthy();
+          expect(container.querySelector(`#${token}`)).toBeInTheDocument();
         }
       }
     },
@@ -830,7 +829,7 @@ describe('NgxFormFieldset', () => {
       container.querySelector(
         'ngx-form-field-error[data-presentation="inline"]',
       ),
-    ).toBeTruthy();
+    ).toHaveTextContent('Required');
     expect(
       container.querySelector(
         'ngx-form-field-error[data-presentation="panel"]',
@@ -863,7 +862,7 @@ describe('NgxFormFieldset', () => {
       container.querySelector(
         'ngx-form-field-error[data-presentation="panel"]',
       ),
-    ).toBeTruthy();
+    ).toHaveTextContent('Required');
     expect(
       container.querySelector(
         'ngx-form-field-error[data-presentation="inline"]',

@@ -649,6 +649,14 @@ export default defineConfig({
       },
     },
     {
+      // An assertion on a DOM query checks content, not existence (#840 item 5).
+      files: ['**/*.spec.ts', '**/*.fixture.ts'],
+      jsPlugins: ['./tools/oxlint/domain-invariants.mjs'],
+      rules: {
+        'domain-invariants/no-truthy-dom-query-assertion': 'error',
+      },
+    },
+    {
       // Specs must not read source files to assert on text (#840 item 2).
       // Script unit specs and the structural JSDoc `@group` AST checker are
       // exempt.

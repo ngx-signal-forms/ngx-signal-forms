@@ -74,6 +74,38 @@ void test('no-browser-layout-apis-in-jsdom-spec fails on layout API calls and al
   assert.equal(passing.diagnostics.length, 0);
 });
 
+void test('no-truthy-dom-query-assertion fails on existence checks and allows content assertions', () => {
+  const failing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement) {
+        expect(container.querySelector('p')).toBeTruthy();
+        expect(container.querySelector('p')!).toBeDefined();
+        expect.soft(document.getElementById('x')).toBeTruthy();
+        const row = container.closest('tr') as HTMLElement;
+        expect(row).toBeTruthy();
+      }
+    `,
+  );
+  assert.equal(failing.status, 1);
+  assert.equal(failing.diagnostics.length, 4);
+
+  const passing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement, id: string | undefined) {
+        expect(container.querySelector('p')).toHaveTextContent('Saved');
+        expect(container.querySelector('p')?.textContent).toBeTruthy();
+        expect(container.querySelector('p')).not.toBeTruthy();
+        expect(id).toBeTruthy();
+      }
+    `,
+  );
+  assert.equal(passing.status, 0);
+});
+
 void test('no-source-file-reads-in-spec fails on readFileSync imports and calls', () => {
   const failing = lintFixture(
     'no-source-file-reads-in-spec',

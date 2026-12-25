@@ -50,10 +50,7 @@ describe('ErrorDisplayModesFormComponent', () => {
       const { container } = await setup();
 
       const control = container.querySelector(`#${id}`);
-      expect(control).toBeTruthy();
-
       const hint = container.querySelector(`#${hintId}`);
-      expect(hint).toBeTruthy();
       expect(hint?.tagName.toLowerCase()).toBe('ngx-form-field-hint');
 
       const describedBy = control?.getAttribute('aria-describedby') ?? '';
@@ -75,7 +72,7 @@ describe('ErrorDisplayModesFormComponent', () => {
       /what could we improve/iu,
     );
     const hint = container.querySelector('#improvement-hint');
-    expect(hint).toBeTruthy();
+    expect(hint).toHaveTextContent(/\S/u);
 
     const describedBy = improvementInput.getAttribute('aria-describedby') ?? '';
     expect(describedBy.split(/\s+/u)).toContain('improvement-hint');

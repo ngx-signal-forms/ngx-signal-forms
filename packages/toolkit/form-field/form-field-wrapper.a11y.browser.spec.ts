@@ -1065,8 +1065,8 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
     await userEvent.click(page.getByRole('textbox', { name: 'Password' }));
     await userEvent.tab();
 
-    expect(container.querySelector('[prefix]')).toBeTruthy();
-    expect(container.querySelector('[suffix]')).toBeTruthy();
+    expect(container.querySelector('[prefix]')).toMatchTextContent('EUR');
+    expect(container.querySelector('[suffix]')).toMatchTextContent('.00');
     // Scoped to the entries actually carrying text: a bare `getByRole('alert')`
     // is ambiguous here — the mounted-but-empty alert shells for other,
     // still-valid fields in this fixture also match `role="alert"`.
@@ -1919,7 +1919,6 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       const assistive = container.querySelector<HTMLElement>(
         '.ngx-signal-form-field-wrapper__assistive',
       )!;
-      expect(assistive).toBeTruthy();
       expect(getComputedStyle(assistive).transitionProperty).not.toBe('none');
 
       await commands.emulateReducedMotion('reduce');
@@ -1973,7 +1972,6 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       const panelError = container.querySelector<HTMLElement>(
         'ngx-form-field-error[data-presentation="panel"] .ngx-form-field-error--empty',
       )!;
-      expect(panelError).toBeTruthy();
       expect(getComputedStyle(panelError).transform).not.toBe('none');
 
       await commands.emulateReducedMotion('reduce');
@@ -2237,7 +2235,6 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
     // this queries the host itself rather than `ngx-form-field-hint [id]`
     // (which is always null).
     const hint = container.querySelector('ngx-form-field-hint');
-    expect(hint).toBeTruthy();
     expect(hint!.id).toBeTruthy();
 
     const describedBy = wrapper?.getAttribute('aria-describedby') ?? '';
@@ -2272,10 +2269,8 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
 
     const alertBefore = container.querySelector('[role="alert"]');
     const statusBefore = container.querySelector('[role="status"]');
-    expect(alertBefore).toBeTruthy();
-    expect(statusBefore).toBeTruthy();
-    expect(alertBefore?.textContent?.trim() ?? '').toBe('');
-    expect(statusBefore?.textContent?.trim() ?? '').toBe('');
+    expect(alertBefore?.textContent?.trim()).toBe('');
+    expect(statusBefore?.textContent?.trim()).toBe('');
     expect(alertBefore?.getAttribute('id')).toBeNull();
 
     // Blur reveals the error inside the same pre-mounted live region node.
