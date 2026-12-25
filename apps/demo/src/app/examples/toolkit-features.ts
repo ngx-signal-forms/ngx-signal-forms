@@ -44,6 +44,46 @@ export const TOOLKIT_FEATURES = {
     name: '`warn:` kinds',
     docs: { file: 'WARNINGS_SUPPORT.md', label: 'Warnings' },
   },
+  onlyWarnings: {
+    name: '`hasOnlyWarnings()`',
+    docs: { file: 'WARNINGS_SUPPORT.md', label: 'Warnings' },
+  },
+  headlessErrorSummary: {
+    name: '`ngxHeadlessErrorSummary`',
+    docs: { file: 'COMPLEX_NESTED_FORMS.md', label: 'Complex nested forms' },
+  },
+  headlessFieldset: {
+    name: '`ngxHeadlessFieldset`',
+    docs: { file: 'FAQ.md', label: 'FAQ' },
+  },
+  headlessErrorState: {
+    name: '`ngxHeadlessErrorState`',
+    docs: { file: 'CUSTOM_WRAPPERS.md', label: 'Custom wrappers' },
+  },
+  headlessFieldName: {
+    name: '`ngxHeadlessFieldName`',
+    docs: { file: 'FAQ.md', label: 'FAQ' },
+  },
+  errorState: {
+    name: '`createErrorState()`',
+    docs: { file: 'FAQ.md', label: 'FAQ' },
+  },
+  characterCountState: {
+    name: '`createCharacterCount()`',
+    docs: { file: 'FAQ.md', label: 'FAQ' },
+  },
+  fieldStateFlags: {
+    name: '`createFieldStateFlags()`',
+    docs: { file: 'FAQ.md', label: 'FAQ' },
+  },
+  errorMessageSignal: {
+    name: '`createErrorMessageSignal()`',
+    docs: { file: 'FAQ.md', label: 'FAQ' },
+  },
+  errorMessages: {
+    name: 'Error message registry',
+    docs: { file: 'TIMING_AND_MESSAGES.md', label: 'Timing and messages' },
+  },
   fieldLayout: {
     name: '`appearance` and `orientation`',
     docs: FORM_FIELD_THEMING,

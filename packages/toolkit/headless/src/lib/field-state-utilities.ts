@@ -79,12 +79,14 @@ function isValidationErrorArray(value: unknown): value is ValidationError[] {
  * @internal
  */
 export function readFieldFlag(state: unknown, key: BooleanStateKey): boolean {
-  if (!state || typeof state !== 'object') {
+  if (typeof state !== 'object' || state === null) {
     return false;
   }
 
   const fn: unknown = Reflect.get(state, key);
-  return typeof fn === 'function' ? !!fn() : false;
+  return typeof fn === 'function'
+    ? Boolean(Reflect.apply(fn, undefined, []))
+    : false;
 }
 
 /**
@@ -144,7 +146,7 @@ export function createFieldStateFlags(
  * @internal
  */
 export function readErrors(state: unknown): ValidationError[] {
-  if (!state || typeof state !== 'object') {
+  if (typeof state !== 'object' || state === null) {
     return [];
   }
 

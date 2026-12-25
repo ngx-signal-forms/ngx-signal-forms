@@ -3,7 +3,7 @@ import { testNoAxeViolationsAfterInvalidSubmit } from '../../fixtures/axe-after-
 
 /**
  * Headless createErrorMessageSignal - E2E Tests
- * Route: /headless/error-message-signal
+ * Route: /headless/error-message-signal/live
  *
  * Smoke coverage for the createErrorMessageSignal primitive:
  *  - structural rendering of all three includeWarnings modes
@@ -12,7 +12,7 @@ import { testNoAxeViolationsAfterInvalidSubmit } from '../../fixtures/axe-after-
  */
 test.describe('Headless - createErrorMessageSignal', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/headless/error-message-signal');
+    await page.goto('/headless/error-message-signal/live');
     await expect(page.getByTestId('password-input')).toBeVisible();
   });
 

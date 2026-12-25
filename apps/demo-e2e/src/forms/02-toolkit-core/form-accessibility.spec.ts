@@ -48,7 +48,7 @@ test.describe('Accessibility - Form Accessibility', () => {
   }) => {
     // Same hardening, applied to non-blocking warnings. `role="status"`
     // implies `aria-live="polite"` + `aria-atomic="true"`.
-    await page.goto('/toolkit-core/warning-support');
+    await page.goto('/toolkit-core/warning-support/live');
     await page.waitForLoadState('domcontentloaded');
 
     await test.step('Trigger a visible warning', async () => {
@@ -78,7 +78,7 @@ test.describe('Accessibility - Form Accessibility', () => {
   }) => {
     // PR #17: auto-ARIA appends warning IDs to aria-describedby independently
     // of error IDs so screen readers surface non-blocking guidance too.
-    await page.goto('/toolkit-core/warning-support');
+    await page.goto('/toolkit-core/warning-support/live');
     await page.waitForLoadState('domcontentloaded');
 
     const passwordInput = page.locator('#password');

@@ -79,7 +79,7 @@ export function findAlertContaining(
 ): HTMLElement | undefined {
   return Array.from(
     container.querySelectorAll<HTMLElement>('[role="alert"]'),
-  ).find((el) => el.textContent?.includes(text));
+  ).find((el) => el.textContent.includes(text));
 }
 
 export {

@@ -183,7 +183,6 @@ describe('cross-surface: NgxFormFieldError vs NgxHeadlessErrorState', () => {
 
     // Live region stays in DOM (WCAG 4.1.3) but is empty
     const alertEl = container.querySelector('[role="alert"]');
-    expect(alertEl).toBeTruthy();
     expect(alertEl?.hasAttribute('hidden')).toBe(false);
     expect(alertEl?.textContent?.trim()).toBe('');
   });

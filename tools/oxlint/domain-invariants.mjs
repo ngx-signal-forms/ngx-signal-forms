@@ -19,6 +19,85 @@ const FS_READ_NAMES = new Set(['readFileSync', 'readFile']);
 const LEGACY_DARK_MODE_RE =
   /prefers-color-scheme|:host-context\(\s*[^)]*\.dark/u;
 
+const DOM_QUERIES = new Set([
+  'querySelector',
+  'querySelectorAll',
+  'getElementById',
+  'closest',
+]);
+const EXISTENCE_ONLY_MATCHERS = new Set(['toBeTruthy', 'toBeDefined']);
+const EXPRESSION_WRAPPERS = new Set([
+  'ChainExpression',
+  'ParenthesizedExpression',
+  'TSAsExpression',
+  'TSNonNullExpression',
+  'TSSatisfiesExpression',
+]);
+
+function unwrapExpression(node) {
+  let current = node;
+  while (current && EXPRESSION_WRAPPERS.has(current.type)) {
+    current = current.expression;
+  }
+  return current;
+}
+
+/** The query method that `node` calls, such as `querySelector`. */
+function domQueryName(node) {
+  const call = unwrapExpression(node);
+  if (call?.type !== 'CallExpression') return null;
+  const { callee } = call;
+  if (callee.type !== 'MemberExpression') return null;
+  const name = propertyName(callee.property, callee.computed);
+  return DOM_QUERIES.has(name) ? name : null;
+}
+
+/**
+ * The query method whose result `node` evaluates to: a call, a `const` bound
+ * to one, or the right side of `&&`. A left side only guards, so
+ * `el && el.textContent` asserts on the text.
+ */
+function assertedQueryName(context, node) {
+  const value = unwrapExpression(node);
+  if (value?.type === 'LogicalExpression' && value.operator === '&&') {
+    return assertedQueryName(context, value.right);
+  }
+  return domQueryName(
+    value?.type === 'Identifier' ? constInitializer(context, value) : value,
+  );
+}
+
+/** The `const` initializer of a name, looked up from the scope of `node`. */
+function constInitializer(context, node) {
+  for (
+    let scope = context.sourceCode.getScope(node);
+    scope;
+    scope = scope.upper
+  ) {
+    const variable = scope.set.get(node.name);
+    if (!variable) continue;
+    const [definition] = variable.defs;
+    // A destructured name holds a property of the initializer, not its value.
+    return definition?.parent?.kind === 'const' &&
+      definition.node.id.type === 'Identifier'
+      ? definition.node.init
+      : null;
+  }
+  return null;
+}
+
+/** True for `expect(x)` and `expect.soft(x)`. */
+function isExpectCall(node) {
+  if (node?.type !== 'CallExpression') return false;
+  const { callee } = node;
+  const target =
+    callee.type === 'MemberExpression' &&
+    propertyName(callee.property, callee.computed) === 'soft'
+      ? callee.object
+      : callee;
+  return target.type === 'Identifier' && target.name === 'expect';
+}
+
 function propertyName(key, computed) {
   if (!key) return null;
   if (!computed && key.type === 'Identifier') return key.name;
@@ -47,6 +126,30 @@ function findDecoratorObject(node, decoratorName) {
   }
   const [arg] = expr.arguments ?? [];
   return arg?.type === 'ObjectExpression' ? arg : null;
+}
+
+/** True for a decorator that puts its class in the root injector. */
+function isRootProvider(node) {
+  const injectable = findDecoratorObject(node, 'Injectable');
+  if (injectable) {
+    return injectable.properties.some(
+      (prop) =>
+        prop.type === 'Property' &&
+        propertyName(prop.key, prop.computed) === 'providedIn' &&
+        staticStringValue(prop.value) === 'root',
+    );
+  }
+  const call = node.expression;
+  if (call?.type !== 'CallExpression' || call.callee.name !== 'Service') {
+    return false;
+  }
+  const options = findDecoratorObject(node, 'Service');
+  return !options?.properties.some(
+    (prop) =>
+      prop.type === 'Property' &&
+      propertyName(prop.key, prop.computed) === 'autoProvided' &&
+      prop.value.value === false,
+  );
 }
 
 function collectStyleStrings(node) {
@@ -151,6 +254,51 @@ const plugin = {
       },
     },
 
+    'no-truthy-dom-query-assertion': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description:
+            'Disallow truthiness and definedness assertions on the result of a DOM query.',
+        },
+        schema: [],
+      },
+      create(context) {
+        return {
+          CallExpression(node) {
+            const { callee } = node;
+            if (callee.type !== 'MemberExpression') return;
+            const matcher = propertyName(callee.property, callee.computed);
+            if (!EXISTENCE_ONLY_MATCHERS.has(matcher)) return;
+
+            let target = callee.object;
+            const negated =
+              target.type === 'MemberExpression' &&
+              propertyName(target.property, target.computed) === 'not';
+            if (negated) target = target.object;
+            if (!isExpectCall(target)) return;
+
+            const query = assertedQueryName(context, target.arguments[0]);
+            if (!query) return;
+            // A missing element is `null` and an empty NodeList is truthy, so
+            // of the negated forms only `not.toBeTruthy()` on one element can
+            // pass.
+            if (
+              negated &&
+              matcher === 'toBeTruthy' &&
+              query !== 'querySelectorAll'
+            ) {
+              return;
+            }
+            context.report({
+              node,
+              message: `${negated ? 'not.' : ''}${matcher}() on ${query}() does not check what was found: toBeDefined() passes on null, and an empty NodeList is truthy. Find the element with getByRole, or assert on its content, attributes or count.`,
+            });
+          },
+        };
+      },
+    },
+
     'no-legacy-dark-mode-trigger': {
       meta: {
         type: 'problem',
@@ -191,28 +339,19 @@ const plugin = {
         type: 'problem',
         docs: {
           description:
-            "Disallow new providedIn: 'root' services in packages/toolkit outside the allowlist.",
+            "Disallow new providedIn: 'root' and auto-provided @Service() classes in packages/toolkit outside the allowlist.",
         },
         schema: [],
       },
       create(context) {
         return {
           Decorator(node) {
-            const obj = findDecoratorObject(node, 'Injectable');
-            if (!obj) return;
-            for (const prop of obj.properties) {
-              if (
-                prop.type === 'Property' &&
-                propertyName(prop.key, prop.computed) === 'providedIn' &&
-                staticStringValue(prop.value) === 'root'
-              ) {
-                context.report({
-                  node: prop,
-                  message:
-                    "Do not add a providedIn: 'root' service in packages/toolkit. Scope state per form or allowlist an explicit exception in oxlint.config.mts.",
-                });
-              }
-            }
+            if (!isRootProvider(node)) return;
+            context.report({
+              node,
+              message:
+                'Do not add a root-provided service in packages/toolkit. Scope state per form with @Service({ autoProvided: false }), or allowlist an explicit exception in oxlint.config.mts.',
+            });
           },
         };
       },

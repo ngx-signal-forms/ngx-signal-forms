@@ -173,8 +173,12 @@ describe('NgxFormFieldError (presentation="panel") — WCAG 2.2 AA conformance',
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    expect(container.querySelector('[role="alert"]')).toBeTruthy();
-    expect(container.querySelector('[role="status"]')).toBeTruthy();
+    expect(container.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      '',
+    );
+    expect(
+      container.querySelector('[role="status"]')?.textContent?.trim(),
+    ).toBe('');
     await expectNoA11yViolations(container);
   });
 

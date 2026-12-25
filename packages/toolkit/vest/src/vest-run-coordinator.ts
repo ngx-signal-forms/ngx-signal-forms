@@ -684,6 +684,46 @@ function awaitVestRunOutcome<TValue, F extends string = string>(
 }
 
 /**
+ * Waits for a started run to leave the suite idle state. Vest 6's
+ * `SuiteResult` is thenable, but a later run can supersede its resolver and
+ * leave that thenable pending forever. The idle event is tied to the suite
+ * lifecycle instead, so it is the reliable queue boundary for real Vest
+ * suites. Hand-rolled suites retain the thenable-based best-effort fallback.
+ */
+function waitForStartedVestRunTail<TValue, F extends string = string>(
+  suite: Pick<VestCoordinatedSuite<TValue, F>, 'subscribe' | 'get'>,
+  runResult: VestResultLike<F> | PromiseLike<VestResultLike<F>>,
+): Promise<void> {
+  const settleRunResult = (): Promise<void> => {
+    return Promise.resolve(runResult).then(
+      () => undefined,
+      () => undefined,
+    );
+  };
+
+  if (
+    typeof suite.subscribe !== 'function' ||
+    typeof suite.get !== 'function'
+  ) {
+    return settleRunResult();
+  }
+
+  return new Promise((resolve) => {
+    // A rejected run must not hold the queue forever. Successful Vest 6
+    // thenables are intentionally ignored here because they can be
+    // superseded; the suite idle event settles the normal path.
+    void Promise.resolve(runResult).then(
+      () => undefined,
+      () => {
+        resolve();
+        return undefined;
+      },
+    );
+    void Promise.resolve(waitForSuiteIdle(suite)).then(resolve, resolve);
+  });
+}
+
+/**
  * Create a {@link VestRunCoordinator} backed by its own caches and queues.
  *
  * Every adapter instance owns exactly one coordinator, so two adapters never
@@ -823,46 +863,6 @@ export function createVestRunCoordinator(): VestRunCoordinator {
       untrack,
       untrack,
     );
-  }
-
-  /**
-   * Waits for a started run to leave the suite idle state. Vest 6's
-   * `SuiteResult` is thenable, but a later run can supersede its resolver and
-   * leave that thenable pending forever. The idle event is tied to the suite
-   * lifecycle instead, so it is the reliable queue boundary for real Vest
-   * suites. Hand-rolled suites retain the thenable-based best-effort fallback.
-   */
-  function waitForStartedVestRunTail<TValue, F extends string = string>(
-    suite: Pick<VestCoordinatedSuite<TValue, F>, 'subscribe' | 'get'>,
-    runResult: VestResultLike<F> | PromiseLike<VestResultLike<F>>,
-  ): Promise<void> {
-    const settleRunResult = (): Promise<void> => {
-      return Promise.resolve(runResult).then(
-        () => undefined,
-        () => undefined,
-      );
-    };
-
-    if (
-      typeof suite.subscribe !== 'function' ||
-      typeof suite.get !== 'function'
-    ) {
-      return settleRunResult();
-    }
-
-    return new Promise((resolve) => {
-      // A rejected run must not hold the queue forever. Successful Vest 6
-      // thenables are intentionally ignored here because they can be
-      // superseded; the suite idle event settles the normal path.
-      void Promise.resolve(runResult).then(
-        () => undefined,
-        () => {
-          resolve();
-          return undefined;
-        },
-      );
-      void Promise.resolve(waitForSuiteIdle(suite)).then(resolve, resolve);
-    });
   }
 
   /**
@@ -1037,6 +1037,7 @@ export function createVestRunCoordinator(): VestRunCoordinator {
       // string-keyed shape here is safe. Reading it back out at a narrower
       // `F` needs no cast, because a `string`-keyed selector already accepts
       // an `F`-keyed call. See {@link VestRunCacheEntry}.
+      // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- see above.
       runResult: runResult as VestResultLike | PromiseLike<VestResultLike>,
       // Vest 6's `suite.run(...)` returns a dual-shaped object that is *both*
       // a synchronous `SuiteResult` (with `getErrors`/`isPending`) and a

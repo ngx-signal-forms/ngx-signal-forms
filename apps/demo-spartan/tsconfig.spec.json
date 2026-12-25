@@ -42,6 +42,7 @@
     "src/**/*.spec.ts",
     "src/**/*.test.ts",
     "src/test-setup.ts",
+    "vite.config.mts",
     "vitest.config.mts",
     "../../packages/toolkit/index.ts",
     "../../packages/toolkit/core/**/*.ts",

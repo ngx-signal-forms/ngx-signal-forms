@@ -252,7 +252,7 @@ export function captureFormFieldWrapperDomSnapshot(
   elementRef: ElementRef<unknown>,
   cachedControl: HTMLElement | null,
   controlPresets: NgxSignalFormControlPresetRegistry,
-  fieldState: FormFieldBindingsState | null | undefined,
+  fieldState: Partial<FormFieldBindingsState> | null | undefined,
   cachedMainSlot: HTMLElement | null = null,
   cachedLabel: Element | null = null,
 ): FormFieldWrapperDomSnapshot {

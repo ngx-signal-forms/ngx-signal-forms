@@ -88,7 +88,11 @@ function readValidatorMaxLength(fieldState: unknown): number | null {
     return null;
   }
 
-  const validatorMax = (fieldState as { maxLength: () => unknown }).maxLength();
+  const validatorMax: unknown = Reflect.apply(
+    fieldState.maxLength,
+    fieldState,
+    [],
+  );
 
   return typeof validatorMax === 'number' && validatorMax > 0
     ? validatorMax
@@ -341,6 +345,7 @@ export class NgxHeadlessCharacterCount implements CharacterCountState {
    * see no type change from before `createCharacterCount()` started
    * supporting an optional `maxLength`.
    */
+  // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the required `maxLength` input rules out `null`.
   readonly resolvedMaxLength: Signal<number> = this.#result
     .resolvedMaxLength as Signal<number>;
 

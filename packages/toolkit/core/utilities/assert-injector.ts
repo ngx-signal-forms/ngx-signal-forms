@@ -29,6 +29,7 @@ export function assertInjector<Runner extends () => unknown>(
   }
 
   // Angular's helper returns `unknown` even when the runner is typed.
+  // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the injected call returns what `runner` returns.
   return runInInjectionContext(
     injector ?? inject(Injector),
     runner,

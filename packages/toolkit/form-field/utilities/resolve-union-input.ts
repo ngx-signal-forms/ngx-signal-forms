@@ -60,8 +60,9 @@ export function resolveUnionInput<T extends string>(
   allowed: readonly T[],
   options: ResolveUnionInputOptions<T>,
 ): T {
-  if ((allowed as readonly unknown[]).includes(value)) {
-    return value as T;
+  const match = allowed.find((literal) => literal === value);
+  if (match !== undefined) {
+    return match;
   }
 
   if (isDevMode() && !options.warned.current) {

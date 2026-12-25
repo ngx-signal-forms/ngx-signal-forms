@@ -89,7 +89,6 @@ describe('NgxFormFieldErrorSummary — WCAG 2.2 AA conformance', () => {
     const summaryAlert = container.querySelector(
       'ngx-form-field-error-summary [role="alert"]',
     );
-    expect(summaryAlert).toBeTruthy();
     expect(summaryAlert?.textContent?.trim()).toBe('');
     await expectNoA11yViolations(container);
   });

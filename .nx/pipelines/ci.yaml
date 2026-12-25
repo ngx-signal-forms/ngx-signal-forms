@@ -37,5 +37,5 @@ jobs:
     # Two extra machines, so the trial also measures distribution.
     workers: 2
     steps:
-      - run: pnpm exec nx affected -t typecheck --outputStyle=static
-      - run: pnpm exec nx affected -t lint test test-timezones build --exclude=demo-e2e --outputStyle=static
+      - run: pnpm exec nx affected -t lint typecheck --outputStyle=static
+      - run: pnpm exec nx affected -t test test-timezones build --exclude=demo-e2e --outputStyle=static

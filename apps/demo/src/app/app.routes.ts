@@ -44,22 +44,7 @@ export const appRoutes: Routes = [
     path: 'toolkit-core',
     children: [
       { path: '', redirectTo: 'error-display-modes', pathMatch: 'full' },
-      {
-        path: 'error-display-modes',
-        loadComponent: () =>
-          import('./02-toolkit-core/error-display-modes/error-display-modes.page').then(
-            (m) => m.ErrorDisplayModesPageComponent,
-          ),
-        title: getRouteTitle('/toolkit-core/error-display-modes'),
-      },
-      {
-        path: 'warning-support',
-        loadComponent: () =>
-          import('./02-toolkit-core/warning-support/warning-support.page').then(
-            (m) => m.WarningsSupportPageComponent,
-          ),
-        title: getRouteTitle('/toolkit-core/warning-support'),
-      },
+      ...exampleRoutes('toolkit-core'),
     ],
   },
 
@@ -70,22 +55,7 @@ export const appRoutes: Routes = [
     path: 'headless',
     children: [
       { path: '', redirectTo: 'fieldset-utilities', pathMatch: 'full' },
-      {
-        path: 'fieldset-utilities',
-        loadComponent: () =>
-          import('./03-headless/fieldset-utilities/fieldset-utilities.page').then(
-            (m) => m.HeadlessFieldsetUtilitiesPageComponent,
-          ),
-        title: getRouteTitle('/headless/fieldset-utilities'),
-      },
-      {
-        path: 'error-message-signal',
-        loadComponent: () =>
-          import('./03-headless/error-message-signal/error-message-signal.page').then(
-            (m) => m.ErrorMessageSignalPageComponent,
-          ),
-        title: getRouteTitle('/headless/error-message-signal'),
-      },
+      ...exampleRoutes('headless'),
     ],
   },
 

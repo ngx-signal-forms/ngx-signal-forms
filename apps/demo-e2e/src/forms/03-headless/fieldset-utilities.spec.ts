@@ -5,14 +5,14 @@ import { testNoAxeViolationsAfterInvalidSubmit } from '../../fixtures/axe-after-
 
 /**
  * Headless Fieldset + Utilities - E2E Tests
- * Route: /headless/fieldset-utilities
+ * Route: /headless/fieldset-utilities/live
  *
  * Tests NgxHeadlessFieldset, NgxHeadlessFieldName,
  * createErrorState(), and createCharacterCount() utilities.
  */
 test.describe('Headless - Fieldset + Utilities', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`/headless/fieldset-utilities`);
+    await page.goto(`/headless/fieldset-utilities/live`);
     await expect(page.locator('form').first()).toBeVisible();
     await expect(page.getByLabel('Contact email *')).toBeVisible();
   });

@@ -1,4 +1,8 @@
 import { yourFirstForm } from '../01-getting-started/your-first-form/your-first-form.example';
+import { errorDisplayModes } from '../02-toolkit-core/error-display-modes/error-display-modes.example';
+import { warningSupport } from '../02-toolkit-core/warning-support/warning-support.example';
+import { errorMessageSignal } from '../03-headless/error-message-signal/error-message-signal.example';
+import { fieldsetUtilities } from '../03-headless/fieldset-utilities/fieldset-utilities.example';
 import { brandTheming } from '../04-form-field-wrapper/brand-theming/brand-theming.example';
 import { complexForms } from '../04-form-field-wrapper/complex-forms/complex-forms.example';
 import { customControls } from '../04-form-field-wrapper/custom-controls/custom-controls.example';
@@ -19,6 +23,10 @@ import type { Example } from './define-example';
  */
 export const EXAMPLES: readonly Example[] = [
   yourFirstForm,
+  errorDisplayModes,
+  warningSupport,
+  fieldsetUtilities,
+  errorMessageSignal,
   complexForms,
   fieldsetComposition,
   fieldsetAppearance,

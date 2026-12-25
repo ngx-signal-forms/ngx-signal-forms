@@ -1,6 +1,6 @@
 # `@ngx-signal-forms/toolkit` interactive demo
 
-Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each example pairs an example overview with a live example. Your First Form and the form field wrapper examples have a URL for each: the route in the table shows the overview, and `/live` after it shows the live example. The other examples still show both on one page.
+Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each example pairs an example overview with a live example. The examples in sections 1 to 4 have a URL for each: the route in the table shows the overview, and `/live` after it shows the live example. The other examples still show both on one page.
 
 ## Demo sections
 

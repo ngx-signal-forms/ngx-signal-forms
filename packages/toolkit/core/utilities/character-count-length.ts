@@ -47,7 +47,8 @@ export function createCharacterCountLengthSignal(
       // user-entered data and end up in dev consoles, CI logs, or screenshots.
       const valueType =
         typeof currentValue === 'object'
-          ? (currentValue.constructor?.name ?? 'object')
+          ? // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- an object made with `Object.create(null)` has no constructor.
+            (currentValue.constructor?.name ?? 'object')
           : typeof currentValue;
       warnUnsupportedValue(
         'warn',

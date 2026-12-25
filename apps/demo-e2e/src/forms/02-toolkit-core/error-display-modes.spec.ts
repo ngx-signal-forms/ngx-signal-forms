@@ -4,7 +4,7 @@ import { ErrorDisplayModesPage } from '../../page-objects/error-display-modes.pa
 
 /**
  * Tests for "Error Display Modes" demo
- * Route: /toolkit-core/error-display-modes
+ * Route: /toolkit-core/error-display-modes/live
  */
 test.describe('Error Display Modes', () => {
   let formPage: ErrorDisplayModesPage;

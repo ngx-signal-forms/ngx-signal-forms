@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -14,6 +15,16 @@ const PLUGIN_PATH = join(REPO_ROOT, 'tools/oxlint/domain-invariants.mjs');
  * enabled as an error on one temporary source file.
  */
 function lintFixture(ruleName, filename, code) {
+  return lintWithRule(
+    PLUGIN_PATH,
+    `domain-invariants/${ruleName}`,
+    'error',
+    filename,
+    code,
+  );
+}
+
+function lintWithRule(plugin, rule, setting, filename, code) {
   const dir = mkdtempSync(join(tmpdir(), 'domain-invariants-lint-'));
   try {
     const configPath = join(dir, 'oxlint.config.json');
@@ -22,10 +33,8 @@ function lintFixture(ruleName, filename, code) {
     writeFileSync(
       configPath,
       JSON.stringify({
-        jsPlugins: [PLUGIN_PATH],
-        rules: {
-          [`domain-invariants/${ruleName}`]: 'error',
-        },
+        jsPlugins: [plugin],
+        rules: { [rule]: setting },
       }),
     );
     writeFileSync(filePath, code);
@@ -72,6 +81,110 @@ void test('no-browser-layout-apis-in-jsdom-spec fails on layout API calls and al
   );
   assert.equal(passing.status, 0);
   assert.equal(passing.diagnostics.length, 0);
+});
+
+void test('no-truthy-dom-query-assertion fails on existence checks and allows content assertions', () => {
+  const failing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement) {
+        expect(container.querySelector('p')).toBeTruthy();
+        expect(container.querySelector('p')!).toBeDefined();
+        expect.soft(document.getElementById('x')).toBeTruthy();
+        const row = container.closest('tr') as HTMLElement;
+        expect(row).toBeTruthy();
+      }
+    `,
+  );
+  assert.equal(failing.status, 1);
+  assert.equal(failing.diagnostics.length, 4);
+
+  const passing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement, id: string | undefined) {
+        expect(container.querySelector('p')).toHaveTextContent('Saved');
+        expect(container.querySelector('p')?.textContent).toBeTruthy();
+        expect(container.querySelector('p')).not.toBeTruthy();
+        expect(id).toBeTruthy();
+      }
+    `,
+  );
+  assert.equal(passing.status, 0);
+});
+
+void test('no-truthy-dom-query-assertion does not treat a destructured property as the query result', () => {
+  const passing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement) {
+        const { id } = container.querySelector('p')!;
+        expect(id).toBeTruthy();
+      }
+    `,
+  );
+  assert.deepEqual(passing.diagnostics, []);
+});
+
+void test('no-truthy-dom-query-assertion follows && to the value it asserts', () => {
+  const failing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement) {
+        const host = container.querySelector('div');
+        const input = container.querySelector('input');
+        expect(host && input).toBeTruthy();
+        expect(host && container.querySelector('p')).toBeDefined();
+      }
+    `,
+  );
+  assert.equal(failing.diagnostics.length, 2);
+
+  const passing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement) {
+        const host = container.querySelector('div');
+        expect(host && host.textContent).toBeTruthy();
+        expect(host && container).not.toBeTruthy();
+      }
+    `,
+  );
+  assert.deepEqual(passing.diagnostics, []);
+});
+
+void test('no-truthy-dom-query-assertion covers querySelectorAll, optional chaining and negations that cannot pass', () => {
+  const failing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement | null) {
+        expect(container!.querySelectorAll('li')).toBeTruthy();
+        expect(container?.querySelector('p')).toBeTruthy();
+        expect(container!.querySelector('p')).not.toBeDefined();
+        expect.soft(container!.closest('tr')).not.toBeDefined();
+        expect(container!.querySelectorAll('li')).not.toBeTruthy();
+      }
+    `,
+  );
+  assert.equal(failing.diagnostics.length, 5);
+
+  const passing = lintFixture(
+    'no-truthy-dom-query-assertion',
+    'sample.spec.ts',
+    `
+      export function check(container: HTMLElement) {
+        expect(container.querySelector('p')).not.toBeTruthy();
+        expect(container.querySelectorAll('li')).toHaveLength(0);
+      }
+    `,
+  );
+  assert.deepEqual(passing.diagnostics, []);
 });
 
 void test('no-source-file-reads-in-spec fails on readFileSync imports and calls', () => {
@@ -153,6 +266,68 @@ void test('no-root-provided-service fails on providedIn: root and allows compone
     `,
   );
   assert.equal(passing.status, 0);
+});
+
+void test('no-root-provided-service fails on @Service() unless autoProvided is false', () => {
+  const failing = lintFixture(
+    'no-root-provided-service',
+    'service.ts',
+    `
+      declare function Service(meta?: Record<string, unknown>): ClassDecorator;
+      @Service()
+      export class Bare {}
+      @Service({ autoProvided: true })
+      export class Explicit {}
+    `,
+  );
+  assert.equal(failing.diagnostics.length, 2);
+
+  const passing = lintFixture(
+    'no-root-provided-service',
+    'service.ts',
+    `
+      declare function Service(meta?: Record<string, unknown>): ClassDecorator;
+      @Service({ autoProvided: false })
+      export class Scoped {}
+    `,
+  );
+  assert.deepEqual(passing.diagnostics, []);
+});
+
+void test('the configured change-detection rule fails on an explicit OnPush', async () => {
+  const rule = '@angular-eslint/prefer-on-push-component-change-detection';
+  // Read the options from the repository config, so dropping them fails here.
+  const { default: config } = await import('../../oxlint.config.mts');
+  const setting = config.overrides.find((o) => o.rules?.[rule]).rules[rule];
+  const plugin = createRequire(import.meta.url).resolve(
+    '@angular-eslint/eslint-plugin',
+  );
+  const component = (imports, metadata) => `
+    import { ${imports} } from '@angular/core';
+    @Component({ selector: 'ngx-x', template: ''${metadata} })
+    export class X {}
+  `;
+
+  const failing = lintWithRule(
+    plugin,
+    rule,
+    setting,
+    'x.ts',
+    component(
+      'ChangeDetectionStrategy, Component',
+      ', changeDetection: ChangeDetectionStrategy.OnPush',
+    ),
+  );
+  assert.equal(failing.diagnostics.length, 1);
+
+  const passing = lintWithRule(
+    plugin,
+    rule,
+    setting,
+    'x.ts',
+    component('Component', ''),
+  );
+  assert.deepEqual(passing.diagnostics, []);
 });
 
 void test('no-new-date-in-calendar-code fails on new Date() and allows Temporal.PlainDate', () => {

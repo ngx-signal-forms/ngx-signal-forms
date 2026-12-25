@@ -73,7 +73,9 @@ describe('NgxFormFieldset — WCAG 2.2 AA conformance', () => {
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    expect(container.querySelector('fieldset')).toBeTruthy();
+    expect(container.querySelector('fieldset')).toMatchTextContent(
+      'Confirm password',
+    );
     await expectNoA11yViolations(container);
   });
 

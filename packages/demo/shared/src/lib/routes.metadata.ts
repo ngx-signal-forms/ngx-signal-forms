@@ -3,10 +3,6 @@
  * `apps/demo/src/app/examples/examples.ts` and must not be here too.
  */
 export const DEMO_PATHS = {
-  errorDisplayModes: '/toolkit-core/error-display-modes',
-  warningSupport: '/toolkit-core/warning-support',
-  fieldsetUtilities: '/headless/fieldset-utilities',
-  errorMessageSignal: '/headless/error-message-signal',
   zodValidation: '/validation/zod-validation',
   vestValidation: '/validation/vest-validation',
   zodVestValidation: '/validation/zod-vest-validation',
@@ -33,34 +29,12 @@ export const DEMO_CATEGORIES = [
   {
     id: 'toolkit-core',
     label: 'Toolkit Core',
-    links: [
-      {
-        path: '/toolkit-core/error-display-modes',
-        label: 'Error Display Modes',
-        hasControls: true,
-      },
-      {
-        path: '/toolkit-core/warning-support',
-        label: 'Warning Support',
-        hasControls: true,
-      },
-    ],
+    links: [],
   },
   {
     id: 'headless',
     label: 'Headless',
-    links: [
-      {
-        path: '/headless/fieldset-utilities',
-        label: 'Fieldset + Utilities',
-        hasControls: true,
-      },
-      {
-        path: '/headless/error-message-signal',
-        label: 'Error Message Signal',
-        hasControls: false,
-      },
-    ],
+    links: [],
   },
   {
     id: 'form-field-wrapper',

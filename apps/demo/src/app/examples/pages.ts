@@ -40,7 +40,7 @@ function hasControls({ controls }: Example): boolean {
 
 /**
  * The examples with a definition, then the hand-kept entries of the examples
- * that do not have one yet (#602, #603, #604).
+ * that do not have one yet (#604).
  */
 export const NAV_CATEGORIES: readonly NavCategory[] = DEMO_CATEGORIES.map(
   ({ id, label, links }) => ({

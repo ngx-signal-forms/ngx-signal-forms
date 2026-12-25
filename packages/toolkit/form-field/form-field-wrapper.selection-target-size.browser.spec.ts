@@ -101,7 +101,7 @@ describe('NgxFormFieldWrapper — selection target size (#253)', () => {
     );
     const errorElement = wrapper.querySelector('[id="agree-invalid-error"]');
 
-    expect(errorElement).toBeTruthy();
+    expect(errorElement).toMatchTextContent('You must agree');
     expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
   });
 

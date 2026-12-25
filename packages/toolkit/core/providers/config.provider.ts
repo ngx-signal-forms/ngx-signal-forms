@@ -27,12 +27,14 @@ function createConfigFactory(
       skipSelf: true,
     });
 
+    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `Object.keys` returns `string[]`; the defaults hold exactly the config keys.
     const keys = Object.keys(
       DEFAULT_NGX_SIGNAL_FORMS_CONFIG,
     ) as (keyof NgxSignalFormsConfig)[];
 
     // `Object.fromEntries` drops key types. Every key comes from the defaults,
     // which `satisfies NgxSignalFormsConfig`, so the result is complete.
+    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- see above.
     return Object.fromEntries(
       keys.map((key) => [
         key,

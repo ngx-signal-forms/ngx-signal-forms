@@ -1,0 +1,15 @@
+{
+  // Type-checks the TypeScript in `tools` and the config files at the root of
+  // the workspace. `tools/e2e` is its own Nx project with its own tsconfig.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // The changelog renderer imports `commitlint/code-span.cjs`.
+    "allowJs": true,
+    // `vitest.config.mts` imports `./vite.config.mts` by its full name.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["**/*.ts", "../*.mts"],
+  "exclude": ["e2e"]
+}

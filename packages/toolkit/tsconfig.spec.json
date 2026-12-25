@@ -25,10 +25,6 @@
     ]
   },
   "include": [
-    "vite.config.ts",
-    "vite.config.mts",
-    "vitest.config.ts",
-    "vitest.config.mts",
     "./**/*.test.ts",
     "./**/*.spec.ts",
     "./**/*.test.tsx",
