@@ -162,8 +162,7 @@ const consumerCoreImport = {
  * truthiness test on such a value.
  *
  * The rule still reports `any`, `unknown` and a nullable number. An override
- * that sets only the severity drops these options, so each one passes them
- * again.
+ * that sets only the severity of the rule drops these options.
  */
 const strictBooleanOptions = {
   allowNullableBoolean: true,
@@ -181,12 +180,18 @@ export default defineConfig({
     'jsdoc',
     'vitest',
   ],
+  // No rule is a warning. The lint targets and the pre-commit and pre-push
+  // hooks run with `--deny-warnings`, so a warning would fail them like an
+  // error does.
   categories: {
     correctness: 'error',
     suspicious: 'error',
-    pedantic: 'warn',
-    perf: 'warn',
-    nursery: 'warn',
+    pedantic: 'error',
+    perf: 'error',
+    // `nursery` rules are still in development and may change. Dependabot
+    // updates oxlint and merges on green CI, so a new or changed nursery rule
+    // would block that update. The ones in use are listed in `rules` below.
+    nursery: 'off',
     // `style` intentionally off — oxfmt handles formatting concerns.
     // `restriction` intentionally off — opt into individual restriction
     // rules below (e.g. `no-explicit-any`) rather than enabling wholesale.
@@ -194,7 +199,7 @@ export default defineConfig({
   options: {
     typeAware: true,
     // Flag `oxlint-disable` comments that no longer suppress anything.
-    reportUnusedDisableDirectives: 'warn',
+    reportUnusedDisableDirectives: 'error',
   },
   env: {
     browser: true,
@@ -237,38 +242,33 @@ export default defineConfig({
   ],
   rules: {
     // Opt-ins from the `restriction` category (kept off as a whole).
-    // `no-explicit-any` has no hit in the repository, so it is an error: a
-    // new `any` fails lint instead of joining the warning list.
     '@typescript-eslint/no-explicit-any': 'error',
-    '@typescript-eslint/no-non-null-assertion': 'warn',
+    // For an element in a toolkit spec, use requireElement() from
+    // core/utilities/testing/require-element instead of `value!`.
+    '@typescript-eslint/no-non-null-assertion': 'error',
 
     // Opt-ins from the `style` category (kept off as a whole because oxfmt
     // handles formatting — these are structural, not whitespace).
-    '@typescript-eslint/prefer-readonly': 'warn',
-    '@typescript-eslint/consistent-type-exports': 'warn',
+    '@typescript-eslint/prefer-readonly': 'error',
+    '@typescript-eslint/consistent-type-exports': 'error',
 
-    // Severity downgrades from `suspicious: error` → warn. These rules would
-    // otherwise fire as errors via the category and block CI on warnings-tier
-    // issues the team wants visible but not blocking.
-    '@typescript-eslint/no-unsafe-type-assertion': 'warn',
-    '@typescript-eslint/no-unnecessary-type-assertion': 'warn',
-    '@typescript-eslint/no-unnecessary-type-parameters': 'warn',
-    '@typescript-eslint/no-unnecessary-template-expression': 'warn',
-    '@typescript-eslint/consistent-return': 'warn',
-    'no-shadow': 'warn',
-    'unicorn/consistent-function-scoping': 'warn',
+    // Opt-ins from the `nursery` category (kept off as a whole).
+    '@typescript-eslint/no-unnecessary-condition': 'error',
+    '@typescript-eslint/prefer-optional-chain': 'error',
+    'import/export': 'error',
+    'import/named': 'error',
+    'no-undef': 'error',
+    'no-unreachable-loop': 'error',
+    'no-useless-assignment': 'error',
+    'promise/no-return-in-finally': 'error',
+    'unicorn/no-useless-iterator-to-array': 'error',
 
-    // Warnings do not fail lint, and the pre-commit hook hides them, so a
-    // rule that guards correctness must be an error to have an effect.
-    'no-unused-vars': 'error',
     // `== null` is the one loose comparison in use: it tests null and
     // undefined together. Every other loose comparison is an error.
     eqeqeq: ['error', 'always', { null: 'ignore' }],
-    '@typescript-eslint/no-misused-promises': 'error',
-
     // Every regex carries `u` (`v` needs ES2024; the demo build targets
     // ES2022). With `u` the parser rejects invalid escapes instead of reading
-    // them as literal characters. No hit is left, so the rule is an error.
+    // them as literal characters.
     'require-unicode-regexp': 'error',
 
     // Explicit severity + options (would otherwise be `error` via `suspicious`
@@ -298,7 +298,7 @@ export default defineConfig({
     '@typescript-eslint/prefer-readonly-parameter-types': 'off',
 
     '@typescript-eslint/strict-boolean-expressions': [
-      'warn',
+      'error',
       strictBooleanOptions,
     ],
 
@@ -320,7 +320,7 @@ export default defineConfig({
     // CSS escaping (Angular-generated ids can contain `.` or `:`).
     // `allowWithVariables` keeps `getElementById` for variables and still
     // flags literal ids, where `querySelector` is safe.
-    'unicorn/prefer-query-selector': ['warn', { allowWithVariables: true }],
+    'unicorn/prefer-query-selector': ['error', { allowWithVariables: true }],
 
     // `prefer-dom-node-dataset` auto-rewrites `setAttribute('data-x', v)` to
     // `element.dataset.x = v`, which trips TS4111 under this repo's strict
@@ -360,7 +360,7 @@ export default defineConfig({
     // every function. This codebase intentionally uses narrative JSDoc
     // (description-first, no tags); the `check-*` rules still validate
     // any tags that *are* present. Disabling the `require-*` family keeps
-    // pedantic: warn usable without flooding the signal with tag demands.
+    // pedantic usable without flooding the signal with tag demands.
     'jsdoc/require-param': 'off',
     'jsdoc/require-param-type': 'off',
     'jsdoc/require-param-description': 'off',
@@ -371,8 +371,7 @@ export default defineConfig({
     'jsdoc/require-yields-type': 'off',
 
     // Rules auto-enabled via category and therefore NOT listed here:
-    //   - `strict-void-return` → via `pedantic: warn`
-    //   - `no-unnecessary-condition`, `prefer-optional-chain` → via `nursery: warn`
+    //   - `strict-void-return` → via `pedantic`
     //   - `jsdoc/check-tag-names`, `vitest/no-focused-tests`,
     //     `vitest/no-disabled-tests` → via `correctness: error`
   },
@@ -528,7 +527,7 @@ export default defineConfig({
         ],
         '@angular-eslint/prefer-standalone': 'error',
         '@angular-eslint/use-pipe-transform-interface': 'error',
-        '@angular-eslint/use-lifecycle-interface': 'warn',
+        '@angular-eslint/use-lifecycle-interface': 'error',
       },
     },
     {
@@ -570,7 +569,7 @@ export default defineConfig({
         ],
         // Opt-in from the `restriction` category: void tags such as
         // `@internal` take no text.
-        'jsdoc/empty-tags': 'warn',
+        'jsdoc/empty-tags': 'error',
       },
     },
     {
@@ -624,36 +623,6 @@ export default defineConfig({
       ],
       rules: {
         'no-restricted-imports': ['error', { patterns: [looseMockImport] }],
-        // No hit is left for the rules below, so a new one is an error (#834).
-        // For an element, use requireElement() from
-        // core/utilities/testing/require-element instead of `value!`.
-        '@typescript-eslint/no-non-null-assertion': 'error',
-        '@typescript-eslint/no-unnecessary-type-parameters': 'error',
-        '@typescript-eslint/no-unsafe-argument': 'error',
-        '@typescript-eslint/no-unsafe-assignment': 'error',
-        '@typescript-eslint/no-unsafe-call': 'error',
-        '@typescript-eslint/no-unsafe-member-access': 'error',
-        '@typescript-eslint/no-unsafe-return': 'error',
-        '@typescript-eslint/no-unsafe-type-assertion': 'error',
-        '@typescript-eslint/strict-boolean-expressions': [
-          'error',
-          strictBooleanOptions,
-        ],
-        '@typescript-eslint/strict-void-return': 'error',
-        'max-depth': 'error',
-        'no-loop-func': 'error',
-        'no-shadow': 'error',
-        'unicorn/no-lonely-if': 'error',
-        'unicorn/no-object-as-default-parameter': 'error',
-      },
-    },
-    {
-      // Toolkit release scripts. The rules on `any` stay off for plain
-      // JavaScript, see the first override.
-      files: ['packages/toolkit/scripts/**/*.mjs'],
-      rules: {
-        '@typescript-eslint/no-unnecessary-condition': 'error',
-        '@typescript-eslint/no-unsafe-type-assertion': 'error',
       },
     },
     // Toolkit entry-point layers and the visibility seam. See
@@ -775,106 +744,15 @@ export default defineConfig({
       },
     },
     {
-      // A non-null assertion in shipped or demo source hides a real
-      // `undefined`. Toolkit specs get the error from the test override above.
-      // Demo specs keep the warning.
-      files: ['packages/**/*.ts', 'apps/*/src/**/*.ts', 'tools/**/*.ts'],
-      excludeFiles: [...toolkitTestFiles, 'apps/*-e2e/**'],
-      rules: {
-        '@typescript-eslint/no-non-null-assertion': 'error',
-      },
-    },
-    {
-      // Shipped toolkit source has no hit left for these rules, so a new one
-      // is an error (#834). The other projects follow, and then the severity
-      // moves to `rules` above.
-      files: ['packages/toolkit/**/*.ts'],
-      excludeFiles: toolkitTestFiles,
-      rules: {
-        '@typescript-eslint/no-unnecessary-condition': 'error',
-        '@typescript-eslint/no-unsafe-argument': 'error',
-        '@typescript-eslint/no-unsafe-assignment': 'error',
-        '@typescript-eslint/no-unsafe-call': 'error',
-        '@typescript-eslint/no-unsafe-member-access': 'error',
-        '@typescript-eslint/no-unsafe-return': 'error',
-        '@typescript-eslint/no-unsafe-type-assertion': 'error',
-        '@typescript-eslint/strict-boolean-expressions': [
-          'error',
-          strictBooleanOptions,
-        ],
-        'unicorn/consistent-function-scoping': 'error',
-        'unicorn/prefer-dom-node-remove': 'error',
-      },
-    },
-    {
-      // The demo apps, demo libraries and e2e projects have no hit left for
-      // these rules, specs included, so a new one is an error (#834).
-      files: ['apps/**/*.ts', 'packages/demo/**/*.ts'],
-      rules: {
-        '@typescript-eslint/ban-types': 'error',
-        '@typescript-eslint/consistent-return': 'error',
-        '@typescript-eslint/no-non-null-assertion': 'error',
-        '@typescript-eslint/no-unnecessary-type-assertion': 'error',
-        '@typescript-eslint/no-unsafe-argument': 'error',
-        '@typescript-eslint/no-unsafe-assignment': 'error',
-        '@typescript-eslint/no-unsafe-call': 'error',
-        '@typescript-eslint/no-unsafe-member-access': 'error',
-        '@typescript-eslint/no-unsafe-return': 'error',
-        '@typescript-eslint/no-unsafe-type-assertion': 'error',
-        '@typescript-eslint/strict-boolean-expressions': [
-          'error',
-          strictBooleanOptions,
-        ],
-        'max-depth': 'error',
-        'no-shadow': 'error',
-      },
-    },
-    {
-      // The same, for the two rules that specs turn off above.
-      files: ['apps/**/*.ts', 'packages/demo/**/*.ts'],
-      excludeFiles: ['apps/*-e2e/**', '**/*.spec.ts'],
-      rules: {
-        '@typescript-eslint/no-unnecessary-condition': 'error',
-        'unicorn/consistent-function-scoping': 'error',
-      },
-    },
-    {
-      // Repository tools (#834). `console-guard.spec.ts` keeps the spec rules.
-      files: ['tools/**/*.{ts,mts,js,mjs,cjs}'],
-      excludeFiles: ['**/*.spec.ts'],
-      rules: {
-        '@typescript-eslint/no-confusing-void-expression': 'error',
-        '@typescript-eslint/no-unnecessary-condition': 'error',
-        'max-depth': 'error',
-        'no-shadow': 'error',
-        'oxc/no-accumulating-spread': 'error',
-        'unicorn/consistent-function-scoping': 'error',
-      },
-    },
-    {
-      // Root config files (#834).
-      files: [
-        'commitlint.config.cjs',
-        'lint-staged.config.mjs',
-        'oxlint.config.mts',
-        'vite.config.mts',
-        'vitest.config.mts',
-        'vitest.coverage.config.mts',
-      ],
-      rules: {
-        '@typescript-eslint/no-unsafe-type-assertion': 'error',
-      },
-    },
-    {
       files: ['apps/*-e2e/**/*.ts'],
       jsPlugins: ['eslint-plugin-playwright'],
       rules: {
         'playwright/no-focused-test': 'error',
-        'playwright/no-skipped-test': 'warn',
+        'playwright/no-skipped-test': 'error',
         'playwright/valid-expect': 'error',
-        'playwright/no-force-option': 'warn',
-        'playwright/no-wait-for-timeout': 'warn',
-        'playwright/prefer-web-first-assertions': 'warn',
+        'playwright/no-force-option': 'error',
+        'playwright/no-wait-for-timeout': 'error',
+        'playwright/prefer-web-first-assertions': 'error',
       },
     },
     {

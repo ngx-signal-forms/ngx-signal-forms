@@ -64,8 +64,10 @@ function chipText(
       return value === true ? entry.on : entry.off;
     case 'text':
       return String(value).trim() || entry.empty;
-    default:
+    case 'own':
       return OWN_LABELS[id]?.[String(value)] ?? '';
+    default:
+      return entry satisfies never;
   }
 }
 

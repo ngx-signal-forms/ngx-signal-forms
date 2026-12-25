@@ -35,7 +35,7 @@ const createOxcCommands = (files) => {
   const commandArguments = toCommandArguments(lintableFiles);
 
   return [
-    `oxlint --fix --quiet --no-error-on-unmatched-pattern ${commandArguments}`,
+    `oxlint --fix --deny-warnings --no-error-on-unmatched-pattern ${commandArguments}`,
     `oxfmt --write --no-error-on-unmatched-pattern ${commandArguments}`,
   ];
 };
