@@ -45,6 +45,7 @@ import {
   NgxFieldIdentityProvider,
   isFieldStateDisabled,
   isFieldStateRequired,
+  type FormFieldBindingsState,
   type WarnOnceRef,
 } from '@ngx-signal-forms/toolkit/core';
 import {
@@ -245,7 +246,7 @@ const FIELD_BOX_INTERACTIVE_SELECTOR = [
           // hints whose resolved field name matches this wrapper's own, so
           // a nested wrapper's hints never count against this one.
           //
-          // `indexOf` returns -1 when `hint` isn't found among the filtered
+          // `findIndex` returns -1 when `hint` isn't found among the filtered
           // candidates (for example, if `hintChildren()` hasn't picked it up
           // yet). Treat that as ordinal 0 rather than propagating -1 into
           // the id — a transient miss should still resolve to a valid id.
@@ -258,7 +259,9 @@ const FIELD_BOX_INTERACTIVE_SELECTOR = [
                   candidate.usesGeneratedFallbackId() &&
                   candidate.resolvedFieldName() === ownFieldName,
               );
-            const ordinal = candidates.indexOf(hint as NgxFormFieldHint);
+            const ordinal = candidates.findIndex(
+              (candidate) => candidate === hint,
+            );
             return ordinal === -1 ? 0 : ordinal;
           },
           // `dom.semantics().ariaMode` is `null` when the projected control
@@ -994,8 +997,9 @@ export class NgxFormFieldWrapper<TValue = unknown> {
     // control has no `boundControl()`, so its own binding is the fallback.
     const host = this.#elementRef.nativeElement;
     const control = this.dom.boundControl();
+    const fieldState: Partial<FormFieldBindingsState> = this.#fieldState();
     const ownBindings =
-      this.#fieldState()
+      fieldState
         .formFieldBindings?.()
         .filter(
           ({ element }) =>

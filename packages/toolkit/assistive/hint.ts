@@ -242,26 +242,23 @@ export class NgxFormFieldHint {
    * @internal
    */
   readonly usesGeneratedFallbackId = computed(() => {
+    // Here and in `resolvedId`, an empty id or field name means "not set".
+    // v1 freezes this.
     const bound = this.id();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string is "not set", same as below
     if (bound) return false;
 
     const explicit = this.#explicitId();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string id/fieldName is intentionally treated as "not set"; freezing semantic for v1
     return !explicit;
   });
 
   readonly resolvedId = computed(() => {
     const bound = this.id();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string is "not set", same as below
     if (bound) return bound;
 
     const explicit = this.#explicitId();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string id/fieldName is intentionally treated as "not set"; freezing semantic for v1
     if (explicit) return explicit;
 
     const fieldName = this.resolvedFieldName();
-    // oxlint-disable-next-line @typescript-eslint/strict-boolean-expressions -- empty-string id/fieldName is intentionally treated as "not set"; freezing semantic for v1
     if (fieldName) {
       // Ask the field context (typically the form-field wrapper) for this
       // hint's 0-based position among sibling hints that also need the
@@ -316,7 +313,9 @@ export class NgxFormFieldHint {
       const host = this.#elementRef.nativeElement;
       const projected: Node[] = [];
       while (host.firstChild !== null) {
-        projected.push(host.removeChild(host.firstChild));
+        const child = host.firstChild;
+        child.remove();
+        projected.push(child);
       }
       this.#dispatchedRef = this.#viewContainerRef.createComponent<unknown>(
         renderer.component,
@@ -328,6 +327,7 @@ export class NgxFormFieldHint {
       // than next to it. `ViewContainerRef` anchors the new view at a
       // sibling position by default; relocating keeps the wrapper's host
       // styles (font-size, color, padding) wrapping the renderer's chrome.
+      // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument -- Angular types `ComponentRef.location` as `ElementRef<any>`; the host of a component is an element.
       host.append(this.#dispatchedRef.location.nativeElement);
     });
 

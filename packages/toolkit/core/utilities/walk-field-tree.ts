@@ -70,11 +70,7 @@ export function isFieldTreeLike(value: unknown): value is FieldTree<unknown> {
   }
 
   try {
-    const candidate: unknown = Reflect.apply(
-      value as (...args: readonly unknown[]) => unknown,
-      undefined,
-      [],
-    );
+    const candidate: unknown = Reflect.apply(value, undefined, []);
     return isFieldStateForTree(candidate, value);
   } catch {
     return false;
@@ -186,9 +182,7 @@ function isArrayFieldTree(
 function hasIterator(
   fieldTree: FieldTree<unknown>,
 ): fieldTree is ObjectFieldTree {
-  const iterator = (fieldTree as { [Symbol.iterator]?: unknown })[
-    Symbol.iterator
-  ];
+  const iterator: unknown = Reflect.get(fieldTree, Symbol.iterator);
   return typeof iterator === 'function';
 }
 

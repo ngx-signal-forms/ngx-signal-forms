@@ -182,7 +182,7 @@ export function createWarningVisibility(
           ? readDirectErrors(fieldState).some(isWarningError)
           : unwrapValue(opts.hasWarnings);
 
-      const isTouched = fieldState?.touched?.() ?? false;
+      const isTouched = fieldState.touched?.() ?? false;
 
       const strategyValue =
         opts?.strategy === undefined

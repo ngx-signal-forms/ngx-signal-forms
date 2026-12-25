@@ -52,6 +52,7 @@ const TEXT_LIKE_INPUT_TYPES = new Set<string>(TEXT_LIKE_INPUT_TYPE_VALUES);
  *
  * @internal
  */
+// oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `Object.keys` returns `string[]`; the registry is a `Record` of every control kind.
 export const NGX_SIGNAL_FORM_CONTROL_KIND_VALUES = Object.keys(
   DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS,
 ) as readonly NgxSignalFormControlKind[];

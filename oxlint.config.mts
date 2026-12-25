@@ -149,6 +149,24 @@ const consumerCoreImport = {
     "Use '@ngx-signal-forms/toolkit'. The /core entry point is a build-time-only secondary entry, stripped from the published exports map and unavailable to consumers.",
 };
 
+/**
+ * Most conditions on a nullable string or boolean test ids, field names and
+ * flags, where an empty or `false` value means the same as a missing one.
+ *
+ * The trade-off: config values differ. `requiredMarker: ''` and
+ * `hideHintOnError: false` override a default and `undefined` does not, so
+ * read them with `??`. With these options the rule does not report a
+ * truthiness test on such a value.
+ *
+ * The rule still reports `any`, `unknown` and a nullable number. An override
+ * that sets only the severity drops these options, so each one passes them
+ * again.
+ */
+const strictBooleanOptions = {
+  allowNullableBoolean: true,
+  allowNullableString: true,
+};
+
 export default defineConfig({
   plugins: [
     'typescript',
@@ -276,6 +294,18 @@ export default defineConfig({
     // only produces noise.
     '@typescript-eslint/prefer-readonly-parameter-types': 'off',
 
+    '@typescript-eslint/strict-boolean-expressions': [
+      'warn',
+      strictBooleanOptions,
+    ],
+
+    // `no-array-callback-reference` wants `errors.some((e) => isBlocking(e))`
+    // for `errors.some(isBlocking)`. The shorter form is the house style for a
+    // named predicate. The trade-off: TypeScript accepts a callback with an
+    // optional extra parameter, so `['1', '2'].map(parseInt)` compiles and
+    // passes the index as the radix. No rule reports that now.
+    'unicorn/no-array-callback-reference': 'off',
+
     // `require-await` flags `async` callbacks without `await`. Signal Forms
     // types submit `action` as `(...) => Promise<TreeValidationResult>`, and
     // the rule's suggestion (drop `async`) breaks that contract.
@@ -383,6 +413,9 @@ export default defineConfig({
       rules: {
         'unicorn/consistent-function-scoping': 'off',
         '@typescript-eslint/no-unnecessary-condition': 'off',
+        // Most hits are validator callbacks in inline test forms, fallbacks such
+        // as `?? []`, and null guards that throw.
+        'vitest/no-conditional-in-test': 'off',
         // Opt-in from the `style` category.
         'vitest/no-import-node-test': 'error',
       },
@@ -716,6 +749,28 @@ export default defineConfig({
       excludeFiles: [...toolkitTestFiles, 'apps/*-e2e/**'],
       rules: {
         '@typescript-eslint/no-non-null-assertion': 'error',
+      },
+    },
+    {
+      // Shipped toolkit source has no hit left for these rules, so a new one
+      // is an error (#834). The other projects follow, and then the severity
+      // moves to `rules` above.
+      files: ['packages/toolkit/**/*.ts'],
+      excludeFiles: toolkitTestFiles,
+      rules: {
+        '@typescript-eslint/no-unnecessary-condition': 'error',
+        '@typescript-eslint/no-unsafe-argument': 'error',
+        '@typescript-eslint/no-unsafe-assignment': 'error',
+        '@typescript-eslint/no-unsafe-call': 'error',
+        '@typescript-eslint/no-unsafe-member-access': 'error',
+        '@typescript-eslint/no-unsafe-return': 'error',
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
+        '@typescript-eslint/strict-boolean-expressions': [
+          'error',
+          strictBooleanOptions,
+        ],
+        'unicorn/consistent-function-scoping': 'error',
+        'unicorn/prefer-dom-node-remove': 'error',
       },
     },
     {
