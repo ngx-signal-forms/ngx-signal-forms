@@ -2,11 +2,13 @@
 
 Routes:
 
-- `/form-field-wrapper/fieldset-appearance` (`example: 'appearance'`)
-- `/form-field-wrapper/fieldset-appearance/feedback` (`example: 'feedback'`)
-- `/form-field-wrapper/complex-forms/fieldset` (`example: 'composition'`)
+- `/form-field-wrapper/fieldset-appearance`
+- `/form-field-wrapper/fieldset-appearance/feedback`
+- `/form-field-wrapper/complex-forms/fieldset`
 
-This folder backs three focused `NgxFormFieldset` routes that share one page shell and render [fieldset.form.ts](../complex-forms/fieldset.form.ts). Each route exposes only the display controls relevant to its topic, alongside shared `errorStrategy`, wrapper `appearance`, and `orientation` controls.
+Each route shows an example overview. Add `/live` for the live example.
+
+This folder holds three example definitions for `NgxFormFieldset`. All three render [fieldset.form.ts](../complex-forms/fieldset.form.ts) with a different `example` input. Each definition lists the display controls for its own topic, plus the shared message timing, field appearance and orientation controls.
 
 ## Routes and inputs compared
 
@@ -16,15 +18,14 @@ This folder backs three focused `NgxFormFieldset` routes that share one page she
 
 ## Key files
 
-- [fieldset-appearance.page.ts](fieldset-appearance.page.ts) switches page title, learning copy, and sub-navigation from the route `example` input.
-- [fieldset-appearance.form.ts](fieldset-appearance.form.ts) and [fieldset-appearance.form.html](fieldset-appearance.form.html) own the interactive control panel and form debugger.
+- [fieldset-appearance.example.ts](fieldset-appearance.example.ts), [grouped-feedback.example.ts](grouped-feedback.example.ts), and [fieldset-composition.example.ts](fieldset-composition.example.ts) define the overview text and the display controls of each route.
 - [fieldset.form.ts](../complex-forms/fieldset.form.ts), [fieldset.form.html](../complex-forms/fieldset.form.html), and [fieldset.form.spec.ts](../complex-forms/fieldset.form.spec.ts) implement and test the underlying fieldset forms.
 
 ## How to verify
 
-1. Open `/form-field-wrapper/fieldset-appearance`, switch `fieldsetAppearance` between Bordered and Semantic only, test each `surfaceTone`, and toggle `validationSurface` to Tint surface while errors are visible.
-2. Open `/form-field-wrapper/fieldset-appearance/feedback`, compare `feedbackAppearance` (`auto`, `plain`, `notification`), toggle `listStyle`, `notificationTitle`, and `errorPlacement`, and select Express delivery to verify warning presentation.
-3. Open `/form-field-wrapper/complex-forms/fieldset`, toggle `includeNestedErrors` between Group only and Include nested, and test mismatched passwords and conditional billing fields.
+1. Open `/form-field-wrapper/fieldset-appearance/live`, switch `fieldsetAppearance` between Bordered and Semantic only, test each `surfaceTone`, and toggle `validationSurface` to Tint surface while errors are visible.
+2. Open `/form-field-wrapper/fieldset-appearance/feedback/live`, compare `feedbackAppearance` (`auto`, `plain`, `notification`), toggle `listStyle`, `notificationTitle`, and `errorPlacement`, and select Express delivery to verify warning presentation.
+3. Open `/form-field-wrapper/complex-forms/fieldset/live`, toggle `includeNestedErrors` between Group only and Include nested, and test mismatched passwords and conditional billing fields.
 
 ## Related
 

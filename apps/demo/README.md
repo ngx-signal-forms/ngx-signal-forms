@@ -1,6 +1,6 @@
 # `@ngx-signal-forms/toolkit` interactive demo
 
-Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each example pairs an example overview with a live example. The examples in sections 1 to 3 have a URL for each: the route in the table shows the overview, and `/live` after it shows the live example. The other examples still show both on one page.
+Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each example pairs an example overview with a live example. The examples in sections 1 to 4 have a URL for each: the route in the table shows the overview, and `/live` after it shows the live example. The other examples still show both on one page.
 
 ## Demo sections
 
@@ -65,8 +65,8 @@ Runnable examples of Angular Signal Forms with `@ngx-signal-forms/toolkit`. Each
 
 An example is a form component plus a definition. The generic screens in [`example-screens/`](./src/app/example-screens/) render both URLs from it: the overview at the example path, and the live example at `<path>/live`.
 
-1. Write the form component with an input for each display control it supports: `errorDisplayMode`, `appearance`, `orientation`.
-2. Write `<name>.example.ts` next to it with `defineExample()`. [your-first-form.example.ts](./src/app/01-getting-started/your-first-form/your-first-form.example.ts) is a complete one. A control without a matching form input does not compile. In the text, backticks mark code, and no other markup works.
+1. Write the form component with an input for each display control it supports, such as `errorDisplayMode`, `appearance` or `orientation`. [`examples/controls.ts`](./src/app/examples/controls.ts) lists every control and the input it sets. For a new control, add its value type to `ControlValues` and one entry to `CONTROLS`.
+2. Write `<name>.example.ts` next to it with `defineExample()`. [your-first-form.example.ts](./src/app/01-getting-started/your-first-form/your-first-form.example.ts) is a complete one. A control without a matching form input does not compile. To give the form a fixed input value, set `inputs`. In the text, backticks mark code, and no other markup works.
 3. Add it to [`examples/examples.ts`](./src/app/examples/examples.ts). The routes, navigation, page titles, and the e2e and a11y route lists follow from that list. The first example of a section also needs `...exampleRoutes('<section>')` in `app.routes.ts`.
 
 A definition must not import Angular code at the top level, because Playwright loads it in Node. Use `import type` and lazy `import()`.

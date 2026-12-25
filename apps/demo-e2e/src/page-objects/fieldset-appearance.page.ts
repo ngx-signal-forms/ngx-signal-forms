@@ -1,4 +1,3 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import type { Locator, Page } from '@playwright/test';
 import { BaseFormPage } from './base-form.page';
 
@@ -6,7 +5,7 @@ import { BaseFormPage } from './base-form.page';
  * Page object for the full fieldset composition example.
  */
 export class FieldsetAppearancePage extends BaseFormPage {
-  readonly route = DEMO_PATHS.fieldsetComposition;
+  readonly route = '/form-field-wrapper/complex-forms/fieldset/live';
 
   readonly borderedShellButton: Locator;
   readonly semanticOnlyShellButton: Locator;

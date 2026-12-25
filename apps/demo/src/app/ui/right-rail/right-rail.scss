@@ -67,6 +67,9 @@
   padding: 0;
   max-width: none;
   max-height: none;
+  /* The UA `height: fit-content` lets long content grow past the screen, where
+     the body cannot scroll to it. */
+  height: 100dvh;
   z-index: 50;
   width: min(26rem, 94vw);
   border-right: 0;

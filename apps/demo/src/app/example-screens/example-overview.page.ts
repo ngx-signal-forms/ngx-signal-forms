@@ -127,7 +127,7 @@ export class ExampleOverviewPage {
       return {
         name,
         use,
-        docsUrl: `${DOCS_URL}${docs.file}`,
+        docsUrl: new URL(docs.file, DOCS_URL).href,
         docsLabel: docs.label,
       };
     }),

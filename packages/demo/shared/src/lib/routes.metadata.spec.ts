@@ -20,7 +20,6 @@ describe('routes.metadata', () => {
       links.map(({ path, hasControls }) => [path, hasControls]),
     );
 
-    expect(advertised[DEMO_PATHS.fieldsetAppearance]).toBe(true);
     expect(advertised[DEMO_PATHS.storeBinding]).toBe(true);
     expect(advertised[DEMO_PATHS.singleModelWizard]).toBe(false);
   });

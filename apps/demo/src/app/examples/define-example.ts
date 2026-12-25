@@ -1,6 +1,6 @@
 import type { Type } from '@angular/core';
 import type { FieldTree } from '@angular/forms/signals';
-import type { ControlsFor, ExampleControls } from './controls';
+import type { ControlsFor, ExampleControls, InputsOf } from './controls';
 import type { ToolkitFeatureId } from './toolkit-features';
 
 type NonEmpty<T> = readonly [T, ...T[]];
@@ -49,11 +49,14 @@ interface LiveAreaSource<C> {
 export type ExampleDefinition<C> = ExampleBase &
   (FormSource<C> | LiveAreaSource<C>) & {
     readonly controls: NoInfer<ControlsFor<C>>;
+    /** Input values that no control changes. */
+    readonly inputs?: NoInfer<InputsOf<C>>;
   };
 
 /** A definition without its component type, so that one list can hold all. */
 export interface Example extends ExampleBase {
   readonly controls: ExampleControls;
+  readonly inputs: Readonly<Record<string, unknown>>;
   readonly loadComponent: () => Promise<Type<unknown>>;
   /** `null` when the example supplies its own live area. */
   readonly fieldTree: ((component: unknown) => FieldTree<unknown>) | null;
@@ -63,7 +66,8 @@ export interface Example extends ExampleBase {
 export function defineExample<C>(definition: ExampleDefinition<C>): Example {
   const { path, title, content } = definition;
   const controls: ExampleControls = definition.controls;
-  const base = { path, title, content, controls };
+  const inputs: Readonly<Record<string, unknown>> = definition.inputs ?? {};
+  const base = { path, title, content, controls, inputs };
 
   if ('loadLiveArea' in definition) {
     return { ...base, loadComponent: definition.loadLiveArea, fieldTree: null };

@@ -415,7 +415,10 @@ import {
       overflow: hidden;
     }
 
+    /* The position anchors .sr-only text, which is absolute. Without it, that
+       text makes the document itself scroll behind the shell. */
     .shell__scroll {
+      position: relative;
       flex: 1;
       overflow-y: auto;
       padding: 1.5rem var(--spacing-gutter) 2rem;

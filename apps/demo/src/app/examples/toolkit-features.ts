@@ -1,9 +1,14 @@
 export interface ToolkitFeature {
   /** Backticks mark code. */
   readonly name: string;
-  /** A guide in the `docs` folder of the repository. */
+  /** A guide, with its path from the `docs` folder of the repository. */
   readonly docs: { readonly file: string; readonly label: string };
 }
+
+const FORM_FIELD_THEMING = {
+  file: '../packages/toolkit/form-field/THEMING.md',
+  label: 'Theming guide',
+} as const;
 
 /** The toolkit features that an example can list, each with its guide. */
 export const TOOLKIT_FEATURES = {
@@ -78,6 +83,57 @@ export const TOOLKIT_FEATURES = {
   errorMessages: {
     name: 'Error message registry',
     docs: { file: 'TIMING_AND_MESSAGES.md', label: 'Timing and messages' },
+  },
+  fieldLayout: {
+    name: '`appearance` and `orientation`',
+    docs: FORM_FIELD_THEMING,
+  },
+  themeTokens: { name: 'Theme tokens', docs: FORM_FIELD_THEMING },
+  fieldMarking: { name: '`showMarkerWhen`', docs: FORM_FIELD_THEMING },
+  markingLegend: {
+    name: '`ngx-form-marking-legend`',
+    docs: FORM_FIELD_THEMING,
+  },
+  fieldset: {
+    name: '`ngxFormFieldset`',
+    docs: {
+      file: 'COMPLEX_NESTED_FORMS.md',
+      label: 'Complex and nested forms',
+    },
+  },
+  nestedErrors: {
+    name: '`includeNestedErrors`',
+    docs: {
+      file: 'COMPLEX_NESTED_FORMS.md',
+      label: 'Complex and nested forms',
+    },
+  },
+  fieldsetSurface: {
+    name: '`appearance` and `surfaceTone`',
+    docs: FORM_FIELD_THEMING,
+  },
+  validationSurface: { name: '`validationSurface`', docs: FORM_FIELD_THEMING },
+  groupedFeedback: { name: '`feedbackAppearance`', docs: FORM_FIELD_THEMING },
+  errorPlacement: { name: '`errorPlacement`', docs: FORM_FIELD_THEMING },
+  controlKind: {
+    name: '`ngxSignalFormControl`',
+    docs: { file: 'CUSTOM_CONTROLS.md', label: 'Custom controls' },
+  },
+  controlPresets: {
+    name: '`provideNgxSignalFormControlPresetsForComponent()`',
+    docs: { file: 'CUSTOM_CONTROLS.md', label: 'Custom controls' },
+  },
+  describedBy: {
+    name: '`buildAriaDescribedBy()`',
+    docs: { file: 'CUSTOM_CONTROLS.md', label: 'Custom controls' },
+  },
+  fieldIdentity: {
+    name: '`NgxFieldIdentityProvider`',
+    docs: { file: 'CUSTOM_WRAPPERS.md', label: 'Custom wrappers' },
+  },
+  hintRegistry: {
+    name: '`NGX_SIGNAL_FORM_HINT_REGISTRY`',
+    docs: { file: 'CUSTOM_WRAPPERS.md', label: 'Custom wrappers' },
   },
 } as const satisfies Record<string, ToolkitFeature>;
 

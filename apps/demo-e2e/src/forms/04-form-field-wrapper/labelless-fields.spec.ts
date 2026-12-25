@@ -14,11 +14,7 @@ test.describe('Labelless Form Fields', () => {
       '.ngx-signal-form-field-wrapper__label',
     );
 
-    const display = await labelSlot.evaluate(
-      (el) => getComputedStyle(el).display,
-    );
-
-    expect(display).toBe('none');
+    await expect(labelSlot).toHaveCSS('display', 'none');
   });
 
   test('outline appearance shrinks when label is absent @layout', async () => {

@@ -97,6 +97,47 @@ test.describe('Demo Application UI - Narrow viewport (< 900px)', () => {
  * of step buttons plus grid-based destination/activity cards — and had never
  * been exercised below the 900px shell-reflow breakpoint.
  */
+test.describe('Demo Application UI - Custom Controls example', () => {
+  const overview = '/form-field-wrapper/custom-controls';
+
+  for (const path of [overview, `${overview}/live`]) {
+    test(`long code wraps inside the page at 390px on ${path}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path);
+
+      const code = page.locator('main code', {
+        hasText: 'provideNgxSignalFormControlPresetsForComponent()',
+      });
+      await expect(code).toBeVisible();
+
+      // <main> clips its overflow, so the document width stays the same.
+      // Both checks here retry, because the styles can load after the text.
+      await expect
+        .poll(() =>
+          code.evaluate((element) => element.getBoundingClientRect().right),
+        )
+        .toBeLessThanOrEqual(390);
+    });
+  }
+
+  test('only the main column scrolls, not the document', async ({ page }) => {
+    await page.goto(`${overview}/live`);
+    await expect(
+      page.getByRole('heading', { name: 'Live example' }),
+    ).toBeAttached();
+
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollHeight - window.innerHeight,
+        ),
+      )
+      .toBeLessThanOrEqual(0);
+  });
+});
+
 test.describe('Demo Application UI - Narrow viewport (advanced wizard)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

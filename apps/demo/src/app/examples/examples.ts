@@ -3,6 +3,15 @@ import { errorDisplayModes } from '../02-toolkit-core/error-display-modes/error-
 import { warningSupport } from '../02-toolkit-core/warning-support/warning-support.example';
 import { errorMessageSignal } from '../03-headless/error-message-signal/error-message-signal.example';
 import { fieldsetUtilities } from '../03-headless/fieldset-utilities/fieldset-utilities.example';
+import { brandTheming } from '../04-form-field-wrapper/brand-theming/brand-theming.example';
+import { complexForms } from '../04-form-field-wrapper/complex-forms/complex-forms.example';
+import { customControls } from '../04-form-field-wrapper/custom-controls/custom-controls.example';
+import { fieldIdentity } from '../04-form-field-wrapper/field-identity/field-identity.example';
+import { fieldMarking } from '../04-form-field-wrapper/field-marking/field-marking.example';
+import { fieldsetAppearance } from '../04-form-field-wrapper/fieldset-appearance/fieldset-appearance.example';
+import { fieldsetComposition } from '../04-form-field-wrapper/fieldset-appearance/fieldset-composition.example';
+import { groupedFeedback } from '../04-form-field-wrapper/fieldset-appearance/grouped-feedback.example';
+import { labellessFields } from '../04-form-field-wrapper/labelless-fields/labelless-fields.example';
 import type { Example } from './define-example';
 
 /**
@@ -18,4 +27,13 @@ export const EXAMPLES: readonly Example[] = [
   warningSupport,
   fieldsetUtilities,
   errorMessageSignal,
+  complexForms,
+  fieldsetComposition,
+  fieldsetAppearance,
+  groupedFeedback,
+  customControls,
+  labellessFields,
+  fieldIdentity,
+  fieldMarking,
+  brandTheming,
 ];
