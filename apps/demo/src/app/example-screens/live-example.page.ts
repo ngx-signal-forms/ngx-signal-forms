@@ -64,9 +64,10 @@ function chipText(
       return value === true ? entry.on : entry.off;
     case 'text':
       return String(value).trim() || entry.empty;
-    default:
-      return OWN_LABELS[id]?.[String(value)] ?? '';
+    case 'own':
+      break;
   }
+  return OWN_LABELS[id]?.[String(value)] ?? '';
 }
 
 /** The one rule between controls: outline appearance needs vertical labels. */
