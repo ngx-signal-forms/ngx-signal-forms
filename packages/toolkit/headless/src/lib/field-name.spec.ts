@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { render, screen } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { NgxHeadlessFieldName } from './field-name';
 
