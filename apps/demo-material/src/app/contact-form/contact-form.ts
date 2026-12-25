@@ -109,7 +109,9 @@ export class ContactFormComponent {
   protected readonly topicExpanded = signal(true);
 
   protected onTopicToggle(event: Event): void {
-    this.topicExpanded.set((event.target as HTMLDetailsElement).open);
+    if (event.target instanceof HTMLDetailsElement) {
+      this.topicExpanded.set(event.target.open);
+    }
   }
 
   /**

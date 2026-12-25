@@ -169,6 +169,9 @@ export class NgxMatFeedback<TValue = unknown> {
       for (let index = 0; index < blocks.length; index++) {
         const context = blocks[index];
         if (index < vcr.length) {
+          // `get` returns a plain `ViewRef`. Only this effect fills the
+          // container, so each view has the feedback context.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
           const view = vcr.get(
             index,
           ) as EmbeddedViewRef<NgxMatFeedbackContext> | null;

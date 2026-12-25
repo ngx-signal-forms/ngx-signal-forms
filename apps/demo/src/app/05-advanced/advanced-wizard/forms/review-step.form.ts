@@ -139,7 +139,7 @@ export function createReviewStepForm(
           ? formatDate(a.date, { month: 'short', day: 'numeric' })
           : 'No date',
         duration: a.duration ? `${a.duration} hours` : 'Not specified',
-        cost: a.cost ? `$${a.cost}` : 'Free',
+        cost: (a.cost ?? 0) > 0 ? `$${a.cost}` : 'Free',
         requirementCount: a.requirements.length,
       })),
     })),

@@ -21,13 +21,13 @@ import {
   WizardComponent,
   WizardStepDirective,
 } from '../../../shared/wizard';
-import type { WizardStep } from '../stores/wizard.store';
 import { WizardStore } from '../stores/wizard.store';
 import { WizardStepInterface } from '../wizard-step.interface';
 import { ReviewStepComponent } from './review-step';
 import { TravelerStepComponent } from './traveler-step';
 import { TripStepComponent } from './trip-step';
 import { BusyButtonDirective } from '../../../shared/busy-button.directive';
+import { WIZARD_STEPS } from '../stores/features/navigation.feature';
 
 /**
  * Shows saving indicator only after delay, and ensures minimum display time.
@@ -118,7 +118,7 @@ export class WizardContainerComponent {
           clearTimeout(showTimeoutId);
         });
       }
-    } else if (this.showSavingIndicator() && this.#shownAt) {
+    } else if (this.showSavingIndicator() && this.#shownAt !== null) {
       // Ensure minimum display time before hiding
       const elapsed = Date.now() - this.#shownAt;
       const remaining = Math.max(0, MIN_DISPLAY_MS - elapsed);
@@ -154,6 +154,11 @@ export class WizardContainerComponent {
       return false;
     }
 
+    const toStep = WIZARD_STEPS.find((step) => step === event.toStep);
+    if (toStep === undefined) {
+      return false;
+    }
+
     const isForwardNavigation = event.toIndex > event.fromIndex;
 
     if (isForwardNavigation) {
@@ -164,7 +169,7 @@ export class WizardContainerComponent {
       this.#commitCurrentStep();
     }
 
-    this.store.goToStep(event.toStep as WizardStep, isForwardNavigation);
+    this.store.goToStep(toStep, isForwardNavigation);
     return true;
   };
 

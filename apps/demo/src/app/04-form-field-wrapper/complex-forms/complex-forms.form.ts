@@ -333,13 +333,13 @@ export class ComplexFormsComponent {
     afterNextRender(
       () => {
         const target = Math.min(removedIndex, remaining - 1);
-        const input =
+        const rowInput =
           target >= 0
             ? this.#host.nativeElement.querySelector<HTMLElement>(
                 `#${prefix}-${target}-${field}`,
               )
             : null;
-        (input ?? addButton.nativeElement).focus();
+        (rowInput ?? addButton.nativeElement).focus();
       },
       { injector: this.#injector },
     );

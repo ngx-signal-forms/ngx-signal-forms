@@ -28,7 +28,7 @@ export const contactFormSchema = schema<ContactFormModel>((path) => {
   // Warning: a non-blocking nudge once the value is non-empty but short.
   // Renders inside `<mat-hint>` via the renderer token, not `<mat-error>`.
   validate(path.name, (ctx) => {
-    const trimmed = (ctx.value() ?? '').trim();
+    const trimmed = ctx.value().trim();
     if (trimmed.length >= 2 && trimmed.length < 4) {
       return warningError(
         'short-name',

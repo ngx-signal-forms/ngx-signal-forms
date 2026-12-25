@@ -193,7 +193,7 @@ export class NgxMatHintSlot<TValue = unknown> {
 
   readonly #warningMessage = computed<string | null>(() => {
     if (this.#blockingErrors().length > 0) return null;
-    return this.#warnings()[0]?.message?.trim() || null;
+    return this.#warnings()[0]?.message.trim() || null;
   });
 
   /** @internal — type guard for template language services. */
@@ -248,6 +248,9 @@ function syncEmbeddedViews<TItem, TContext extends object>(
   for (const [index, item] of items.entries()) {
     const context = toContext(item);
     if (index < vcr.length) {
+      // `get` returns a plain `ViewRef`. Only this function fills the
+      // container, so each view has the `TContext` context.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       const view = vcr.get(index) as EmbeddedViewRef<TContext> | null;
       if (view) {
         // Mutate the existing context object in place — replacing the
