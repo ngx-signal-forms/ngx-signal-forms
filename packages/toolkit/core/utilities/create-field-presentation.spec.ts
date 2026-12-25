@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ValidationError } from '@angular/forms/signals';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -12,30 +12,36 @@ import {
   type CreateFieldPresentationOptions,
   type FieldPresentationState,
 } from './create-field-presentation';
+import { createMockFieldTree } from './testing/mock-field-tree';
 import { createMockFormContext } from './testing/mock-form-context';
 import { warningError } from './warning-error';
 
-const required: ValidationError = { kind: 'required', message: 'Required' };
-const weakPassword = warningError('weak-password', 'Use 12+ characters');
+type FieldError = ValidationError.WithFieldTree;
+
+const fieldTree = createMockFieldTree({ value: '' });
+const required: FieldError = {
+  kind: 'required',
+  message: 'Required',
+  fieldTree,
+};
+const weakPassword: FieldError = {
+  ...warningError('weak-password', 'Use 12+ characters'),
+  fieldTree,
+};
 
 /**
  * A field state shaped like Angular's: `invalid()` is true for ANY error,
  * warnings included, because a `warn:` error is still an error to Angular.
  * That is the detail the warning-suppression rule must not trip over.
  */
-function mockField(errors: ValidationError[] = [], touched = false) {
-  const errorsSignal = signal<ValidationError[]>(errors);
+function mockField(errors: FieldError[] = [], touched = false) {
+  const errorsSignal = signal<FieldError[]>(errors);
   return {
     errors: errorsSignal,
     touched: signal(touched),
     hidden: signal(false),
-    invalid: () => errorsSignal().length > 0,
-  };
-}
-
-/** The mock carries plain `ValidationError`s, not Angular's field-bound ones. */
-function asState(field: ReturnType<typeof mockField>): FieldPresentationState {
-  return field as unknown as FieldPresentationState;
+    invalid: computed(() => errorsSignal().length > 0),
+  } satisfies FieldPresentationState;
 }
 
 function setup(
@@ -62,7 +68,7 @@ function setup(
     ],
   });
   return TestBed.runInInjectionContext(() =>
-    createFieldPresentation(asState(field), options),
+    createFieldPresentation(field, options),
   );
 }
 
@@ -280,7 +286,7 @@ describe('createFieldPresentation — identity publishing (ADR-0010)', () => {
     });
     const identity = TestBed.inject(NgxFieldIdentity);
     TestBed.runInInjectionContext(() =>
-      createFieldPresentation(asState(mockField()), {
+      createFieldPresentation(mockField(), {
         strategy,
         warningStrategy: () => 'on-submit',
         identity,
@@ -300,7 +306,7 @@ describe('createFieldPresentation — identity publishing (ADR-0010)', () => {
     TestBed.configureTestingModule({ providers: [NgxFieldIdentity] });
     const identity = TestBed.inject(NgxFieldIdentity);
     TestBed.runInInjectionContext(() =>
-      createFieldPresentation(asState(mockField()), {
+      createFieldPresentation(mockField(), {
         strategy: () => 'immediate',
       }),
     );

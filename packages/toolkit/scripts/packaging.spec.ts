@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 // license text in the tarball, and stale compatibility docs. These read the
 // checked-in source of truth directly rather than the built dist output.
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `JSON.parse` returns `any`. The specs below fail when a member is missing.
 const packageJson = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8'),
 ) as {
@@ -15,6 +16,7 @@ const packageJson = JSON.parse(
   engines?: { node?: string };
 };
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `JSON.parse` returns `any`. The specs below fail when a member is missing.
 const projectJson = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'),
 ) as {
@@ -52,6 +54,7 @@ const publishedSecondaryEntries = secondaryEntries.filter(
 
 /** Reads `lib.entryFile` out of an entry point's `ng-package.json`. */
 function readEntryFile(entryDir: string): string {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `JSON.parse` returns `any`. The check below rejects a file without `lib.entryFile`.
   const ngPackageJson = JSON.parse(
     readFileSync(resolve(entryDir, 'ng-package.json'), 'utf8'),
   ) as { lib?: { entryFile?: string } };
@@ -127,14 +130,17 @@ function collectExportedNames(
         const targetNames = specifier?.startsWith('.')
           ? collectExportedNames(resolveRelativeModule(specifier), inProgress)
           : undefined;
-        for (const element of statement.exportClause.elements) {
-          const importedName = (element.propertyName ?? element.name).text;
-          if (targetNames && !targetNames.has(importedName)) {
-            throw new Error(
-              `${filePath}: re-exports '${importedName}' from ` +
-                `'${specifier}', but the target no longer exports that name.`,
-            );
-          }
+        const { elements } = statement.exportClause;
+        const staleName = elements
+          .map((element) => (element.propertyName ?? element.name).text)
+          .find((importedName) => targetNames?.has(importedName) === false);
+        if (staleName !== undefined) {
+          throw new Error(
+            `${filePath}: re-exports '${staleName}' from ` +
+              `'${specifier}', but the target no longer exports that name.`,
+          );
+        }
+        for (const element of elements) {
           names.add(element.name.text);
         }
       } else if (
@@ -270,13 +276,16 @@ describe('secondary entry point configuration', () => {
   it.each(publishedSecondaryEntries)(
     '%s/ng-package.json declares $schema',
     (entry) => {
-      const ngPackageJson = JSON.parse(
+      const ngPackageJson: unknown = JSON.parse(
         readFileSync(
           resolve(import.meta.dirname, `../${entry}/ng-package.json`),
           'utf8',
         ),
-      ) as { $schema?: string };
-      expect(ngPackageJson.$schema).toBeTruthy();
+      );
+      expect(ngPackageJson).toHaveProperty(
+        '$schema',
+        expect.stringMatching(/./u),
+      );
     },
   );
 });
@@ -315,6 +324,7 @@ describe('published exports map surface', () => {
   // matching path mapping, or vice versa — fails here instead of surfacing
   // as a broken import or an unintentionally published subpath.
   it('matches the tsconfig.base.json path-mapping entry list', () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `JSON.parse` returns `any`. A `tsconfig.base.json` without `paths` throws on the first read.
     const tsconfigBase = JSON.parse(
       readFileSync(resolve(toolkitDir, '../../tsconfig.base.json'), 'utf8'),
     ) as { compilerOptions: { paths: Record<string, string[]> } };

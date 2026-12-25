@@ -57,9 +57,9 @@ function createState(
 
 function createIdentity() {
   return {
-    setFieldName: vi.fn(),
-    setControlElement: vi.fn(),
-    setHintIds: vi.fn(),
+    setFieldName: vi.fn<WrapperDomIdentity['setFieldName']>(),
+    setControlElement: vi.fn<WrapperDomIdentity['setControlElement']>(),
+    setHintIds: vi.fn<WrapperDomIdentity['setHintIds']>(),
   } satisfies WrapperDomIdentity;
 }
 

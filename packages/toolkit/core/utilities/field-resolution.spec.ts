@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import {
   buildAriaDescribedBy,
   createFieldMessageIdSignals,
@@ -73,7 +81,7 @@ describe('field-resolution', () => {
   });
 
   describe('sanitizeFieldNameForId', () => {
-    let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
+    let consoleWarnSpy: MockInstance<typeof console.warn>;
 
     beforeEach(() => {
       consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -121,7 +129,7 @@ describe('field-resolution', () => {
         expect.stringContaining('sanitizeFieldNameForId'),
         'a b',
       );
-      const [message] = consoleWarnSpy.mock.calls[0] as [string];
+      const message: unknown = consoleWarnSpy.mock.calls[0]?.[0];
       expect(message).not.toContain('a b');
     });
   });

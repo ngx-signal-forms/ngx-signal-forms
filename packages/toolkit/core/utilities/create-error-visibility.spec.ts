@@ -1,5 +1,13 @@
 import { Injector, runInInjectionContext, signal } from '@angular/core';
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  beforeEach,
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import type { NgxSignalFormContext } from '../directives/ngx-signal-form';
 import { NGX_SIGNAL_FORM_CONTEXT } from '../tokens';
 import type { ErrorDisplayStrategy, SubmittedStatus } from '../types';
@@ -353,7 +361,7 @@ describe('createErrorVisibility – standalone via injector opt', () => {
 // ---------------------------------------------------------------------------
 
 describe('createErrorVisibility – on-submit missing status warning', () => {
-  let warnSpy: ReturnType<typeof vi.spyOn>;
+  let warnSpy: MockInstance<typeof console.warn>;
 
   beforeEach(() => {
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -382,7 +390,7 @@ describe('createErrorVisibility – on-submit missing status warning', () => {
     result();
 
     expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(warnSpy.mock.calls[0][0]).toContain(
+    expect(warnSpy.mock.calls[0]?.[0]).toContain(
       "createErrorVisibility(): 'on-submit'",
     );
   });
@@ -484,7 +492,8 @@ describe("createErrorVisibility – 'inherit' and unknown strategies", () => {
     const injector = injectorWithoutContext();
     const untouched = createMockFieldState(true, false);
     const touched = createMockFieldState(true, true);
-    const unknown = 'unknown' as ErrorDisplayStrategy;
+    // @ts-expect-error 'unknown' is not an ErrorDisplayStrategy.
+    const unknown: ErrorDisplayStrategy = 'unknown';
 
     const [hidden, visible] = runInInjectionContext(injector, () => [
       createErrorVisibility(untouched, { strategy: unknown }),

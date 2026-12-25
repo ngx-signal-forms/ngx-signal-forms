@@ -238,10 +238,9 @@ function assertValidSyntax(content, filePath) {
   // populated by `createSourceFile` and is the standard way declaration
   // tooling (e.g. dts bundlers) gets syntax-only diagnostics without
   // building a full `ts.Program`.
-  const diagnostics =
-    /** @type {{ parseDiagnostics?: readonly import('typescript').Diagnostic[] }} */ (
-      sourceFile
-    ).parseDiagnostics ?? [];
+  /** @type {import('typescript').SourceFile & { parseDiagnostics?: readonly import('typescript').Diagnostic[] }} */
+  const parsed = sourceFile;
+  const diagnostics = parsed.parseDiagnostics ?? [];
   if (diagnostics.length === 0) return;
 
   const messages = diagnostics.map((diagnostic) => {

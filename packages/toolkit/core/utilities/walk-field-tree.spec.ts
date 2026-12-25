@@ -100,7 +100,8 @@ describe('walkFieldTreeEntries', () => {
   });
 
   it('throws an InvalidFieldTreeError naming the root when the root is not a FieldTree', () => {
-    const notATree = (() => ({})) as unknown as FieldTree<unknown>;
+    // @ts-expect-error -- a callable that returns no field state.
+    const notATree: FieldTree<unknown> = () => ({});
 
     expect(() => [...walkFieldTreeEntries(notATree)]).toThrow(
       InvalidFieldTreeError,
@@ -122,21 +123,15 @@ describe('walkFieldTreeEntries', () => {
 
 type ChildEntries = Array<readonly [string, unknown]>;
 
+const childEntries = new WeakMap<object, ChildEntries>();
+
 /** A shared mock tree whose children can be attached after creation. */
 function createMockWalkableField<TValue>(value: TValue): FieldTree<TValue> {
-  let entries: ChildEntries = [];
   const fieldTree = createMockFieldTree({ value });
 
-  Object.defineProperties(fieldTree, {
-    [Symbol.iterator]: {
-      value: function* () {
-        yield* entries;
-      },
-    },
-    setChildrenForTest: {
-      value(nextEntries: ChildEntries) {
-        entries = nextEntries;
-      },
+  Object.defineProperty(fieldTree, Symbol.iterator, {
+    value: function* () {
+      yield* childEntries.get(fieldTree) ?? [];
     },
   });
 
@@ -147,11 +142,7 @@ function attachEntries(
   fieldTree: FieldTree<unknown>,
   entries: ChildEntries,
 ): void {
-  (
-    fieldTree as FieldTree<unknown> & {
-      setChildrenForTest(nextEntries: ChildEntries): void;
-    }
-  ).setChildrenForTest(entries);
+  childEntries.set(fieldTree, entries);
 }
 
 describe('isFieldTreeLike', () => {

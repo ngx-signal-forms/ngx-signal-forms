@@ -95,9 +95,9 @@ function createInstantSuite(): {
  * Pass `{ withEventBus: false }` to drop `subscribe`/`get` entirely -- the
  * degraded shape the coordinator explicitly documents a fallback for.
  */
-function createControllableSuite(
-  { withEventBus }: { withEventBus: boolean } = { withEventBus: true },
-): ControllableSuite {
+function createControllableSuite({
+  withEventBus = true,
+}: { withEventBus?: boolean } = {}): ControllableSuite {
   const started: string[] = [];
   const focused: (string | readonly string[])[] = [];
   const listeners = new Set<() => void>();

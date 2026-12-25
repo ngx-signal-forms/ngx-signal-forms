@@ -19,6 +19,7 @@ import {
   expectVisibleFocusIndicator,
   findAlertContaining,
 } from '../testing/a11y-internal';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * WCAG 2.2 AA conformance gate for `NgxFormFieldErrorSummary`.
@@ -402,7 +403,7 @@ describe('NgxFormFieldErrorSummary — heading, accessible name, and focus movem
 
     // Fix the email field: the entry list genuinely shrinks from two entries
     // to one, a real update to the (already-populated) list — not a no-op.
-    const emailInput = container.querySelector<HTMLInputElement>('#email')!;
+    const emailInput = requireElement(container, '#email', HTMLInputElement);
     await userEvent.type(emailInput, 'ada@example.com');
     await fixture.whenStable();
 
@@ -453,13 +454,16 @@ describe('NgxFormFieldErrorSummary — heading, accessible name, and focus movem
     const { container, fixture } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const nameInput = container.querySelector<HTMLInputElement>('#name')!;
-    const submitButton = container.querySelector<HTMLButtonElement>(
+    const nameInput = requireElement(container, '#name', HTMLInputElement);
+    const submitButton = requireElement(
+      container,
       'button[type="submit"]',
-    )!;
-    const summaryHost = container.querySelector<HTMLElement>(
+      HTMLButtonElement,
+    );
+    const summaryHost = requireElement(
+      container,
       'ngx-form-field-error-summary',
-    )!;
+    );
 
     // First failed submit via keyboard: focuses the summary and paints a
     // visible :focus-visible ring.
@@ -532,6 +536,7 @@ describe('NgxFormFieldErrorSummary — heading, accessible name, and focus movem
       // Project the real Signal Forms root state so `value()` and `touched()`
       // stay live while we deterministically hold `pending()` open across a
       // submit and resolve an async error on demand.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a partial state: it holds only the members that the summary reads, and forwards them to the real form.
       readonly wrappedFormTree = (() => {
         const state = this.testForm();
         return {
@@ -548,13 +553,20 @@ describe('NgxFormFieldErrorSummary — heading, accessible name, and focus movem
     const { container, fixture } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const nameInput = container.querySelector<HTMLInputElement>('#async-name')!;
-    const submitButton = container.querySelector<HTMLButtonElement>(
+    const nameInput = requireElement(
+      container,
+      '#async-name',
+      HTMLInputElement,
+    );
+    const submitButton = requireElement(
+      container,
       'button[type="submit"]',
-    )!;
-    const summaryHost = container.querySelector<HTMLElement>(
+      HTMLButtonElement,
+    );
+    const summaryHost = requireElement(
+      container,
       'ngx-form-field-error-summary',
-    )!;
+    );
 
     // 1. Submit while async validation is pending and no errors exist yet.
     await userEvent.click(submitButton);

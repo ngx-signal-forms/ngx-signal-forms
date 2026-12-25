@@ -340,12 +340,13 @@ export function buildTarballManifest(distRoot) {
       `'npm pack --dry-run --json' in ${distRoot} did not print valid JSON:\n${raw.slice(0, 500)}`,
     );
   }
+  /** @type {({ files?: unknown } | undefined)[]} */
   const results = Array.isArray(parsed)
     ? parsed
     : parsed && typeof parsed === 'object'
       ? Object.values(parsed)
       : [];
-  const [result] = /** @type {{ files?: unknown }[]} */ (results);
+  const [result] = results;
   if (!result || !Array.isArray(result.files)) {
     throw new Error(
       `'npm pack --dry-run --json' in ${distRoot} returned an unexpected shape ` +
@@ -353,8 +354,8 @@ export function buildTarballManifest(distRoot) {
         `"files" array): ${JSON.stringify(parsed).slice(0, 500)}`,
     );
   }
-  return /** @type {{ path: string }[]} */ (result.files)
-    .map((file) => file.path)
+  return result.files
+    .map((/** @type {{ path: string }} */ file) => file.path)
     .toSorted();
 }
 

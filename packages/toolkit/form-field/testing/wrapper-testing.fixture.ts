@@ -17,6 +17,8 @@ import { NgxFormFieldWrapper } from '../form-field-wrapper';
  * reaches it (it bundles the import graph of `index.ts`). Keep it that way.
  */
 
+const FLAG_NAMES = ['touched', 'required', 'hidden', 'disabled'] as const;
+
 /** The field state a wrapper spec can set, and later change with `update`. */
 export interface WrapperFieldState {
   readonly errors?: readonly { kind: string; message?: string }[];
@@ -63,7 +65,7 @@ export function createWrapperField(
     if (patch.errors !== undefined) {
       errors.set(patch.errors.map((error) => ({ ...error, fieldTree: tree })));
     }
-    for (const key of Object.keys(flags) as (keyof typeof flags)[]) {
+    for (const key of FLAG_NAMES) {
       const value = patch[key];
       if (value !== undefined) {
         flags[key].set(value);

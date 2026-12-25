@@ -228,7 +228,7 @@ describe('NgxFormFieldWrapper control semantics', () => {
 
     const classificationWarnings = () =>
       warnSpy.mock.calls
-        .map(([first]) => first)
+        .map(([first]): unknown => first)
         .filter(
           (first): first is string =>
             typeof first === 'string' && first.includes(marker),

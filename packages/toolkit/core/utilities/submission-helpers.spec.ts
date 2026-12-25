@@ -215,8 +215,8 @@ describe('createSubmittedStatusTracker', () => {
     expect(() =>
       TestBed.runInInjectionContext(() =>
         createSubmittedStatusTracker(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          {} as any,
+          // @ts-expect-error -- `{}` is neither a FieldTree nor a Signal.
+          {},
         ),
       ),
     ).toThrow(/FieldTree or Signal<FieldTree>/u);

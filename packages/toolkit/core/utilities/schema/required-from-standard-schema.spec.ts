@@ -22,11 +22,13 @@ function createFakeStandardSchema<T extends Record<string, unknown>>(
   return {
     '~standard': {
       validate: (value: unknown) => {
-        const record = (value ?? {}) as Record<string, unknown>;
+        const record: Record<string, unknown> =
+          typeof value === 'object' ? { ...value } : {};
         const issues = requiredKeys
           .filter((key) => record[key] === undefined)
           .map((key) => ({ message: `${key} is required`, path: [key] }));
 
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake checks only that the required keys exist, so it cannot prove `T`.
         return issues.length > 0 ? { issues } : { value: record as T };
       },
     },
@@ -85,10 +87,10 @@ describe('requiredFromStandardSchema', () => {
     const schema: StandardSchemaLike<{ email: string }> = {
       '~standard': {
         validate: (value: unknown) => {
-          const record = (value ?? {}) as { email?: unknown };
-          return record.email === undefined
-            ? { issues: [{ message: 'Required', path: [{ key: 'email' }] }] }
-            : { value: record as { email: string } };
+          const { email } = (value ?? {}) as { email?: unknown };
+          return typeof email === 'string'
+            ? { value: { email } }
+            : { issues: [{ message: 'Required', path: [{ key: 'email' }] }] };
         },
       },
     };

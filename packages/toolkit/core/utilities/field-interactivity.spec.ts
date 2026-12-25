@@ -96,10 +96,8 @@ describe('isFieldStateHidden', () => {
     // The parameter type requires `Pick<FieldState<unknown>, 'hidden'>`, but
     // the body still guards defensively for hand-rolled partial mocks (per
     // the module docs) — this pins that defensive fallback.
-    const fieldState = {} as unknown as Parameters<
-      typeof isFieldStateHidden
-    >[0];
-    expect(isFieldStateHidden(fieldState)).toBe(false);
+    // @ts-expect-error -- a partial state without `hidden()`.
+    expect(isFieldStateHidden({})).toBe(false);
   });
 });
 
@@ -110,10 +108,8 @@ describe('isFieldStateDisabled', () => {
   });
 
   it('returns false for a partial shape without a disabled() function', () => {
-    const fieldState = {} as unknown as Parameters<
-      typeof isFieldStateDisabled
-    >[0];
-    expect(isFieldStateDisabled(fieldState)).toBe(false);
+    // @ts-expect-error -- a partial state without `disabled()`.
+    expect(isFieldStateDisabled({})).toBe(false);
   });
 });
 
@@ -124,9 +120,7 @@ describe('isFieldStateRequired', () => {
   });
 
   it('returns false for a partial shape without a required() function', () => {
-    const fieldState = {} as unknown as Parameters<
-      typeof isFieldStateRequired
-    >[0];
-    expect(isFieldStateRequired(fieldState)).toBe(false);
+    // @ts-expect-error -- a partial state without `required()`.
+    expect(isFieldStateRequired({})).toBe(false);
   });
 });
