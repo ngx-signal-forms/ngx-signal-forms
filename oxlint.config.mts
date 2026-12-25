@@ -746,7 +746,8 @@ export default defineConfig({
     },
     {
       // A non-null assertion in shipped or demo source hides a real
-      // `undefined`. This override skips specs and e2e projects.
+      // `undefined`. Specs keep the warning: a failed assumption there fails
+      // the test, not a user.
       files: ['packages/**/*.ts', 'apps/*/src/**/*.ts', 'tools/**/*.ts'],
       excludeFiles: [...toolkitTestFiles, 'apps/*-e2e/**'],
       rules: {
@@ -776,10 +777,9 @@ export default defineConfig({
       },
     },
     {
-      // The demo apps and libraries have no hit left for these rules, specs
-      // included, so a new one is an error (#834).
+      // The demo apps, demo libraries and e2e projects have no hit left for
+      // these rules, specs included, so a new one is an error (#834).
       files: ['apps/**/*.ts', 'packages/demo/**/*.ts'],
-      excludeFiles: ['apps/*-e2e/**'],
       rules: {
         '@typescript-eslint/ban-types': 'error',
         '@typescript-eslint/consistent-return': 'error',
@@ -809,15 +809,6 @@ export default defineConfig({
       },
     },
     {
-      // e2e projects (#834). A `!` or a cast there can let a test run past a
-      // missing element or a changed response.
-      files: ['apps/*-e2e/**/*.ts'],
-      rules: {
-        '@typescript-eslint/no-non-null-assertion': 'error',
-        '@typescript-eslint/no-unsafe-type-assertion': 'error',
-      },
-    },
-    {
       // Repository tools (#834). `console-guard.spec.ts` keeps the spec rules.
       files: ['tools/**/*.{ts,mts,js,mjs,cjs}'],
       excludeFiles: ['**/*.spec.ts'],
@@ -828,6 +819,20 @@ export default defineConfig({
         'no-shadow': 'error',
         'oxc/no-accumulating-spread': 'error',
         'unicorn/consistent-function-scoping': 'error',
+      },
+    },
+    {
+      // Root config files (#834).
+      files: [
+        'commitlint.config.cjs',
+        'lint-staged.config.mjs',
+        'oxlint.config.mts',
+        'vite.config.mts',
+        'vitest.config.mts',
+        'vitest.coverage.config.mts',
+      ],
+      rules: {
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
       },
     },
     {
@@ -851,18 +856,24 @@ export default defineConfig({
       files: ['packages/demo/spartan-ui/**/*.ts'],
       rules: {
         'no-underscore-dangle': 'off',
-        // `utils/hlm.ts` uses `Object` as a type, nests its observer callback
-        // deeply and reads an untyped `ElementRef`.
+        '@typescript-eslint/no-non-null-assertion': 'off',
+        '@typescript-eslint/no-unsafe-type-assertion': 'off',
+        '@typescript-eslint/no-unnecessary-condition': 'off',
+        '@typescript-eslint/strict-void-return': 'off',
+      },
+    },
+    {
+      // In this vendored helper, `setupGlobalObserver` types `platformId` as
+      // `Object` and nests its observer callback five blocks deep, and
+      // `classes` reads an untyped `ElementRef`.
+      files: ['packages/demo/spartan-ui/utils/src/lib/hlm.ts'],
+      rules: {
         '@typescript-eslint/ban-types': 'off',
         '@typescript-eslint/no-unsafe-argument': 'off',
         '@typescript-eslint/no-unsafe-assignment': 'off',
         '@typescript-eslint/no-unsafe-call': 'off',
         '@typescript-eslint/no-unsafe-member-access': 'off',
         'max-depth': 'off',
-        '@typescript-eslint/no-non-null-assertion': 'off',
-        '@typescript-eslint/no-unsafe-type-assertion': 'off',
-        '@typescript-eslint/no-unnecessary-condition': 'off',
-        '@typescript-eslint/strict-void-return': 'off',
       },
     },
   ],
