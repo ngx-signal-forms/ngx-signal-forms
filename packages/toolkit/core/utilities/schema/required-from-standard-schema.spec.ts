@@ -2,6 +2,7 @@ import { ApplicationRef, Component, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { TestBed } from '@angular/core/testing';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
 import { NgxSignalFormAutoAria } from '../../directives/auto-aria';
 import {

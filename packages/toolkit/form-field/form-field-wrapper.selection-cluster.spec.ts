@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { provideNgxSignalFormsConfig } from '@ngx-signal-forms/toolkit';
 import { describe, expect, it } from 'vitest';
 import { allowConsole } from '../core/utilities/testing/console-guard';

@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { FormField, form, required, schema } from '@angular/forms/signals';
 import { render, screen } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldError } from '../../assistive/form-field-error';

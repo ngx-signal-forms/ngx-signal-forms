@@ -8,6 +8,7 @@ import {
   type NgxSignalFormFieldVisibilityRegistry,
 } from '@ngx-signal-forms/toolkit/core';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldError } from './form-field-error';
 
