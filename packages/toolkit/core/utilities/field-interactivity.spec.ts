@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import type { FieldState } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
 import {
   isFieldStateDisabled,
@@ -97,7 +98,8 @@ describe('isFieldStateHidden', () => {
     // the body still guards defensively for hand-rolled partial mocks (per
     // the module docs) — this pins that defensive fallback.
     // @ts-expect-error -- a partial state without `hidden()`.
-    expect(isFieldStateHidden({})).toBe(false);
+    const partialState: Pick<FieldState<unknown>, 'hidden'> = {};
+    expect(isFieldStateHidden(partialState)).toBe(false);
   });
 });
 
@@ -109,7 +111,8 @@ describe('isFieldStateDisabled', () => {
 
   it('returns false for a partial shape without a disabled() function', () => {
     // @ts-expect-error -- a partial state without `disabled()`.
-    expect(isFieldStateDisabled({})).toBe(false);
+    const partialState: Pick<FieldState<unknown>, 'disabled'> = {};
+    expect(isFieldStateDisabled(partialState)).toBe(false);
   });
 });
 
@@ -121,6 +124,7 @@ describe('isFieldStateRequired', () => {
 
   it('returns false for a partial shape without a required() function', () => {
     // @ts-expect-error -- a partial state without `required()`.
-    expect(isFieldStateRequired({})).toBe(false);
+    const partialState: Pick<FieldState<unknown>, 'required'> = {};
+    expect(isFieldStateRequired(partialState)).toBe(false);
   });
 });
