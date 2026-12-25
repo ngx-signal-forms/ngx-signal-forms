@@ -14,7 +14,7 @@ import {
 } from '@ngx-signal-forms/toolkit';
 import { NgxFormField } from '@ngx-signal-forms/toolkit/form-field';
 import { render } from '@testing-library/angular';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, assert, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { expectNoA11yViolations } from '../testing/a11y-internal';
 import { NgxFormFieldError } from './form-field-error';
@@ -93,12 +93,15 @@ function isContent(node: Node): boolean {
  * string, so no string sanitization is involved.
  */
 function elementMarkup(element: Element): string {
-  const clone = element.cloneNode(true) as Element;
+  const clone = element.cloneNode(true);
+  assert(clone instanceof Element, 'expected the clone to be an Element');
 
   const comments: Comment[] = [];
   const walker = document.createTreeWalker(clone, NodeFilter.SHOW_COMMENT);
   while (walker.nextNode()) {
-    comments.push(walker.currentNode as Comment);
+    const comment = walker.currentNode;
+    assert(comment instanceof Comment, 'expected a comment node');
+    comments.push(comment);
   }
   for (const comment of comments) {
     comment.remove();
@@ -317,7 +320,9 @@ async function renderForm(component: Type<unknown>): Promise<HTMLElement> {
 describe('NgxFormFieldErrorSummary — the summary announces alone after a submit (#522)', () => {
   afterEach(() => {
     // The summary focuses itself on submit; do not leak focus across tests.
-    (document.activeElement as HTMLElement | null)?.blur();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
   });
 
   it('after a submit, only the summary live region gets new content', async () => {

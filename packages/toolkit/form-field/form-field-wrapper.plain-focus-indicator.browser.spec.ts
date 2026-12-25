@@ -3,6 +3,7 @@ import { render } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #493.
@@ -40,7 +41,7 @@ const mockField = () => {
  */
 const tabIntoInput = async (container: HTMLElement, anchorId: string) => {
   await userEvent.click(
-    container.querySelector<HTMLButtonElement>(`#${anchorId}`)!,
+    requireElement(container, `#${anchorId}`, HTMLButtonElement),
   );
   await userEvent.tab();
 };
@@ -61,13 +62,14 @@ describe('NgxFormFieldWrapper — plain appearance focus indicator (#493)', () =
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
 
-    const input =
-      container.querySelector<HTMLInputElement>('#plain-focus-input')!;
+    const input = requireElement(
+      container,
+      '#plain-focus-input',
+      HTMLInputElement,
+    );
 
     await tabIntoInput(container, 'plain-anchor');
     expect(document.activeElement).toBe(input);
@@ -91,14 +93,14 @@ describe('NgxFormFieldWrapper — plain appearance focus indicator (#493)', () =
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
 
-    const input = container.querySelector<HTMLInputElement>(
+    const input = requireElement(
+      container,
       '#standard-focus-input',
-    )!;
+      HTMLInputElement,
+    );
 
     await tabIntoInput(container, 'standard-anchor');
     expect(document.activeElement).toBe(input);
@@ -122,14 +124,14 @@ describe('NgxFormFieldWrapper — plain appearance focus indicator (#493)', () =
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
 
-    const input = container.querySelector<HTMLInputElement>(
+    const input = requireElement(
+      container,
       '#outline-focus-input',
-    )!;
+      HTMLInputElement,
+    );
 
     await tabIntoInput(container, 'outline-anchor');
     expect(document.activeElement).toBe(input);

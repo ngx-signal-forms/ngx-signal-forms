@@ -20,6 +20,7 @@ import {
 } from '@ngx-signal-forms/toolkit/assistive';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 import { NgxFormFieldset } from './form-fieldset';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -132,12 +133,14 @@ describe('feedback spacing', () => {
         componentProperties: { field, emptyField },
       },
     );
-    const slot = container.querySelector<HTMLElement>(
+    const slot = requireElement(
+      container,
       '#outer > .ngx-signal-form-fieldset__surface > .ngx-signal-form-fieldset__messages',
-    )!;
-    const innerSlot = container.querySelector<HTMLElement>(
+    );
+    const innerSlot = requireElement(
+      container,
       '#inner .ngx-signal-form-fieldset__messages',
-    )!;
+    );
     expect(getComputedStyle(slot).marginTop).toBe('0px');
     expect(getComputedStyle(slot).marginBottom).toBe('0px');
     field.set(fieldState(true));
@@ -152,9 +155,7 @@ describe('feedback spacing', () => {
       `<ngx-form-fieldset [field]="field" feedbackAppearance="plain" style="--ngx-signal-form-fieldset-message-padding-inline-start: 13px; --ngx-signal-form-fieldset-message-padding-inline-end: 17px"><div>Content</div></ngx-form-fieldset>`,
       { imports: [NgxFormFieldset], componentProperties: { field } },
     );
-    const error = container.querySelector<HTMLElement>(
-      '.ngx-form-field-error--error',
-    )!;
+    const error = requireElement(container, '.ngx-form-field-error--error');
     expect(error.textContent).toContain('Required');
     expect(getComputedStyle(error).paddingInlineStart).toBe('13px');
     expect(getComputedStyle(error).paddingInlineEnd).toBe('17px');
@@ -169,7 +170,7 @@ describe('feedback spacing', () => {
       const rendered = await render(FeedbackHost, {
         inputs: { selection },
       });
-      const hint = rendered.container.querySelector('ngx-form-field-hint')!;
+      const hint = requireElement(rendered.container, 'ngx-form-field-hint');
       const feedback = rendered.getByRole(role);
       expect(feedback.textContent).toContain(message);
       expect(getComputedStyle(hint).paddingInlineStart).toBe('8px');

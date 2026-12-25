@@ -3,6 +3,7 @@ import { NgxSignalFormControl } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #474.
@@ -103,8 +104,8 @@ describe('NgxFormFieldWrapper — outline label tokens (#474)', () => {
     // The ancestor is the render fixture's root. It is a real ancestor of
     // the projected light-DOM label. No descendant selector is involved.
     applyAncestorTokens(container);
-    const label = container.querySelector<HTMLElement>('label[for="name"]');
-    const styles = getComputedStyle(label!);
+    const label = requireElement(container, 'label[for="name"]');
+    const styles = getComputedStyle(label);
     expect(styles.fontSize).toBe(overrideSize);
     expect(styles.color).toBe(overrideColor);
   });
@@ -123,8 +124,8 @@ describe('NgxFormFieldWrapper — outline label tokens (#474)', () => {
 
     applyAncestorTokens(container);
 
-    const label = container.querySelector<HTMLElement>('[ngxFormFieldLabel]');
-    const styles = getComputedStyle(label!);
+    const label = requireElement(container, '[ngxFormFieldLabel]');
+    const styles = getComputedStyle(label);
     expect(styles.fontSize).toBe(overrideSize);
     expect(styles.color).toBe(overrideColor);
   });
@@ -168,8 +169,8 @@ describe('NgxFormFieldWrapper — checkbox/switch row label typography (#474)', 
 
     applyAncestorTokens(container);
 
-    const label = container.querySelector<HTMLElement>('label[for="agree"]');
-    const styles = getComputedStyle(label!);
+    const label = requireElement(container, 'label[for="agree"]');
+    const styles = getComputedStyle(label);
     expect(styles.fontSize).toBe(overrideSize);
     expect(styles.color).toBe(overrideColor);
   });
@@ -188,10 +189,8 @@ describe('NgxFormFieldWrapper — checkbox/switch row label typography (#474)', 
 
     applyAncestorTokens(container);
 
-    const label = container.querySelector<HTMLElement>(
-      'label[for="notifications"]',
-    );
-    const styles = getComputedStyle(label!);
+    const label = requireElement(container, 'label[for="notifications"]');
+    const styles = getComputedStyle(label);
     expect(styles.fontSize).toBe(overrideSize);
     expect(styles.color).toBe(overrideColor);
   });
@@ -253,12 +252,12 @@ describe('NgxFormFieldWrapper — label token coverage (#476)', () => {
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
-    const label = container.querySelector<HTMLLabelElement>(
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const label = requireElement(
+      container,
       'label[for="plain-input"]',
-    )!;
+      HTMLLabelElement,
+    );
 
     expect(label).toBeVisible();
     assertStandardLabelTokens(label, wrapper);
@@ -279,12 +278,12 @@ describe('NgxFormFieldWrapper — label token coverage (#476)', () => {
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
-    const label = container.querySelector<HTMLLabelElement>(
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const label = requireElement(
+      container,
       'label[for="country"]',
-    )!;
+      HTMLLabelElement,
+    );
 
     expect(label).toBeVisible();
     assertStandardLabelTokens(label, wrapper);
@@ -307,13 +306,12 @@ describe('NgxFormFieldWrapper — label token coverage (#476)', () => {
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
-    const legend = container.querySelector<HTMLLegendElement>('legend')!;
-    const labelDiv = container.querySelector<HTMLElement>(
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const legend = requireElement(container, 'legend', HTMLLegendElement);
+    const labelDiv = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
-    )!;
+    );
 
     // A bare <legend> does not match the label slot's
     // `ng-content select="label, [ngxFormFieldLabel]"` selector, so it
@@ -356,12 +354,12 @@ describe('NgxFormFieldWrapper — label token coverage (#476)', () => {
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
-    const label = container.querySelector<HTMLLabelElement>(
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const label = requireElement(
+      container,
       'label[for="framework"]',
-    )!;
+      HTMLLabelElement,
+    );
 
     expect(label).toBeVisible();
     assertStandardLabelTokens(label, wrapper);
@@ -423,12 +421,12 @@ describe('NgxFormFieldWrapper — invalid selection-row label color (#552)', () 
         },
       );
 
-      const wrapper = container.querySelector<HTMLElement>(
-        'ngx-form-field-wrapper',
-      )!;
-      const label = container.querySelector<HTMLLabelElement>(
+      const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+      const label = requireElement(
+        container,
         'label[for="notifications"]',
-      )!;
+        HTMLLabelElement,
+      );
       const expected = resolveInvalidColor(wrapper);
       // Guards against a token that silently resolves to the consumer's
       // colour, which would make the assertion below pass for the wrong
@@ -455,11 +453,12 @@ describe('NgxFormFieldWrapper — invalid selection-row label color (#552)', () 
         },
       );
 
-      const wrapper = container.querySelector<HTMLElement>(
-        'ngx-form-field-wrapper',
-      )!;
-      const label =
-        container.querySelector<HTMLLabelElement>('label[for="agree"]')!;
+      const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+      const label = requireElement(
+        container,
+        'label[for="agree"]',
+        HTMLLabelElement,
+      );
       const expected = resolveInvalidColor(wrapper);
       // Guards against a token that silently resolves to the consumer's
       // colour, which would make the assertion below pass for the wrong

@@ -129,7 +129,7 @@ describe('Field-state utilities', () => {
 
       it('should return empty array when errorSummary returns null', () => {
         const state = {
-          errorSummary: () => null as unknown as ValidationError[],
+          errorSummary: () => null,
         };
 
         expect(readErrors(state)).toEqual([]);
@@ -137,7 +137,7 @@ describe('Field-state utilities', () => {
 
       it('should return empty array when errorSummary returns undefined', () => {
         const state = {
-          errorSummary: () => undefined as unknown as ValidationError[],
+          errorSummary: () => undefined,
         };
 
         expect(readErrors(state)).toEqual([]);
@@ -163,7 +163,7 @@ describe('Field-state utilities', () => {
 
       it('should return empty array when errors returns null', () => {
         const state = {
-          errors: () => null as unknown as ValidationError[],
+          errors: () => null,
         };
 
         expect(readErrors(state)).toEqual([]);

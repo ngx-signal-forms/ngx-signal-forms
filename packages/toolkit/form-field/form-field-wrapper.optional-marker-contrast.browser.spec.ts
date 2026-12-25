@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { finishRunningAnimations } from '../testing/a11y-internal';
 import { contrastRatio } from '../testing/contrast-internal';
 import { NgxFormField } from './index';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * The optional marker ("(optional)" after a label) paints at 70% opacity.
@@ -37,7 +38,7 @@ async function renderMarker(surfaceStyle: string) {
     `<div id="surface" style="${surfaceStyle}; padding: 1rem;"><ngx-test-optional-marker /></div>`,
     { imports: [OptionalMarkerFixture] },
   );
-  const surface = container.querySelector<HTMLElement>('#surface')!;
+  const surface = requireElement(container, '#surface');
   const marker = surface.querySelector<HTMLElement>(
     '.ngx-signal-form-field-wrapper__optional-marker',
   );

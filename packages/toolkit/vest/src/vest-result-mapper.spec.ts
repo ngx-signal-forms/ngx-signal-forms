@@ -1,4 +1,3 @@
-import type { ReadonlyFieldTree } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
 import {
   createVestValidationSnapshot,
@@ -9,6 +8,8 @@ import {
   type VestValidationSnapshot,
 } from './vest-result-mapper';
 import type { VestResultLike } from './vest-run-coordinator';
+import { createMockFieldTree } from '../../core/utilities/testing/mock-field-tree';
+import { createMessageSelector } from './message-selector.fixture';
 
 /**
  * Unit coverage for the result-mapping pipeline in isolation -- no Vest
@@ -25,7 +26,7 @@ import type { VestResultLike } from './vest-run-coordinator';
  * mapping: the entry `kind`, `message`, and that `fieldTree` passes through
  * unchanged. Field-name resolution (bracket paths, virtual names, invalid
  * tails) is covered by `vest-adapter.spec.ts`. */
-const fieldTree = (() => undefined) as unknown as ReadonlyFieldTree<unknown>;
+const fieldTree = createMockFieldTree<unknown>({ value: undefined });
 
 /** Builds a minimal {@link VestResultLike} from plain error/warning maps. */
 function fakeResult(
@@ -34,10 +35,10 @@ function fakeResult(
   pending = false,
 ): VestResultLike {
   return {
-    getErrors: () => errors,
-    getWarnings: () => warnings,
+    getErrors: createMessageSelector(errors),
+    getWarnings: createMessageSelector(warnings),
     isPending: () => pending,
-  } as VestResultLike;
+  };
 }
 
 describe('mapVestValidationResult', () => {

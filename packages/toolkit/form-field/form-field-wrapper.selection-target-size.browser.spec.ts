@@ -3,6 +3,7 @@ import { render } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #253: `--_field-touch-target` (checkbox, switch,
@@ -48,10 +49,8 @@ describe('NgxFormFieldWrapper — selection target size (#253)', () => {
     );
 
     return {
-      wrapper: container.querySelector<HTMLElement>('ngx-form-field-wrapper')!,
-      row: container.querySelector<HTMLElement>(
-        '.ngx-signal-form-field-wrapper__content',
-      )!,
+      wrapper: requireElement(container, 'ngx-form-field-wrapper'),
+      row: requireElement(container, '.ngx-signal-form-field-wrapper__content'),
     };
   };
 
@@ -111,7 +110,7 @@ describe('NgxFormFieldWrapper — selection target size (#253)', () => {
       `<label for="agree-focus">I agree to the terms</label>
       <input id="agree-focus" type="checkbox" />`,
     );
-    const input = wrapper.querySelector<HTMLInputElement>('#agree-focus');
+    const input = requireElement(wrapper, '#agree-focus', HTMLInputElement);
 
     // A Tab press, not a click: only keyboard focus matches `:focus-visible`.
     const anchor = document.createElement('button');
@@ -120,12 +119,12 @@ describe('NgxFormFieldWrapper — selection target size (#253)', () => {
     await userEvent.click(anchor);
     await userEvent.tab();
     expect(document.activeElement).toBe(input);
-    const outlineBefore = getComputedStyle(input!).outlineStyle;
+    const outlineBefore = getComputedStyle(input).outlineStyle;
 
     wrapper.style.setProperty('--ngx-form-field-touch-target', '3rem');
 
     expect(document.activeElement).toBe(input);
-    expect(getComputedStyle(input!).outlineStyle).toBe(outlineBefore);
+    expect(getComputedStyle(input).outlineStyle).toBe(outlineBefore);
   });
 
   it("keeps a lone radio row's rendered height at or above 24px, but leaves it consumer-owned (unaffected by --ngx-form-field-touch-target)", async () => {

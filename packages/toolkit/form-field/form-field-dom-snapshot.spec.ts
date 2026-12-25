@@ -10,6 +10,7 @@ import {
   requireHostElement,
 } from './form-field-dom-snapshot';
 import { buildWrapperHost, textInput } from './testing/wrapper-testing.fixture';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 const PRESETS: NgxSignalFormControlPresetRegistry =
   DEFAULT_NGX_SIGNAL_FORM_CONTROL_PRESETS;
@@ -236,9 +237,10 @@ describe('readFormFieldWrapperDomSnapshot', () => {
 
     it('reuses a cached label instead of re-querying', () => {
       const host = attachToBody(buildWrapperHost([textInput()]));
-      const labelSlot = host.querySelector(
+      const labelSlot = requireElement(
+        host,
         '.ngx-signal-form-field-wrapper__label',
-      )!;
+      );
       const label = document.createElement('label');
       labelSlot.append(label);
       const querySelectorSpy = vi.spyOn(host, 'querySelector');
@@ -259,9 +261,10 @@ describe('readFormFieldWrapperDomSnapshot', () => {
     it('re-queries for the label when the cached one has been disconnected', () => {
       const detachedLabel = document.createElement('label');
       const host = attachToBody(buildWrapperHost([textInput()]));
-      const labelSlot = host.querySelector(
+      const labelSlot = requireElement(
+        host,
         '.ngx-signal-form-field-wrapper__label',
-      )!;
+      );
       const querySelectorSpy = vi.spyOn(host, 'querySelector');
       const realLabel = document.createElement('label');
       labelSlot.append(realLabel);
@@ -283,7 +286,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
   describe('selectionControlCount', () => {
     it('counts radio and checkbox inputs scoped to the __main slot', () => {
       const host = buildWrapperHost([]);
-      const main = host.querySelector('.ngx-signal-form-field-wrapper__main')!;
+      const main = requireElement(host, '.ngx-signal-form-field-wrapper__main');
       main.innerHTML =
         '<input type="radio" /><input type="radio" /><input type="checkbox" /><input type="text" />';
 
@@ -294,7 +297,7 @@ describe('readFormFieldWrapperDomSnapshot', () => {
 
     it('excludes a checkbox-shaped switch (role="switch") from the count', () => {
       const host = buildWrapperHost([]);
-      const main = host.querySelector('.ngx-signal-form-field-wrapper__main')!;
+      const main = requireElement(host, '.ngx-signal-form-field-wrapper__main');
       main.innerHTML =
         '<input type="checkbox" role="switch" /><input type="checkbox" />';
 

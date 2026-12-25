@@ -17,19 +17,8 @@ import { render } from '@testing-library/angular';
 import { describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldWrapper } from '../../form-field/form-field-wrapper';
 import { expectConsole } from '../utilities/testing/console-guard';
+import { requireElement } from '../utilities/testing/require-element';
 import { NgxFormFieldHint } from '../../assistive';
-
-/** Fail fast with a clear message when a fixture element is missing. */
-function requireElement<T extends Element>(
-  root: ParentNode,
-  selector: string,
-): T {
-  const element = root.querySelector<T>(selector);
-  if (!element) {
-    throw new Error(`Fixture is missing "${selector}"`);
-  }
-  return element;
-}
 
 /**
  * Regression coverage for issue #472: a native checkbox or radio infers a
@@ -75,13 +64,13 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
     fixture.componentInstance.testForm.agree().markAsTouched();
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const input = requireElement<HTMLInputElement>(container, '#agree');
+    const inputEl = requireElement(container, '#agree', HTMLInputElement);
     expect(fixture.componentInstance.testForm.agree().invalid()).toBe(true);
-    expect(inferNgxSignalFormControlKind(input)).toBe('checkbox');
+    expect(inferNgxSignalFormControlKind(inputEl)).toBe('checkbox');
 
-    expect(input).not.toHaveAttribute('aria-invalid');
-    expect(input).not.toHaveAttribute('aria-required');
-    expect(input).not.toHaveAttribute('aria-describedby');
+    expect(inputEl).not.toHaveAttribute('aria-invalid');
+    expect(inputEl).not.toHaveAttribute('aria-required');
+    expect(inputEl).not.toHaveAttribute('aria-describedby');
   });
 
   it('(b) a native checkbox-based switch infers kind "switch" and receives auto-ARIA attributes', async () => {
@@ -114,15 +103,19 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
     fixture.componentInstance.testForm.emailUpdates().markAsTouched();
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const input = requireElement<HTMLInputElement>(container, '#emailUpdates');
+    const inputEl = requireElement(
+      container,
+      '#emailUpdates',
+      HTMLInputElement,
+    );
     expect(fixture.componentInstance.testForm.emailUpdates().invalid()).toBe(
       true,
     );
-    expect(inferNgxSignalFormControlKind(input)).toBe('switch');
+    expect(inferNgxSignalFormControlKind(inputEl)).toBe('switch');
 
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveAttribute('aria-required', 'true');
-    expect(input).toHaveAttribute(
+    expect(inputEl).toHaveAttribute('aria-invalid', 'true');
+    expect(inputEl).toHaveAttribute('aria-required', 'true');
+    expect(inputEl).toHaveAttribute(
       'aria-describedby',
       generateErrorId('emailUpdates'),
     );
@@ -170,13 +163,15 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
     fixture.componentInstance.testForm.delivery().markAsTouched();
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const standard = requireElement<HTMLInputElement>(
+    const standard = requireElement(
       container,
       '#delivery-standard',
+      HTMLInputElement,
     );
-    const express = requireElement<HTMLInputElement>(
+    const express = requireElement(
       container,
       '#delivery-express',
+      HTMLInputElement,
     );
     expect(fixture.componentInstance.testForm.delivery().invalid()).toBe(true);
     expect(inferNgxSignalFormControlKind(standard)).toBe('radio-group');
@@ -219,16 +214,19 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
     fixture.componentInstance.testForm.terms().markAsTouched();
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const input = requireElement<HTMLInputElement>(container, '#terms');
+    const inputEl = requireElement(container, '#terms', HTMLInputElement);
     expect(fixture.componentInstance.testForm.terms().invalid()).toBe(true);
-    expect(input).toHaveAttribute(
+    expect(inputEl).toHaveAttribute(
       'data-ngx-signal-form-control-kind',
       'checkbox',
     );
 
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveAttribute('aria-required', 'true');
-    expect(input).toHaveAttribute('aria-describedby', generateErrorId('terms'));
+    expect(inputEl).toHaveAttribute('aria-invalid', 'true');
+    expect(inputEl).toHaveAttribute('aria-required', 'true');
+    expect(inputEl).toHaveAttribute(
+      'aria-describedby',
+      generateErrorId('terms'),
+    );
   });
 
   it('(e) a grouped radio wrapper owns group-level ARIA and per-input attributes stay absent', async () => {
@@ -288,17 +286,16 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
     fixture.componentInstance.testForm.delivery().markAsTouched();
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const wrapper = requireElement<HTMLElement>(
-      container,
-      'ngx-form-field-wrapper',
-    );
-    const standard = requireElement<HTMLInputElement>(
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const standard = requireElement(
       container,
       '#delivery-standard',
+      HTMLInputElement,
     );
-    const express = requireElement<HTMLInputElement>(
+    const express = requireElement(
       container,
       '#delivery-express',
+      HTMLInputElement,
     );
 
     expect(fixture.componentInstance.testForm.delivery().invalid()).toBe(true);
@@ -373,10 +370,7 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
 
       const { container, fixture } = await render(Host);
       await fixture.whenStable();
-      const wrapper = requireElement<HTMLElement>(
-        container,
-        'ngx-form-field-wrapper',
-      );
+      const wrapper = requireElement(container, 'ngx-form-field-wrapper');
       const expectOnlyAuthorAria = () => {
         expect(wrapper).not.toHaveAttribute('aria-invalid');
         expect(wrapper).not.toHaveAttribute('aria-required');
@@ -406,10 +400,10 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
         await fixture.whenStable();
 
         expectOnlyAuthorAria();
-        const input = requireElement<HTMLInputElement>(container, '#email');
-        expect(input).toHaveAttribute('aria-invalid', 'true');
-        expect(input).toHaveAttribute('aria-required', 'true');
-        expect(input).toHaveAttribute(
+        const inputEl = requireElement(container, '#email', HTMLInputElement);
+        expect(inputEl).toHaveAttribute('aria-invalid', 'true');
+        expect(inputEl).toHaveAttribute('aria-required', 'true');
+        expect(inputEl).toHaveAttribute(
           'aria-describedby',
           'email-hint email-error',
         );
@@ -477,10 +471,7 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
         const { container, fixture } = await render(Host);
         fixture.componentInstance.testForm.email().markAsTouched();
         await fixture.whenStable();
-        const wrapper = requireElement<HTMLElement>(
-          container,
-          'ngx-form-field-wrapper',
-        );
+        const wrapper = requireElement(container, 'ngx-form-field-wrapper');
         const describedBy = () =>
           wrapper.getAttribute('aria-describedby')?.split(' ').toSorted();
         expect(wrapper).toHaveAttribute('role', 'radiogroup');
@@ -552,7 +543,7 @@ describe('NgxSignalFormAutoAria — native checkbox/radio inference vs. eligibil
       await fixture.whenStable();
 
       expectOnlyAuthorAria();
-      const combobox = requireElement<HTMLInputElement>(container, '#email');
+      const combobox = requireElement(container, '#email', HTMLInputElement);
       expect(combobox).not.toHaveAttribute('aria-invalid');
       expect(combobox).not.toHaveAttribute('aria-required');
       expect(combobox).not.toHaveAttribute('aria-describedby');

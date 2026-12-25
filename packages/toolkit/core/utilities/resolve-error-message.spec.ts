@@ -9,7 +9,7 @@ import {
 describe('resolveValidationErrorMessage — 3-tier priority', () => {
   const registry: ErrorMessageRegistry = {
     required: 'Registry: field is required',
-    username_taken: (error) =>
+    username_taken: (error: { attemptedValue?: unknown }) =>
       `Registry: ${typeof error.attemptedValue === 'string' ? error.attemptedValue : 'name'} is taken`,
   };
 
@@ -194,7 +194,7 @@ describe('getDefaultValidationMessage', () => {
     const error = {
       kind: 'standardSchema',
       issue: { message: 'Schema rejected the value' },
-    } as unknown as ValidationError;
+    };
 
     expect(getDefaultValidationMessage(error)).toBe(
       'Schema rejected the value',
@@ -205,7 +205,7 @@ describe('getDefaultValidationMessage', () => {
     const error = {
       kind: 'standardSchema',
       issue: { message: '' },
-    } as unknown as ValidationError;
+    };
 
     expect(getDefaultValidationMessage(error)).toBe('Invalid value');
   });

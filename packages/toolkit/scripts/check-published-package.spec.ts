@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
@@ -266,21 +266,22 @@ describe('findBrokenReadmeLinks', () => {
   });
 
   async function pack(readmes: Record<string, string>) {
-    distRoot = mkdtempSync(join(tmpdir(), 'check-published-readme-'));
+    const root = mkdtempSync(join(tmpdir(), 'check-published-readme-'));
+    distRoot = root;
     for (const [path, text] of Object.entries(readmes)) {
-      await mkdir(join(distRoot, path, '..'), { recursive: true });
-      writeFileSync(join(distRoot, path), text);
+      await mkdir(join(root, path, '..'), { recursive: true });
+      writeFileSync(join(root, path), text);
     }
-    return { distRoot, manifest: Object.keys(readmes).toSorted() };
+    return { root, manifest: Object.keys(readmes).toSorted() };
   }
 
   it('reports a link that leaves the package or points at a file not in the tarball', async () => {
-    const { distRoot, manifest } = await pack({
+    const { root, manifest } = await pack({
       'README.md': '# Root',
       'form-field/README.md':
         '[a](../../../docs/X.md) [b](./THEMING.md) [c](/docs/Y.md)',
     });
-    expect(findBrokenReadmeLinks(distRoot, manifest)).toEqual([
+    expect(findBrokenReadmeLinks(root, manifest)).toEqual([
       { readme: 'form-field/README.md', target: '../../../docs/X.md' },
       { readme: 'form-field/README.md', target: './THEMING.md' },
       { readme: 'form-field/README.md', target: '/docs/Y.md' },
@@ -288,13 +289,13 @@ describe('findBrokenReadmeLinks', () => {
   });
 
   it('accepts links that resolve in the tarball, absolute URLs, anchors and fenced examples', async () => {
-    const { distRoot, manifest } = await pack({
+    const { root, manifest } = await pack({
       'README.md': '# Root',
       'assistive/README.md': '# Assistive',
       'form-field/README.md':
         '[a](../assistive/README.md#top) [b](../README.md) [c](https://example.com) [d](#here)\n```md\n[e](./missing.md)\n```',
     });
-    expect(findBrokenReadmeLinks(distRoot, manifest)).toEqual([]);
+    expect(findBrokenReadmeLinks(root, manifest)).toEqual([]);
   });
 });
 
@@ -453,24 +454,10 @@ describe('writeBaseline + reading it back', () => {
 });
 
 function runCli(env: Record<string, string>, args: string[] = []) {
-  try {
-    const stdout = execFileSync(process.execPath, [scriptPath, ...args], {
-      encoding: 'utf8',
-      env: { ...process.env, ...env },
-    });
-    return { status: 0, stdout, stderr: '' };
-  } catch (error) {
-    const execError = error as {
-      status: number | null;
-      stdout: string;
-      stderr: string;
-    };
-    return {
-      status: execError.status ?? 1,
-      stdout: execError.stdout,
-      stderr: execError.stderr,
-    };
-  }
+  return spawnSync(process.execPath, [scriptPath, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  });
 }
 
 describe('main() check mode, end to end on a fixture dist', SPAWNS_NPM, () => {

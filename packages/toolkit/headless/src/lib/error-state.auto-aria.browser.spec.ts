@@ -15,6 +15,7 @@ import { render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '../../../testing/a11y-internal';
 import { NgxHeadlessErrorState } from './error-state';
+import { requireElement } from '../../../core/utilities/testing/require-element';
 
 /**
  * #586: a `strategy` or `warningStrategy` on `ngxHeadlessErrorState` decides
@@ -178,7 +179,7 @@ describe('NgxHeadlessErrorState — local strategy reaches auto-ARIA (#586)', ()
   it('times aria-invalid and aria-describedby by the directive strategy', async () => {
     const { container } = await renderStable(ErrorStrategyHost);
 
-    const email = container.querySelector<HTMLInputElement>('#email')!;
+    const email = requireElement(container, '#email', HTMLInputElement);
 
     expect(screen.getByText('Email is required')).toBeVisible();
     expect(email).toHaveAttribute('aria-invalid', 'true');
@@ -193,7 +194,7 @@ describe('NgxHeadlessErrorState — local strategy reaches auto-ARIA (#586)', ()
   it('leaves a second headless field on the form strategy', async () => {
     const { container } = await renderStable(ErrorStrategyHost);
 
-    const nickname = container.querySelector<HTMLInputElement>('#nickname')!;
+    const nickname = requireElement(container, '#nickname', HTMLInputElement);
 
     // The empty nickname is invalid too. The `immediate` strategy on the
     // email feedback must not leak into the nickname field, which has no
@@ -210,7 +211,7 @@ describe('NgxHeadlessErrorState — local strategy reaches auto-ARIA (#586)', ()
     const { container } = await renderStable(WarningStrategyHost);
 
     // The nickname starts at 'ab': no blocking error, one warning.
-    const nickname = container.querySelector<HTMLInputElement>('#nickname')!;
+    const nickname = requireElement(container, '#nickname', HTMLInputElement);
 
     expect(screen.getByText('Short nicknames are hard to find')).toBeVisible();
     expect(nickname.getAttribute('aria-describedby')).toContain(
@@ -218,7 +219,7 @@ describe('NgxHeadlessErrorState — local strategy reaches auto-ARIA (#586)', ()
     );
 
     // The email field has no local strategy, so it stays on `on-touch`.
-    const email = container.querySelector<HTMLInputElement>('#email')!;
+    const email = requireElement(container, '#email', HTMLInputElement);
     expect(screen.queryByText('Email is required')).toBeNull();
     expect(email).toHaveAttribute('aria-invalid', 'false');
 
@@ -228,7 +229,7 @@ describe('NgxHeadlessErrorState — local strategy reaches auto-ARIA (#586)', ()
   it('registers and builds ids under the trimmed fieldName', async () => {
     const { container, fixture } = await renderStable(PaddedFieldNameHost);
 
-    const email = container.querySelector<HTMLInputElement>('#email')!;
+    const email = requireElement(container, '#email', HTMLInputElement);
 
     // Auto-ARIA finds the entry under `email`, so the local `immediate`
     // strategy wins over the form's `on-touch`, and the id it links is the
@@ -317,7 +318,7 @@ describe('NgxHeadlessErrorState — renders="warnings" in the accessibility tree
   it('reports the control invalid and describes it with no error text', async () => {
     const { container } = await renderStable(WarningOnlyBlockingErrorHost);
 
-    const nickname = container.querySelector<HTMLInputElement>('#nickname')!;
+    const nickname = requireElement(container, '#nickname', HTMLInputElement);
 
     // Invalid: assistive tech still learns the field has an error (WCAG 3.3.1).
     expect(nickname).toBeInvalid();
@@ -330,7 +331,7 @@ describe('NgxHeadlessErrorState — renders="warnings" in the accessibility tree
   it('describes the control with the warning text', async () => {
     const { container } = await renderStable(WarningOnlyWarningHost);
 
-    const nickname = container.querySelector<HTMLInputElement>('#nickname')!;
+    const nickname = requireElement(container, '#nickname', HTMLInputElement);
 
     expect(nickname).toHaveAccessibleDescription(
       'Short nicknames are hard to find',
@@ -408,7 +409,7 @@ describe('NgxHeadlessErrorState — direct-errors mode in the accessibility tree
   it('describes the control with the error text only', async () => {
     const { container } = await renderStable(DirectErrorsHost);
 
-    const password = container.querySelector<HTMLInputElement>('#password')!;
+    const password = requireElement(container, '#password', HTMLInputElement);
 
     expect(screen.queryByText('Add a number')).toBeNull();
     expect(password).toBeInvalid();

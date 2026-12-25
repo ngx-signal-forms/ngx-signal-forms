@@ -126,7 +126,7 @@ if (danglingReferences.length > 0) {
 
 /** @typedef {{ exports?: Record<string, unknown> }} PackageJsonLike */
 
-/** @type {PackageJsonLike} */
+/** @type {PackageJsonLike | null} */
 const pkg = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
 let exportsStripped = false;
 if (

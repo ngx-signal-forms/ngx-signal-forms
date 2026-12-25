@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for the `[attr.hidden]` safety net documented at
@@ -38,11 +39,9 @@ describe('NgxFormFieldWrapper — [hidden] safety net (rendered display)', () =>
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    );
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     expect(wrapper).toHaveAttribute('hidden', '');
-    expect(getComputedStyle(wrapper!).display).toBe('none');
+    expect(getComputedStyle(wrapper).display).toBe('none');
   });
 
   it('does not hide the wrapper when the bound field reports hidden() === false', async () => {
@@ -64,10 +63,8 @@ describe('NgxFormFieldWrapper — [hidden] safety net (rendered display)', () =>
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    );
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     expect(wrapper).not.toHaveAttribute('hidden');
-    expect(getComputedStyle(wrapper!).display).not.toBe('none');
+    expect(getComputedStyle(wrapper).display).not.toBe('none');
   });
 });

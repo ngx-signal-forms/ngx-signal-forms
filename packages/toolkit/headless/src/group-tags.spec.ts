@@ -20,12 +20,14 @@ import { assert, describe, expect, it } from 'vitest';
 const toolkitDir = resolve(import.meta.dirname, '../..');
 const repoRoot = resolve(toolkitDir, '../..');
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `JSON.parse` returns `any`. A `tsconfig.base.json` without `paths` throws on the first read.
 const tsconfigBase = JSON.parse(
   readFileSync(resolve(repoRoot, 'tsconfig.base.json'), 'utf8'),
 ) as { compilerOptions: { paths: Record<string, string[]> } };
 
 /** Reads `lib.entryFile` out of an entry point's `ng-package.json`. */
 function readEntryFile(entryDir: string): string {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `JSON.parse` returns `any`. The check below rejects a file without `lib.entryFile`.
   const ngPackageJson = JSON.parse(
     readFileSync(resolve(entryDir, 'ng-package.json'), 'utf8'),
   ) as { lib?: { entryFile?: string } };
@@ -124,6 +126,24 @@ function isNamedDeclarationMatch(
   );
 }
 
+/** {@link findDeclarationJsDoc}, or `undefined` when `target` has no `name`. */
+function findStarExportJsDoc(
+  target: string,
+  name: string,
+  visited: Set<string>,
+): string | undefined {
+  try {
+    return findDeclarationJsDoc(target, name, visited);
+  } catch (error) {
+    // Only "the target module doesn't export this name" is an expected miss
+    // when probing multiple `export *` re-exports. Anything else (unmapped
+    // path mapping, unresolvable specifier, a resolver cycle) is a real bug
+    // and must not be swallowed.
+    if (error instanceof DeclarationNotFoundError) return undefined;
+    throw error;
+  }
+}
+
 /**
  * Finds where `name` is *declared* (following re-export and import chains
  * across relative files and `@ngx-signal-forms/toolkit*` package specifiers)
@@ -145,26 +165,26 @@ function findDeclarationJsDoc(
   for (const statement of sourceFile.statements) {
     if (ts.isExportDeclaration(statement)) {
       if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
-        for (const element of statement.exportClause.elements) {
-          if (element.name.text !== name) continue;
-          const internalName = (element.propertyName ?? element.name).text;
+        const element = statement.exportClause.elements.find(
+          (candidate) => candidate.name.text === name,
+        );
+        if (element === undefined) continue;
+        const internalName = (element.propertyName ?? element.name).text;
 
-          if (
-            statement.moduleSpecifier &&
-            ts.isStringLiteral(statement.moduleSpecifier)
-          ) {
-            const target = resolveSpecifier(
-              filePath,
-              statement.moduleSpecifier.text,
-            );
-            return findDeclarationJsDoc(target, internalName, visited);
-          }
-
-          // `export { name }` / `export { type name }` with no specifier:
-          // re-exports a name imported (or declared) elsewhere in this file.
-          return resolveLocalName(sourceFile, filePath, internalName, visited);
+        if (
+          statement.moduleSpecifier &&
+          ts.isStringLiteral(statement.moduleSpecifier)
+        ) {
+          const target = resolveSpecifier(
+            filePath,
+            statement.moduleSpecifier.text,
+          );
+          return findDeclarationJsDoc(target, internalName, visited);
         }
-        continue;
+
+        // `export { name }` / `export { type name }` with no specifier:
+        // re-exports a name imported (or declared) elsewhere in this file.
+        return resolveLocalName(sourceFile, filePath, internalName, visited);
       }
 
       if (
@@ -177,16 +197,8 @@ function findDeclarationJsDoc(
           filePath,
           statement.moduleSpecifier.text,
         );
-        try {
-          return findDeclarationJsDoc(target, name, visited);
-        } catch (error) {
-          // Only "the target module doesn't export this name" is an
-          // expected miss when probing multiple `export *` re-exports —
-          // anything else (unmapped path mapping, unresolvable specifier,
-          // a resolver cycle) is a real bug and must not be swallowed.
-          if (error instanceof DeclarationNotFoundError) continue;
-          throw error;
-        }
+        const jsDoc = findStarExportJsDoc(target, name, visited);
+        if (jsDoc !== undefined) return jsDoc;
       }
       continue;
     }
@@ -299,13 +311,14 @@ function collectBarrelExportNames(entryFile: string): string[] {
           names.push(declaration.name.text);
       }
     } else if (
-      ts.isClassDeclaration(statement) ||
-      ts.isFunctionDeclaration(statement) ||
-      ts.isInterfaceDeclaration(statement) ||
-      ts.isTypeAliasDeclaration(statement) ||
-      ts.isEnumDeclaration(statement)
+      (ts.isClassDeclaration(statement) ||
+        ts.isFunctionDeclaration(statement) ||
+        ts.isInterfaceDeclaration(statement) ||
+        ts.isTypeAliasDeclaration(statement) ||
+        ts.isEnumDeclaration(statement)) &&
+      statement.name
     ) {
-      if (statement.name) names.push(statement.name.text);
+      names.push(statement.name.text);
     }
   }
 

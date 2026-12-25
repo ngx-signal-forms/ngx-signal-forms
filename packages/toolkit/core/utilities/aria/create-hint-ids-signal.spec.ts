@@ -1,8 +1,10 @@
 import { signal, type Signal } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import type { NgxSignalFormHintDescriptor } from '../../tokens';
-import type { NgxFieldIdentity } from '../../services/field-identity';
-import { createHintIdsSignal } from './create-hint-ids-signal';
+import {
+  createHintIdsSignal,
+  type HintIdsIdentityLike,
+} from './create-hint-ids-signal';
 
 // ---------------------------------------------------------------------------
 // Stubs
@@ -10,13 +12,12 @@ import { createHintIdsSignal } from './create-hint-ids-signal';
 
 /**
  * Build a stub identity service exposing only the `hintIds` reactive surface
- * the factory consumes. Cast through `NgxFieldIdentity` so the call site
- * matches the production signature without spinning up a TestBed.
+ * the factory consumes, so the spec needs no TestBed.
  */
 function createStubIdentity(
   hintIds: Signal<readonly string[] | null>,
-): NgxFieldIdentity {
-  return { hintIds } as unknown as NgxFieldIdentity;
+): HintIdsIdentityLike {
+  return { hintIds };
 }
 
 function createStubRegistry(

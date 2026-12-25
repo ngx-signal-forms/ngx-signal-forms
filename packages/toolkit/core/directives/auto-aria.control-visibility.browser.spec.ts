@@ -13,6 +13,7 @@ import { NgxFormFieldWrapper } from '../../form-field/form-field-wrapper';
 import { NgxSignalFormToolkit } from '../../index';
 import { isElementCssVisible } from '../services/field-identity';
 import { NgxFieldIdentityProvider } from './field-identity-provider';
+import { requireElement } from '../utilities/testing/require-element';
 
 /**
  * `aria-invalid` must not go stale on a control that has no layout box.
@@ -99,37 +100,33 @@ describe('auto-aria — aria-invalid on a control with no layout box (custom wra
   });
 
   it('removes aria-invalid rather than leaving it stale when collapsed', async () => {
-    const { fixture } = await render(CollapsibleCustomHost, {
+    const { container, fixture } = await render(CollapsibleCustomHost, {
       inputs: { open: true },
     });
-    const control = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLElement>('input#widget-generated-7');
-    expect(control?.getAttribute('aria-invalid')).toBe('true');
+    const control = requireElement(container, 'input#widget-generated-7');
+    expect(control.getAttribute('aria-invalid')).toBe('true');
 
     fixture.componentRef.setInput('open', false);
     await fixture.whenStable();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(isElementCssVisible(control!)).toBe(false);
-    expect(control?.getAttribute('aria-invalid')).toBeNull();
+    expect(isElementCssVisible(control)).toBe(false);
+    expect(control.getAttribute('aria-invalid')).toBeNull();
   });
 
   it('restores aria-invalid when the container reopens', async () => {
-    const { fixture } = await render(CollapsibleCustomHost, {
+    const { container, fixture } = await render(CollapsibleCustomHost, {
       inputs: { open: false },
     });
-    const control = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLElement>('input#widget-generated-7');
+    const control = requireElement(container, 'input#widget-generated-7');
 
     fixture.componentRef.setInput('open', true);
     await fixture.whenStable();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(control?.getAttribute('aria-invalid')).toBe('true');
+    expect(control.getAttribute('aria-invalid')).toBe('true');
   });
 });
 
@@ -162,20 +159,18 @@ class CollapsibleBuiltinHost {
 
 describe('auto-aria — aria-invalid on a control with no layout box (built-in wrapper)', () => {
   it('keeps the pre-existing behavior after auto-aria took over the probe', async () => {
-    const { fixture } = await render(CollapsibleBuiltinHost, {
+    const { container, fixture } = await render(CollapsibleBuiltinHost, {
       inputs: { open: true },
     });
-    const control = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLElement>('input#email');
-    expect(control?.getAttribute('aria-invalid')).toBe('true');
+    const control = requireElement(container, 'input#email');
+    expect(control.getAttribute('aria-invalid')).toBe('true');
 
     fixture.componentRef.setInput('open', false);
     await fixture.whenStable();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(control?.getAttribute('aria-invalid')).toBeNull();
+    expect(control.getAttribute('aria-invalid')).toBeNull();
   });
 });
 
@@ -244,14 +239,12 @@ class ClusterVisibilityHost {
  */
 describe('auto-aria — aria-invalid on a selection cluster', () => {
   async function renderCluster(open: boolean, hideFirstOption: boolean) {
-    const { fixture } = await render(ClusterVisibilityHost, {
+    const { container, fixture } = await render(ClusterVisibilityHost, {
       inputs: { open, hideFirstOption },
     });
     return {
       fixture,
-      group: (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
-        'ngx-form-field-wrapper',
-      ),
+      group: requireElement(container, 'ngx-form-field-wrapper'),
     };
   }
 
@@ -261,19 +254,19 @@ describe('auto-aria — aria-invalid on a selection cluster', () => {
     // The wrapper used to publish the *first* resolved control's visibility
     // for the whole cluster, so hiding that radio stripped `aria-invalid`
     // off a group the user can plainly see.
-    expect(isElementCssVisible(group!)).toBe(true);
-    expect(group?.getAttribute('aria-invalid')).toBe('true');
+    expect(isElementCssVisible(group)).toBe(true);
+    expect(group.getAttribute('aria-invalid')).toBe('true');
   });
 
   it('removes the group aria-invalid when the whole cluster loses its layout box', async () => {
     const { fixture, group } = await renderCluster(true, false);
-    expect(group?.getAttribute('aria-invalid')).toBe('true');
+    expect(group.getAttribute('aria-invalid')).toBe('true');
 
     fixture.componentRef.setInput('open', false);
     await fixture.whenStable();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(group?.getAttribute('aria-invalid')).toBeNull();
+    expect(group.getAttribute('aria-invalid')).toBeNull();
   });
 });
