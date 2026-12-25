@@ -41,5 +41,5 @@
     // them into the spec program.
     "./api-reports/**"
   ],
-  "files": ["test-setup.ts", "test-setup.browser.ts"]
+  "files": ["test-setup.ts", "test-setup.browser.ts", "test-setup.node.ts"]
 }

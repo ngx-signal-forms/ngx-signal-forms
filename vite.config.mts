@@ -24,6 +24,7 @@ export default defineConfig({
     projects: [
       'packages/demo/shared/vitest.config.mts',
       'packages/toolkit/vitest.jsdom.config.mts',
+      'packages/toolkit/vitest.node.config.mts',
     ],
   },
 });

@@ -22,5 +22,10 @@
     ]
   },
   "exclude": ["./**/*.browser.spec.ts", "./api-reports/**"],
-  "files": ["test-setup.ts", "vitest.jsdom.config.mts"]
+  "files": [
+    "test-setup.ts",
+    "test-setup.node.ts",
+    "vitest.jsdom.config.mts",
+    "vitest.node.config.mts"
+  ]
 }

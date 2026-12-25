@@ -17,11 +17,12 @@ run in browser mode and the other specs run in jsdom.
 
 ## Toolkit specs: jsdom or browser
 
-The toolkit has two Vitest projects. `pnpm nx test toolkit` runs `*.spec.ts`
-in jsdom. `pnpm nx run toolkit:test-browser` runs `*.browser.spec.ts` in
-Chromium. jsdom builds the DOM but does not render it. It has no layout, does
-not apply component stylesheets, does not evaluate media queries, and has no
-accessibility tree.
+The toolkit has three Vitest projects. `pnpm nx test toolkit` runs `*.spec.ts`
+in jsdom, and first runs `*.node.spec.ts` in plain Node through the
+`toolkit:test-node` target. `pnpm nx run toolkit:test-browser` runs
+`*.browser.spec.ts` in Chromium. jsdom builds the DOM but does not render it.
+It has no layout, does not apply component stylesheets, does not evaluate media
+queries, and has no accessibility tree.
 
 Write a `*.browser.spec.ts` when an assertion depends on one of these. The
 example specs are under `packages/toolkit/`.
@@ -37,7 +38,15 @@ example specs are under `packages/toolkit/`.
 
 Everything else stays in jsdom. That includes signals, error strategies, DI,
 ARIA attribute values and ids, rendered text, classes, data attributes and
-dev-mode warnings. Both projects use `@testing-library/angular`.
+dev-mode warnings. The jsdom and browser projects use
+`@testing-library/angular`.
+
+Write a `*.node.spec.ts` for server markup. It has no global `document` or
+`window`, so toolkit code that reads one of them fails the render.
+`form-field/server-render.node.spec.ts` renders a form through
+`@angular/platform-server`. `form-field/hydration.browser.spec.ts` hydrates the
+same form in Chromium. Its `commands.renderOnServer(host)` call renders the
+markup in Node.
 
 Three cases need care:
 

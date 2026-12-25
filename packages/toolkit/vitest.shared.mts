@@ -11,6 +11,8 @@ export const toolkitSpecRoots =
 export const toolkitSpecFiles = `${toolkitSpecRoots}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
 export const toolkitBrowserSpecFiles = `${toolkitSpecRoots}/**/*.browser.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
 
+export const toolkitNodeSpecFiles = `${toolkitSpecRoots}/**/*.node.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
+
 export const toolkitEntryAliases = [
   {
     find: /^@ngx-signal-forms\/toolkit\/assistive$/u,

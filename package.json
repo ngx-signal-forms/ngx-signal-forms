@@ -61,6 +61,7 @@
     "@angular/cli": "catalog:angular-build",
     "@angular/compiler-cli": "catalog:angular-build",
     "@angular/language-service": "catalog:angular-build",
+    "@angular/platform-server": "catalog:angular",
     "@anthropic-ai/sdk": "catalog:tooling",
     "@arethetypeswrong/cli": "catalog:tooling",
     "@axe-core/playwright": "catalog:axe",

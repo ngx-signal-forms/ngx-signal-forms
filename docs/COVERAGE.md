@@ -32,7 +32,8 @@ Vitest instruments once across all three projects and emits a single merged
 report. There is no separate merge step.
 
 `demo-shared` is not listed: its one spec covers route metadata, not toolkit
-code.
+code. `toolkit-node` is not listed either: the hydration spec in
+`toolkit-browser` runs the same components.
 
 The run pins `--maxWorkers=2`. Vitest refuses to start two projects that share
 a `sequence.groupOrder` but resolve different `maxWorkers`, which these configs

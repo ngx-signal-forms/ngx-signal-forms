@@ -3,6 +3,7 @@
 import { defineConfig } from 'vitest/config';
 import {
   toolkitBrowserSpecFiles,
+  toolkitNodeSpecFiles,
   toolkitReporters,
   toolkitSharedConfig,
   toolkitSpecFiles,
@@ -17,7 +18,7 @@ export default defineConfig({
     setupFiles: ['./test-setup.ts'],
     environment: 'jsdom',
     include: [toolkitSpecFiles],
-    exclude: [toolkitBrowserSpecFiles],
+    exclude: [toolkitBrowserSpecFiles, toolkitNodeSpecFiles],
     /**
      * `vmThreads` runs each spec file in its own VM context, which keeps
      * Angular TestBed state isolated and cut the toolkit jsdom run from about

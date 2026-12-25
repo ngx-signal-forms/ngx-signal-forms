@@ -14,6 +14,7 @@
     "./**/*.spec.ts",
     "./core/utilities/testing/**",
     "./test-setup.ts",
+    "./test-setup.node.ts",
     "jest.config.ts",
     "./**/*.test.ts",
     "vite.config.ts",
