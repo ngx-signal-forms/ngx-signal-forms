@@ -21,6 +21,7 @@ import {
 } from '@angular/forms/signals';
 import { TestBed } from '@angular/core/testing';
 import { render, screen } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
 import { create, enforce, only, test, warn } from 'vest';
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';

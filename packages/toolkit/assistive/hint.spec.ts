@@ -4,6 +4,7 @@ import {
   NGX_SIGNAL_FORM_FIELD_CONTEXT,
 } from '@ngx-signal-forms/toolkit';
 import { render, screen } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldHint } from './hint';
 

@@ -9,6 +9,7 @@ import {
 import { NgxFormFieldWrapper } from '@ngx-signal-forms/toolkit/form-field';
 import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 interface TestForm {
