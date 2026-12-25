@@ -61,9 +61,11 @@ class TestHintRegistryHostComponent {
 })
 class MockFormFieldDirective {
   readonly field = signalInput<unknown>(undefined, { alias: 'formField' });
-  readonly state = computed(() => {
+  readonly state = computed<unknown>(() => {
     const f = this.field();
-    return typeof f === 'function' ? f() : undefined;
+    return typeof f === 'function'
+      ? Reflect.apply(f, undefined, [])
+      : undefined;
   });
 }
 

@@ -621,6 +621,36 @@ export default defineConfig({
       ],
       rules: {
         'no-restricted-imports': ['error', { patterns: [looseMockImport] }],
+        // No hit is left for the rules below, so a new one is an error (#834).
+        // For an element, use requireElement() from
+        // core/utilities/testing/require-element instead of `value!`.
+        '@typescript-eslint/no-non-null-assertion': 'error',
+        '@typescript-eslint/no-unnecessary-type-parameters': 'error',
+        '@typescript-eslint/no-unsafe-argument': 'error',
+        '@typescript-eslint/no-unsafe-assignment': 'error',
+        '@typescript-eslint/no-unsafe-call': 'error',
+        '@typescript-eslint/no-unsafe-member-access': 'error',
+        '@typescript-eslint/no-unsafe-return': 'error',
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
+        '@typescript-eslint/strict-boolean-expressions': [
+          'error',
+          strictBooleanOptions,
+        ],
+        '@typescript-eslint/strict-void-return': 'error',
+        'max-depth': 'error',
+        'no-loop-func': 'error',
+        'no-shadow': 'error',
+        'unicorn/no-lonely-if': 'error',
+        'unicorn/no-object-as-default-parameter': 'error',
+      },
+    },
+    {
+      // Toolkit release scripts. The rules on `any` stay off for plain
+      // JavaScript, see the first override.
+      files: ['packages/toolkit/scripts/**/*.mjs'],
+      rules: {
+        '@typescript-eslint/no-unnecessary-condition': 'error',
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
       },
     },
     // Toolkit entry-point layers and the visibility seam. See
@@ -743,8 +773,8 @@ export default defineConfig({
     },
     {
       // A non-null assertion in shipped or demo source hides a real
-      // `undefined`. Specs keep the warning: a failed assumption there fails
-      // the test, not a user.
+      // `undefined`. Toolkit specs get the error from the test override above.
+      // Demo specs keep the warning.
       files: ['packages/**/*.ts', 'apps/*/src/**/*.ts', 'tools/**/*.ts'],
       excludeFiles: [...toolkitTestFiles, 'apps/*-e2e/**'],
       rules: {

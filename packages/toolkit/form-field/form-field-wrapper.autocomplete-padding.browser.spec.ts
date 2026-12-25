@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { render } from '@testing-library/angular';
 import { assert, describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression and recipe coverage for #475: a field-shaped autocomplete
@@ -76,8 +77,8 @@ describe('NgxFormFieldWrapper — autocomplete padding-ownership recipe (#475)',
       },
     );
 
-    const nativeInput = container.querySelector<HTMLElement>('#country')!;
-    const autoInput = container.querySelector<HTMLElement>('#countryAuto')!;
+    const nativeInput = requireElement(container, '#country');
+    const autoInput = requireElement(container, '#countryAuto');
     const [nativeWrapper, autoWrapper] = container.querySelectorAll(
       'ngx-form-field-wrapper',
     );
@@ -128,8 +129,8 @@ describe('NgxFormFieldWrapper — autocomplete padding-ownership recipe (#475)',
       },
     );
 
-    const nativeInput = container.querySelector<HTMLElement>('#countryRtl')!;
-    const autoInput = container.querySelector<HTMLElement>('#countryAutoRtl')!;
+    const nativeInput = requireElement(container, '#countryRtl');
+    const autoInput = requireElement(container, '#countryAutoRtl');
     const [nativeWrapper, autoWrapper] = container.querySelectorAll(
       'ngx-form-field-wrapper',
     );
@@ -180,11 +181,8 @@ describe('NgxFormFieldWrapper — autocomplete padding-ownership recipe (#475)',
       },
     );
 
-    const nativeInput =
-      container.querySelector<HTMLElement>('#countryPrefixed')!;
-    const autoInput = container.querySelector<HTMLElement>(
-      '#countryAutoPrefixed',
-    )!;
+    const nativeInput = requireElement(container, '#countryPrefixed');
+    const autoInput = requireElement(container, '#countryAutoPrefixed');
 
     expect(autoInput.getBoundingClientRect().left).toBeCloseTo(
       nativeInput.getBoundingClientRect().left,
@@ -241,9 +239,8 @@ describe('NgxFormFieldWrapper — autocomplete padding-ownership recipe (#475)',
     // measures two error-free fields.
     expect(container.textContent?.split('Choose a country')).toHaveLength(3);
 
-    const nativeInput = container.querySelector<HTMLElement>('#countryError')!;
-    const autoInput =
-      container.querySelector<HTMLElement>('#countryAutoError')!;
+    const nativeInput = requireElement(container, '#countryError');
+    const autoInput = requireElement(container, '#countryAutoError');
     const [nativeWrapper, autoWrapper] = container.querySelectorAll(
       'ngx-form-field-wrapper',
     );
@@ -307,8 +304,8 @@ describe('NgxFormFieldWrapper — autocomplete padding-ownership recipe (#475)',
       },
     );
 
-    const wrapper = container.querySelector('ngx-form-field-wrapper')!;
-    const popup = container.querySelector<HTMLElement>('#countryPopupListbox')!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const popup = requireElement(container, '#countryPopupListbox');
 
     const contentRect = contentOf(wrapper).getBoundingClientRect();
     const popupRect = popup.getBoundingClientRect();
@@ -352,10 +349,8 @@ describe('NgxFormFieldWrapper — autocomplete padding-ownership recipe (#475)',
       },
     );
 
-    const wrapper = container.querySelector('ngx-form-field-wrapper')!;
-    const popup = container.querySelector<HTMLElement>(
-      '#countryPopupListboxRtl',
-    )!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const popup = requireElement(container, '#countryPopupListboxRtl');
 
     const contentRect = contentOf(wrapper).getBoundingClientRect();
     const popupRect = popup.getBoundingClientRect();
@@ -381,9 +376,10 @@ describe('NgxFormFieldWrapper — autocomplete padding-ownership recipe (#475)',
       },
     );
 
-    const prefix = container.querySelector<HTMLElement>(
+    const prefix = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__prefix',
-    )!;
+    );
 
     expect(getComputedStyle(prefix).gap).toBe('24px');
   });

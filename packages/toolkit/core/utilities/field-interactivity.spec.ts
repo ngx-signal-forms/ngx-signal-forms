@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import type { FieldState } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
 import {
   isFieldStateDisabled,
@@ -96,10 +97,9 @@ describe('isFieldStateHidden', () => {
     // The parameter type requires `Pick<FieldState<unknown>, 'hidden'>`, but
     // the body still guards defensively for hand-rolled partial mocks (per
     // the module docs) — this pins that defensive fallback.
-    const fieldState = {} as unknown as Parameters<
-      typeof isFieldStateHidden
-    >[0];
-    expect(isFieldStateHidden(fieldState)).toBe(false);
+    // @ts-expect-error -- a partial state without `hidden()`.
+    const partialState: Pick<FieldState<unknown>, 'hidden'> = {};
+    expect(isFieldStateHidden(partialState)).toBe(false);
   });
 });
 
@@ -110,10 +110,9 @@ describe('isFieldStateDisabled', () => {
   });
 
   it('returns false for a partial shape without a disabled() function', () => {
-    const fieldState = {} as unknown as Parameters<
-      typeof isFieldStateDisabled
-    >[0];
-    expect(isFieldStateDisabled(fieldState)).toBe(false);
+    // @ts-expect-error -- a partial state without `disabled()`.
+    const partialState: Pick<FieldState<unknown>, 'disabled'> = {};
+    expect(isFieldStateDisabled(partialState)).toBe(false);
   });
 });
 
@@ -124,9 +123,8 @@ describe('isFieldStateRequired', () => {
   });
 
   it('returns false for a partial shape without a required() function', () => {
-    const fieldState = {} as unknown as Parameters<
-      typeof isFieldStateRequired
-    >[0];
-    expect(isFieldStateRequired(fieldState)).toBe(false);
+    // @ts-expect-error -- a partial state without `required()`.
+    const partialState: Pick<FieldState<unknown>, 'required'> = {};
+    expect(isFieldStateRequired(partialState)).toBe(false);
   });
 });

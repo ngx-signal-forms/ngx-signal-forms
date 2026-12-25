@@ -34,6 +34,7 @@ import {
   finishRunningAnimations,
 } from '../testing/a11y-internal';
 import { expectConsole } from '../core/utilities/testing/console-guard';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -721,11 +722,9 @@ describe('form-field wrapper — WCAG 2.2 AA conformance', () => {
 
       // axe skips a hidden subtree, so a scan here would pass whatever the
       // wrapper rendered. Assert that nothing is displayed instead.
-      const wrapper = container.querySelector<HTMLElement>(
-        'ngx-form-field-wrapper',
-      );
+      const wrapper = requireElement(container, 'ngx-form-field-wrapper');
       expect(wrapper).toHaveAttribute('hidden', '');
-      expect(getComputedStyle(wrapper!).display).toBe('none');
+      expect(getComputedStyle(wrapper).display).toBe('none');
     });
   });
 
@@ -1001,10 +1000,11 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
     // narrow-container stacking query (see
     // form-field-wrapper.horizontal-container-query.browser.spec.ts), the
     // label's right edge sits at or before the control's left edge.
-    const label = container.querySelector<HTMLElement>(
+    const label = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
-    )!;
-    const input = container.querySelector<HTMLInputElement>('#city')!;
+    );
+    const input = requireElement(container, '#city', HTMLInputElement);
     expect(input.getBoundingClientRect().left).toBeGreaterThanOrEqual(
       label.getBoundingClientRect().right,
     );
@@ -1153,7 +1153,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       anchorId: string,
     ): Promise<void> => {
       await userEvent.click(
-        container.querySelector<HTMLButtonElement>(`#${anchorId}`)!,
+        requireElement(container, `#${anchorId}`, HTMLButtonElement),
       );
       await userEvent.tab();
     };
@@ -1173,11 +1173,15 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         },
       );
 
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
-      const select =
-        container.querySelector<HTMLSelectElement>('#country-focus')!;
+      );
+      const select = requireElement(
+        container,
+        '#country-focus',
+        HTMLSelectElement,
+      );
 
       expect(getComputedStyle(content).outlineStyle).toBe('none');
 
@@ -1201,11 +1205,15 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         },
       );
 
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
-      const textarea =
-        container.querySelector<HTMLTextAreaElement>('#bio-focus')!;
+      );
+      const textarea = requireElement(
+        container,
+        '#bio-focus',
+        HTMLTextAreaElement,
+      );
 
       expect(getComputedStyle(content).outlineStyle).toBe('none');
 
@@ -1286,9 +1294,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       // for the wrong reason (the un-forced default is also a solid border).
       expect(window.matchMedia('(forced-colors: active)').matches).toBe(true);
 
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
       const styles = getComputedStyle(content);
       // The un-forced border is 1px, so 2px comes from the forced-colors
       // block. The system color itself is asserted by the specs below.
@@ -1327,9 +1336,11 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       await commands.emulateForcedColors('active');
       await TestBed.inject(ApplicationRef).whenStable();
 
-      const before = container.querySelector<HTMLButtonElement>(
+      const before = requireElement(
+        container,
         '#forced-colors-valid-before',
-      )!;
+        HTMLButtonElement,
+      );
       await userEvent.click(before);
       await userEvent.tab();
       await userEvent.tab();
@@ -1338,14 +1349,13 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       // wait for it to settle before reading the computed color.
       await finishRunningAnimations();
 
-      const wrapper = container.querySelector<HTMLElement>(
-        'ngx-form-field-wrapper',
-      )!;
+      const wrapper = requireElement(container, 'ngx-form-field-wrapper');
       expect(wrapper).toHaveClass('ngx-signal-form-field-wrapper--valid');
 
-      const content = wrapper.querySelector<HTMLElement>(
+      const content = requireElement(
+        wrapper,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
       expect(getComputedStyle(content).borderTopColor).toBe(
         resolveSystemColor('FieldText'),
       );
@@ -1380,20 +1390,25 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
 
       expect(window.matchMedia('(forced-colors: active)').matches).toBe(true);
 
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
-      const input = container.querySelector<HTMLInputElement>(
+      );
+      const input = requireElement(
+        container,
         '#forced-colors-plain-name',
-      )!;
+        HTMLInputElement,
+      );
       expect(getComputedStyle(content).borderTopWidth).toBe('0px');
       expect(getComputedStyle(content).outlineStyle).toBe('none');
       expect(getComputedStyle(input).forcedColorAdjust).toBe('auto');
 
       await userEvent.click(
-        container.querySelector<HTMLButtonElement>(
+        requireElement(
+          container,
           '#forced-colors-plain-anchor',
-        )!,
+          HTMLButtonElement,
+        ),
       );
       await userEvent.tab();
       await finishRunningAnimations();
@@ -1442,9 +1457,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
 
       expect(window.matchMedia('(forced-colors: active)').matches).toBe(true);
 
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
       const styles = getComputedStyle(content);
       expect(styles.borderStyle).toBe('solid');
       expect(styles.borderWidth).toBe('2px');
@@ -1489,9 +1505,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       expect(container.querySelector('ngx-form-field-wrapper')).toHaveClass(
         'ngx-signal-form-field-wrapper--invalid',
       );
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
       const styles = getComputedStyle(content);
       expect(styles.borderTopWidth).toBe('2px');
       expect(styles.borderTopColor).toBe(resolveSystemColor('Mark'));
@@ -1540,16 +1557,19 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       await commands.emulateForcedColors('active');
 
       await userEvent.click(
-        container.querySelector<HTMLButtonElement>(
+        requireElement(
+          container,
           '#forced-colors-focus-anchor',
-        )!,
+          HTMLButtonElement,
+        ),
       );
       await userEvent.tab();
       await finishRunningAnimations();
 
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
       const styles = getComputedStyle(content);
       // The forced-colors focus rule neutralizes the ordinary color-mix()
       // box-shadow ring and draws a solid 2px `Highlight` outline instead —
@@ -1598,9 +1618,11 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       await commands.emulateForcedColors('active');
 
       await userEvent.click(
-        container.querySelector<HTMLButtonElement>(
+        requireElement(
+          container,
           '#forced-colors-invalid-focus-anchor',
-        )!,
+          HTMLButtonElement,
+        ),
       );
       await userEvent.tab();
       await finishRunningAnimations();
@@ -1608,9 +1630,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       expect(container.querySelector('ngx-form-field-wrapper')).toHaveClass(
         'ngx-signal-form-field-wrapper--invalid',
       );
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
       const styles = getComputedStyle(content);
       expect(styles.outlineStyle).toBe('solid');
       expect(styles.outlineColor).toBe(resolveSystemColor('Highlight'));
@@ -1651,16 +1674,19 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       await commands.emulateForcedColors('active');
 
       await userEvent.click(
-        container.querySelector<HTMLButtonElement>(
+        requireElement(
+          container,
           '#forced-colors-outline-focus-anchor',
-        )!,
+          HTMLButtonElement,
+        ),
       );
       await userEvent.tab();
       await finishRunningAnimations();
 
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
       const styles = getComputedStyle(content);
       expect(styles.boxShadow).toBe('none');
       expect(styles.borderTopWidth).toBe('2px');
@@ -1706,9 +1732,11 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       await commands.emulateForcedColors('active');
 
       await userEvent.click(
-        container.querySelector<HTMLButtonElement>(
+        requireElement(
+          container,
           '#forced-colors-outline-invalid-focus-anchor',
-        )!,
+          HTMLButtonElement,
+        ),
       );
       await userEvent.tab();
       await finishRunningAnimations();
@@ -1716,9 +1744,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       expect(container.querySelector('ngx-form-field-wrapper')).toHaveClass(
         'ngx-signal-form-field-wrapper--invalid',
       );
-      const content = container.querySelector<HTMLElement>(
+      const content = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
       const styles = getComputedStyle(content);
       expect(styles.borderTopWidth).toBe('2px');
       expect(styles.borderTopColor).toBe(resolveSystemColor('Mark'));
@@ -1787,9 +1816,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
         await commands.emulateForcedColors('active');
         expect(window.matchMedia('(forced-colors: active)').matches).toBe(true);
 
-        return container.querySelector<HTMLElement>(
+        return requireElement(
+          container,
           '.ngx-signal-form-field-wrapper__content',
-        )!;
+        );
       };
 
       // Each state keeps its resting system color while hovered. `hostClass`
@@ -1806,7 +1836,9 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
           async ({ state, hostClass, border }) => {
             const content = await renderStateField(appearance, state);
 
-            await userEvent.hover(content.querySelector('input')!);
+            await userEvent.hover(
+              requireElement(content, 'input', HTMLInputElement),
+            );
             await finishRunningAnimations();
 
             // Guard: the pointer really hovers the container and the state
@@ -1873,9 +1905,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       const { container } = await render(TestComponent);
       await TestBed.inject(ApplicationRef).whenStable();
 
-      const errorEl = container.querySelector<HTMLElement>(
-        '.ngx-form-field-error--error',
-      )!;
+      const errorEl = requireElement(container, '.ngx-form-field-error--error');
       expect(errorEl.textContent).toContain('Full name is required');
       // Emulated encapsulation renames the keyframes, so a name that matches
       // no `@keyframes` rule would still compute but never create an animation.
@@ -1916,9 +1946,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       });
       await TestBed.inject(ApplicationRef).whenStable();
 
-      const assistive = container.querySelector<HTMLElement>(
+      const assistive = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__assistive',
-      )!;
+      );
       expect(getComputedStyle(assistive).transitionProperty).not.toBe('none');
 
       await commands.emulateReducedMotion('reduce');
@@ -1969,9 +2000,10 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
       const { container } = await render(TestComponent);
       await TestBed.inject(ApplicationRef).whenStable();
 
-      const panelError = container.querySelector<HTMLElement>(
+      const panelError = requireElement(
+        container,
         'ngx-form-field-error[data-presentation="panel"] .ngx-form-field-error--empty',
-      )!;
+      );
       expect(getComputedStyle(panelError).transform).not.toBe('none');
 
       await commands.emulateReducedMotion('reduce');
@@ -2079,7 +2111,7 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
     // once" approach the dark-mode matrix in
     // `form-field-wrapper.color-scheme.a11y.browser.spec.ts` uses.
     await userEvent.click(
-      container.querySelector<HTMLButtonElement>('#dark-variants-anchor')!,
+      requireElement(container, '#dark-variants-anchor', HTMLButtonElement),
     );
     for (let i = 0; i < 7; i += 1) {
       // navigation must happen one Tab at a time.
@@ -2234,11 +2266,11 @@ describe('form-field wrapper — additional variant coverage (#501)', () => {
     // `[attr.id]: 'resolvedId()'` host binding), not on a descendant, so
     // this queries the host itself rather than `ngx-form-field-hint [id]`
     // (which is always null).
-    const hint = container.querySelector('ngx-form-field-hint');
-    expect(hint!.id).toBeTruthy();
+    const hint = requireElement(container, 'ngx-form-field-hint');
+    expect(hint.id).toBeTruthy();
 
     const describedBy = wrapper?.getAttribute('aria-describedby') ?? '';
-    expect(describedBy.split(/\s+/u)).toContain(hint!.id);
+    expect(describedBy.split(/\s+/u)).toContain(hint.id);
 
     await expectNoA11yViolations(container);
   });

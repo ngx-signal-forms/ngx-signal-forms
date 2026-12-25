@@ -21,7 +21,7 @@ function errorWithFieldTree(
     fieldName?: string | null;
     focusBoundControl?: (() => void) | null;
   }> = {},
-): ValidationError.WithFieldTree {
+): ValidationError & { readonly fieldTree: () => object } {
   const {
     kind = 'required',
     message = 'Required',
@@ -36,7 +36,7 @@ function errorWithFieldTree(
       name: () => fieldName,
       ...(focusBoundControl ? { focusBoundControl } : {}),
     }),
-  } as ValidationError.WithFieldTree;
+  };
 }
 
 describe('dedupeValidationErrorsByField', () => {
@@ -115,7 +115,7 @@ describe('errorHasFocusableTarget', () => {
       kind: 'required',
       message: 'Required',
       fieldTree: () => null,
-    } as unknown as ValidationError.WithFieldTree;
+    };
 
     expect(errorHasFocusableTarget(error)).toBe(false);
   });
@@ -146,7 +146,7 @@ describe('toErrorSummaryEntry', () => {
   });
 
   it('calling the returned focus() calls focusBoundControl() on the field tree', () => {
-    const focusSpy = vi.fn();
+    const focusSpy = vi.fn<() => void>();
     const error = errorWithFieldTree({ focusBoundControl: focusSpy });
 
     const entry = toErrorSummaryEntry(error);
@@ -229,7 +229,7 @@ describe('toErrorSummaryEntry focus()', () => {
         name: () => 'email',
         focusBoundControl: 'not-a-function',
       }),
-    } as unknown as ValidationError.WithFieldTree;
+    };
 
     expect(() => {
       toErrorSummaryEntry(error).focus();

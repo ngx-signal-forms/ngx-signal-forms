@@ -51,7 +51,7 @@ describe('undeclared renderer inputs', () => {
     const fixture = TestBed.createComponent(OutletHostComponent);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('yes');
+    expect(fixture.nativeElement).toHaveTextContent('yes');
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("Can't set value of the 'extra' input"),
     );

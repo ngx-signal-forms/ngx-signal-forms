@@ -4,7 +4,15 @@ import { FormField, form, required, schema } from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
 import axeCore from 'axe-core';
 import type axe from 'axe-core';
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import {
+  afterEach,
+  assert,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { NgxFormFieldError } from '@ngx-signal-forms/toolkit/assistive';
 import {
@@ -16,6 +24,7 @@ import {
 import { finishRunningAnimations } from './a11y-internal';
 import type { WCAG_22_AA_TAG } from './a11y';
 import { expectConsole } from '../core/utilities/testing/console-guard';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Self-test / negative control for `expectNoA11yViolations`.
@@ -72,9 +81,9 @@ describe('expectNoA11yViolations', () => {
     const error = await expectNoA11yViolations(fixture).catch(
       (caught: unknown) => caught,
     );
-    expect(error).toBeInstanceOf(Error);
-    expect((error as Error).message).toMatch(/accessibility violation/u);
-    expect((error as Error).message).toMatch(/image-alt/u);
+    assert(error instanceof Error, 'expected the scan to reject');
+    expect(error.message).toMatch(/accessibility violation/u);
+    expect(error.message).toMatch(/image-alt/u);
   });
 
   it('a form control with no accessible name is caught (label, WCAG 4.1.2 / 1.3.1)', async () => {
@@ -131,7 +140,7 @@ describe('expectNoA11yViolations animation settling', () => {
         Fading text
       </p>
     `);
-    const target = host.querySelector<HTMLElement>('#ngx-a11y-settle-target')!;
+    const target = requireElement(host, '#ngx-a11y-settle-target');
 
     expect(
       target
@@ -500,20 +509,18 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
     inapplicable: [],
   });
 
-  /* oxlint-disable typescript/no-misused-promises -- see the next comment: the mock type is the callback overload of `axe.run`, which returns `void` */
-  // `axe.run` is overloaded and `vi.spyOn` types the mock against the LAST
-  // overload (the callback form, which returns `void`), so `mockResolvedValue`
-  // rejects an `AxeResults`. A function that returns a promise is still
-  // assignable to a `void`-returning one, so the promise-returning overload
-  // the toolkit actually calls is mocked through `mockImplementationOnce`.
-  const axeRunResolving =
-    (violations: axe.Result[], incomplete: axe.Result[]) => () =>
-      Promise.resolve(mockAxeResults(violations, incomplete));
+  /** Spies on `axe.run`. Each call resolves with the next of `results`. */
+  const spyOnAxeRun = (...results: readonly axe.AxeResults[]) => {
+    const spy = vi.spyOn(axeCore, 'run');
+    for (const result of results) {
+      // oxlint-disable-next-line typescript/no-misused-promises, typescript/strict-void-return -- `vi.spyOn` types the mock as the last overload of `axe.run`, the callback form that returns `void`. The toolkit calls the overload that returns a promise.
+      spy.mockImplementationOnce(() => Promise.resolve(result));
+    }
+    return spy;
+  };
 
   it('ignores incomplete results by default, without a second axe.run call', async () => {
-    const runSpy = vi
-      .spyOn(axeCore, 'run')
-      .mockImplementationOnce(axeRunResolving([], []));
+    const runSpy = spyOnAxeRun(mockAxeResults([], []));
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     try {
@@ -532,10 +539,10 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
   it.each(['color-contrast', 'link-in-text-block'])(
     'with incomplete: "warn", logs an incomplete %s result without failing',
     async (ruleId) => {
-      const runSpy = vi
-        .spyOn(axeCore, 'run')
-        .mockImplementationOnce(axeRunResolving([], []))
-        .mockImplementationOnce(axeRunResolving([], [mockResult(ruleId)]));
+      const runSpy = spyOnAxeRun(
+        mockAxeResults([], []),
+        mockAxeResults([], [mockResult(ruleId)]),
+      );
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       try {
@@ -551,10 +558,7 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
   );
 
   it('with incomplete: "warn", does not log when there are no incomplete results', async () => {
-    const runSpy = vi
-      .spyOn(axeCore, 'run')
-      .mockImplementationOnce(axeRunResolving([], []))
-      .mockImplementationOnce(axeRunResolving([], []));
+    const runSpy = spyOnAxeRun(mockAxeResults([], []), mockAxeResults([], []));
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     try {
@@ -568,12 +572,10 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
 
   it('with incomplete: "fail", throws on an incomplete color-contrast result', async () => {
     expectConsole('warn', 'color-contrast');
-    const runSpy = vi
-      .spyOn(axeCore, 'run')
-      .mockImplementationOnce(axeRunResolving([], []))
-      .mockImplementationOnce(
-        axeRunResolving([], [mockResult('color-contrast')]),
-      );
+    const runSpy = spyOnAxeRun(
+      mockAxeResults([], []),
+      mockAxeResults([], [mockResult('color-contrast')]),
+    );
 
     try {
       await expect(
@@ -585,12 +587,10 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
   });
 
   it('with incomplete: "fail", logs but does not fail on an incomplete result for a rule other than color-contrast', async () => {
-    const runSpy = vi
-      .spyOn(axeCore, 'run')
-      .mockImplementationOnce(axeRunResolving([], []))
-      .mockImplementationOnce(
-        axeRunResolving([], [mockResult('link-in-text-block')]),
-      );
+    const runSpy = spyOnAxeRun(
+      mockAxeResults([], []),
+      mockAxeResults([], [mockResult('link-in-text-block')]),
+    );
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     try {
@@ -607,12 +607,10 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
   });
 
   it('still fails on a real violation alongside a logged incomplete result', async () => {
-    const runSpy = vi
-      .spyOn(axeCore, 'run')
-      .mockImplementationOnce(axeRunResolving([mockResult('image-alt')], []))
-      .mockImplementationOnce(
-        axeRunResolving([], [mockResult('link-in-text-block')]),
-      );
+    const runSpy = spyOnAxeRun(
+      mockAxeResults([mockResult('image-alt')], []),
+      mockAxeResults([], [mockResult('link-in-text-block')]),
+    );
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     try {
@@ -627,7 +625,6 @@ describe('expectNoA11yViolations — incomplete result handling (#501)', () => {
       warnSpy.mockRestore();
     }
   });
-  /* oxlint-enable typescript/no-misused-promises */
 });
 
 /**
@@ -646,10 +643,12 @@ describe('expectVisibleFocusIndicator', () => {
   /** Clicks the anchor button, then tabs into the element right after it. */
   const tabInto = async (anchorId: string): Promise<HTMLElement> => {
     await userEvent.click(
-      document.querySelector<HTMLButtonElement>(`#${anchorId}`)!,
+      requireElement(document, `#${anchorId}`, HTMLButtonElement),
     );
     await userEvent.tab();
-    return document.activeElement as HTMLElement;
+    const focused = document.activeElement;
+    assert(focused instanceof HTMLElement, 'expected a focused HTMLElement');
+    return focused;
   };
 
   it('does not throw for a focused element with a visible outline', async () => {
@@ -765,9 +764,7 @@ describe('expectVisibleFocusIndicator', () => {
     const host = mount(
       `<input id="ngx-a11y-focus-unfocused-target" style="outline: 2px solid black;" />`,
     );
-    const target = host.querySelector<HTMLElement>(
-      '#ngx-a11y-focus-unfocused-target',
-    )!;
+    const target = requireElement(host, '#ngx-a11y-focus-unfocused-target');
 
     expect(document.activeElement).not.toBe(target);
     expect(() => {
@@ -794,9 +791,7 @@ describe('expectVisibleFocusIndicator', () => {
     const host = mount(
       `<button type="button" id="ngx-a11y-focus-mouse-target" style="outline: 2px solid black;">Click</button>`,
     );
-    const target = host.querySelector<HTMLElement>(
-      '#ngx-a11y-focus-mouse-target',
-    )!;
+    const target = requireElement(host, '#ngx-a11y-focus-mouse-target');
 
     await userEvent.click(target);
 
@@ -823,12 +818,12 @@ describe('expectVisibleFocusIndicator', () => {
 
     expect(() => {
       expectVisibleFocusIndicator(
-        host.querySelector('#ngx-a11y-focus-within-ring')!,
+        requireElement(host, '#ngx-a11y-focus-within-ring'),
       );
     }).not.toThrow();
     expect(() => {
       expectVisibleFocusIndicator(
-        host.querySelector('#ngx-a11y-focus-within-idle')!,
+        requireElement(host, '#ngx-a11y-focus-within-idle'),
       );
     }).toThrow(/:focus-within/u);
   });

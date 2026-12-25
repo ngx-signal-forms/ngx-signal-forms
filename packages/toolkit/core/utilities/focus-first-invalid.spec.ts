@@ -195,8 +195,8 @@ describe('focusFirstInvalid', () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
         // suppress the warning output during the test run
       });
-      const hiddenSpy = vi.fn();
-      const disabledSpy = vi.fn();
+      const hiddenSpy = vi.fn<() => void>();
+      const disabledSpy = vi.fn<() => void>();
 
       const mockField = createMockFieldWithErrors([
         createMockError(hiddenSpy, { hidden: true }),

@@ -24,6 +24,7 @@ import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { create, enforce, only, test, warn } from 'vest';
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest';
+import { createMessageSelector } from './message-selector.fixture';
 import { validateVest, validateVestWarnings } from './validate-vest';
 import {
   type VestFieldExclusion,
@@ -2006,12 +2007,12 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
       run: ({ email }) => {
         const settled: VestResultLike = {
           isPending: () => false,
-          getErrors: () => ({}),
-          getWarnings: () => ({
+          getErrors: createMessageSelector({}),
+          getWarnings: createMessageSelector({
             ...syncWarnings,
             email: [`Warning for ${email}`],
           }),
-        } as unknown as VestResultLike;
+        };
         const run = new Promise<VestResultLike>((resolve) => {
           release.set(email, () => {
             resolve(settled);

@@ -3,6 +3,7 @@ import { NgxSignalFormControl } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
 import { assert, describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 const mockField = () => {
   const fieldState = {
@@ -30,15 +31,16 @@ describe('NgxFormFieldWrapper — combobox field chrome', () => {
       },
     );
 
-    const content = container.querySelector<HTMLElement>(
+    const content = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__content',
     );
-    const trigger = container.querySelector<HTMLElement>('#framework');
+    const trigger = requireElement(container, '#framework');
 
-    const contentStyle = getComputedStyle(content!);
+    const contentStyle = getComputedStyle(content);
     expect(parseFloat(contentStyle.borderTopWidth)).toBeGreaterThan(0);
 
-    const triggerStyle = getComputedStyle(trigger!);
+    const triggerStyle = getComputedStyle(trigger);
     expect(parseFloat(triggerStyle.borderTopWidth)).toBe(0);
     expect(
       triggerStyle.outlineStyle === 'none' ||
@@ -101,19 +103,18 @@ describe('NgxFormFieldWrapper — combobox field chrome', () => {
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    );
-    const content = container.querySelector<HTMLElement>(
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const content = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__content',
     );
 
-    expect(wrapper!.getAttribute('data-ngx-signal-form-control-kind')).toBe(
+    expect(wrapper.getAttribute('data-ngx-signal-form-control-kind')).toBe(
       'composite',
     );
     expect(wrapper).not.toHaveClass('ngx-signal-form-field-wrapper--textual');
 
-    const contentStyle = getComputedStyle(content!);
+    const contentStyle = getComputedStyle(content);
     expect(parseFloat(contentStyle.borderTopWidth)).toBe(0);
   });
 });

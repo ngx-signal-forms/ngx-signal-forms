@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { finishRunningAnimations } from '../testing/a11y-internal';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 import { NgxFormFieldset } from './form-fieldset';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -56,10 +57,8 @@ async function renderWrapper(surfaceStyle: string) {
   );
   await TestBed.inject(ApplicationRef).whenStable();
   return {
-    box: container.querySelector<HTMLElement>(
-      '.ngx-signal-form-field-wrapper__content',
-    )!,
-    label: container.querySelector<HTMLElement>('label[for="contrast-name"]')!,
+    box: requireElement(container, '.ngx-signal-form-field-wrapper__content'),
+    label: requireElement(container, 'label[for="contrast-name"]'),
   };
 }
 
@@ -71,7 +70,7 @@ async function renderFieldset(surfaceStyle: string) {
       componentProperties: { fieldset: validFieldset() },
     },
   );
-  return container.querySelector<HTMLElement>('ngx-form-fieldset')!;
+  return requireElement(container, 'ngx-form-fieldset');
 }
 
 describe('prefers-contrast: more', () => {

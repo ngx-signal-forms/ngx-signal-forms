@@ -10,6 +10,7 @@ import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '../testing/a11y-internal';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * #760: the computed accessible description of a wrapped control with an
@@ -77,7 +78,7 @@ describe('NgxFormFieldWrapper — feedback ids in the accessibility tree (#760)'
     const { container, fixture } = await render(DescriptionHost);
     const appRef = TestBed.inject(ApplicationRef);
     await appRef.whenStable();
-    const bio = container.querySelector<HTMLTextAreaElement>('#bio')!;
+    const bio = requireElement(container, '#bio', HTMLTextAreaElement);
     const setBio = async (value: string) => {
       fixture.componentInstance.bioForm.bio().value.set(value);
       await appRef.whenStable();

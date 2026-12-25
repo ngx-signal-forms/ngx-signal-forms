@@ -55,19 +55,22 @@ export function allowConsole(level: ConsoleLevel, text: string): void {
 export function installConsoleGuard(): void {
   for (const level of LEVELS) {
     console[level] = (...args: readonly unknown[]): void => {
-      const message = args.map(String).join(' ');
-      const matches = expected.filter(
-        (entry) => entry.level === level && message.includes(entry.text),
-      );
-      for (const match of matches) match.seen = true;
-      if (matches.length === 0) {
-        unexpected.push(`console.${level}: ${message}`);
-      }
+      recordMessage(level, args.map(String).join(' '));
     };
   }
 
   afterEach(reportProblems);
   afterAll(reportProblems);
+}
+
+function recordMessage(level: ConsoleLevel, message: string): void {
+  const matches = expected.filter(
+    (entry) => entry.level === level && message.includes(entry.text),
+  );
+  for (const match of matches) match.seen = true;
+  if (matches.length === 0) {
+    unexpected.push(`console.${level}: ${message}`);
+  }
 }
 
 function reportProblems(): void {

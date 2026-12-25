@@ -59,7 +59,7 @@ describe('createOnInvalidHandler', () => {
   });
 
   it('should call focusFirstInvalid by default', () => {
-    const focusSpy = vi.fn();
+    const focusSpy = vi.fn<() => void>();
     const mockFieldTree = createMockFieldTree([createMockError(focusSpy)]);
 
     const handler = createOnInvalidHandler();
@@ -105,7 +105,7 @@ describe('createOnInvalidHandler', () => {
       afterInvalid(_field: FieldTree<unknown>): void {},
     };
     const afterInvalid = vi.spyOn(callbacks, 'afterInvalid');
-    const focusSpy = vi.fn();
+    const focusSpy = vi.fn<() => void>();
     const mockFieldTree = createMockFieldTree([createMockError(focusSpy)]);
 
     const handler = createOnInvalidHandler({

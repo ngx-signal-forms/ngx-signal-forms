@@ -4,7 +4,15 @@ import { FormField, form, required, schema } from '@angular/forms/signals';
 import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { NgxFormFieldHint } from '@ngx-signal-forms/toolkit/assistive';
 import { render } from '@testing-library/angular';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import {
   allowConsole,
   expectConsole,
@@ -327,7 +335,7 @@ describe('NgxFormFieldWrapper field name', () => {
     // children read it during the first change-detection pass, before the
     // write phase filled in the control id, so the error fired even for
     // correctly configured fields. The diagnostic now runs in the write phase.
-    let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+    let consoleErrorSpy: MockInstance<typeof console.error>;
 
     beforeEach(() => {
       consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {

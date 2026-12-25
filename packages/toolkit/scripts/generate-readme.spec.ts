@@ -94,10 +94,11 @@ describe('published README links', () => {
     });
 
     it('leaves no packed README with a link that fails to resolve in the tarball', () => {
-      dir = mkdtempSync(join(tmpdir(), 'generate-readme-'));
+      const root = mkdtempSync(join(tmpdir(), 'generate-readme-'));
+      dir = root;
       const write = (path: string, text: string) => {
-        mkdirSync(join(dir!, path, '..'), { recursive: true });
-        writeFileSync(join(dir!, path), text);
+        mkdirSync(join(root, path, '..'), { recursive: true });
+        writeFileSync(join(root, path), text);
       };
       write('README.md', '[Docs](docs/A.md)');
       write(
@@ -106,9 +107,9 @@ describe('published README links', () => {
       );
       write('dist/README.md', '');
       write('dist/vest/README.md', 'copied by ng-packagr');
-      const distRoot = join(dir, 'dist');
+      const distRoot = join(root, 'dist');
 
-      writePublishedReadmes({ root: dir, distRoot, ref: 'abc123' });
+      writePublishedReadmes({ root, distRoot, ref: 'abc123' });
 
       expect(readFileSync(join(distRoot, 'vest/README.md'), 'utf8')).toBe(
         `[Doc](${base}docs/A.md) [Home](../README.md) [Theme](${base}packages/toolkit/form-field/THEMING.md)`,
