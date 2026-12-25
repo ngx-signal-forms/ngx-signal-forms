@@ -188,6 +188,7 @@ export class NgxSignalFormAutoAria {
     const fieldState =
       typeof field === 'function' ? field() : this.#formField.state();
 
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Angular types the state as non-null, but it can be missing before the binding exists.
     return fieldState ?? null;
   }
 
@@ -887,6 +888,7 @@ export class NgxSignalFormAutoAria {
       if (this.#destroyRef.destroyed || !target.isConnected) return;
 
       const described = target.getAttribute('aria-describedby')?.split(/\s+/u);
+      // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the target is connected, so its root is a document or a shadow root.
       const root = target.getRootNode() as Document | ShadowRoot;
       const missing = this.#managedDescribedByIds().find(
         (id) => described?.includes(id) && root.getElementById(id) === null,

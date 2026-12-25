@@ -125,9 +125,11 @@ function* walkLeaves(node: AnyFieldTree): Generator<AnyFieldTree> {
     // subfields yield `[key, childTree]` tuples.
     const child: AnyFieldTree | undefined =
       typeof entry === 'function'
-        ? (entry as AnyFieldTree)
+        ? // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the only callable a field tree yields is a child field tree.
+          (entry as AnyFieldTree)
         : Array.isArray(entry)
-          ? (entry[1] as AnyFieldTree | undefined)
+          ? // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- an object node yields `[key, childTree]` tuples.
+            (entry[1] as AnyFieldTree | undefined)
           : undefined;
 
     if (child === undefined) {

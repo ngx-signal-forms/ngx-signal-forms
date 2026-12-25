@@ -110,7 +110,7 @@ export function unwrapValue<T>(value: NgxReactiveOrStatic<T>): T {
 
   // If it's a function but not a Signal, it must be () => T
   if (typeof value === 'function') {
-    // Type assertion needed because TypeScript can't narrow NgxSignalLike properly
+    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- TypeScript cannot narrow `NgxSignalLike` with `typeof`.
     return (value as () => T)();
   }
 

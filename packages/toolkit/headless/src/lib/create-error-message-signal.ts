@@ -277,6 +277,7 @@ export function createErrorMessageSignal(
     // Casting at the boundary is safe — tested via the visibility specs in
     // `create-error-message-signal.spec.ts`.
     const showErrors = createErrorVisibility(
+      // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- see above.
       field as Parameters<typeof createErrorVisibility>[0],
       visibilityOptions,
     );
@@ -299,6 +300,7 @@ export function createErrorMessageSignal(
       configDefault: config.defaultWarningStrategy,
     };
     const showWarnings = createWarningVisibility(
+      // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- same boundary as `showErrors` above.
       field as Parameters<typeof createWarningVisibility>[0],
       warningVisibilityOptions,
     );

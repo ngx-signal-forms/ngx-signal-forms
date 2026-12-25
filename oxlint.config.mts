@@ -737,6 +737,28 @@ export default defineConfig({
       },
     },
     {
+      // Shipped toolkit source has no hit left for these rules, so a new one
+      // is an error (#834). The other projects follow, and then the severity
+      // moves to `rules` above.
+      files: ['packages/toolkit/**/*.ts'],
+      excludeFiles: toolkitTestFiles,
+      rules: {
+        '@typescript-eslint/no-unnecessary-condition': 'error',
+        '@typescript-eslint/no-unsafe-argument': 'error',
+        '@typescript-eslint/no-unsafe-assignment': 'error',
+        '@typescript-eslint/no-unsafe-call': 'error',
+        '@typescript-eslint/no-unsafe-member-access': 'error',
+        '@typescript-eslint/no-unsafe-return': 'error',
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
+        '@typescript-eslint/strict-boolean-expressions': [
+          'error',
+          strictBooleanOptions,
+        ],
+        'unicorn/consistent-function-scoping': 'error',
+        'unicorn/prefer-dom-node-remove': 'error',
+      },
+    },
+    {
       files: ['apps/*-e2e/**/*.ts'],
       jsPlugins: ['eslint-plugin-playwright'],
       rules: {

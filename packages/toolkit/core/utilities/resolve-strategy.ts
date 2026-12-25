@@ -18,16 +18,16 @@ import { createCascadingResolver } from './cascading-resolver';
  * 3. config default strategy
  * 4. terminal fallback `'on-touch'`
  */
-function resolveCascade<T extends ResolvedErrorDisplayStrategy>(
-  inputStrategy: T | 'inherit' | null | undefined,
-  contextStrategy: T | null | undefined,
-  configDefault: T | null | undefined,
-): T {
-  return createCascadingResolver<T>({
+function resolveCascade(
+  inputStrategy: ErrorDisplayStrategy | null | undefined,
+  contextStrategy: ResolvedErrorDisplayStrategy | null | undefined,
+  configDefault: ResolvedErrorDisplayStrategy | null | undefined,
+): ResolvedErrorDisplayStrategy {
+  return createCascadingResolver<ResolvedErrorDisplayStrategy>({
     input: inputStrategy === 'inherit' ? null : inputStrategy,
     context: contextStrategy,
     configDefault,
-    fallback: 'on-touch' as T,
+    fallback: 'on-touch',
   });
 }
 
@@ -43,7 +43,7 @@ export function resolveStrategyFromContext(
   formContext: NgxSignalFormContext | undefined,
   configDefault?: ResolvedErrorDisplayStrategy | null,
 ): ResolvedErrorDisplayStrategy {
-  return resolveCascade<ResolvedErrorDisplayStrategy>(
+  return resolveCascade(
     inputStrategy,
     formContext?.errorStrategy(),
     configDefault,
@@ -62,7 +62,7 @@ export function resolveWarningStrategyFromContext(
   formContext: NgxSignalFormContext | undefined,
   configDefault?: ResolvedWarningDisplayStrategy | null,
 ): ResolvedWarningDisplayStrategy {
-  return resolveCascade<ResolvedWarningDisplayStrategy>(
+  return resolveCascade(
     inputStrategy,
     formContext?.warningStrategy(),
     configDefault,

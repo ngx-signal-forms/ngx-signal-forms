@@ -79,12 +79,12 @@ export function injectIsEditingField(): (fieldState: unknown) => boolean {
   return (fieldState) => {
     const element = editedControl();
     if (element === null) return false;
-    const bindings = (
-      fieldState as
-        | Partial<Pick<FieldState<unknown>, 'formFieldBindings'>>
-        | null
-        | undefined
-    )?.formFieldBindings?.();
+    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the visibility factories accept partial states, so the optional chain checks the one member it reads.
+    const state = fieldState as
+      | Partial<Pick<FieldState<unknown>, 'formFieldBindings'>>
+      | null
+      | undefined;
+    const bindings = state?.formFieldBindings?.();
     return (
       bindings?.some((binding) => binding.element.contains(element)) ?? false
     );
