@@ -103,6 +103,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "dependsOn": ["test-node"],
       "inputs": [
         "...",
         "{workspaceRoot}/.github/workflows/publish.yml",
@@ -111,6 +112,16 @@
       "outputs": ["{projectRoot}/.vitest/report-jsdom"],
       "options": {
         "command": "vitest run --config vitest.jsdom.config.mts",
+        "cwd": "packages/toolkit"
+      }
+    },
+    "test-node": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production", { "env": "CI" }],
+      "outputs": ["{projectRoot}/.vitest/report-node"],
+      "options": {
+        "command": "vitest run --config vitest.node.config.mts",
         "cwd": "packages/toolkit"
       }
     },

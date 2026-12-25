@@ -15,13 +15,14 @@ Run it with `pnpm nx test demo`. Keep the guide and the spec in sync.
 [ADR-0004](./decisions/0004-wcag22-testing-strategy.md) explains why axe scans
 run in browser mode and the other specs run in jsdom.
 
-## Toolkit specs: jsdom or browser
+## Toolkit specs: jsdom, browser or Node
 
-The toolkit has two Vitest projects. `pnpm nx test toolkit` runs `*.spec.ts`
-in jsdom. `pnpm nx run toolkit:test-browser` runs `*.browser.spec.ts` in
-Chromium. jsdom builds the DOM but does not render it. It has no layout, does
-not apply component stylesheets, does not evaluate media queries, and has no
-accessibility tree.
+The toolkit has three Vitest projects. `pnpm nx test toolkit` runs `*.spec.ts`
+in jsdom, and first runs `*.node.spec.ts` in plain Node through the
+`toolkit:test-node` target. `pnpm nx run toolkit:test-browser` runs
+`*.browser.spec.ts` in Chromium. jsdom builds the DOM but does not render it.
+It has no layout, does not apply component stylesheets, does not evaluate media
+queries, and has no accessibility tree.
 
 Write a `*.browser.spec.ts` when an assertion depends on one of these. The
 example specs are under `packages/toolkit/`.
@@ -37,7 +38,15 @@ example specs are under `packages/toolkit/`.
 
 Everything else stays in jsdom. That includes signals, error strategies, DI,
 ARIA attribute values and ids, rendered text, classes, data attributes and
-dev-mode warnings. Both projects use `@testing-library/angular`.
+dev-mode warnings. The jsdom and browser projects use
+`@testing-library/angular`.
+
+Write a `*.node.spec.ts` for server markup. It has no global `document` or
+`window`, so toolkit code that reads one of them fails the render.
+`form-field/server-render.node.spec.ts` renders a form through
+`@angular/platform-server`. `form-field/hydration.browser.spec.ts` hydrates the
+same form in Chromium. Its `commands.renderOnServer(host)` call renders the
+markup in Node.
 
 Three cases need care:
 
@@ -97,9 +106,10 @@ Put the file filter after `--`. Vitest does not know `--testFile`.
 Nx test targets run once by default. Add `--watch` after `--` for an
 interactive watch run, and skip the Nx cache so the task starts, for example
 `pnpm nx test demo --skip-nx-cache -- --watch`.
-The toolkit keeps separate explicit jsdom and browser targets because the
+The toolkit keeps separate explicit jsdom, Node and browser targets because the
 Nx Vitest plugin discovers standard `vitest.config.*` filenames, not the
-toolkit's two custom config names.
+toolkit's three custom config names. `toolkit:test` runs `toolkit:test-node`
+first and does not pass its file filter on.
 
 Nx 24 selects affected tasks from their inputs in local runs and CI.
 Use `pnpm nx affected -t build test --explain` to inspect the selection.
@@ -113,6 +123,7 @@ change can still select a build as a project-configuration change; use
 | Project               | Command                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------ |
 | Toolkit, jsdom        | `pnpm nx test toolkit -- core/utilities/error-strategies.spec.ts`                          |
+| Toolkit, Node         | `pnpm nx run toolkit:test-node -- form-field/server-render`                                |
 | Toolkit, browser      | `pnpm nx run toolkit:test-browser -- form-field/form-field-wrapper`                        |
 | Demo                  | `pnpm nx test demo -- wizard.schemas`                                                      |
 | Demo, other timezones | `pnpm nx run demo:test-timezones`                                                          |
@@ -180,6 +191,7 @@ Per project:
 | Project          | Command                                                                |
 | ---------------- | ---------------------------------------------------------------------- |
 | Toolkit, jsdom   | `pnpm nx run toolkit:test --skip-nx-cache -- --since-last-run`         |
+| Toolkit, Node    | `pnpm nx run toolkit:test-node --skip-nx-cache -- --since-last-run`    |
 | Toolkit, browser | `pnpm nx run toolkit:test-browser --skip-nx-cache -- --since-last-run` |
 | Demo             | `pnpm nx test demo --skip-nx-cache -- --since-last-run`                |
 

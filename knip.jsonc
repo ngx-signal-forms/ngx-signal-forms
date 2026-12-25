@@ -76,7 +76,7 @@
       ],
       "project": ["**/*.{cjs,mjs,ts,mts}", "!api-reports/**"],
       "vitest": {
-        "config": ["vitest.{jsdom,browser}.config.mts"],
+        "config": ["vitest.{jsdom,browser,node}.config.mts"],
       },
       "ignoreDependencies": [
         // An optional peer that only the `vest` entry point imports.

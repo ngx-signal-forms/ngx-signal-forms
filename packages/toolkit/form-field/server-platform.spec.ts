@@ -20,18 +20,19 @@ import { NgxFormFieldWrapper } from './form-field-wrapper';
  *
  * A Node render pass has no `HTMLElement` constructor family on the global
  * object, so a bare `value instanceof HTMLElement` throws a `ReferenceError`
- * rather than returning `false`. This repo has no `platform-server` harness
- * (see the same note in `assistive/hint.spec.ts`), so the condition is
- * approximated: the constructors and `MutationObserver` are stubbed away
- * while a jsdom render runs.
+ * rather than returning `false`. These specs stub the constructors and
+ * `MutationObserver` away while a jsdom render runs.
  *
  * What this proves: construction, the render hooks (they DO run here, jsdom
  * is a browser platform) and the DOM helpers survive without those globals.
+ * A server render skips the render hooks, so only this file runs them without
+ * the constructors.
  *
- * What it does not prove: server markup, that render hooks are skipped on a
- * server, that no `document` or `window` is read during construction, or
- * hydration (matching ids and classes between server and client output).
- * Nothing in the repo tests those.
+ * Two other specs use `@angular/platform-server`:
+ * - `server-render.node.spec.ts` checks the server markup, and that the render
+ *   reads no global `document` or `window`.
+ * - `hydration.browser.spec.ts` checks that Chromium hydrates that markup
+ *   without a mismatch.
  */
 @Component({
   selector: 'ngx-test-server-host',

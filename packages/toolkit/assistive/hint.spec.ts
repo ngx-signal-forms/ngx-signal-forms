@@ -300,16 +300,12 @@ describe('NgxFormFieldHint', () => {
     });
   });
 
-  describe('SSR/hydration parity (approximation)', () => {
+  describe('Generated id stability', () => {
     /**
-     * This repo has no `renderApplication`/`platform-server` SSR harness for
-     * the toolkit yet, so these specs approximate hydration parity: they
-     * assert the id resolved at first render is already the final, stable
-     * id — i.e. a later change-detection pass (standing in for the client
-     * picking up server-rendered markup during hydration) never produces a
-     * *different* id for the same inputs. A module-scoped `createUniqueId`
-     * counter or a value that only "settles" after the first render would
-     * fail this and would also mismatch across the server/client boundary.
+     * The id at first render is already the final id. A later change-detection
+     * pass must not mint a new one, because `aria-describedby` would then name
+     * the old id. `form-field/hydration.browser.spec.ts` checks that the ids
+     * match between real server markup and the hydrated page.
      */
     it('keeps a generated fallback id stable across change-detection passes', async () => {
       const { container, detectChanges } = await render(

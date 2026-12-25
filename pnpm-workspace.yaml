@@ -115,6 +115,7 @@ catalogs:
     '@angular/core': 22.3.3
     '@angular/forms': 22.3.3
     '@angular/platform-browser': 22.3.3
+    '@angular/platform-server': 22.3.3
     '@angular/router': 22.3.3
   angular-build:
     '@angular-devkit/core': '22.3.1'
