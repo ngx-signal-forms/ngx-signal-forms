@@ -9,6 +9,7 @@ import {
   type FieldTree,
 } from '@angular/forms/signals';
 import { render, screen } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {

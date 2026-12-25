@@ -7,8 +7,8 @@ import { installConsoleGuard } from './core/utilities/testing/console-guard';
 
 // No `@testing-library/jest-dom` import here: `@vitest/browser` ships the same
 // DOM matchers (`toHaveClass`, `toHaveAttribute`, `toBeVisible`, ...) and adds
-// them to `expect` in browser mode. The jsdom project imports jest-dom in
-// `test-setup.ts`.
+// them to `expect` in browser mode. The jsdom specs that use these matchers
+// import jest-dom themselves.
 
 installConsoleGuard();
 setupTestBed({

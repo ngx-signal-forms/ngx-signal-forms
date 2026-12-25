@@ -11,6 +11,7 @@ import {
   NgxFormFieldHint,
 } from '@ngx-signal-forms/toolkit/assistive';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
 

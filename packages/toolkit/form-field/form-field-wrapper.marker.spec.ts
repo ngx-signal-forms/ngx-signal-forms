@@ -12,6 +12,7 @@ import {
   requiredFromStandardSchema,
 } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectConsole } from '../core/utilities/testing/console-guard';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
