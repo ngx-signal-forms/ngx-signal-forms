@@ -44,7 +44,10 @@ const toolkitEntryLayers = {
 
 type ToolkitEntry = keyof typeof toolkitEntryLayers;
 
-const toolkitEntries = Object.keys(toolkitEntryLayers) as ToolkitEntry[];
+const isToolkitEntry = (name: string): name is ToolkitEntry =>
+  Object.hasOwn(toolkitEntryLayers, name);
+
+const toolkitEntries = Object.keys(toolkitEntryLayers).filter(isToolkitEntry);
 
 /** The entries that have a folder below `packages/toolkit`. */
 const toolkitEntryFolders = toolkitEntries.filter((entry) => entry !== 'root');
@@ -743,8 +746,7 @@ export default defineConfig({
     },
     {
       // A non-null assertion in shipped or demo source hides a real
-      // `undefined`. Specs keep the warning: a failed assumption there fails
-      // the test, not a user.
+      // `undefined`. This override skips specs and e2e projects.
       files: ['packages/**/*.ts', 'apps/*/src/**/*.ts', 'tools/**/*.ts'],
       excludeFiles: [...toolkitTestFiles, 'apps/*-e2e/**'],
       rules: {
@@ -774,6 +776,61 @@ export default defineConfig({
       },
     },
     {
+      // The demo apps and libraries have no hit left for these rules, specs
+      // included, so a new one is an error (#834).
+      files: ['apps/**/*.ts', 'packages/demo/**/*.ts'],
+      excludeFiles: ['apps/*-e2e/**'],
+      rules: {
+        '@typescript-eslint/ban-types': 'error',
+        '@typescript-eslint/consistent-return': 'error',
+        '@typescript-eslint/no-non-null-assertion': 'error',
+        '@typescript-eslint/no-unnecessary-type-assertion': 'error',
+        '@typescript-eslint/no-unsafe-argument': 'error',
+        '@typescript-eslint/no-unsafe-assignment': 'error',
+        '@typescript-eslint/no-unsafe-call': 'error',
+        '@typescript-eslint/no-unsafe-member-access': 'error',
+        '@typescript-eslint/no-unsafe-return': 'error',
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
+        '@typescript-eslint/strict-boolean-expressions': [
+          'error',
+          strictBooleanOptions,
+        ],
+        'max-depth': 'error',
+        'no-shadow': 'error',
+      },
+    },
+    {
+      // The same, for the two rules that specs turn off above.
+      files: ['apps/**/*.ts', 'packages/demo/**/*.ts'],
+      excludeFiles: ['apps/*-e2e/**', '**/*.spec.ts'],
+      rules: {
+        '@typescript-eslint/no-unnecessary-condition': 'error',
+        'unicorn/consistent-function-scoping': 'error',
+      },
+    },
+    {
+      // e2e projects (#834). A `!` or a cast there can let a test run past a
+      // missing element or a changed response.
+      files: ['apps/*-e2e/**/*.ts'],
+      rules: {
+        '@typescript-eslint/no-non-null-assertion': 'error',
+        '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      },
+    },
+    {
+      // Repository tools (#834). `console-guard.spec.ts` keeps the spec rules.
+      files: ['tools/**/*.{ts,mts,js,mjs,cjs}'],
+      excludeFiles: ['**/*.spec.ts'],
+      rules: {
+        '@typescript-eslint/no-confusing-void-expression': 'error',
+        '@typescript-eslint/no-unnecessary-condition': 'error',
+        'max-depth': 'error',
+        'no-shadow': 'error',
+        'oxc/no-accumulating-spread': 'error',
+        'unicorn/consistent-function-scoping': 'error',
+      },
+    },
+    {
       files: ['apps/*-e2e/**/*.ts'],
       jsPlugins: ['eslint-plugin-playwright'],
       rules: {
@@ -794,6 +851,14 @@ export default defineConfig({
       files: ['packages/demo/spartan-ui/**/*.ts'],
       rules: {
         'no-underscore-dangle': 'off',
+        // `utils/hlm.ts` uses `Object` as a type, nests its observer callback
+        // deeply and reads an untyped `ElementRef`.
+        '@typescript-eslint/ban-types': 'off',
+        '@typescript-eslint/no-unsafe-argument': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-call': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off',
+        'max-depth': 'off',
         '@typescript-eslint/no-non-null-assertion': 'off',
         '@typescript-eslint/no-unsafe-type-assertion': 'off',
         '@typescript-eslint/no-unnecessary-condition': 'off',
