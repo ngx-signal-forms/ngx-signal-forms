@@ -180,14 +180,18 @@ export default defineConfig({
     'jsdoc',
     'vitest',
   ],
-  // No rule is a warning. The lint targets and the pre-commit hook run with
-  // `--deny-warnings`, so a warning would fail them like an error does.
+  // No rule is a warning. The lint targets and the pre-commit and pre-push
+  // hooks run with `--deny-warnings`, so a warning would fail them like an
+  // error does.
   categories: {
     correctness: 'error',
     suspicious: 'error',
     pedantic: 'error',
     perf: 'error',
-    nursery: 'error',
+    // `nursery` rules are still in development and may change. Dependabot
+    // updates oxlint and merges on green CI, so a new or changed nursery rule
+    // would block that update. The ones in use are listed in `rules` below.
+    nursery: 'off',
     // `style` intentionally off — oxfmt handles formatting concerns.
     // `restriction` intentionally off — opt into individual restriction
     // rules below (e.g. `no-explicit-any`) rather than enabling wholesale.
@@ -247,6 +251,17 @@ export default defineConfig({
     // handles formatting — these are structural, not whitespace).
     '@typescript-eslint/prefer-readonly': 'error',
     '@typescript-eslint/consistent-type-exports': 'error',
+
+    // Opt-ins from the `nursery` category (kept off as a whole).
+    '@typescript-eslint/no-unnecessary-condition': 'error',
+    '@typescript-eslint/prefer-optional-chain': 'error',
+    'import/export': 'error',
+    'import/named': 'error',
+    'no-undef': 'error',
+    'no-unreachable-loop': 'error',
+    'no-useless-assignment': 'error',
+    'promise/no-return-in-finally': 'error',
+    'unicorn/no-useless-iterator-to-array': 'error',
 
     // `== null` is the one loose comparison in use: it tests null and
     // undefined together. Every other loose comparison is an error.
@@ -357,7 +372,6 @@ export default defineConfig({
 
     // Rules auto-enabled via category and therefore NOT listed here:
     //   - `strict-void-return` → via `pedantic`
-    //   - `no-unnecessary-condition`, `prefer-optional-chain` → via `nursery`
     //   - `jsdoc/check-tag-names`, `vitest/no-focused-tests`,
     //     `vitest/no-disabled-tests` → via `correctness: error`
   },
