@@ -641,10 +641,7 @@ test.describe('Custom Signal Forms Controls', () => {
             return element;
           };
 
-          const read = (el: Element | null) => {
-            if (!el) {
-              return null;
-            }
+          const read = (el: Element) => {
             const style = getComputedStyle(el);
             return {
               fontSize: style.fontSize,

@@ -10,10 +10,7 @@ const draftBody = z.object({
   traveler: travelerPart,
   destinations: destinationsPart,
   inProgress: z
-    .object({
-      traveler: travelerPart.optional(),
-      destinations: destinationsPart.optional(),
-    })
+    .object({ traveler: travelerPart, destinations: destinationsPart })
     .optional(),
 });
 
@@ -494,7 +491,7 @@ test.describe('Advanced Wizard Demo', () => {
         return (
           response.ok() &&
           body.traveler.firstName === '' &&
-          body.inProgress?.traveler?.firstName === 'John'
+          body.inProgress?.traveler.firstName === 'John'
         );
       },
       { timeout: 15000 },
@@ -546,7 +543,7 @@ test.describe('Advanced Wizard Demo', () => {
         return (
           response.ok() &&
           body.destinations[0]?.city === '' &&
-          body.inProgress?.destinations?.[0]?.city === 'Tokyo'
+          body.inProgress?.destinations[0]?.city === 'Tokyo'
         );
       },
       { timeout: 15000 },
