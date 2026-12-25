@@ -15,11 +15,12 @@ import { BaseFormPage } from './base-form.page';
  */
 const PREFILL_DELAY_MS = 400;
 
-/**
- * Global hook name installed by {@link ServerIntegrationPage.holdPrefillTimer}
- * for {@link ServerIntegrationPage.releasePrefillTimer} to call.
- */
-const RELEASE_HOOK = '__ngxE2EReleasePrefillTimer';
+declare global {
+  interface Window {
+    /** Set by `holdPrefillTimer()`, called by `releasePrefillTimer()`. */
+    ngxE2EReleasePrefillTimer?: () => void;
+  }
+}
 
 /**
  * Page Object for "Advanced - Server Integration" demo
@@ -111,20 +112,23 @@ export class ServerIntegrationPage extends BaseFormPage {
    * Must be called before {@link goto}.
    */
   async holdPrefillTimer(): Promise<void> {
-    await this.page.addInitScript(
-      ({ delayMs, releaseHookName }) => {
-        const originalSetTimeout = window.setTimeout.bind(window);
-        let held: { handler: TimerHandler; args: unknown[] } | undefined;
+    await this.page.addInitScript((delayMs) => {
+      const originalSetTimeout = window.setTimeout.bind(window);
+      let held: { handler: TimerHandler; args: unknown[] } | undefined;
 
-        (window as unknown as Record<string, () => void>)[releaseHookName] =
-          () => {
-            if (held) {
-              originalSetTimeout(held.handler, 0, ...held.args);
-              held = undefined;
-            }
-          };
+      window.ngxE2EReleasePrefillTimer = () => {
+        if (held) {
+          originalSetTimeout(held.handler, 0, ...held.args);
+          held = undefined;
+        }
+      };
 
-        window.setTimeout = ((
+      // `defineProperty`, because the stub does not have the overloads that
+      // the `setTimeout` type lists.
+      Object.defineProperty(window, 'setTimeout', {
+        configurable: true,
+        writable: true,
+        value: (
           handler: TimerHandler,
           timeout?: number,
           ...args: unknown[]
@@ -135,24 +139,21 @@ export class ServerIntegrationPage extends BaseFormPage {
             // later 400ms call (e.g. Save/Reload, which share the same
             // simulated latency) is ever intercepted.
             window.setTimeout = originalSetTimeout;
-            return 0 as unknown as ReturnType<typeof window.setTimeout>;
+            return 0;
           }
           return originalSetTimeout(handler, timeout, ...args);
-        }) as typeof window.setTimeout;
-      },
-      { delayMs: PREFILL_DELAY_MS, releaseHookName: RELEASE_HOOK },
-    );
+        },
+      });
+    }, PREFILL_DELAY_MS);
   }
 
   /** Releases the `setTimeout` held by {@link holdPrefillTimer}, letting the prefill resolve. */
   async releasePrefillTimer(): Promise<void> {
-    await this.page.evaluate((releaseHookName) => {
-      const release = (
-        window as unknown as Record<string, (() => void) | undefined>
-      )[releaseHookName];
-      if (!release) throw new Error(`Missing release hook ${releaseHookName}`);
+    await this.page.evaluate(() => {
+      const release = window.ngxE2EReleasePrefillTimer;
+      if (!release) throw new Error('Missing the prefill release hook');
       release();
-    }, RELEASE_HOOK);
+    });
   }
 
   /**

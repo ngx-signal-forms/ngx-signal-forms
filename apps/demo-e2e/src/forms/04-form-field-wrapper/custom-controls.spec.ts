@@ -24,6 +24,15 @@ async function readVisibleBorderColor(content: Locator): Promise<string> {
   });
 }
 
+/** The bounding box of a locator. Throws when the element has none. */
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (box === null) {
+    throw new Error(`No bounding box for ${locator.toString()}`);
+  }
+  return box;
+}
+
 /**
  * Tests for Custom Controls demo page.
  * Route: /form-field-wrapper/custom-controls
@@ -624,6 +633,14 @@ test.describe('Custom Signal Forms Controls', () => {
           }`,
         });
         const metrics = await page.productNameInput.evaluate((nativeEl) => {
+          const find = (selector: string): Element => {
+            const element = document.querySelector(selector);
+            if (element === null) {
+              throw new Error(`No element matches ${selector}`);
+            }
+            return element;
+          };
+
           const read = (el: Element | null) => {
             if (!el) {
               return null;
@@ -641,16 +658,14 @@ test.describe('Custom Signal Forms Controls', () => {
             productName: read(nativeEl),
             productNamePlaceholder: getComputedStyle(nativeEl, '::placeholder')
               .color,
-            framework: read(document.querySelector('#framework')),
+            framework: read(find('#framework')),
             frameworkPlaceholder: getComputedStyle(
-              document.querySelector('#framework') as Element,
+              find('#framework'),
               '::placeholder',
             ).color,
-            frameworkSelect: read(document.querySelector('#frameworkSelect')),
+            frameworkSelect: read(find('#frameworkSelect')),
             frameworkSelectPlaceholder: getComputedStyle(
-              document.querySelector(
-                '#frameworkSelect .select__value--placeholder',
-              ) as Element,
+              find('#frameworkSelect .select__value--placeholder'),
             ).color,
           };
         });
@@ -1305,21 +1320,16 @@ test.describe('Custom Signal Forms Controls', () => {
       await expect(page.birthDatePopup).toBeVisible();
 
       const [popupBox, triggerBox] = await Promise.all([
-        page.birthDatePopup.boundingBox(),
-        page.birthDateTrigger.boundingBox(),
+        boxOf(page.birthDatePopup),
+        boxOf(page.birthDateTrigger),
       ]);
 
-      expect(popupBox).not.toBeNull();
-      expect(triggerBox).not.toBeNull();
-
       const inlineOverlap =
-        Math.min(
-          popupBox!.x + popupBox!.width,
-          triggerBox!.x + triggerBox!.width,
-        ) - Math.max(popupBox!.x, triggerBox!.x);
+        Math.min(popupBox.x + popupBox.width, triggerBox.x + triggerBox.width) -
+        Math.max(popupBox.x, triggerBox.x);
       const blockGap = Math.max(
-        popupBox!.y - (triggerBox!.y + triggerBox!.height),
-        triggerBox!.y - (popupBox!.y + popupBox!.height),
+        popupBox.y - (triggerBox.y + triggerBox.height),
+        triggerBox.y - (popupBox.y + popupBox.height),
         0,
       );
 
@@ -1349,22 +1359,15 @@ test.describe('Custom Signal Forms Controls', () => {
         await expect(wrapper).not.toHaveClass(/ngx-signal-forms-outline/u);
 
         const [contentBox, triggerBox, wrapperBox] = await Promise.all([
-          content.boundingBox(),
-          page.birthDateTrigger.boundingBox(),
-          wrapper.boundingBox(),
+          boxOf(content),
+          boxOf(page.birthDateTrigger),
+          boxOf(wrapper),
         ]);
 
-        expect(contentBox).not.toBeNull();
-        expect(triggerBox).not.toBeNull();
-        expect(wrapperBox).not.toBeNull();
-        expect(triggerBox!.x).toBeGreaterThan(
-          contentBox!.x + contentBox!.width,
-        );
+        expect(triggerBox.x).toBeGreaterThan(contentBox.x + contentBox.width);
         expect(
           Math.abs(
-            triggerBox!.x +
-              triggerBox!.width -
-              (wrapperBox!.x + wrapperBox!.width),
+            triggerBox.x + triggerBox.width - (wrapperBox.x + wrapperBox.width),
           ),
         ).toBeLessThanOrEqual(4);
       });
@@ -1374,19 +1377,16 @@ test.describe('Custom Signal Forms Controls', () => {
         await expect(wrapper).toHaveClass(/ngx-signal-forms-outline/u);
 
         const [contentBox, inputBox, triggerBox] = await Promise.all([
-          content.boundingBox(),
-          page.birthDateInput.boundingBox(),
-          page.birthDateTrigger.boundingBox(),
+          boxOf(content),
+          boxOf(page.birthDateInput),
+          boxOf(page.birthDateTrigger),
         ]);
 
-        expect(contentBox).not.toBeNull();
-        expect(inputBox).not.toBeNull();
-        expect(triggerBox).not.toBeNull();
-        expect(triggerBox!.x).toBeGreaterThanOrEqual(
-          inputBox!.x + inputBox!.width,
+        expect(triggerBox.x).toBeGreaterThanOrEqual(
+          inputBox.x + inputBox.width,
         );
-        expect(triggerBox!.x + triggerBox!.width).toBeLessThanOrEqual(
-          contentBox!.x + contentBox!.width,
+        expect(triggerBox.x + triggerBox.width).toBeLessThanOrEqual(
+          contentBox.x + contentBox.width,
         );
       });
     });
