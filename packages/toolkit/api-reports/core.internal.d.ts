@@ -3409,30 +3409,6 @@ export declare function resolveNgxSignalFormControlSemantics(element: HTMLElemen
  */
 export declare function isHtmlElement(value: unknown): value is HTMLElement;
 /**
- * Whether `value` is an `<input>` element.
- *
- * @internal
- */
-export declare function isHtmlInputElement(value: unknown): value is HTMLInputElement;
-/**
- * Whether `value` is a `<textarea>` element.
- *
- * @internal
- */
-export declare function isHtmlTextAreaElement(value: unknown): value is HTMLTextAreaElement;
-/**
- * Whether `value` is a `<select>` element.
- *
- * @internal
- */
-export declare function isHtmlSelectElement(value: unknown): value is HTMLSelectElement;
-/**
- * Whether `value` is a `<button>` element.
- *
- * @internal
- */
-export declare function isHtmlButtonElement(value: unknown): value is HTMLButtonElement;
-/**
  * The supported `appearance` literals, in the order they should be listed in
  * dev-mode diagnostics. Shared with {@link resolveUnionInput} call sites so
  * the runtime membership check and the `appearance` type can't drift apart.
@@ -3495,24 +3471,6 @@ export declare const FORM_FIELD_ORIENTATION_VALUES: readonly ["vertical", "horiz
  * @internal
  */
 export declare function shouldShowErrors(isInvalid: boolean, isTouched: boolean, strategy: ResolvedErrorDisplayStrategy, submittedStatus: SubmittedStatus): boolean;
-/**
- * Determines if warnings should be shown based on warning strategy.
- *
- * Unlike `shouldShowErrors`, this gates on the presence of warnings rather
- * than on `invalid()`. Angular offers no separate non-invalidating channel:
- * a `warn:`-prefixed `ValidationError` comes out of the same validator
- * pipeline and marks the field `invalid()` like any other, so `invalid()`
- * cannot tell the two apart. The toolkit splits on `kind` instead
- * (`splitByKind()` / `isWarningError()`). Warnings are non-blocking in the
- * sense the toolkit defines — they never gate submission, and they are
- * timed by their own cascade (ADR-0007).
- *
- * Only {@link createWarningVisibility} may call it, for the same reason as
- * {@link shouldShowErrors}.
- *
- * @internal
- */
-export declare function shouldShowWarnings(hasWarnings: boolean, isTouched: boolean, strategy: ResolvedWarningDisplayStrategy, submittedStatus: SubmittedStatus): boolean;
 /**
  * Predicates for Angular Signal Forms `FieldState` interactivity used across
  * focus management, error summaries, and wrapper rendering so every surface
@@ -4392,30 +4350,6 @@ interface WarnOnceRef {
  */
 export declare function devWarnOnce(warned: WarnOnceRef, level: 'error' | 'warn', message: string, ...args: readonly unknown[]): void;
 /**
- * Creates a bound {@link devWarnOnce} for call sites that don't already own
- * a per-instance field to hold the {@link WarnOnceRef} — factory functions
- * (`createXyz()`) that mint one closure-scoped warning per invocation, or a
- * module-scoped singleton warning shared for the process lifetime.
- *
- * @returns A function with the same `(level, message, ...args)` signature as
- *   {@link devWarnOnce}, pre-bound to a fresh, private `WarnOnceRef`.
- *
- * @example Per-invocation (factory)
- * ```typescript
- * export function createThing(options: Options) {
- *   const warnOnce = createDevWarnOnce();
- *   return computed(() => {
- *     if (somethingWrong) {
- *       warnOnce('warn', '[ngx-signal-forms] …');
- *     }
- *   });
- * }
- * ```
- *
- * @internal
- */
-export declare function createDevWarnOnce(): (level: 'error' | 'warn', message: string, ...args: readonly unknown[]) => void;
-/**
  * Tracks completed-once submission history on top of native
  * `FieldState.submitting()`.
  *
@@ -4628,21 +4562,6 @@ type WalkFieldTreeEntry = {
   readonly path: string;
   readonly state: FieldState<unknown>;
 };
-/**
- * Thrown when {@link walkFieldTreeEntries} encounters a value that does not satisfy
- * the FieldTree / FieldState contract. Always loud — never swallowed —
- * because malformed trees indicate a wiring mistake (mock missing required
- * methods, child typed as a non-callable value, etc.) rather than a runtime
- * condition the toolkit can recover from.
- *
- * Reachable only through the package-internal `/core` entry;
- * absent from the published root barrel.
- *
- * @internal
- */
-export declare class InvalidFieldTreeError extends Error {
-  constructor(message: string, options?: ErrorOptions);
-}
 /**
  * Type predicate for an externally-supplied value that is *usable as* a `FieldTree`.
  *

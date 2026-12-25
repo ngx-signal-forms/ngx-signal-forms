@@ -26,7 +26,7 @@ import type { FieldState } from '@angular/forms/signals';
  * @internal
  */
 @Injectable({ providedIn: 'root' })
-export class NgxEditedControl {
+class NgxEditedControl {
   readonly #element = signal<Element | null>(null);
 
   readonly element: Signal<Element | null> = this.#element.asReadonly();

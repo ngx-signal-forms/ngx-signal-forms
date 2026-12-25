@@ -73,18 +73,9 @@ export {
 } from './utilities/create-field-name-resolver';
 export * from './utilities/create-unique-id';
 export * from './utilities/control-semantics';
-export {
-  isHtmlButtonElement,
-  isHtmlElement,
-  isHtmlInputElement,
-  isHtmlSelectElement,
-  isHtmlTextAreaElement,
-} from './utilities/dom-guards';
+export { isHtmlElement } from './utilities/dom-guards';
 export * from './utilities/form-field-input';
-export {
-  shouldShowErrors,
-  shouldShowWarnings,
-} from './utilities/error-strategies';
+export { shouldShowErrors } from './utilities/error-strategies';
 export {
   isFieldStateDisabled,
   isFieldStateHidden,
@@ -116,15 +107,10 @@ export {
   resolveSubmittedStatusFromContext,
   resolveWarningStrategyFromContext,
 } from './utilities/resolve-strategy';
-export {
-  createDevWarnOnce,
-  devWarnOnce,
-  type WarnOnceRef,
-} from './utilities/dev-warn-once';
+export { devWarnOnce, type WarnOnceRef } from './utilities/dev-warn-once';
 export * from './utilities/submission-helpers';
 export { unwrapValue } from './utilities/unwrap-signal-or-value';
 export {
-  InvalidFieldTreeError,
   isFieldTreeLike,
   walkFieldTreeEntries,
 } from './utilities/walk-field-tree';

@@ -82,14 +82,5 @@ export function findAlertContaining(
   ).find((el) => el.textContent.includes(text));
 }
 
-export {
-  createA11yValidator,
-  expectVisibleFocusIndicator,
-  WCAG_22_AA_TAGS,
-} from './a11y';
-export type {
-  A11yCheckOptions,
-  A11yValidator,
-  IncompleteResultMode,
-  WCAG_22_AA_TAG,
-} from './a11y';
+export { expectVisibleFocusIndicator } from './a11y';
+export type { A11yCheckOptions } from './a11y';

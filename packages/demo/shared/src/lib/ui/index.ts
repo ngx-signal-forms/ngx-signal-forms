@@ -1,5 +1,2 @@
-export {
-  AriaAutocompleteComponent,
-  type AriaAutocompleteOption,
-} from './aria-autocomplete-select';
-export { AriaSelectComponent, type AriaSelectOption } from './aria-select';
+export { AriaAutocompleteComponent } from './aria-autocomplete-select';
+export { AriaSelectComponent } from './aria-select';

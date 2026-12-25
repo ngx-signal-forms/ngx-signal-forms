@@ -39,6 +39,7 @@ Run every task through Nx with `pnpm nx …`.
 | Type-check the toolkit specs  | `pnpm nx run toolkit:typecheck`                                         |
 | Build the publishable toolkit | `pnpm nx build toolkit`                                                 |
 | Format                        | `pnpm format` (check only: `pnpm format:check`)                         |
+| Unused code and dependencies  | `pnpm nx run workspace:check-unused`                                    |
 | Coverage                      | `pnpm nx run workspace:coverage`                                        |
 | Demo end-to-end tests         | `pnpm nx run demo-e2e:e2e-demo-app`                                     |
 | Demo accessibility scan       | `pnpm nx run demo-e2e:a11y`                                             |
@@ -71,6 +72,17 @@ fence and import the dependencies that the example needs. For a separate
 `<!-- contact.html -->`. Use a unique filename for each template on the page.
 The checker skips components that import local application files. Standalone
 HTML snippets get syntax checks only.
+
+## Unused code check
+
+`pnpm nx run workspace:check-unused` runs [knip](https://knip.dev). It fails on
+a file, an export or a dependency that nothing uses. CI runs it as part of
+`workspace:verify`.
+
+Delete what the check reports. When something must stay, add it to an ignore
+list in [`knip.jsonc`](../knip.jsonc) with a one-line reason. The published
+toolkit entry points are entry files there, so knip never reports the public
+API as unused. When you add an entry point, add it to that list.
 
 ## Where docs live
 

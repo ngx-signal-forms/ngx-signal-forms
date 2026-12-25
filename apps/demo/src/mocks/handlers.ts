@@ -77,7 +77,7 @@ function generateConfirmationNumber(): string {
 // ASYNC VALIDATION DEMO HANDLERS
 // ══════════════════════════════════════════════════════════════════════════════
 
-export const asyncValidationHandlers = [
+const asyncValidationHandlers = [
   http.get<{ username: string }>(
     `${import.meta.env.BASE_URL}fake-api/check-user/:username`,
     async ({ params }) => {
@@ -102,7 +102,7 @@ interface AutosaveProfilePatch {
   bio?: string;
 }
 
-export const autosaveHandlers = [
+const autosaveHandlers = [
   http.patch<Record<string, never>, AutosaveProfilePatch>(
     AUTOSAVE_ENDPOINT,
     async ({ request }) => {

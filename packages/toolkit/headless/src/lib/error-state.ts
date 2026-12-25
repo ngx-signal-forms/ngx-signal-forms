@@ -70,7 +70,7 @@ interface HeadlessErrorStateCore {
  *
  * @internal
  */
-export function buildHeadlessErrorState(
+function buildHeadlessErrorState(
   fieldState: NgxSignalLike<unknown>,
   fieldName: NgxSignalLike<string | null>,
   errorsOverride?: NgxSignalLike<readonly ValidationError[] | undefined>,
