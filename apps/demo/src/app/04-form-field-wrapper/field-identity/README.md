@@ -1,6 +1,9 @@
 # Field identity (custom wrapper)
 
-Route: `/form-field-wrapper/field-identity`
+Routes:
+
+- `/form-field-wrapper/field-identity` shows the example overview.
+- `/form-field-wrapper/field-identity/live` shows the live example.
 
 This example builds a custom wrapper (`IdentityFieldComponent`) that owns its field name through `NgxFieldIdentityProvider`, independent of the bound control's generated DOM `id`. It also places that wrapper inside a collapsible `<details>` element to show how auto-ARIA clears `aria-invalid` when a control has no layout box.
 
@@ -20,7 +23,7 @@ This example builds a custom wrapper (`IdentityFieldComponent`) that owns its fi
 
 ## Form model and rules
 
-`identityForm` validates `FieldIdentityModel` (`emailAddress`, `deliveryNote`) with `fieldIdentitySchema` and `createOnInvalidHandler()`. The page defaults to `immediate` mode so section 2 starts invalid without typing.
+`identityForm` validates `FieldIdentityModel` (`emailAddress`, `deliveryNote`) with `fieldIdentitySchema` and `createOnInvalidHandler()`. The live example defaults to `immediate` mode so section 2 starts invalid without typing.
 
 - `emailAddress` is required and must match a basic email pattern.
 - `deliveryNote` is required.
@@ -34,11 +37,11 @@ This form has no warnings.
 - [field-identity.probe.ts](field-identity.probe.ts) defines `IdentityProbeComponent` (`ngx-demo-identity-probe`).
 - [field-identity.form.ts](field-identity.form.ts) and [field-identity.html](field-identity.html) wire both sections.
 - [field-identity.validations.ts](field-identity.validations.ts) defines `fieldIdentitySchema`.
-- [field-identity.page.ts](field-identity.page.ts) renders the timing selector and form debugger.
+- [field-identity.example.ts](field-identity.example.ts) defines the overview text and the display controls.
 
 ## How to verify
 
-1. Open `/form-field-wrapper/field-identity`.
+1. Open `/form-field-wrapper/field-identity/live`.
 2. In section 1, verify that `control id` is `demo-widget-1` while `aria-describedby` references `emailAddress-hint` and `emailAddress-error`, with every token resolved.
 3. In section 2, collapse Delivery instructions and verify that `laid out` becomes `false` and `aria-invalid` is absent.
 4. Reopen Delivery instructions and verify that `laid out` returns to `true` and `aria-invalid` returns to `true`.

@@ -86,4 +86,50 @@ describe('defineExample', () => {
       controls: { orientation: { default: 'vertical' } },
     });
   });
+
+  it('checks the control inputs, but not a control of the live area', () => {
+    const { controls } = defineExample({
+      ...base,
+      loadForm,
+      fieldTree,
+      controls: { brandTheme: { default: true } },
+    });
+    expect(controls).toEqual({ brandTheme: { default: true } });
+
+    defineExample({
+      ...base,
+      loadForm,
+      fieldTree,
+      // @ts-expect-error -- the form has no `errorPlacement` input.
+      controls: { errorPlacement: { default: 'top' } },
+    });
+  });
+
+  it('checks the fixed inputs', () => {
+    const { inputs } = defineExample({
+      ...base,
+      loadForm,
+      fieldTree,
+      controls: {},
+      inputs: { appearance: 'outline' },
+    });
+    expect(inputs).toEqual({ appearance: 'outline' });
+
+    defineExample({
+      ...base,
+      loadForm,
+      fieldTree,
+      controls: {},
+      // @ts-expect-error -- the `orientation` input rejects `horizontal`.
+      inputs: { orientation: 'horizontal' },
+    });
+    defineExample({
+      ...base,
+      loadForm,
+      fieldTree,
+      controls: {},
+      // @ts-expect-error -- `profileForm` is not an input.
+      inputs: { profileForm: null },
+    });
+  });
 });

@@ -1,6 +1,9 @@
 # Custom controls
 
-Route: `/form-field-wrapper/custom-controls`
+Routes:
+
+- `/form-field-wrapper/custom-controls` shows the example overview.
+- `/form-field-wrapper/custom-controls/live` shows the live example.
 
 This example integrates custom controls with `ngx-form-field-wrapper` using Angular Signal Forms `FormValueControl` instead of `ControlValueAccessor`. It compares field-shaped controls (where the wrapper owns border, focus, and typography) against widget-shaped controls (which keep their own visuals inside `appearance="plain"`).
 
@@ -35,6 +38,7 @@ This form has no warnings.
 
 - [custom-controls.form.ts](custom-controls.form.ts) registers the component-scoped `slider` preset and builds manual `aria-describedby` signals.
 - [custom-controls.html](custom-controls.html) wires all field-shaped, widget-shaped, and selection controls.
+- [custom-controls.example.ts](custom-controls.example.ts) defines the overview text and the display controls.
 - [custom-controls.model.ts](custom-controls.model.ts) defines `CustomControlsModel`.
 - [custom-controls.validations.ts](custom-controls.validations.ts) defines `customControlsSchema`.
 - [mock-autocomplete.ts](mock-autocomplete.ts) implements the mocked autocomplete for the padding ownership recipe.
@@ -43,7 +47,7 @@ This form has no warnings.
 
 ## How to verify
 
-1. Open `/form-field-wrapper/custom-controls`.
+1. Open `/form-field-wrapper/custom-controls/live`.
 2. Switch appearance to Outline and verify that Product Name, Preferred framework, and Preferred framework (select) share font size, line height, placeholder color, and content height.
 3. Tab into a star rating control, change the value with arrow keys, blur, and verify touched state and error rendering.
 4. Blur the Share this review publicly checkbox unchecked and verify the wrapper error appears.

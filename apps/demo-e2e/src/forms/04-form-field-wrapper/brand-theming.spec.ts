@@ -1,11 +1,10 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import { WCAG_22_AA_TAGS } from '@ngx-signal-forms/toolkit/testing';
 
 /**
  * Brand Theming - E2E Tests
- * Route: /form-field-wrapper/brand-theming
+ * Route: /form-field-wrapper/brand-theming/live
  *
  * Covers issue #273: the brand-token theming demo must (1) visibly swap the
  * wrapper's public CSS custom properties when the "Brand theme" toggle is on,
@@ -29,7 +28,7 @@ const errorContentLocator = (
 
 test.describe('Form Field Wrapper - Brand Theming', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(DEMO_PATHS.brandTheming);
+    await page.goto('/form-field-wrapper/brand-theming/live');
     await page.waitForLoadState('domcontentloaded');
   });
 
@@ -154,7 +153,7 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
     // page.goto, so this test actually exercises that scenario.
     //
     // "Form Field Wrapper" is already expanded because the current route
-    // (`/form-field-wrapper/brand-theming`) matches its pattern — see
+    // (`/form-field-wrapper/brand-theming/live`) matches its pattern — see
     // NavTreeComponent's `expandedId` — so the field-marking link is
     // immediately clickable with no extra expand step.
     const nav = page.getByRole('navigation', {
@@ -164,6 +163,7 @@ test.describe('Form Field Wrapper - Brand Theming', () => {
       .getByRole('link', { name: 'Required / Optional Marking' })
       .click();
     await expect(page).toHaveURL(/\/form-field-wrapper\/field-marking$/u);
+    await page.getByRole('link', { name: 'Open live example' }).click();
 
     await page.locator('#fullName').focus();
     await page.locator('#fullName').blur();
@@ -182,7 +182,7 @@ test.describe('Form Field Wrapper - Brand Theming - accessibility', () => {
   test('brand theme, light mode: no WCAG 2.2 AA violations', async ({
     page,
   }) => {
-    await page.goto(DEMO_PATHS.brandTheming);
+    await page.goto('/form-field-wrapper/brand-theming/live');
     await page.waitForLoadState('domcontentloaded');
     await page.locator('#monthlyBudget').fill('7500');
     await page.locator('#monthlyBudget').blur();
@@ -208,7 +208,7 @@ test.describe('Form Field Wrapper - Brand Theming - accessibility', () => {
   test('brand theme, dark mode: no WCAG 2.2 AA violations', async ({
     page,
   }) => {
-    await page.goto(DEMO_PATHS.brandTheming);
+    await page.goto('/form-field-wrapper/brand-theming/live');
     await page.evaluate(() => {
       localStorage.setItem('color-theme', 'dark');
     });

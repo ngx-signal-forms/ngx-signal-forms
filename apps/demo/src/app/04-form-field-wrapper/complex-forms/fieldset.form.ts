@@ -1,4 +1,10 @@
-import { booleanAttribute, Component, input, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  input,
+  signal,
+} from '@angular/core';
 import {
   apply,
   email,
@@ -116,6 +122,13 @@ export class FieldsetFormComponent {
   readonly includeNestedErrors = input(false, {
     transform: booleanAttribute,
   });
+
+  /** Plain feedback has no card, so it has no place for a title. */
+  protected readonly cardTitle = computed(() =>
+    this.feedbackAppearance() === 'plain'
+      ? undefined
+      : (this.notificationTitle() ?? undefined),
+  );
 
   readonly #placementPreviewModel = signal(createPlacementPreviewValue());
   readonly placementPreviewForm = form(

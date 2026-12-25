@@ -1,6 +1,9 @@
 # Complex forms
 
-Route: `/form-field-wrapper/complex-forms`
+Routes:
+
+- `/form-field-wrapper/complex-forms` shows the example overview.
+- `/form-field-wrapper/complex-forms/live` shows the live example.
 
 This example builds an application form with nested objects, dynamic arrays, grouped fieldsets, selection rows, and a radio selection group using `NgxFormField`.
 
@@ -38,11 +41,11 @@ Warnings:
 - [complex-forms.form.html](complex-forms.form.html) defines the wrapper, fieldset, prefix, and suffix layout.
 - [complex-forms.validations.ts](complex-forms.validations.ts) defines `complexFormSchema`.
 - [complex-forms.model.ts](complex-forms.model.ts) defines `ComplexFormModel`.
-- [complex-forms.page.ts](complex-forms.page.ts) renders the appearance, orientation, placement, and timing controls.
+- [complex-forms.example.ts](complex-forms.example.ts) defines the overview text and the display controls.
 
 ## How to verify
 
-1. Open `/form-field-wrapper/complex-forms`.
+1. Open `/form-field-wrapper/complex-forms/live`.
 2. Add and remove rows in Skills and Contact Methods and verify per-row validation and focus recovery after removal.
 3. Enter an age outside 18 to 120 or an invalid ZIP code to check field-level errors.
 4. Enter mismatched values in Password and Confirm Password to verify the `Passwords must match` message on the credentials fieldset.

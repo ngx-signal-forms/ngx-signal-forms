@@ -1,6 +1,9 @@
 # Field marking
 
-Route: `/form-field-wrapper/field-marking`
+Routes:
+
+- `/form-field-wrapper/field-marking` shows the example overview.
+- `/form-field-wrapper/field-marking/live` shows the live example.
 
 This example compares the three `showMarkerWhen` modes (`required`, `optional`, `none`), custom marker strings, and `NgxFormMarkingLegend` across all wrapper appearances.
 
@@ -27,11 +30,11 @@ This form has no warnings.
 
 - [field-marking.form.ts](field-marking.form.ts) and [field-marking.html](field-marking.html) define the form schema, wrappers, and legend.
 - [field-marking.model.ts](field-marking.model.ts) defines `FieldMarkingModel`.
-- [field-marking.page.ts](field-marking.page.ts) renders the mode, appearance, marker text, and conditional-required controls.
+- [field-marking.example.ts](field-marking.example.ts) defines the overview text and the display controls.
 
 ## How to verify
 
-1. Open `/form-field-wrapper/field-marking`.
+1. Open `/form-field-wrapper/field-marking/live`.
 2. In the default `required` mode, verify that Full name and Email show `*` and the legend reads `* indicates a required field`.
 3. Switch to `optional` and verify that Phone, Company, and Short bio show `(optional)` while required fields have no marker.
 4. Switch to `none` and verify that markers and the legend disappear.

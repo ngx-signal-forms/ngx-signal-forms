@@ -1,12 +1,15 @@
 # Brand theming
 
-Route: `/form-field-wrapper/brand-theming`
+Routes:
+
+- `/form-field-wrapper/brand-theming` shows the example overview.
+- `/form-field-wrapper/brand-theming/live` shows the live example.
 
 This example re-themes `ngx-form-field-wrapper` in light and dark mode using only public tokens (`--ngx-form-field-*` and `--ngx-signal-form-*`). It never references private `--_*` tokens.
 
 ## What this example uses
 
-- Scoped public token overrides live on `.brand-theming-panel--brand` in [brand-theming.page.ts](brand-theming.page.ts) so toggling between Brand theme and Stock theme affects only this panel. Dark mode values attach to `:host-context(.dark) .brand-theming-panel--brand` and follow the theme switcher at the bottom of the navigation (`NgxThemeSwitcherComponent`).
+- Scoped public token overrides live on `:host([data-brand-theme='true'])` in [brand-theming.theme.css](brand-theming.theme.css), so switching between Brand theme and Stock theme affects only the live area. The host is [`ngx-brand-theme-area`](brand-theme-area.ts), which the live example screen puts around the form and sets from the `brandTheme` display control. Dark mode values attach to `:host-context(.dark)[data-brand-theme='true']` and follow the theme switcher at the bottom of the navigation (`NgxThemeSwitcherComponent`).
 - Semantic color tokens (`--ngx-form-field-color-primary`, `-error`, `-warning`, `-text`, `-text-secondary`, `-surface`, `-border`, `-border-hover`, `-disabled`) and `--ngx-form-field-radius: 0.75rem`.
 - Feedback tokens kept in sync with the semantic colors: `--ngx-signal-form-error-color`, `--ngx-signal-form-warning-color`, and `--ngx-form-field-hint-color`.
 - Four workspace fields (`BrandThemingModel`) exercise every stateful color:
@@ -45,14 +48,16 @@ Every pair clears WCAG 2.2 AA against both the input background (`--ngx-form-fie
 
 ## Key files
 
-- [brand-theming.page.ts](brand-theming.page.ts) defines the theme toggle and scoped public token overrides.
+- [brand-theme-area.ts](brand-theme-area.ts) puts the palette on the live area.
+- [brand-theming.theme.css](brand-theming.theme.css) defines the scoped public token overrides.
+- [brand-theming.example.ts](brand-theming.example.ts) defines the overview text and the display controls.
 - [brand-theming.form.ts](brand-theming.form.ts) defines `brandThemingSchema` and `BrandThemingFormComponent`.
 - [brand-theming.form.html](brand-theming.form.html) renders the four wrapped fields with `errorStrategy="immediate"`.
 - [brand-theming.model.ts](brand-theming.model.ts) defines `BrandThemingModel` and `initialBrandThemingModel`.
 
 ## How to verify
 
-1. Open `/form-field-wrapper/brand-theming`.
+1. Open `/form-field-wrapper/brand-theming/live`.
 2. Verify that Team name and Workspace URL show the brand error color on load.
 3. Type `12345678` into Monthly budget and blur to see the `role="status"` warning in the brand warning color.
 4. Verify that Legacy workspace ID is disabled and uses the brand disabled background.

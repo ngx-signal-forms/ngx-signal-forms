@@ -1,13 +1,12 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import type { Locator, Page } from '@playwright/test';
 import { BaseFormPage } from './base-form.page';
 
 /**
  * Page Object for the Labelless Fields demo page.
- * Route: /form-field-wrapper/labelless-fields
+ * Route: /form-field-wrapper/labelless-fields/live
  */
 export class LabellessFieldsPage extends BaseFormPage {
-  readonly route = DEMO_PATHS.labellessFields;
+  readonly route = '/form-field-wrapper/labelless-fields/live';
 
   readonly standardAppearanceButton: Locator;
   readonly outlineAppearanceButton: Locator;

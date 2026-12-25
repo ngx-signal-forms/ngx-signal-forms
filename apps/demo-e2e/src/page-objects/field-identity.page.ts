@@ -1,17 +1,16 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import type { Locator, Page } from '@playwright/test';
 import { BaseFormPage } from './base-form.page';
 
 /**
  * Page Object for the Field Identity demo page.
- * Route: /form-field-wrapper/field-identity
+ * Route: /form-field-wrapper/field-identity/live
  *
  * The page's whole point is that the control's DOM `id` is *not* the field
  * name, so nothing here may address a control by a field-name id. Controls
  * are reached through their wrapper, which is keyed by the declared name.
  */
 export class FieldIdentityPage extends BaseFormPage {
-  readonly route = DEMO_PATHS.fieldIdentity;
+  readonly route = '/form-field-wrapper/field-identity/live';
 
   readonly emailWrapper: Locator;
   readonly deliveryWrapper: Locator;

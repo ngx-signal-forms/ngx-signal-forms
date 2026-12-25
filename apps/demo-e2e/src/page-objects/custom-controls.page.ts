@@ -1,13 +1,12 @@
-import { DEMO_PATHS } from '@ngx-signal-forms/demo-shared';
 import type { Locator, Page } from '@playwright/test';
 import { BaseFormPage } from './base-form.page';
 
 /**
  * Page Object for Custom Controls demo page.
- * Route: /form-field-wrapper/custom-controls
+ * Route: /form-field-wrapper/custom-controls/live
  */
 export class CustomControlsPage extends BaseFormPage {
-  readonly route = DEMO_PATHS.customControls;
+  readonly route = '/form-field-wrapper/custom-controls/live';
 
   readonly standardAppearanceButton: Locator;
   readonly outlineAppearanceButton: Locator;
