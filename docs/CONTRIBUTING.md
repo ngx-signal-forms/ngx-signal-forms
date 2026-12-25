@@ -292,7 +292,8 @@ format and release-note safety.
   change your message. Fix it and commit again.
 - The `pre-push` hook checks formatting, lint and peer dependencies.
   It takes a few seconds, and it skips a worktree that has no `node_modules`.
-  A lint warning fails the hook, the `pre-commit` hook and `pnpm nx lint`.
+  A lint warning fails the hook, the `pre-commit` hook and
+  `pnpm nx run-many -t lint`.
 - A squash merge uses the PR title as the subject. The
   [`PR Title`](../.github/workflows/pr-title.yml) workflow checks every PR
   title, except Dependabot PRs.
