@@ -150,10 +150,17 @@ const consumerCoreImport = {
 };
 
 /**
- * An empty string and a missing string mean the same here ("not set"), and so
- * do `false` and a missing boolean. The rule still reports `any`, `unknown`
- * and a nullable number, where `0` is a real value. An override that sets
- * only the severity drops these options, so each one passes them again.
+ * Most conditions on a nullable string or boolean test ids, field names and
+ * flags, where an empty or `false` value means the same as a missing one.
+ *
+ * The trade-off: config values differ. `requiredMarker: ''` and
+ * `hideHintOnError: false` override a default and `undefined` does not, so
+ * read them with `??`. With these options the rule does not report a
+ * truthiness test on such a value.
+ *
+ * The rule still reports `any`, `unknown` and a nullable number. An override
+ * that sets only the severity drops these options, so each one passes them
+ * again.
  */
 const strictBooleanOptions = {
   allowNullableBoolean: true,
@@ -293,8 +300,10 @@ export default defineConfig({
     ],
 
     // `no-array-callback-reference` wants `errors.some((e) => isBlocking(e))`
-    // for `errors.some(isBlocking)`. TypeScript checks the parameter
-    // types, and the shorter form is the house style for a named predicate.
+    // for `errors.some(isBlocking)`. The shorter form is the house style for a
+    // named predicate. The trade-off: TypeScript accepts a callback with an
+    // optional extra parameter, so `['1', '2'].map(parseInt)` compiles and
+    // passes the index as the radix. No rule reports that now.
     'unicorn/no-array-callback-reference': 'off',
 
     // `require-await` flags `async` callbacks without `await`. Signal Forms
