@@ -28,7 +28,7 @@ export const ActivitySchema = z.object({
  * The calendar date of a date or date-time string. Only the `YYYY-MM-DD` part
  * counts, so a time or offset never moves the day.
  */
-export function toPlainDate(value: string): Temporal.PlainDate {
+function toPlainDate(value: string): Temporal.PlainDate {
   return Temporal.PlainDate.from(value.slice(0, 10));
 }
 

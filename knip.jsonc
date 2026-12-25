@@ -1,0 +1,114 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  // An ignore entry or a pattern that matches nothing fails the check, so this
+  // file cannot go stale.
+  "treatConfigHintsAsErrors": true,
+  // An exported type often names a part of an exported signature in the same
+  // file. A value gets no such exception.
+  "ignoreExportsUsedInFile": { "interface": true, "type": true },
+  "workspaces": {
+    // The root workspace also holds the projects without a `package.json`:
+    // `apps/demo`, the e2e projects, `packages/demo/debugger` and `tools`.
+    ".": {
+      "entry": [
+        "apps/demo/src/main.ts",
+        // The README documents these exports for use in any demo.
+        "packages/demo/debugger/src/index.ts",
+        // Specs that run with `node --test`.
+        "tools/**/*.spec.mjs",
+      ],
+      "project": [
+        "*.{js,cjs,mjs,ts,mts}",
+        "apps/**/*.{js,cjs,mjs,ts,mts,css}",
+        "packages/demo/debugger/**/*.{ts,mts,css}",
+        "tools/**/*.{js,cjs,mjs,ts,mts}",
+      ],
+      "nx": {
+        "config": [
+          "nx.json",
+          "project.json",
+          "{apps,packages,tools}/**/project.json",
+        ],
+      },
+      "vitest": {
+        "config": [
+          "vitest.config.mts",
+          "vitest.coverage.config.mts",
+          "apps/demo/vitest.config.mts",
+          "packages/demo/debugger/vite.config.mts",
+        ],
+      },
+      "vite": {
+        "config": ["vite.config.mts", "apps/demo/vite.config.mts"],
+      },
+      "playwright": {
+        "config": ["{apps/*-e2e,tools/e2e}/playwright*.config.ts"],
+      },
+      "ignoreDependencies": [
+        // Editors load it from the workspace. No file imports it.
+        "@angular/language-service",
+        // A JSDoc type in the commitlint plugin. `@commitlint/cli` brings it.
+        "@commitlint/types",
+        // Analog compiles Angular packages for Vitest, and the output imports
+        // the helpers of this package.
+        "@oxc-project/runtime",
+        // Maintainers run its generator to update `packages/demo/spartan-ui`.
+        "@spartan-ng/cli",
+        // TypeScript 7 next to the TypeScript 6 API package. It provides `tsc`.
+        "@typescript/native",
+        // The built toolkit in `dist` resolves this peer from the root.
+        "axe-core",
+      ],
+      "ignoreBinaries": [
+        // Part of the operating system.
+        "diff",
+        "sandbox-exec",
+      ],
+    },
+    // The six published entry points. Their exports are public API, so knip
+    // does not report them. `core/index.ts` is not published: an export that
+    // no published entry and no demo reads is unused.
+    "packages/toolkit": {
+      "entry": [
+        "index.ts",
+        "{assistive,form-field,testing}/index.ts",
+        "{headless,vest}/src/index.ts",
+      ],
+      "project": ["**/*.{cjs,mjs,ts,mts}", "!api-reports/**"],
+      "vitest": {
+        "config": ["vitest.{jsdom,browser,node}.config.mts"],
+      },
+      "ignoreDependencies": [
+        // An optional peer that only the `vest` entry point imports.
+        "vest",
+      ],
+      "ignoreBinaries": [
+        // Part of the operating system.
+        "diff",
+      ],
+    },
+    // Each wrapper barrel is reference code that readers copy, and the README
+    // of the app documents its exports.
+    "apps/*": {
+      "entry": ["src/main.ts", "src/app/wrapper/index.ts"],
+      "project": ["**/*.{ts,mts}"],
+    },
+    "apps/demo-primeng": {
+      "entry": ["src/main.ts", "src/app/form-field/index.ts"],
+      "project": ["**/*.{ts,mts}"],
+      "ignoreDependencies": [
+        // `src/styles.css` imports it, and knip does not read that file.
+        "primeicons",
+      ],
+    },
+    "packages/demo/shared": {
+      "project": ["src/**/*.ts"],
+    },
+    // `nx g @spartan-ng/cli:ui` generated these files. They stay close to the
+    // upstream source, so each entry point counts as used.
+    "packages/demo/spartan-ui": {
+      "entry": ["src/index.ts", "*/src/index.ts"],
+      "project": ["**/*.ts"],
+    },
+  },
+}

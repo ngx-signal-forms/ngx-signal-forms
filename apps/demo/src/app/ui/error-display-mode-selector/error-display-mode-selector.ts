@@ -18,7 +18,7 @@ export const ERROR_DISPLAY_MODE_LABELS = {
   inherit: 'Inherited',
 } as const satisfies Record<ErrorDisplayStrategy, string>;
 
-export const ERROR_DISPLAY_MODES: [
+const ERROR_DISPLAY_MODES: [
   ErrorDisplayModeConfig,
   ErrorDisplayModeConfig,
   ErrorDisplayModeConfig,

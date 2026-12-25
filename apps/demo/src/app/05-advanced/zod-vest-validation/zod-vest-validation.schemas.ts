@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-export const ACCOUNT_TYPES = ['personal', 'business'] as const;
-export const COUNTRIES = ['US', 'DE', 'NL', 'BE'] as const;
+const ACCOUNT_TYPES = ['personal', 'business'] as const;
+const COUNTRIES = ['US', 'DE', 'NL', 'BE'] as const;
 
 function requiredSelect<const TValue extends readonly [string, ...string[]]>(
   values: TValue,

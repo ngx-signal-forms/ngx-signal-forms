@@ -78,6 +78,12 @@
         "command": "node --test tools/scripts/check-demo-private-tokens.spec.mjs && node tools/scripts/check-demo-private-tokens.mjs"
       }
     },
+    "check-unused": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "knip"
+      }
+    },
     "verify": {
       "executor": "nx:run-commands",
       "cache": false,
@@ -95,6 +101,7 @@
         { "projects": ["workspace"], "target": "check-domain-invariants-lint" },
         { "projects": ["workspace"], "target": "check-toolkit-styles" },
         { "projects": ["workspace"], "target": "check-demo-private-tokens" },
+        { "projects": ["workspace"], "target": "check-unused" },
         { "projects": ["toolkit"], "target": "check-documentation-starter" },
         { "projects": ["toolkit"], "target": "check-published-package" },
         { "projects": ["toolkit"], "target": "check-package-shape" },

@@ -123,7 +123,7 @@ import { requireElement } from '../core/utilities/testing/require-element';
     </form>
   `,
 })
-export class ColorSchemeFixtureComponent {
+class ColorSchemeFixtureComponent {
   /** Tints the invalid fieldset surface (`validationSurface="always"`). */
   readonly tintInvalidSurface = input(false);
   readonly testForm = form(

@@ -47,14 +47,14 @@ import { join, relative, sep } from 'node:path';
 import { AtRule, Rule, parse } from 'postcss';
 import ts from 'typescript';
 
-export const PUBLIC_PREFIX = '--ngx-';
-export const PRIVATE_PREFIX = '--_';
+const PUBLIC_PREFIX = '--ngx-';
+const PRIVATE_PREFIX = '--_';
 
 /**
  * Public-prefixed names that the toolkit sets to report its own state.
  * The theming guide documents them for reading, not for theming.
  */
-export const COORDINATION_HOOKS = new Set([
+const COORDINATION_HOOKS = new Set([
   // The wrapper sets it to `none` while `hideHintOnError` hides the hint.
   '--ngx-form-field-hint-display',
 ]);
@@ -167,7 +167,7 @@ function splitVarArguments(inner) {
  * @param {string} value
  * @returns {{ name: string, fallback: string | undefined }[]}
  */
-export function findVarCalls(value) {
+function findVarCalls(value) {
   const calls = [];
   for (let index = 0; index < value.length; index++) {
     const char = value[index];
@@ -229,11 +229,7 @@ export function normalizeCssValue(value) {
  * @param {ReadonlySet<string>} [resolving] private names being replaced, to stop a cycle
  * @returns {string}
  */
-export function resolvePrivateReferences(
-  value,
-  hostPrivates,
-  resolving = new Set(),
-) {
+function resolvePrivateReferences(value, hostPrivates, resolving = new Set()) {
   let out = '';
   for (let index = 0; index < value.length; index++) {
     const char = value[index];

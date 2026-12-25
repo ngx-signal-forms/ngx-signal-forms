@@ -55,10 +55,7 @@ const EMPTY_SNAPSHOT: TreeSnapshot = { fieldErrors: [], anyTouched: false };
  * `path|kind|message` — resilient to array reorders (unlike `$index`) and
  * duplicate error kinds on the same field.
  */
-export function trackDebuggerError(
-  _index: number,
-  error: DebuggerError,
-): string {
+function trackDebuggerError(_index: number, error: DebuggerError): string {
   return `${error.path}|${error.kind}|${error.message ?? ''}`;
 }
 

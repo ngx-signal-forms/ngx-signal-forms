@@ -92,7 +92,7 @@ const INITIAL_MODEL: ProductFeedbackModel = {
     </div>
   `,
 })
-export class ErrorDisplayHelpersComponent {
+class ErrorDisplayHelpersComponent {
   readonly nameField = input.required<FieldTree<string>>();
   readonly emailField = input.required<FieldTree<string>>();
 

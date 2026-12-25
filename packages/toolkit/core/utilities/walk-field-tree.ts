@@ -30,8 +30,7 @@ type WalkFieldTreeEntry = {
  * methods, child typed as a non-callable value, etc.) rather than a runtime
  * condition the toolkit can recover from.
  *
- * Reachable only through the package-internal `/core` entry;
- * absent from the published root barrel.
+ * No entry point exports it. Its spec imports it from this file.
  *
  * @internal
  */

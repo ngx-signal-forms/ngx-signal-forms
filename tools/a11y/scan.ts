@@ -37,7 +37,7 @@ export interface RouteScanResult {
  * script (tools/scripts/a11y-report-violations.mjs) reads from the same
  * convention.
  */
-export function a11yOutputDir(app: string): string {
+function a11yOutputDir(app: string): string {
   return `${WORKSPACE_ROOT}/dist/.a11y/${app}`;
 }
 

@@ -6,14 +6,14 @@ import type { UserWorkspaceConfig, ViteUserConfig } from 'vitest/config';
 
 process.env['NX_DAEMON'] ??= 'false';
 
-export const toolkitSpecRoots =
+const toolkitSpecRoots =
   '{core,form-field,headless,assistive,testing,vest,scripts}';
 export const toolkitSpecFiles = `${toolkitSpecRoots}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
 export const toolkitBrowserSpecFiles = `${toolkitSpecRoots}/**/*.browser.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
 
 export const toolkitNodeSpecFiles = `${toolkitSpecRoots}/**/*.node.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`;
 
-export const toolkitEntryAliases = [
+const toolkitEntryAliases = [
   {
     find: /^@ngx-signal-forms\/toolkit\/assistive$/u,
     replacement: resolve(import.meta.dirname, 'assistive/index.ts'),

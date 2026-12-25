@@ -100,7 +100,7 @@ import { BusyButtonDirective } from '../../shared/busy-button.directive';
     </div>
   `,
 })
-export class SubmissionStateIndicatorComponent {
+class SubmissionStateIndicatorComponent {
   readonly #formContext = injectFormContext();
 
   readonly submittedStatus = computed<SubmittedStatus>(

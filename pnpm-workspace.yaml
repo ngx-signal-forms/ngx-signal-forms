@@ -128,8 +128,6 @@ catalogs:
     ng-packagr: '22.3.0'
   angular-eslint:
     '@angular-eslint/eslint-plugin': '22.8.0'
-    '@angular-eslint/eslint-plugin-template': '22.8.0'
-    '@angular-eslint/template-parser': '22.8.0'
   angular-material:
     '@angular/material': '22.3.3'
   ngrx:
@@ -143,7 +141,6 @@ catalogs:
     '@nx/oxlint': '24.1.1'
     '@nx/playwright': '24.1.1'
     '@nx/vitest': '24.1.1'
-    '@nx/workspace': '24.1.1'
     nx: '24.1.1'
   playwright:
     '@playwright/test': ^1.66.1
@@ -191,6 +188,7 @@ catalogs:
     '@types/node': '26.6.12'
     eslint: '^10.17.0'
     jiti: '2.7.0'
+    knip: '6.57.0'
     lint-staged: '^17.7.0'
     oxfmt: '^0.82.0'
     oxlint: '^1.97.0'
