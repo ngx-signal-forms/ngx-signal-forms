@@ -14,6 +14,7 @@ import { NgxSignalFormControl } from '../index';
 import { NGX_SIGNAL_FORM_HINT_REGISTRY } from '../tokens';
 import { NgxFormFieldHint } from '@ngx-signal-forms/toolkit/assistive';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { allowConsole } from '../utilities/testing/console-guard';
 import { NgxSignalFormAutoAria } from './auto-aria';

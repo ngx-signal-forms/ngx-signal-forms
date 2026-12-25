@@ -11,6 +11,7 @@ import {
 import { NgxSignalForm } from '@ngx-signal-forms/toolkit';
 import { provideErrorMessages } from '@ngx-signal-forms/toolkit/core';
 import { render, screen } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
 import { createFieldsetAggregation, NgxHeadlessFieldset } from './fieldset';
 

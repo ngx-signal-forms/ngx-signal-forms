@@ -18,6 +18,7 @@ import {
   NgxSignalFormToolkit,
 } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
 import { expectConsole } from '../../../core/utilities/testing/console-guard';
 import { NgxHeadlessErrorState } from './error-state';

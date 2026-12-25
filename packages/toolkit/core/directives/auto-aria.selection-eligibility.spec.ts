@@ -14,6 +14,7 @@ import {
 } from '@ngx-signal-forms/toolkit';
 import { inferNgxSignalFormControlKind } from '@ngx-signal-forms/toolkit/core';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldWrapper } from '../../form-field/form-field-wrapper';
 import { expectConsole } from '../utilities/testing/console-guard';

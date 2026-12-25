@@ -18,6 +18,7 @@ import {
   provideNgxSignalFormsConfig,
 } from '@ngx-signal-forms/toolkit';
 import { render, screen } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import {
   afterEach,
   assert,

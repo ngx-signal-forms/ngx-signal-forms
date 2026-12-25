@@ -5,6 +5,7 @@ import {
 } from '@ngx-signal-forms/toolkit';
 import { Component } from '@angular/core';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import {
   afterEach,
   beforeEach,

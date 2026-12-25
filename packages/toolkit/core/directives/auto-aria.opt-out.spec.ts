@@ -13,6 +13,7 @@ import {
   type FormValueControl,
 } from '@angular/forms/signals';
 import { render } from '@testing-library/angular';
+import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
 import { NgxSignalFormToolkit } from '../../index';
 import { provideNgxSignalFormControlPresets } from '../providers/control-semantics.provider';
