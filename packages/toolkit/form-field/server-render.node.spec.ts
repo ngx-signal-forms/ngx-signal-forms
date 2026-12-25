@@ -52,7 +52,7 @@ describe('server rendering', () => {
     expect(attribute(input, 'id')).toBe('email');
     // Current behavior, tracked in #985. Auto-ARIA writes these in a render
     // hook, and Angular runs no render hooks on a server. When that is fixed,
-    // expect `aria-invalid="true"` and
+    // expect `aria-invalid="true"`, `aria-required="true"` and
     // `aria-describedby="email-hint email-error"`.
     expect(input).not.toMatch(/\saria-/u);
   });

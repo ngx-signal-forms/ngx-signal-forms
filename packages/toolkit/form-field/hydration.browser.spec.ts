@@ -1,4 +1,4 @@
-import type { ApplicationRef } from '@angular/core';
+import { ApplicationRef, inject, provideAppInitializer } from '@angular/core';
 import {
   bootstrapApplication,
   provideClientHydration,
@@ -50,11 +50,15 @@ describe('hydration of server markup', () => {
   let unmount: (() => void) | undefined;
 
   afterEach(() => {
-    app?.destroy();
-    unmount?.();
-    app = undefined;
-    unmount = undefined;
+    // First, so that the console guard sees an error from `destroy()`.
     vi.restoreAllMocks();
+    try {
+      app?.destroy();
+    } finally {
+      unmount?.();
+      app = undefined;
+      unmount = undefined;
+    }
   });
 
   /** Mounts the server markup, reads it with `readServer`, then hydrates it. */
@@ -64,10 +68,17 @@ describe('hydration of server markup', () => {
   ): Promise<T> {
     unmount = mountServerDocument(await commands.renderOnServer(host));
     const server = readServer();
-    app = await bootstrapApplication(hydrationHosts[host], {
-      providers: [provideClientHydration()],
+    const hydrated = await bootstrapApplication(hydrationHosts[host], {
+      providers: [
+        provideClientHydration(),
+        // A failed bootstrap returns no app and does not destroy it. Keep the
+        // reference here, so `afterEach` can.
+        provideAppInitializer(() => {
+          app = inject(ApplicationRef);
+        }),
+      ],
     });
-    await app.whenStable();
+    await hydrated.whenStable();
     return server;
   }
 
@@ -97,6 +108,7 @@ describe('hydration of server markup', () => {
 
     const input = requireElement(document, '#email');
     expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('aria-required', 'true');
     expect(input).toHaveAttribute('aria-describedby', 'email-hint email-error');
     expect(input).toHaveAccessibleDescription(
       /Use your work address.*Email is required/u,

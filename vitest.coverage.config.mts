@@ -68,6 +68,8 @@ export default defineConfig({
         '**/index.ts',
         '**/public_api.ts',
         '**/test-setup*.ts',
+        // Test helpers. `tsconfig.lib.json` keeps them out of the build too.
+        'packages/toolkit/core/utilities/testing/**',
       ],
       /**
        * Thresholds apply once, to the merged result. Never gate an individual
