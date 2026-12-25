@@ -8,6 +8,7 @@ import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { NgxFormFieldCharacterCount } from './character-count';
 import { expectNoA11yViolations } from '../testing/a11y-internal';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * WCAG 2.2 AA conformance gate for `NgxFormFieldCharacterCount`.
@@ -68,7 +69,7 @@ describe('NgxFormFieldCharacterCount — WCAG 2.2 AA conformance', () => {
     }
 
     const { container } = await render(TestComponent);
-    const textarea = container.querySelector('textarea')!;
+    const textarea = requireElement(container, 'textarea', HTMLTextAreaElement);
     await userEvent.fill(textarea, 'Way past the ten character limit');
     await TestBed.inject(ApplicationRef).whenStable();
 
@@ -97,7 +98,7 @@ describe('NgxFormFieldCharacterCount — WCAG 2.2 AA conformance', () => {
     }
 
     const { container } = await render(TestComponent);
-    const textarea = container.querySelector('textarea')!;
+    const textarea = requireElement(container, 'textarea', HTMLTextAreaElement);
     await userEvent.fill(textarea, 'Way past the ten character limit');
     await TestBed.inject(ApplicationRef).whenStable();
 
@@ -193,7 +194,7 @@ describe('NgxFormFieldCharacterCount — standalone limit description (issue #58
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const textarea = container.querySelector<HTMLTextAreaElement>('#bio')!;
+    const textarea = requireElement(container, '#bio', HTMLTextAreaElement);
     expect(textarea).toHaveAccessibleDescription('Up to 500 characters');
     await expectNoA11yViolations(container);
   });
@@ -305,9 +306,7 @@ describe('NgxFormFieldCharacterCount — CSS custom property threshold contract 
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const host = container.querySelector(
-      'ngx-form-field-character-count',
-    ) as HTMLElement;
+    const host = requireElement(container, 'ngx-form-field-character-count');
 
     expectColorClose(getComputedStyle(host).color, OK_COLOR);
     expect(host).toHaveAttribute('data-limit-state', 'ok');
@@ -332,9 +331,7 @@ describe('NgxFormFieldCharacterCount — CSS custom property threshold contract 
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const host = container.querySelector(
-      'ngx-form-field-character-count',
-    ) as HTMLElement;
+    const host = requireElement(container, 'ngx-form-field-character-count');
 
     expectColorClose(getComputedStyle(host).color, WARNING_COLOR);
     expect(host).toHaveAttribute('data-limit-state', 'warning');
@@ -363,9 +360,7 @@ describe('NgxFormFieldCharacterCount — CSS custom property threshold contract 
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const host = container.querySelector(
-      'ngx-form-field-character-count',
-    ) as HTMLElement;
+    const host = requireElement(container, 'ngx-form-field-character-count');
 
     expectColorClose(getComputedStyle(host).color, DANGER_COLOR);
     expect(host).toHaveAttribute('data-limit-state', 'danger');
@@ -398,9 +393,7 @@ describe('NgxFormFieldCharacterCount — CSS custom property threshold contract 
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const host = container.querySelector(
-      'ngx-form-field-character-count',
-    ) as HTMLElement;
+    const host = requireElement(container, 'ngx-form-field-character-count');
 
     // The `data-limit-state` attribute stays 'ok' (fixed 80%/95% defaults —
     // see character-count.spec.ts), but the rendered *color* follows the
@@ -428,9 +421,7 @@ describe('NgxFormFieldCharacterCount — CSS custom property threshold contract 
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const host = container.querySelector(
-      'ngx-form-field-character-count',
-    ) as HTMLElement;
+    const host = requireElement(container, 'ngx-form-field-character-count');
 
     expectColorClose(getComputedStyle(host).color, EXCEEDED_COLOR);
     expect(getComputedStyle(host).fontWeight).toBe('600');
@@ -459,9 +450,7 @@ describe('NgxFormFieldCharacterCount — CSS custom property threshold contract 
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const host = container.querySelector(
-      'ngx-form-field-character-count',
-    ) as HTMLElement;
+    const host = requireElement(container, 'ngx-form-field-character-count');
 
     expectColorClose(getComputedStyle(host).color, OK_COLOR);
     expect(host).toHaveAttribute('data-limit-state', 'disabled');

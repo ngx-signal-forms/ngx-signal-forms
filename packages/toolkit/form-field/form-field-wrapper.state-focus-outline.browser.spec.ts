@@ -6,6 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { NgxFormFieldError } from '@ngx-signal-forms/toolkit/assistive';
 import { blendOverSurface, contrastRatio } from '../testing/contrast-internal';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import {
+  requireElement,
+  requireElementAt,
+} from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #495.
@@ -102,7 +106,7 @@ describe('NgxFormFieldWrapper — state focus outline contrast (#495)', () => {
 
   const tabIntoInput = async (container: HTMLElement) => {
     await userEvent.click(
-      container.querySelector<HTMLButtonElement>('#anchor')!,
+      requireElement(container, '#anchor', HTMLButtonElement),
     );
     await userEvent.tab();
   };
@@ -110,9 +114,7 @@ describe('NgxFormFieldWrapper — state focus outline contrast (#495)', () => {
   it('draws the focus outline in the invalid color, not the focus color', async () => {
     const { container } = await render(InvalidFocusOutlineComponent);
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
     wrapper.style.setProperty('--ngx-form-field-invalid-color', invalidColor);
 
@@ -155,7 +157,7 @@ describe('NgxFormFieldWrapper — state focus outline contrast (#495)', () => {
     expect(contentStyles.outlineStyle).not.toBe('none');
 
     const pageBackground = getComputedStyle(
-      container.querySelector<HTMLElement>('#page')!,
+      requireElement(container, '#page'),
     ).backgroundColor;
 
     expect(
@@ -166,9 +168,7 @@ describe('NgxFormFieldWrapper — state focus outline contrast (#495)', () => {
   it('draws the focus outline in the warning color on a warning field', async () => {
     const { container } = await render(WarningFocusOutlineComponent);
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     wrapper.style.setProperty('--ngx-form-field-color-primary', focusColor);
     wrapper.style.setProperty('--ngx-form-field-warning-color', warningColor);
 
@@ -242,14 +242,14 @@ describe('NgxFormFieldWrapper — default border contrast (#495)', () => {
     // A field with no validators and no interaction is enabled, valid, and
     // unfocused — exactly the state the default border must cover.
     expect(
-      container
-        .querySelector('ngx-form-field-wrapper')!
-        .classList.contains('ngx-signal-form-field-wrapper--invalid'),
+      requireElement(container, 'ngx-form-field-wrapper').classList.contains(
+        'ngx-signal-form-field-wrapper--invalid',
+      ),
     ).toBe(false);
 
     const surface = contentStyles.backgroundColor;
     const pageBackground = getComputedStyle(
-      container.querySelector<HTMLElement>('#page')!,
+      requireElement(container, '#page'),
     ).backgroundColor;
     const renderedBorder = blendOverSurface(contentStyles.borderColor, surface);
 
@@ -298,7 +298,7 @@ describe('NgxFormFieldWrapper — default border contrast in dark mode (#494)', 
     expect(surface).toBe('rgb(31, 41, 55)');
 
     const pageBackground = getComputedStyle(
-      container.querySelector<HTMLElement>('#page')!,
+      requireElement(container, '#page'),
     ).backgroundColor;
     const renderedBorder = blendOverSurface(contentStyles.borderColor, surface);
 
@@ -349,19 +349,21 @@ describe('NgxFormFieldWrapper — container outline follows :focus-visible', () 
     );
   }
 
-  const contents = (container: Element) =>
-    container.querySelectorAll<HTMLElement>(
+  const contentAt = (container: Element, index: number) =>
+    requireElementAt(
+      container,
       '.ngx-signal-form-field-wrapper__content',
+      index,
     );
 
   it('draws the outline when the keyboard focuses the control', async () => {
     const { container } = await render(FocusVisibleOutlineComponent);
 
-    await userEvent.click(container.querySelector<HTMLElement>('#anchor')!);
+    await userEvent.click(requireElement(container, '#anchor'));
     await userEvent.tab();
 
     expect(document.activeElement?.id).toBe('country');
-    expect(getComputedStyle(contents(container)[0]!).outlineStyle).toBe(
+    expect(getComputedStyle(contentAt(container, 0)).outlineStyle).toBe(
       'solid',
     );
   });
@@ -372,7 +374,7 @@ describe('NgxFormFieldWrapper — container outline follows :focus-visible', () 
     await userEvent.click(page.getByRole('combobox', { name: 'Framework' }));
 
     expect(document.activeElement?.id).toBe('framework');
-    expect(getComputedStyle(contents(container)[2]!).outlineStyle).toBe('none');
+    expect(getComputedStyle(contentAt(container, 2)).outlineStyle).toBe('none');
   });
 
   it('leaves the ring to a focused suffix button', async () => {
@@ -382,6 +384,6 @@ describe('NgxFormFieldWrapper — container outline follows :focus-visible', () 
     await userEvent.tab();
 
     expect(document.activeElement?.id).toBe('reveal');
-    expect(getComputedStyle(contents(container)[1]!).outlineStyle).toBe('none');
+    expect(getComputedStyle(contentAt(container, 1)).outlineStyle).toBe('none');
   });
 });

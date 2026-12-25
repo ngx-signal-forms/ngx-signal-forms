@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { finishRunningAnimations } from '../testing/a11y-internal';
 import { contrastRatio, toRgbString } from '../testing/contrast-internal';
 import { NgxFormField } from './index';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #535.
@@ -274,15 +275,15 @@ async function renderFieldset(
   );
   // Warnings show once the field is touched.
   await userEvent.click(
-    container.querySelector<HTMLInputElement>('#username')!,
+    requireElement(container, '#username', HTMLInputElement),
   );
   await userEvent.tab();
   await TestBed.inject(ApplicationRef).whenStable();
   // Finish color transitions immediately so computed colors are final.
   await finishRunningAnimations();
 
-  const surface = container.querySelector<HTMLElement>('#surface')!;
-  const fieldset = surface.querySelector<HTMLElement>('fieldset')!;
+  const surface = requireElement(container, '#surface');
+  const fieldset = requireElement(surface, 'fieldset');
   const texts = surfaceTexts(surface);
   const colors = mapTexts(texts, (element) => getComputedStyle(element).color);
   const opacities = mapTexts(texts, (element) =>
@@ -324,9 +325,10 @@ describe('NgxFormFieldset — text on a tinted surface (#535)', () => {
     // The tint and the borders keep their colors: only text gets darker.
     expect(tint).toBe('rgb(251, 221, 221)');
     expect(getComputedStyle(fieldset).borderTopColor).toBe('rgb(219, 24, 24)');
-    const nameBox = fieldset.querySelector<HTMLElement>(
+    const nameBox = requireElement(
+      fieldset,
       'ngx-form-field-wrapper[fieldName="name"] .ngx-signal-form-field-wrapper__content',
-    )!;
+    );
     expect(getComputedStyle(nameBox).borderTopColor).toBe('rgb(219, 24, 24)');
 
     for (const name of SURFACE_TEXT_NAMES) {
@@ -547,19 +549,19 @@ describe('NgxFormFieldset — warning legend on the danger surface tone (#535)',
       { imports: [WarningFieldsetFixture] },
     );
     await userEvent.click(
-      container.querySelector<HTMLInputElement>('#username')!,
+      requireElement(container, '#username', HTMLInputElement),
     );
     await userEvent.tab();
     await TestBed.inject(ApplicationRef).whenStable();
-    const surface = container.querySelector<HTMLElement>('#surface')!;
-    const fieldset = surface.querySelector<HTMLElement>('fieldset')!;
+    const surface = requireElement(container, '#surface');
+    const fieldset = requireElement(surface, 'fieldset');
     await expect
       .poll(() =>
         fieldset.classList.contains('ngx-signal-form-fieldset--warning'),
       )
       .toBe(true);
     await finishRunningAnimations();
-    const legend = fieldset.querySelector<HTMLElement>('legend')!;
+    const legend = requireElement(fieldset, 'legend');
     return { surface, fieldset, legend };
   }
 

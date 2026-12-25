@@ -16,6 +16,7 @@ import { render } from '@testing-library/angular';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { NgxFormField } from './index';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Issue #521: by default, a field's hint stays visible next to a blocking
@@ -138,21 +139,22 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     // `getComputedStyle` on the hint reports its OWN display, unaffected
     // by an ancestor's `display: none` — so this only passes if the host
     // still sets `--ngx-form-field-hint-display: none`.
-    const hintEl = container.querySelector('#email-hint') as HTMLElement;
+    const hintEl = requireElement(container, '#email-hint');
     expect(getComputedStyle(hintEl).display).toBe('none');
 
     // Mechanism 2: the wrapper's own inline style on the hint's
     // projection slot, applied independently of the CSS variable above.
-    const hintSlot = container.querySelector(
+    const hintSlot = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__hint-slot',
-    ) as HTMLElement;
+    );
     expect(hintSlot.style.display).toBe('none');
 
     // The host class both mechanisms are gated behind in the template.
-    const wrapper = container.querySelector('ngx-form-field-wrapper');
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
     expect(wrapper).toHaveClass(HIDE_HINT_ON_ERROR_CLASS);
     expect(
-      getComputedStyle(wrapper as HTMLElement)
+      getComputedStyle(wrapper)
         .getPropertyValue('--ngx-form-field-hint-display')
         .trim(),
     ).toBe('none');
@@ -315,10 +317,11 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
     const { container } = await render(TestComponent);
 
     const input = page.getByRole('textbox', { name: 'Username' });
-    const hintEl = container.querySelector('#username-hint') as HTMLElement;
-    const hintSlot = container.querySelector(
+    const hintEl = requireElement(container, '#username-hint');
+    const hintSlot = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__hint-slot',
-    ) as HTMLElement;
+    );
 
     // Type a value that produces a warning, but do not blur: the warning is
     // pending, not yet shown, so the hint must stay visible.
@@ -416,9 +419,10 @@ describe('NgxFormFieldWrapper — hint visibility on error (issue #521)', () => 
       await expect
         .element(hintLocator(container, 'username-hint'))
         .toBeVisible();
-      const hintSlot = container.querySelector(
+      const hintSlot = requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__hint-slot',
-      ) as HTMLElement;
+      );
       expect(hintSlot.style.display).not.toBe('none');
       const wrapper = container.querySelector('ngx-form-field-wrapper');
       expect(wrapper).not.toHaveClass(HIDE_HINT_ON_ERROR_CLASS);

@@ -17,6 +17,7 @@ import { render, screen } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldError } from './form-field-error';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 describe('NgxFormFieldError', () => {
   describe('BUG REPRODUCTION - Initial Render', () => {
@@ -717,13 +718,13 @@ describe('NgxFormFieldError', () => {
 
       const { container, fixture } = await render(TestComponent);
 
-      const host = container.querySelector('ngx-form-field-error')!;
+      const host = requireElement(container, 'ngx-form-field-error');
       expect(host.classList.contains('ngx-form-field-error-host--empty')).toBe(
         true,
       );
 
       // Touch + blur to surface the error under the 'on-touch' strategy.
-      const input = container.querySelector<HTMLInputElement>('input#email')!;
+      const input = requireElement(container, 'input#email', HTMLInputElement);
       input.focus();
       input.blur();
       fixture.detectChanges();

@@ -5,6 +5,7 @@ import { NgxSignalFormToolkit } from '@ngx-signal-forms/toolkit';
 import { render } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';
 import { NgxFormField } from './index';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #552.
@@ -74,8 +75,8 @@ describe('NgxFormFieldset — projected legend styling (#552)', () => {
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const fieldset = container.querySelector<HTMLElement>('fieldset')!;
-    const legend = container.querySelector<HTMLElement>('legend')!;
+    const fieldset = requireElement(container, 'fieldset');
+    const legend = requireElement(container, 'legend');
 
     fieldset.style.setProperty(
       '--ngx-signal-form-fieldset-legend-padding',
@@ -92,8 +93,8 @@ describe('NgxFormFieldset — projected legend styling (#552)', () => {
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const fieldset = container.querySelector<HTMLElement>('fieldset')!;
-    const legend = container.querySelector<HTMLElement>('legend')!;
+    const fieldset = requireElement(container, 'fieldset');
+    const legend = requireElement(container, 'legend');
 
     expect(
       fieldset.classList.contains('ngx-signal-form-fieldset--invalid'),
@@ -200,8 +201,8 @@ describe('NgxFormFieldset — projected legend styling (#552)', () => {
     const { container } = await render(WarningTestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const fieldset = container.querySelector<HTMLElement>('fieldset')!;
-    const legend = container.querySelector<HTMLElement>('legend')!;
+    const fieldset = requireElement(container, 'fieldset');
+    const legend = requireElement(container, 'legend');
 
     expect(
       fieldset.classList.contains('ngx-signal-form-fieldset--invalid'),

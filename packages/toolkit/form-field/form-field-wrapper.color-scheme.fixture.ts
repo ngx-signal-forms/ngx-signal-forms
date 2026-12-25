@@ -19,6 +19,7 @@ import { render } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
 import { expect } from 'vitest';
 import { NgxFormField } from './index';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 @Component({
   selector: 'ngx-test-color-scheme-fixture',
@@ -169,7 +170,7 @@ export async function renderFixture(
   );
   // Warnings show once the field is touched.
   await userEvent.click(
-    container.querySelector<HTMLInputElement>('#username')!,
+    requireElement(container, '#username', HTMLInputElement),
   );
   await userEvent.tab();
   await TestBed.inject(ApplicationRef).whenStable();
@@ -201,5 +202,5 @@ export async function renderFixture(
     container.querySelector('.ngx-form-field-error-summary__link'),
   ).toBeVisible();
 
-  return container.querySelector<HTMLElement>('#surface')!;
+  return requireElement(container, '#surface');
 }

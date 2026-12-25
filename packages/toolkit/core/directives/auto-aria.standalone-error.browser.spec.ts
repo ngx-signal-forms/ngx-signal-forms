@@ -7,6 +7,7 @@ import { render } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '../../testing/a11y-internal';
+import { requireElement } from '../utilities/testing/require-element';
 
 /**
  * #566: a standalone `<ngx-form-field-error [formField]>` matches the
@@ -42,9 +43,11 @@ describe('NgxSignalFormAutoAria — standalone ngx-form-field-error (#566)', () 
   it('still manages ARIA on the native input next to the error', async () => {
     const { container } = await render(TestComponent);
 
-    const input = container.querySelector<HTMLInputElement>(
+    const input = requireElement(
+      container,
       'input#contact-message',
-    )!;
+      HTMLInputElement,
+    );
     await userEvent.click(input);
     input.blur();
     await TestBed.inject(ApplicationRef).whenStable();

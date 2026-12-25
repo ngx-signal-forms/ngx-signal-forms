@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { focusFirstInvalid } from './focus-first-invalid';
 import { createOnInvalidHandler } from './on-invalid-handler';
 import { warningError } from './warning-error';
+import { requireElement } from './testing/require-element';
 
 describe('focusFirstInvalid — browser focus behavior (#785)', () => {
   it('skips a warning-only field and focuses the first field with a blocking error on failed submit', async () => {
@@ -55,10 +56,12 @@ describe('focusFirstInvalid — browser focus behavior (#785)', () => {
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const submitButton = container.querySelector<HTMLButtonElement>(
+    const submitButton = requireElement(
+      container,
       'button[type="submit"]',
-    )!;
-    const emailInput = container.querySelector<HTMLInputElement>('#email')!;
+      HTMLButtonElement,
+    );
+    const emailInput = requireElement(container, '#email', HTMLInputElement);
 
     await userEvent.click(submitButton);
     await TestBed.inject(ApplicationRef).whenStable();
@@ -90,7 +93,7 @@ describe('focusFirstInvalid — browser focus behavior (#785)', () => {
     const { container, fixture } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const anchor = container.querySelector<HTMLButtonElement>('#anchor')!;
+    const anchor = requireElement(container, '#anchor', HTMLButtonElement);
     anchor.focus();
     expect(document.activeElement).toBe(anchor);
 

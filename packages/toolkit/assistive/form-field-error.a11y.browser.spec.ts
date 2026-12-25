@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { NgxFormFieldError } from './form-field-error';
 import { provideNgxSignalFormsConfigForComponent } from '@ngx-signal-forms/toolkit';
 import { expectNoA11yViolations } from '../testing/a11y-internal';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * WCAG 2.2 AA conformance gate for `NgxFormFieldError` used standalone —
@@ -130,7 +131,7 @@ describe('NgxFormFieldError (standalone) — WCAG 2.2 AA conformance', () => {
     }
 
     const { container } = await render(TestComponent);
-    const input = container.querySelector<HTMLInputElement>('input#password')!;
+    const input = requireElement(container, 'input#password', HTMLInputElement);
     await userEvent.click(input);
     await userEvent.type(input, 'abc');
     await userEvent.tab();
@@ -283,7 +284,7 @@ describe('NgxFormFieldError — error/warning prefix (issue #498)', () => {
     const { container } = await render(TestComponent);
     await TestBed.inject(ApplicationRef).whenStable();
 
-    const input = container.querySelector<HTMLInputElement>('input#email')!;
+    const input = requireElement(container, 'input#email', HTMLInputElement);
     expect(input).toHaveAccessibleDescription('Error: Email is required');
     await expectNoA11yViolations(container);
   });
@@ -327,7 +328,7 @@ describe('NgxFormFieldError — error/warning prefix (issue #498)', () => {
     }
 
     const { container } = await render(TestComponent);
-    const input = container.querySelector<HTMLInputElement>('input#password')!;
+    const input = requireElement(container, 'input#password', HTMLInputElement);
     await userEvent.click(input);
     await userEvent.type(input, 'abc');
     await userEvent.tab();
@@ -384,7 +385,7 @@ describe('NgxFormFieldError — error/warning prefix (issue #498)', () => {
     }
 
     const { container } = await render(TestComponent);
-    const input = container.querySelector<HTMLInputElement>('input#password')!;
+    const input = requireElement(container, 'input#password', HTMLInputElement);
     await userEvent.click(input);
     await userEvent.type(input, 'abc');
     await userEvent.tab();
@@ -516,10 +517,16 @@ describe('NgxFormFieldError — error/warning prefix (issue #498)', () => {
     }
 
     const { container } = await render(TestComponent);
-    const emailInput =
-      container.querySelector<HTMLInputElement>('input#email')!;
-    const passwordInput =
-      container.querySelector<HTMLInputElement>('input#password')!;
+    const emailInput = requireElement(
+      container,
+      'input#email',
+      HTMLInputElement,
+    );
+    const passwordInput = requireElement(
+      container,
+      'input#password',
+      HTMLInputElement,
+    );
     await userEvent.click(passwordInput);
     await userEvent.type(passwordInput, 'abc');
     await userEvent.tab();

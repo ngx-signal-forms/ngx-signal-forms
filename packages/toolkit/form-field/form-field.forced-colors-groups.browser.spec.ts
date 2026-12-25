@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { finishRunningAnimations } from '../testing/a11y-internal';
 import { NgxFormField } from './index';
 import { NgxFormFieldset } from './form-fieldset';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -110,9 +111,10 @@ describe('forced-colors: active on group surfaces', () => {
       expect(window.matchMedia('(forced-colors: active)').matches).toBe(true);
       await TestBed.inject(ApplicationRef).whenStable();
       await finishRunningAnimations();
-      return container.querySelector<HTMLElement>(
+      return requireElement(
+        container,
         '.ngx-signal-form-field-wrapper__content',
-      )!;
+      );
     };
 
     it('draws no border around a valid group', async () => {
@@ -155,7 +157,7 @@ describe('forced-colors: active on group surfaces', () => {
       await commands.emulateForcedColors('active');
       await TestBed.inject(ApplicationRef).whenStable();
       await finishRunningAnimations();
-      return container.querySelector<HTMLElement>('ngx-form-fieldset')!;
+      return requireElement(container, 'ngx-form-fieldset');
     };
 
     it('draws a solid 2px CanvasText border on the Canvas background', async () => {

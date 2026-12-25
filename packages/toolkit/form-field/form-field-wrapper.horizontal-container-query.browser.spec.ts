@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { render } from '@testing-library/angular';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #523: the horizontal layout's fixed-width label
@@ -45,10 +46,11 @@ describe('NgxFormFieldWrapper — horizontal layout container query (#523)', () 
       },
     );
 
-    const label = container.querySelector<HTMLElement>(
+    const label = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
-    )!;
-    const input = container.querySelector<HTMLInputElement>('#narrow-input')!;
+    );
+    const input = requireElement(container, '#narrow-input', HTMLInputElement);
     const labelRect = label.getBoundingClientRect();
     const inputRect = input.getBoundingClientRect();
 
@@ -74,10 +76,11 @@ describe('NgxFormFieldWrapper — horizontal layout container query (#523)', () 
       },
     );
 
-    const label = container.querySelector<HTMLElement>(
+    const label = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
-    )!;
-    const input = container.querySelector<HTMLInputElement>('#wide-input')!;
+    );
+    const input = requireElement(container, '#wide-input', HTMLInputElement);
     const labelRect = label.getBoundingClientRect();
     const inputRect = input.getBoundingClientRect();
 
@@ -99,15 +102,15 @@ describe('NgxFormFieldWrapper — horizontal layout container query (#523)', () 
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
-    const label = container.querySelector<HTMLElement>(
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const label = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
-    )!;
-    const content = container.querySelector<HTMLElement>(
+    );
+    const content = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__content',
-    )!;
+    );
 
     // The empty label div is hidden, so it never reserves a grid row (or
     // the row-gap above it) once the narrow query stacks every item onto
@@ -140,15 +143,19 @@ describe('NgxFormFieldWrapper — horizontal layout container query (#523)', () 
       },
     );
 
-    const label = container.querySelector<HTMLElement>(
+    const label = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__label',
-    )!;
-    const marker = container.querySelector<HTMLElement>(
+    );
+    const marker = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__required-marker',
-    )!;
-    const input = container.querySelector<HTMLInputElement>(
+    );
+    const input = requireElement(
+      container,
       '#plain-required-input',
-    )!;
+      HTMLInputElement,
+    );
 
     expect(getComputedStyle(label).display).not.toBe('none');
     expect(marker).toBeVisible();
@@ -183,15 +190,15 @@ describe('NgxFormFieldWrapper — horizontal layout container query (#523)', () 
       },
     );
 
-    const wrapper = container.querySelector<HTMLElement>(
-      'ngx-form-field-wrapper',
-    )!;
-    const messages = container.querySelector<HTMLElement>(
+    const wrapper = requireElement(container, 'ngx-form-field-wrapper');
+    const messages = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__messages',
-    )!;
-    const content = container.querySelector<HTMLElement>(
+    );
+    const content = requireElement(
+      container,
       '.ngx-signal-form-field-wrapper__content',
-    )!;
+    );
 
     // The messages row renders above the control with no empty label row (or
     // its row-gap) in between.

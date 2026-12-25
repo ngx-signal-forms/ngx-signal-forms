@@ -4,6 +4,7 @@ import { render } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { NgxFormFieldWrapper } from './form-field-wrapper';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 /**
  * Regression coverage for #567.
@@ -90,9 +91,9 @@ describe('NgxFormFieldWrapper — click on the field box focuses the control (#5
     'focuses the input after a click inside the box but outside it (%s)',
     async (appearance) => {
       const { container } = await renderField(appearance);
-      const input = container.querySelector<HTMLInputElement>('#email')!;
-      const elsewhere = container.querySelector<HTMLElement>('#elsewhere')!;
-      const prefix = container.querySelector<HTMLElement>('#at')!;
+      const input = requireElement(container, '#email', HTMLInputElement);
+      const elsewhere = requireElement(container, '#elsewhere');
+      const prefix = requireElement(container, '#at');
       elsewhere.focus();
 
       const clickTarget = clickTargetOf(fieldBoxOf(container));
@@ -109,8 +110,8 @@ describe('NgxFormFieldWrapper — click on the field box focuses the control (#5
 
   it('keeps a suffix button click on the button', async () => {
     const { container, onSuffixClick } = await renderField('standard');
-    const input = container.querySelector<HTMLInputElement>('#email')!;
-    const clear = container.querySelector<HTMLButtonElement>('#clear')!;
+    const input = requireElement(container, '#email', HTMLInputElement);
+    const clear = requireElement(container, '#clear', HTMLButtonElement);
 
     await userEvent.click(clear);
 
@@ -136,8 +137,8 @@ describe('NgxFormFieldWrapper — click on the field box focuses the control (#5
     }
 
     const { container } = await render(IdlessComponent);
-    const input = container.querySelector<HTMLInputElement>('input')!;
-    const prefix = container.querySelector<HTMLElement>('#at-prefix')!;
+    const input = requireElement(container, 'input', HTMLInputElement);
+    const prefix = requireElement(container, '#at-prefix');
 
     const clickTarget = clickTargetOf(fieldBoxOf(container));
     await userEvent.click(prefix);
@@ -149,7 +150,7 @@ describe('NgxFormFieldWrapper — click on the field box focuses the control (#5
 
   it('does not steal focus from a click outside the field box', async () => {
     const { container } = await renderField('standard');
-    const elsewhere = container.querySelector<HTMLElement>('#elsewhere')!;
+    const elsewhere = requireElement(container, '#elsewhere');
 
     await userEvent.click(elsewhere);
 
@@ -178,8 +179,8 @@ describe('NgxFormFieldWrapper — click on the field box focuses the control (#5
     }
 
     const { container } = await render(TestComponent);
-    const second = container.querySelector<HTMLInputElement>('#email-b')!;
-    const prefix = container.querySelector<HTMLElement>('#at-b')!;
+    const second = requireElement(container, '#email-b', HTMLInputElement);
+    const prefix = requireElement(container, '#at-b');
 
     await userEvent.click(prefix);
 

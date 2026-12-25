@@ -3,6 +3,7 @@ import { render } from '@testing-library/angular';
 import { commands } from 'vitest/browser';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NgxFormFieldError } from './form-field-error';
+import { requireElement } from '../core/utilities/testing/require-element';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -112,9 +113,10 @@ describe('NgxFormFieldError — theme defaults and token overrides', () => {
 
   it('pads error and warning panels on every side and honours custom panel padding', async () => {
     const { errorHost, warningHost, errorBox } = await renderMessages('panel');
-    const warningBox = warningHost.querySelector<HTMLElement>(
+    const warningBox = requireElement(
+      warningHost,
       '.ngx-form-field-error--warning',
-    )!;
+    );
 
     for (const box of [errorBox, warningBox]) {
       await expect.poll(() => getComputedStyle(box).padding).toBe('16px');
@@ -128,9 +130,7 @@ describe('NgxFormFieldError — theme defaults and token overrides', () => {
       .poll(() => getComputedStyle(errorBox).padding)
       .toBe('12px 24px');
 
-    const emptyBox = errorHost.querySelector<HTMLElement>(
-      '.ngx-form-field-error--empty',
-    )!;
+    const emptyBox = requireElement(errorHost, '.ngx-form-field-error--empty');
     expect(getComputedStyle(emptyBox).padding).toBe('0px');
     expect(emptyBox.getBoundingClientRect().height).toBe(0);
   });
