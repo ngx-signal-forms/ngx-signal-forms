@@ -144,7 +144,7 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
 });
 
 describe('FieldsetFormComponent submission status', () => {
-  it('announces each order, also when the form is unchanged', async () => {
+  async function renderValidOrder() {
     const user = userEvent.setup();
     const { container, fixture } = await render(FieldsetFormComponent, {
       providers: [provideZonelessChangeDetection()],
@@ -159,9 +159,14 @@ describe('FieldsetFormComponent submission status', () => {
         country: 'US',
       },
       credentials: { password: 'password1', confirmPassword: 'password1' },
-      delivery: { method: 'standard' },
+      delivery: { method: 'express' },
     });
     const status = container.querySelector('form > [role="status"]');
+    return { user, status };
+  }
+
+  it('announces each order, also when it is unchanged and has a warning', async () => {
+    const { user, status } = await renderValidOrder();
 
     for (let order = 0; order < 2; order += 1) {
       await user.click(screen.getByRole('button', { name: 'Submit Order' }));
@@ -172,5 +177,15 @@ describe('FieldsetFormComponent submission status', () => {
         expect(status).toHaveTextContent('Order submitted.');
       });
     }
+  });
+
+  it('stays silent when the form is reset during the request', async () => {
+    const { user, status } = await renderValidOrder();
+
+    await user.click(screen.getByRole('button', { name: 'Submit Order' }));
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await screen.findByRole('button', { name: 'Submit Order' });
+    expect(status).toBeEmptyDOMElement();
   });
 });

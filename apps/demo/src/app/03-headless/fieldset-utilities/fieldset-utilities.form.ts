@@ -12,6 +12,7 @@ import {
 } from '@angular/forms/signals';
 import {
   createOnInvalidHandler,
+  hasOnlyWarnings,
   type ResolvedErrorDisplayStrategy,
   NgxSignalForm,
 } from '@ngx-signal-forms/toolkit';
@@ -115,16 +116,23 @@ export class HeadlessFieldsetUtilitiesComponent {
   };
 
   readonly #model = signal(this.#initialData);
+  readonly #onInvalid = createOnInvalidHandler();
+
   readonly deliveryForm = form(this.#model, deliverySchema, {
     submission: {
-      action: async () => {
+      // The action checks for errors itself, so that a warning does not block.
+      ignoreValidators: 'all',
+      action: async (tree) => {
         this.successMessage.set('');
+        if (!hasOnlyWarnings(tree().errorSummary())) {
+          this.#onInvalid(tree);
+          return;
+        }
         await new Promise<void>((resolve) => {
           setTimeout(resolve, 600);
         });
         this.successMessage.set('Delivery request submitted.');
       },
-      onInvalid: createOnInvalidHandler(),
     },
   });
 

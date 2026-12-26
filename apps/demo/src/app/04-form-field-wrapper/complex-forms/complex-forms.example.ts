@@ -86,7 +86,7 @@ export const complexForms = defineExample({
       },
       {
         feature: 'focusInvalid',
-        where: 'In the `submission` options of `form()`, as `onInvalid`.',
+        where: 'In the submit action, when the form has a blocking error.',
       },
     ],
   },

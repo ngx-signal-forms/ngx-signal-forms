@@ -28,4 +28,24 @@ describe('Fieldset + Utilities educational copy', () => {
     expect(message).toBeTruthy();
     expect(copy).toContain(`"${message}"`);
   });
+
+  it('accepts a request with warnings and rejects one with an error', async () => {
+    const user = userEvent.setup();
+    await render(HeadlessFieldsetUtilitiesComponent);
+    const email = screen.getByLabelText('Contact email *');
+    const submit = screen.getByRole('button', { name: 'Submit' });
+
+    await user.type(screen.getByLabelText('Street *'), 'Keizersgracht');
+    await user.type(screen.getByLabelText('City *'), 'Amsterdam');
+    await user.type(screen.getByLabelText('Postal code *'), 'ABCDE');
+    await user.type(screen.getByLabelText('Delivery notes'), 'Ring twice');
+    await user.click(submit);
+    expect(email).toHaveFocus();
+
+    await user.type(email, 'ada@example.com');
+    await user.click(submit);
+    expect(
+      await screen.findByText('Delivery request submitted.'),
+    ).toBeInTheDocument();
+  });
 });

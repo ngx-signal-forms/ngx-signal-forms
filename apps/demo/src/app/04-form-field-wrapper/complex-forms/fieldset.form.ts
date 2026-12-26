@@ -18,6 +18,7 @@ import {
 } from '@angular/forms/signals';
 import {
   createOnInvalidHandler,
+  hasOnlyWarnings,
   NgxSignalFormToolkit,
   type ResolvedErrorDisplayStrategy,
   type FormFieldAppearance,
@@ -132,6 +133,8 @@ export class FieldsetFormComponent {
   );
 
   readonly #placementPreviewModel = signal(createPlacementPreviewValue());
+  readonly #onInvalid = createOnInvalidHandler();
+
   readonly placementPreviewForm = form(
     this.#placementPreviewModel,
     (path) => {
@@ -143,8 +146,12 @@ export class FieldsetFormComponent {
     },
     {
       submission: {
-        action: () => Promise.resolve(),
-        onInvalid: createOnInvalidHandler(),
+        // The action checks for errors itself, so that a warning does not block.
+        ignoreValidators: 'all',
+        action: (tree) => {
+          if (!hasOnlyWarnings(tree().errorSummary())) this.#onInvalid(tree);
+          return Promise.resolve();
+        },
       },
     },
   );
@@ -186,15 +193,21 @@ export class FieldsetFormComponent {
    */
   readonly fieldsetForm = form(this.#model, fieldsetDemoSchema, {
     submission: {
-      action: async () => {
+      ignoreValidators: 'all',
+      action: async (tree) => {
+        if (!hasOnlyWarnings(tree().errorSummary())) {
+          this.#onInvalid(tree);
+          return;
+        }
         // Clear the status first. A live region announces only a change.
         this.orderSubmitted.set(false);
+        const submitted = this.#model();
         await new Promise<void>((resolve) => {
           setTimeout(resolve, 500);
         });
-        this.orderSubmitted.set(true);
+        // An edit or a reset during the request clears the status for good.
+        if (this.#model() === submitted) this.orderSubmitted.set(true);
       },
-      onInvalid: createOnInvalidHandler(),
     },
   });
 

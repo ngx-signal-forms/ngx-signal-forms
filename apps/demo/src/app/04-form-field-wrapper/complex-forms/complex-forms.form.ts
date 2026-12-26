@@ -17,6 +17,7 @@ import type {
 } from '@ngx-signal-forms/toolkit';
 import {
   createOnInvalidHandler,
+  hasOnlyWarnings,
   NgxSignalFormToolkit,
 } from '@ngx-signal-forms/toolkit';
 import {
@@ -238,15 +239,23 @@ export class ComplexFormsComponent {
   private readonly addContactButton =
     viewChild.required<ElementRef<HTMLButtonElement>>('addContactButton');
 
+  readonly #onInvalid = createOnInvalidHandler();
+
   /** Create form with validation schema */
   readonly complexForm = form(this.#model, complexFormSchema, {
     submission: {
-      action: async (field) => {
+      // The action checks for errors itself, so that a warning does not block.
+      ignoreValidators: 'all',
+      action: async (tree) => {
+        if (!hasOnlyWarnings(tree().errorSummary())) {
+          this.#onInvalid(tree);
+          return;
+        }
         // Simulate async operation
         await new Promise<void>((resolve) => {
           setTimeout(resolve, 500);
         });
-        const submitted = field().value();
+        const submitted = tree().value();
         console.log('Complex form submitted:', {
           ...submitted,
           credentials: {
@@ -255,7 +264,6 @@ export class ComplexFormsComponent {
           },
         });
       },
-      onInvalid: createOnInvalidHandler(),
     },
   });
 
