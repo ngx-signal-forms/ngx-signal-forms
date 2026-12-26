@@ -87,5 +87,6 @@ graphify-out/
 
 # Local hook cache; holds absolute paths of the machine it ran on
 .impeccable/hook.cache.json
+.impeccable/config.local.json
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
