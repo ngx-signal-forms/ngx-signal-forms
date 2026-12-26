@@ -20,7 +20,7 @@ This folder also contains [fieldset.form.ts](fieldset.form.ts), which powers the
 
 ## Form model and rules
 
-`complexForm` validates `ComplexFormModel` (`personalInfo`, `addressInfo`, `skills[]`, `contacts[]`, `credentials`, `preferences`) with `complexFormSchema`. Ordinary submission blocks warning-only invalid states in this example.
+`complexForm` validates `ComplexFormModel` (`personalInfo`, `addressInfo`, `skills[]`, `contacts[]`, `credentials`, `preferences`) with `complexFormSchema`. This form sets `ignoreValidators: 'all'` and checks `hasOnlyWarnings()` in its submit action, so a warning does not block submit.
 
 Blocking errors:
 

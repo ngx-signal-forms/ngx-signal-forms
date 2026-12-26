@@ -19,7 +19,7 @@ This example builds a delivery form without `ngx-form-field-wrapper`. It combine
 
 ## Form model and rules
 
-`deliveryForm` validates `HeadlessDeliveryModel` (`contactEmail`, `address.street`, `address.city`, `address.postalCode`, `deliveryNotes`) with `deliverySchema`. This form uses ordinary submission, so warning-only invalid states also block submit.
+`deliveryForm` validates `HeadlessDeliveryModel` (`contactEmail`, `address.street`, `address.city`, `address.postalCode`, `deliveryNotes`) with `deliverySchema`. This form sets `ignoreValidators: 'all'` and checks `hasOnlyWarnings()` in its submit action, so a warning does not block submit.
 
 Blocking errors:
 

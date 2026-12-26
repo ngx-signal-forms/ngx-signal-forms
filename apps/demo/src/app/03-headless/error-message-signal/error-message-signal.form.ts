@@ -8,7 +8,10 @@ import {
   schema,
   validate,
 } from '@angular/forms/signals';
-import { createOnInvalidHandler } from '@ngx-signal-forms/toolkit';
+import {
+  createOnInvalidHandler,
+  hasOnlyWarnings,
+} from '@ngx-signal-forms/toolkit';
 import {
   createErrorMessageSignal,
   type ResolvedFieldError,
@@ -80,16 +83,23 @@ export class ErrorMessageSignalComponent {
   readonly #initialData: PasswordModel = { password: '' };
   readonly #model = signal(this.#initialData);
 
+  readonly #onInvalid = createOnInvalidHandler();
+
   readonly passwordForm = form(this.#model, passwordSchema, {
     submission: {
-      action: async () => {
+      // The action checks for errors itself, so that a warning does not block.
+      ignoreValidators: 'all',
+      action: async (tree) => {
         this.successMessage.set('');
+        if (!hasOnlyWarnings(tree().errorSummary())) {
+          this.#onInvalid(tree);
+          return;
+        }
         await new Promise<void>((resolve) => {
           setTimeout(resolve, 400);
         });
         this.successMessage.set('Password accepted.');
       },
-      onInvalid: createOnInvalidHandler(),
     },
   });
 

@@ -144,7 +144,7 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
 });
 
 describe('FieldsetFormComponent submission status', () => {
-  it('announces each order, also when the form is unchanged', async () => {
+  it('announces each order, also when it is unchanged and has a warning', async () => {
     const user = userEvent.setup();
     const { container, fixture } = await render(FieldsetFormComponent, {
       providers: [provideZonelessChangeDetection()],
@@ -159,7 +159,7 @@ describe('FieldsetFormComponent submission status', () => {
         country: 'US',
       },
       credentials: { password: 'password1', confirmPassword: 'password1' },
-      delivery: { method: 'standard' },
+      delivery: { method: 'express' },
     });
     const status = container.querySelector('form > [role="status"]');
 

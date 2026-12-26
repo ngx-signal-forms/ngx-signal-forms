@@ -26,4 +26,19 @@ describe('Error Message Signal educational copy', () => {
     expect(terse).not.toBe(verbose);
     expect(copy).toContain(`"${terse}"`);
   });
+
+  it('accepts a password with warnings and rejects one with an error', async () => {
+    const user = userEvent.setup();
+    await render(ErrorMessageSignalComponent);
+    const input = screen.getByTestId('password-input');
+    const submit = screen.getByRole('button', { name: 'Submit' });
+
+    await user.type(input, 'abcde');
+    await user.click(submit);
+    expect(input).toHaveFocus();
+
+    await user.type(input, 'fgh');
+    await user.click(submit);
+    expect(await screen.findByText('Password accepted.')).toBeInTheDocument();
+  });
 });

@@ -25,6 +25,8 @@ This example binds one password field to three `createErrorMessageSignal()` inst
 - Blocking errors: `required` and `minLength(8)`.
 - Warnings: `warn:weak-password` for non-empty values shorter than 12 characters, and `warn:no-special-chars` when the value has no non-alphanumeric symbol.
 
+This form sets `ignoreValidators: 'all'` and checks `hasOnlyWarnings()` in its submit action, so a warning does not block submit.
+
 ## Key files
 
 - [error-message-signal.form.ts](error-message-signal.form.ts) defines the schema, registries, three `createErrorMessageSignal()` calls, and `ariaDescribedByBlocking`.
@@ -35,7 +37,7 @@ This example binds one password field to three `createErrorMessageSignal()` inst
 
 1. Open `/headless/error-message-signal/live`.
 2. Focus and blur the empty password input to see the `required` error in modes 1 and 2, while mode 3 stays empty.
-3. Type `abcdefgh` and blur to see `warn:weak-password` and `warn:no-special-chars` in modes 2 and 3, while mode 1 stays empty.
+3. Type `abcdefgh` and blur to see `warn:weak-password` and `warn:no-special-chars` in modes 2 and 3, while mode 1 stays empty. Submit and verify that the form accepts the password.
 4. Click Swap registry and verify that all visible messages switch between verbose and terse copy.
 5. Inspect the password input to verify that `aria-describedby` lists the rendered blocking error IDs.
 

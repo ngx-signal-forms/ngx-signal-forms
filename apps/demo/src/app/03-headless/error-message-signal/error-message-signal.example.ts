@@ -57,6 +57,10 @@ export const errorMessageSignal = defineExample({
         watchFor:
           'The error goes away. The two warnings stay in modes 2 and 3.',
       },
+      {
+        action: 'Press Submit.',
+        watchFor: 'The form accepts the password. A warning does not block it.',
+      },
     ],
     howItsUsed: [
       {
@@ -75,7 +79,7 @@ export const errorMessageSignal = defineExample({
       },
       {
         feature: 'focusInvalid',
-        where: 'In the `submission` options of `form()`, as `onInvalid`.',
+        where: 'In the submit action, when the form has a blocking error.',
       },
     ],
   },
