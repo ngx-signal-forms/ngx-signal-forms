@@ -161,6 +161,7 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
             <input
               id="zod-vest-password"
               type="password"
+              autocomplete="new-password"
               [formField]="accountForm.password"
             />
             <ngx-form-field-hint> At least 12 characters. </ngx-form-field-hint>
@@ -190,7 +191,11 @@ const zodVestValidationSchema: SchemaFn<Readonly<ZodVestValidationModel>> = (
             [orientation]="orientation()"
           >
             <label for="zod-vest-country">Country</label>
-            <select id="zod-vest-country" [formField]="accountForm.country">
+            <select
+              id="zod-vest-country"
+              autocomplete="country"
+              [formField]="accountForm.country"
+            >
               <option value="">Choose one</option>
               <option value="US">United States</option>
               <option value="DE">Germany</option>
@@ -301,7 +306,6 @@ export class ZodVestValidationComponent {
         this.submissionMessage.set(
           'Account provisioned. Zod errors stayed blocking, and the first-class Vest adapter kept warnings advisory.',
         );
-        console.log('Zod + Vest account saved', this.#model());
       },
     },
   });
@@ -321,8 +325,7 @@ export class ZodVestValidationComponent {
 });`;
 
   protected resetForm(): void {
-    this.accountForm().reset();
-    this.#model.set(createZodVestValidationModel());
+    this.accountForm().reset(createZodVestValidationModel());
     this.submissionMessage.set(null);
   }
 }

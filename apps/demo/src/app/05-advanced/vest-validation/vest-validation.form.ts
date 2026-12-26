@@ -88,7 +88,11 @@ const vestValidationSchema: SchemaFn<Readonly<VestValidationModel>> = (
             [orientation]="orientation()"
           >
             <label for="vest-country">Billing country</label>
-            <select id="vest-country" [formField]="accountForm.country">
+            <select
+              id="vest-country"
+              autocomplete="billing country"
+              [formField]="accountForm.country"
+            >
               <option value="">Choose one</option>
               <option value="US">United States</option>
               <option value="DE">Germany</option>
@@ -275,7 +279,6 @@ export class VestValidationComponent {
         this.submissionMessage.set(
           'Account created. The first-class Vest adapter kept warnings visible without blocking submission.',
         );
-        console.log('Vest-only account saved', this.#model());
       },
     },
   });
@@ -286,8 +289,7 @@ export class VestValidationComponent {
   );
 
   protected resetForm(): void {
-    this.accountForm().reset();
-    this.#model.set(createVestValidationModel());
+    this.accountForm().reset(createVestValidationModel());
     this.submissionMessage.set(null);
   }
 }

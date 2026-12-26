@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   input,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import {
@@ -174,14 +175,24 @@ export class FieldsetFormComponent {
     billingSameAsShipping: true,
   });
 
+  protected readonly orderSubmitted = linkedSignal({
+    source: this.#model,
+    computation: () => false,
+  });
+
   /**
    * Create form instance with validation schema
    * Exposed as public for debugger access
    */
   readonly fieldsetForm = form(this.#model, fieldsetDemoSchema, {
     submission: {
-      action: async (field) => {
-        console.log('Fieldset form submitted:', field().value());
+      action: async () => {
+        // Clear the status first. A live region announces only a change.
+        this.orderSubmitted.set(false);
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 500);
+        });
+        this.orderSubmitted.set(true);
       },
       onInvalid: createOnInvalidHandler(),
     },
@@ -217,8 +228,7 @@ export class FieldsetFormComponent {
    * Reset form to initial values
    */
   protected resetForm(): void {
-    this.fieldsetForm().reset();
-    this.#model.set({
+    this.fieldsetForm().reset({
       shippingAddress: { ...this.#emptyAddress },
       billingAddress: { ...this.#emptyAddress },
       credentials: {

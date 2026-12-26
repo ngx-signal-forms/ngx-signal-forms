@@ -7,6 +7,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   resource,
   signal,
   untracked,
@@ -75,10 +76,9 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
         <p class="font-semibold">Angular 22 pattern in use</p>
         <ul class="mt-2 list-disc space-y-1 pl-5">
           <li>
-            <code>resource(&#123; loader &#125;)</code> fetches the record; an
-            <code>effect()</code> pushes the resolved value into the form model
-            signal and calls <code>reset(value)</code> so the freshly loaded
-            record starts pristine (not dirty/touched).
+            <code>resource()</code> loads the profile. An
+            <code>effect()</code> calls <code>reset(record)</code> to set the
+            values and clear the dirty and touched states.
           </li>
           <li>
             <code>form(model, schema, &#123; submission &#125;)</code>'s
@@ -94,9 +94,10 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
             is how the form-level banner below is populated.
           </li>
           <li>
-            Submit is disabled via
-            <code>form().invalid() || form().submitting()</code> — the exact
-            expression this demo's "Try This" panel asks you to watch.
+            Try saving with an empty name. Angular calls
+            <code>onInvalid</code> and the toolkit focuses the first invalid
+            field. During a save, <code>submitting()</code> prevents a second
+            save.
           </li>
         </ul>
       </div>
@@ -205,6 +206,7 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
             <label for="server-integration-name">Name</label>
             <input
               #nameInput
+              autocomplete="name"
               id="server-integration-name"
               type="text"
               [formField]="profileForm.name"
@@ -245,7 +247,6 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
             <button
               type="submit"
               class="btn-primary"
-              [disabled]="profileForm().invalid()"
               [ngxBusy]="profileForm().submitting()"
             >
               @if (profileForm().submitting()) {
@@ -319,7 +320,10 @@ export class ServerIntegrationComponent {
     () => this.profileResource.status() === 'error',
   );
 
-  protected readonly saveSucceeded = signal(false);
+  protected readonly saveSucceeded = linkedSignal({
+    source: this.#model,
+    computation: () => false,
+  });
 
   readonly #onInvalid = createOnInvalidHandler();
 
@@ -327,41 +331,45 @@ export class ServerIntegrationComponent {
     submission: {
       action: async (formData) => {
         this.saveSucceeded.set(false);
-        const result = await this.#api.saveProfile(formData().value());
+        const submitted = formData().value();
+        const result = await this.#api.saveProfile(submitted);
+        const current = formData().value();
+        const changed = PROFILE_FIELD_KEYS.some(
+          (key) => current[key] !== submitted[key],
+        );
 
         if (!result.ok) {
-          /// Map the server's `{ fieldErrors, formError }` payload onto a
-          /// native `TreeValidationResult`: one entry per field error (with
-          /// `fieldTree` pointing at that field, resolved through the
-          /// explicitly-typed `PROFILE_FIELD_KEYS` list rather than
-          /// `Object.entries`, which would lose `keyof ProfileFormModel`
-          /// precision and require an unsafe cast) plus one entry with *no*
-          /// `fieldTree` for the general message, which lands on the field
-          /// passed to `submit()` — the form root here.
-          const fieldErrors = result.fieldErrors;
-          const errors: TreeValidationResult = [
-            ...PROFILE_FIELD_KEYS.flatMap((key) => {
-              const message = fieldErrors[key];
-              return message !== undefined && message !== ''
-                ? [
-                    {
-                      kind: 'server-field-error',
-                      message,
-                      fieldTree: formData[key],
-                    },
-                  ]
-                : [];
-            }),
+          // A field error belongs to the submitted value. The banner belongs
+          // to the whole record, so any edit clears it.
+          const errors: TreeValidationResult = PROFILE_FIELD_KEYS.flatMap(
+            (key) => {
+              const message = result.fieldErrors[key];
+              if (
+                current[key] !== submitted[key] ||
+                message === undefined ||
+                message === ''
+              )
+                return [];
+              return [
+                {
+                  kind: 'server-field-error',
+                  message,
+                  fieldTree: formData[key],
+                },
+              ];
+            },
+          );
+          if (changed) return errors.length > 0 ? errors : undefined;
+          return [
+            ...errors,
             { kind: 'server-error', message: result.formError },
           ];
-          return errors;
         }
 
-        this.saveSucceeded.set(true);
-        /// `reset(value)` re-baselines the form at the just-saved value:
-        /// dirty()/touched() clear, but the fields keep showing what the
-        /// user typed (it's also what they just confirmed the server has).
-        formData().reset(formData().value());
+        if (!changed) {
+          formData().reset(submitted);
+          this.saveSucceeded.set(true);
+        }
         return undefined;
       },
       onInvalid: this.#onInvalid,
@@ -412,7 +420,6 @@ export class ServerIntegrationComponent {
       const record = this.profileResource.value();
 
       untracked(() => {
-        this.#model.set(record);
         this.profileForm().reset(record);
         this.saveSucceeded.set(false);
       });
