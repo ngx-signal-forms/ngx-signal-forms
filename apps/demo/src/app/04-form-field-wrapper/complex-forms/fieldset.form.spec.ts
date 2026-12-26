@@ -142,3 +142,35 @@ describe('FieldsetFormComponent — billing-same-as-shipping checkbox', () => {
     expect(wrapper).toHaveClass('ngx-signal-form-field-wrapper--checkbox');
   });
 });
+
+describe('FieldsetFormComponent submission status', () => {
+  it('announces each order, also when the form is unchanged', async () => {
+    const user = userEvent.setup();
+    const { container, fixture } = await render(FieldsetFormComponent, {
+      providers: [provideZonelessChangeDetection()],
+    });
+    const orderForm = fixture.componentInstance.fieldsetForm;
+    orderForm().reset({
+      ...orderForm().value(),
+      shippingAddress: {
+        street: 'Keizersgracht 120',
+        city: 'Amsterdam',
+        zipCode: '12345',
+        country: 'US',
+      },
+      credentials: { password: 'password1', confirmPassword: 'password1' },
+      delivery: { method: 'standard' },
+    });
+    const status = container.querySelector('form > [role="status"]');
+
+    for (let order = 0; order < 2; order += 1) {
+      await user.click(screen.getByRole('button', { name: 'Submit Order' }));
+      await waitFor(() => {
+        expect(status).toBeEmptyDOMElement();
+      });
+      await waitFor(() => {
+        expect(status).toHaveTextContent('Order submitted.');
+      });
+    }
+  });
+});

@@ -187,6 +187,11 @@ export class FieldsetFormComponent {
   readonly fieldsetForm = form(this.#model, fieldsetDemoSchema, {
     submission: {
       action: async () => {
+        // Clear the status first. A live region announces only a change.
+        this.orderSubmitted.set(false);
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 500);
+        });
         this.orderSubmitted.set(true);
       },
       onInvalid: createOnInvalidHandler(),
