@@ -201,10 +201,12 @@ export class FieldsetFormComponent {
         }
         // Clear the status first. A live region announces only a change.
         this.orderSubmitted.set(false);
+        const submitted = this.#model();
         await new Promise<void>((resolve) => {
           setTimeout(resolve, 500);
         });
-        this.orderSubmitted.set(true);
+        // An edit or a reset during the request clears the status for good.
+        if (this.#model() === submitted) this.orderSubmitted.set(true);
       },
     },
   });
