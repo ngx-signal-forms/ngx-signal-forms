@@ -4,6 +4,8 @@
     "limits": {
       "maxFindings": 5,
       "maxChars": 8000
-    }
-  }
+    },
+    "quiet": true
+  },
+  "projectRoots": ["apps/demo"]
 }

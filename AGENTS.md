@@ -7,6 +7,7 @@ Load each file only when its trigger applies.
 - **Prose, a commit type (`nx release` version bump), a new web platform API, or PR review judgement** -> read [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 - **GitHub issues, PRs, security advisories, or bot reviews** -> read [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
 - **Nx daemon sockets, worktrees, or browser specs, e2e and a11y outside the sandbox** -> read [`docs/agents/sandbox.md`](docs/agents/sandbox.md).
+- **UI work in `apps/demo`** -> read [`apps/demo/DESIGN.md`](apps/demo/DESIGN.md) and [`PRODUCT.md`](PRODUCT.md). Keep demo styles out of the toolkit.
 - **Nx skills (`nx-*`, `monitor-ci`, `link-workspace-packages`)** -> read [`.agents/overrides/nx.md`](.agents/overrides/nx.md) first; workspace overrides win.
 
 ## Commands
