@@ -185,6 +185,8 @@ export type VestRunCacheKey = object;
 export interface VestRunRequest<TValue, F extends string = string> {
   readonly suite: VestCoordinatedSuite<TValue, F>;
   readonly cacheKey: VestRunCacheKey;
+  /** Aborts when the form is destroyed. Releases listeners and skips queued runs. */
+  readonly lifetime?: AbortSignal;
   readonly value: TValue;
   readonly focus?: VestFieldExclusion<F>;
 }
@@ -478,6 +480,7 @@ function executeVestRun<TValue, F extends string = string>(
  */
 function waitForSuiteIdle<TValue, F extends string = string>(
   suite: Pick<VestCoordinatedSuite<TValue, F>, 'subscribe' | 'get'>,
+  lifetime?: AbortSignal,
 ): PromiseLike<void> {
   if (
     typeof suite.subscribe !== 'function' ||
@@ -492,31 +495,23 @@ function waitForSuiteIdle<TValue, F extends string = string>(
   }
 
   return new Promise((resolve) => {
-    // Defensive only: real Vest 6.3.2 suites never invoke the `subscribe`
-    // callback synchronously (empirically verified), so this branch does not
-    // protect against documented Vest behavior. It guards a hand-rolled
-    // suite shape that DOES fire synchronously — capture `unsubscribe` as
-    // `let` so such a callback doesn't read it before assignment (same TDZ
-    // hazard `awaitVestRunSettlement` guards against below).
-    let fired = false;
     let unsubscribe: (() => void) | undefined;
-    unsubscribe = subscribe('ALL_RUNNING_TESTS_FINISHED', () => {
+    let fired = false;
+    const finish = (): void => {
       fired = true;
+      lifetime?.removeEventListener('abort', finish);
       unsubscribe?.();
       resolve();
-    });
-
-    // If the callback above fired synchronously (during the `subscribe()`
-    // call itself — not possible with a real Vest 6.3.2 suite, only with a
-    // hand-rolled one), its own `unsubscribe?.()` ran before `unsubscribe`
-    // had been assigned and was therefore a no-op — leaving this listener
-    // subscribed for the suite's lifetime and re-firing on every LATER idle
-    // event. Clean up here instead, now that we hold a reference to it. Same
-    // fired-synchronously guard `awaitVestRunSettlement` uses below.
-    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- `fired` may be flipped synchronously by the subscribe callback above; static analysis cannot model that closure write.
-    if (fired) {
-      unsubscribe();
+    };
+    if (lifetime?.aborted) {
+      finish();
+      return;
     }
+    lifetime?.addEventListener('abort', finish);
+    unsubscribe = subscribe('ALL_RUNNING_TESTS_FINISHED', finish);
+    // A custom suite can call finish before subscribe returns.
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- finish can run synchronously.
+    if (fired) unsubscribe();
   });
 }
 
@@ -540,9 +535,11 @@ async function deferVestRunUntilIdle<TValue, F extends string = string>(
   onRunStarted: (
     runResult: VestResultLike<F> | PromiseLike<VestResultLike<F>>,
   ) => void,
+  lifetime?: AbortSignal,
 ): Promise<VestResultLike<F>> {
   await previousRun;
-  await waitForSuiteIdle(suite);
+  await waitForSuiteIdle(suite, lifetime);
+  lifetime?.throwIfAborted();
   const runResult = executeVestRun(suite, value, focus);
   onRunStarted(runResult);
   return runResult;
@@ -583,6 +580,7 @@ async function deferVestRunUntilIdle<TValue, F extends string = string>(
 function awaitVestRunSettlement<TValue, F extends string = string>(
   runResult: VestResultLike<F> | PromiseLike<VestResultLike<F>>,
   suite: Pick<VestCoordinatedSuite<TValue, F>, 'subscribe' | 'get'>,
+  lifetime?: AbortSignal,
 ): PromiseLike<unknown> {
   if (
     typeof suite.subscribe !== 'function' ||
@@ -623,6 +621,7 @@ function awaitVestRunSettlement<TValue, F extends string = string>(
         return;
       }
       settled = true;
+      lifetime?.removeEventListener('abort', cancel);
       unsubscribe?.();
       fn(value);
     };
@@ -638,6 +637,14 @@ function awaitVestRunSettlement<TValue, F extends string = string>(
       },
     );
 
+    const cancel = (): void => {
+      settle(reject, lifetime?.reason);
+    };
+    if (lifetime?.aborted) {
+      cancel();
+      return;
+    }
+    lifetime?.addEventListener('abort', cancel);
     unsubscribe = subscribe('ALL_RUNNING_TESTS_FINISHED', () => {
       settle(resolve, get());
     });
@@ -677,10 +684,11 @@ function awaitVestRunOutcome<TValue, F extends string = string>(
   suite: Pick<VestCoordinatedSuite<TValue, F>, 'subscribe' | 'get'>,
   runResult: VestResultLike<F> | PromiseLike<VestResultLike<F>>,
   deferred: boolean,
+  lifetime?: AbortSignal,
 ): PromiseLike<unknown> {
   return deferred
     ? Promise.resolve(runResult)
-    : awaitVestRunSettlement(runResult, suite);
+    : awaitVestRunSettlement(runResult, suite, lifetime);
 }
 
 /**
@@ -693,6 +701,7 @@ function awaitVestRunOutcome<TValue, F extends string = string>(
 function waitForStartedVestRunTail<TValue, F extends string = string>(
   suite: Pick<VestCoordinatedSuite<TValue, F>, 'subscribe' | 'get'>,
   runResult: VestResultLike<F> | PromiseLike<VestResultLike<F>>,
+  lifetime?: AbortSignal,
 ): Promise<void> {
   const settleRunResult = (): Promise<void> => {
     return Promise.resolve(runResult).then(
@@ -719,7 +728,10 @@ function waitForStartedVestRunTail<TValue, F extends string = string>(
         return undefined;
       },
     );
-    void Promise.resolve(waitForSuiteIdle(suite)).then(resolve, resolve);
+    void Promise.resolve(waitForSuiteIdle(suite, lifetime)).then(
+      resolve,
+      resolve,
+    );
   });
 }
 
@@ -830,6 +842,7 @@ export function createVestRunCoordinator(): VestRunCoordinator {
     cacheKey: VestRunCacheKey,
     entry: VestRunCacheEntry<unknown>,
     focus: VestFieldExclusion,
+    lifetime?: AbortSignal,
   ): void {
     if (focus !== undefined) {
       return;
@@ -859,10 +872,12 @@ export function createVestRunCoordinator(): VestRunCoordinator {
       }
     };
 
-    void awaitVestRunOutcome(suite, entry.runResult, entry.deferred).then(
-      untrack,
-      untrack,
-    );
+    void awaitVestRunOutcome(
+      suite,
+      entry.runResult,
+      entry.deferred,
+      lifetime,
+    ).then(untrack, untrack);
   }
 
   /**
@@ -900,8 +915,12 @@ export function createVestRunCoordinator(): VestRunCoordinator {
     suiteKey: object,
     suite: Pick<VestCoordinatedSuite<TValue, F>, 'subscribe' | 'get'>,
     runResult: VestResultLike<F> | PromiseLike<VestResultLike<F>>,
+    lifetime?: AbortSignal,
   ): void {
-    recordVestRunTail(suiteKey, waitForStartedVestRunTail(suite, runResult));
+    recordVestRunTail(
+      suiteKey,
+      waitForStartedVestRunTail(suite, runResult, lifetime),
+    );
   }
 
   /**
@@ -914,6 +933,7 @@ export function createVestRunCoordinator(): VestRunCoordinator {
     suite: VestCoordinatedSuite<TValue, F>,
     value: TValue,
     focus: VestFieldExclusion<F>,
+    lifetime?: AbortSignal,
   ): Promise<VestResultLike<F>> {
     const previousRun = runQueueBySuite.get(suiteKey) ?? Promise.resolve();
     // The `Promise` executor below runs synchronously, so `resolveTail` is
@@ -933,11 +953,12 @@ export function createVestRunCoordinator(): VestRunCoordinator {
       focus,
       previousRun,
       (startedRunResult) => {
-        void waitForStartedVestRunTail(suite, startedRunResult).then(
+        void waitForStartedVestRunTail(suite, startedRunResult, lifetime).then(
           resolveTail,
           resolveTail,
         );
       },
+      lifetime,
     );
     void runResult.then(
       () => undefined,
@@ -957,6 +978,7 @@ export function createVestRunCoordinator(): VestRunCoordinator {
     suite: VestCoordinatedSuite<TValue, F>,
     entry: VestRunCacheEntry<TValue>,
     fromCache: boolean,
+    lifetime?: AbortSignal,
   ): VestRunHandle<TValue, F> {
     return {
       value: entry.value,
@@ -966,7 +988,7 @@ export function createVestRunCoordinator(): VestRunCoordinator {
       deferred: entry.deferred,
       fromCache,
       settled: () =>
-        awaitVestRunOutcome(suite, entry.runResult, entry.deferred),
+        awaitVestRunOutcome(suite, entry.runResult, entry.deferred, lifetime),
     };
   }
 
@@ -991,7 +1013,7 @@ export function createVestRunCoordinator(): VestRunCoordinator {
   function request<TValue, F extends string = string>(
     runRequest: VestRunRequest<TValue, F>,
   ): VestRunHandle<TValue, F> {
-    const { suite, cacheKey, value, focus } = runRequest;
+    const { suite, cacheKey, value, focus, lifetime } = runRequest;
     const suiteKey: object = suite;
     const suiteCache = getVestSuiteRunCache(suiteKey);
     const cachedEntry = suiteCache.get(cacheKey);
@@ -1012,16 +1034,17 @@ export function createVestRunCoordinator(): VestRunCoordinator {
           deferred: cachedEntry.deferred,
         },
         true,
+        lifetime,
       );
     }
 
     const isContested =
       focus === undefined && isSuiteContestedByOtherKey(suiteKey, cacheKey);
     const runResult = isContested
-      ? enqueueVestRun(suiteKey, suite, value, focus)
+      ? enqueueVestRun(suiteKey, suite, value, focus, lifetime)
       : executeVestRun(suite, value, focus);
     if (!isContested) {
-      recordVestRun(suiteKey, suite, runResult);
+      recordVestRun(suiteKey, suite, runResult, lifetime);
     }
 
     const nextEntry: VestRunCacheEntry<TValue> = {
@@ -1053,8 +1076,8 @@ export function createVestRunCoordinator(): VestRunCoordinator {
     };
 
     suiteCache.set(cacheKey, nextEntry);
-    trackPendingVestRun(suiteKey, suite, cacheKey, nextEntry, focus);
-    return createVestRunHandle(suite, nextEntry, false);
+    trackPendingVestRun(suiteKey, suite, cacheKey, nextEntry, focus, lifetime);
+    return createVestRunHandle(suite, nextEntry, false, lifetime);
   }
 
   function invalidate(suite: object): void {
