@@ -47,13 +47,23 @@ describe('server rendering', () => {
     expect(html).toContain('Email is required');
   });
 
-  it('sends the control without its ARIA', () => {
-    const input = openingTag(html, /<input[^>]*>/u);
-    expect(attribute(input, 'id')).toBe('email');
-    // Current behavior, tracked in #985. Auto-ARIA writes these in a render
-    // hook, and Angular runs no render hooks on a server. When that is fixed,
-    // expect `aria-invalid="true"`, `aria-required="true"` and
-    // `aria-describedby="email-hint email-error"`.
-    expect(input).not.toMatch(/\saria-/u);
-  });
+  it.each(['named', 'derived'] as const)(
+    'links the %s field to its hint and error',
+    async (host) => {
+      const markup = host === 'named' ? html : await renderOnServer(host);
+      const input = openingTag(markup, /<input[^>]*>/u);
+      expect(attribute(input, 'id')).toBe('email');
+      expect(attribute(input, 'aria-invalid')).toBe('true');
+      expect(attribute(input, 'aria-required')).toBe('true');
+      expect(attribute(input, 'aria-describedby')).toBe(
+        'email-hint email-error',
+      );
+      expect(
+        attribute(openingTag(markup, /<ngx-form-field-hint[^>]*>/u), 'id'),
+      ).toBe('email-hint');
+      expect(
+        attribute(openingTag(markup, /<div[^>]*role="alert"[^>]*>/u), 'id'),
+      ).toBe('email-error');
+    },
+  );
 });

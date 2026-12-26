@@ -1,9 +1,12 @@
+import { isPlatformServer } from '@angular/common';
 import {
   afterEveryRender,
   computed,
   DestroyRef,
   Directive,
+  effect,
   ElementRef,
+  PLATFORM_ID,
   inject,
   Injector,
   isDevMode,
@@ -916,6 +919,15 @@ export class NgxSignalFormAutoAria {
     // the first tick and put it back on the next.
     this.#domSnapshot.set(this.#readDomSnapshot(this.#ariaTarget(), true));
 
+    if (isPlatformServer(inject(PLATFORM_ID))) {
+      // The server has no layout or render hooks. Track field and hint changes
+      // until Angular serializes the form.
+      effect(() => {
+        this.#applySnapshot(this.#readDomSnapshot(this.#ariaTarget(), true));
+      });
+      return;
+    }
+
     // Single afterEveryRender with proper phased callbacks:
     // - earlyRead: read DOM attributes and probe layout before any writes
     //   (prevents layout thrashing)
@@ -930,99 +942,91 @@ export class NgxSignalFormAutoAria {
           return this.#readDomSnapshot(target, isElementCssVisible(target));
         },
         write: (snapshot) => {
-          const target = this.#ariaTarget();
-          const current = this.#domSnapshot();
-          const previousManagedDescribedByIds = this.#managedDescribedByIds();
-          const managedDescribedByIds =
-            this.#resolveManagedDescribedByIds(snapshot);
-
-          if (
-            current.fieldName !== snapshot.fieldName ||
-            current.describedBy !== snapshot.describedBy ||
-            current.ariaInvalid !== snapshot.ariaInvalid ||
-            current.ariaRequired !== snapshot.ariaRequired ||
-            current.role !== snapshot.role ||
-            current.tagName !== snapshot.tagName ||
-            current.isControlVisible !== snapshot.isControlVisible
-          ) {
-            this.#domSnapshot.set(snapshot);
-          }
-
-          if (
-            !this.#haveSameIds(
-              previousManagedDescribedByIds,
-              managedDescribedByIds,
-            )
-          ) {
-            this.#managedDescribedByIds.set(managedDescribedByIds);
-          }
-
-          if (this.#isManualAriaMode()) {
-            const currentDescribedBy = target.getAttribute('aria-describedby');
-            const describedByParts = currentDescribedBy
-              ? currentDescribedBy.split(' ').filter(Boolean)
-              : [];
-            const hasManagedDescribedByIds = previousManagedDescribedByIds.some(
-              (id) => describedByParts.includes(id),
-            );
-
-            if (hasManagedDescribedByIds) {
-              this.#writeManagedAttribute(
-                target,
-                'aria-describedby',
-                snapshot.describedBy,
-              );
-            }
-
-            if (previousManagedDescribedByIds.length > 0) {
-              this.#managedDescribedByIds.set([]);
-            }
-
-            // Auto → manual transition: aria-invalid/aria-required were
-            // toolkit-owned (kept in sync every tick in auto
-            // mode) up through the previous tick, so the value just read
-            // off the DOM in `earlyRead` is a stale toolkit write, not a
-            // consumer-authored value. Clear both so the consumer starts
-            // from a clean slate instead of inheriting the last
-            // auto-computed values as the new "manual" snapshot. Only fires
-            // on the transition tick itself (`previousTickWasManualAriaMode
-            // === false`) — a control that starts life in manual mode, or
-            // stays in manual mode across ticks, never hits this branch.
-            if (this.#previousTickWasManualAriaMode === false) {
-              this.#writeManagedAttribute(target, 'aria-invalid', null);
-              this.#writeManagedAttribute(target, 'aria-required', null);
-            }
-
-            this.#previousTickWasManualAriaMode = true;
-
-            return;
-          }
-
-          this.#previousTickWasManualAriaMode = false;
-
-          this.#writeManagedAttribute(
-            target,
-            'aria-invalid',
-            this.ariaInvalid(),
-          );
-          if (this.#isWrapperWithoutRole(snapshot.role)) {
-            this.#removeDescribedByIds(target, previousManagedDescribedByIds);
-          } else {
-            this.#writeManagedAttribute(
-              target,
-              'aria-describedby',
-              this.ariaDescribedBy(),
-            );
-          }
-          this.#writeManagedAttribute(
-            target,
-            'aria-required',
-            this.ariaRequired(),
-          );
+          this.#applySnapshot(snapshot);
           this.#warnMissingDescription();
         },
       },
       { injector: this.#injector },
     );
+  }
+
+  #applySnapshot(snapshot: AutoAriaDomSnapshot): void {
+    const target = this.#ariaTarget();
+    const current = this.#domSnapshot();
+    const previousManagedDescribedByIds = this.#managedDescribedByIds();
+    const managedDescribedByIds = this.#resolveManagedDescribedByIds(snapshot);
+
+    if (
+      current.fieldName !== snapshot.fieldName ||
+      current.describedBy !== snapshot.describedBy ||
+      current.ariaInvalid !== snapshot.ariaInvalid ||
+      current.ariaRequired !== snapshot.ariaRequired ||
+      current.role !== snapshot.role ||
+      current.tagName !== snapshot.tagName ||
+      current.isControlVisible !== snapshot.isControlVisible
+    ) {
+      this.#domSnapshot.set(snapshot);
+    }
+
+    if (
+      !this.#haveSameIds(previousManagedDescribedByIds, managedDescribedByIds)
+    ) {
+      this.#managedDescribedByIds.set(managedDescribedByIds);
+    }
+
+    if (this.#isManualAriaMode()) {
+      const currentDescribedBy = target.getAttribute('aria-describedby');
+      const describedByParts = currentDescribedBy
+        ? currentDescribedBy.split(' ').filter(Boolean)
+        : [];
+      const hasManagedDescribedByIds = previousManagedDescribedByIds.some(
+        (id) => describedByParts.includes(id),
+      );
+
+      if (hasManagedDescribedByIds) {
+        this.#writeManagedAttribute(
+          target,
+          'aria-describedby',
+          snapshot.describedBy,
+        );
+      }
+
+      if (previousManagedDescribedByIds.length > 0) {
+        this.#managedDescribedByIds.set([]);
+      }
+
+      // Auto → manual transition: aria-invalid/aria-required were
+      // toolkit-owned (kept in sync every tick in auto
+      // mode) up through the previous tick, so the value just read
+      // off the DOM in `earlyRead` is a stale toolkit write, not a
+      // consumer-authored value. Clear both so the consumer starts
+      // from a clean slate instead of inheriting the last
+      // auto-computed values as the new "manual" snapshot. Only fires
+      // on the transition tick itself (`previousTickWasManualAriaMode
+      // === false`) — a control that starts life in manual mode, or
+      // stays in manual mode across ticks, never hits this branch.
+      if (this.#previousTickWasManualAriaMode === false) {
+        this.#writeManagedAttribute(target, 'aria-invalid', null);
+        this.#writeManagedAttribute(target, 'aria-required', null);
+      }
+
+      this.#previousTickWasManualAriaMode = true;
+
+      return;
+    }
+
+    this.#previousTickWasManualAriaMode = false;
+
+    this.#writeManagedAttribute(target, 'aria-invalid', this.ariaInvalid());
+    if (this.#isWrapperWithoutRole(snapshot.role)) {
+      this.#removeDescribedByIds(target, previousManagedDescribedByIds);
+    } else {
+      this.#writeManagedAttribute(
+        target,
+        'aria-describedby',
+        this.ariaDescribedBy(),
+      );
+    }
+    this.#writeManagedAttribute(target, 'aria-required', this.ariaRequired());
   }
 }
