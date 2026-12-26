@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { isPlatformServer, NgComponentOutlet } from '@angular/common';
 import {
   afterEveryRender,
   booleanAttribute,
@@ -7,7 +7,9 @@ import {
   computed,
   contentChildren,
   DestroyRef,
+  effect,
   ElementRef,
+  PLATFORM_ID,
   inject,
   input,
   signal,
@@ -1249,6 +1251,26 @@ export class NgxFormFieldWrapper<TValue = unknown> {
   );
 
   constructor() {
+    const capture = () =>
+      captureFormFieldWrapperDomSnapshot(
+        this.#elementRef,
+        this.dom.boundControl(),
+        this.#controlPresets,
+        this.#fieldState(),
+        this.#cachedMainSlot,
+        this.#cachedLabel,
+      );
+    if (isPlatformServer(inject(PLATFORM_ID))) {
+      effect(() => {
+        const snapshot = capture();
+        applyWrapperDomSnapshot(snapshot, this.dom, this.#fieldIdentity, () =>
+          this.hintDescriptors(),
+        );
+        syncWrapperRequired(snapshot.inputEl, this.dom);
+      });
+      return;
+    }
+
     const trigger = new FormFieldTrigger(
       this.#elementRef.nativeElement,
       (disabled) => {
@@ -1272,19 +1294,7 @@ export class NgxFormFieldWrapper<TValue = unknown> {
     // `querySelectorAll` for the selection-control count, because an `@for`
     // can add or remove radios without swapping the control itself.
     afterEveryRender({
-      earlyRead: () =>
-        // Resolves the host element, the bound control (native binding
-        // registry first, DOM-probe fallback second — see
-        // `captureFormFieldWrapperDomSnapshot`'s doc comment), and the rest
-        // of the DOM snapshot in one call.
-        captureFormFieldWrapperDomSnapshot(
-          this.#elementRef,
-          this.dom.boundControl(),
-          this.#controlPresets,
-          this.#fieldState(),
-          this.#cachedMainSlot,
-          this.#cachedLabel,
-        ),
+      earlyRead: capture,
       write: (snapshot) => {
         trigger.update(snapshot, this.resolvedAppearance());
         this.#cachedMainSlot = snapshot.mainSlot;

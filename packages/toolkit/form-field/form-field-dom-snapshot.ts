@@ -87,21 +87,18 @@ export function readFormFieldWrapperDomSnapshot(
 ): FormFieldWrapperDomSnapshot {
   // Cached elements are reused only while still connected and owned by this
   // host, so steady-state renders skip the `querySelector` calls.
-  // `:scope > __layout >` follows the DOM, not the box tree: `__layout` is
-  // `display: contents` for most appearances but is still a real node.
+  // The server DOM does not match :scope here. Check ownership to exclude nested wrappers.
   const mainSlot =
     cachedMainSlot?.isConnected && hostEl.contains(cachedMainSlot)
       ? cachedMainSlot
-      : hostEl.querySelector<HTMLElement>(
-          ':scope > .ngx-signal-form-field-wrapper__layout > .ngx-signal-form-field-wrapper__content > .ngx-signal-form-field-wrapper__main',
-        );
+      : firstOwned(hostEl, hostEl, '.ngx-signal-form-field-wrapper__main');
   const label =
     cachedLabel?.isConnected && owns(hostEl, cachedLabel)
       ? cachedLabel
       : firstOwned(
           hostEl,
           hostEl,
-          ':scope > .ngx-signal-form-field-wrapper__layout > .ngx-signal-form-field-wrapper__label :is(label, [ngxFormFieldLabel])',
+          '.ngx-signal-form-field-wrapper__label label, .ngx-signal-form-field-wrapper__label [ngxFormFieldLabel]',
         );
   // Only `__main` and the label slot can hold the control. Scanning the whole
   // host would let an affix `<button id>` win in document order, because

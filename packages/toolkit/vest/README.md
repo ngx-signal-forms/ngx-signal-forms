@@ -314,6 +314,10 @@ this reason, the adapter calls `suite.reset()` by default when the
 registering injection context is destroyed. Pass `{ resetOnDestroy: false }`
 only when you want the state to persist.
 
+With either setting, destroying the form releases its Vest listeners and
+clears its pending validation. The adapter skips queued runs for that form.
+It cannot cancel work that an async test has already started.
+
 ### Concurrent mounts of the same suite
 
 Two forms can use the same suite at the same time. The adapter counts the
