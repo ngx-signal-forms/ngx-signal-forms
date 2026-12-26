@@ -1940,7 +1940,7 @@ describe('option defaults and focus tracking', () => {
   });
 });
 
-describe('async warnings of a warning-only registration (issue #952)', () => {
+describe('async Vest registrations', () => {
   interface Model {
     email: string;
     bio: string;
@@ -2453,6 +2453,122 @@ describe('async warnings of a warning-only registration (issue #952)', () => {
       expect(f.email().errors()).toHaveLength(0);
     },
   );
+
+  it('clears blocking validation when the form injector is destroyed', async () => {
+    const { suite, release } = releasableSuite({});
+    const scope = createEnvironmentInjector(
+      [],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const f = runInInjectionContext(scope.get(Injector), () =>
+      form(signal<Model>({ email: 'admin', bio: 'x' }), (path) => {
+        validateVest(path, suite);
+      }),
+    );
+    expect(f().errors()).toHaveLength(0);
+    TestBed.tick();
+    expect(f().pending()).toBe(true);
+    scope.destroy();
+    expect(f().pending()).toBe(false);
+    await TestBed.inject(ApplicationRef).whenStable();
+    release.get('admin')?.();
+  });
+
+  it.each([
+    { name: 'validateVest', validate: validateVest },
+    { name: 'validateVestWarnings', validate: validateVestWarnings },
+  ])('releases abandoned subscriptions for $name', ({ validate }) => {
+    const { suite } = releasableSuite({});
+    const unsubscribe = vi.fn();
+    suite.subscribe = vi.fn(() => unsubscribe);
+    suite.get = () => ({
+      isPending: () => true,
+      getErrors: createMessageSelector({}),
+      getWarnings: createMessageSelector({}),
+    });
+    const scope = createEnvironmentInjector(
+      [],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const model = signal<Model>({ email: 'one', bio: 'x' });
+    const f = runInInjectionContext(scope.get(Injector), () =>
+      form(model, (path) => {
+        validate(path, suite, { resetOnDestroy: false });
+      }),
+    );
+    for (const email of ['one', 'two', 'three']) {
+      model.set({ email, bio: 'x' });
+      expect(f().pending()).toBe(true);
+      TestBed.tick();
+    }
+    expect(suite.subscribe).toHaveBeenCalled();
+    scope.destroy();
+    expect(unsubscribe).toHaveBeenCalledTimes(
+      vi.mocked(suite.subscribe).mock.calls.length,
+    );
+  });
+
+  it('skips a destroyed form in the queue without cancelling a live form', async () => {
+    const { suite, gates, waitForRun } = gatedSuite();
+    const mount = (email: string) => {
+      const scope = createEnvironmentInjector(
+        [],
+        TestBed.inject(EnvironmentInjector),
+      );
+      const f = runInInjectionContext(scope.get(Injector), () =>
+        form(signal<Model>({ email, bio: 'long enough' }), (path) => {
+          validateVest(path, suite, { resetOnDestroy: false });
+        }),
+      );
+      expect(f().pending()).toBe(true);
+      TestBed.tick();
+      return { scope, f };
+    };
+    const first = mount('first');
+    await waitForRun('first');
+    const abandoned = mount('abandoned');
+    const last = mount('last');
+    abandoned.scope.destroy();
+    expect(first.f().pending()).toBe(true);
+    gates.get('first')?.();
+    await waitForRun('last');
+    expect(gates.has('abandoned')).toBe(false);
+    gates.get('last')?.();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(last.f().pending()).toBe(false);
+    first.scope.destroy();
+    last.scope.destroy();
+  });
+
+  it('logs a rejected blocking run once across hide and show', async () => {
+    const logged = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const suite: VestRunnableSuite<Model> = {
+      run: vi.fn(() => Promise.reject(new Error('Unavailable'))),
+    };
+    const hide = signal(false);
+    const f = TestBed.runInInjectionContext(() =>
+      form(signal<Model>({ email: 'one', bio: 'x' }), (path) => {
+        hidden(path, { when: () => hide() });
+        validateVest(path, suite);
+      }),
+    );
+    const app = TestBed.inject(ApplicationRef);
+    expect(f().errors()).toHaveLength(0);
+    await app.whenStable();
+    expect(f().errors()).toHaveLength(1);
+    expect(logged).toHaveBeenCalledOnce();
+    hide.set(true);
+    expect(f().errors()).toHaveLength(0);
+    await app.whenStable();
+    hide.set(false);
+    await app.whenStable();
+    expect(f().errors()).toHaveLength(1);
+    expect(suite.run).toHaveBeenCalledOnce();
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+  });
 
   it('stops waiting when the environment injector of the form is destroyed', async () => {
     const { suite, release } = releasableSuite({});
