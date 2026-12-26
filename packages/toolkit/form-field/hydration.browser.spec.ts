@@ -103,29 +103,24 @@ describe('hydration of server markup', () => {
     expect(hostIds()).toEqual(server.ids);
   });
 
-  it('adds the control ARIA that the server markup lacks', async () => {
-    await hydrate('named', () => null);
-
-    const input = requireElement(document, '#email');
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveAttribute('aria-required', 'true');
-    expect(input).toHaveAttribute('aria-describedby', 'email-hint email-error');
-    expect(input).toHaveAccessibleDescription(
-      /Use your work address.*Email is required/u,
-    );
-  });
-
-  it('adds the error id only at hydration when the wrapper has no fieldName', async () => {
-    const serverIds = await hydrate('derived', hostIds);
-
-    // Current behavior, tracked in #985. The server does not know the field
-    // name, so the hint gets a generated id and the error gets none. The
-    // client keeps the hint id that it finds in the markup.
-    expect(serverIds).toEqual(['email', 'hint-1']);
-    expect(hostIds()).toEqual(['email', 'email-error', 'hint-1']);
-    expect(requireElement(document, '#email')).toHaveAttribute(
-      'aria-describedby',
-      'hint-1 email-error',
-    );
-  });
+  it.each(['named', 'derived'] as const)(
+    'keeps the %s field accessible through hydration',
+    async (host) => {
+      const checkControl = () => {
+        const input = requireElement(document, '#email');
+        expect(input).toHaveAttribute('aria-invalid', 'true');
+        expect(input).toHaveAttribute('aria-required', 'true');
+        expect(input).toHaveAttribute(
+          'aria-describedby',
+          'email-hint email-error',
+        );
+        expect(input).toHaveAccessibleDescription(
+          /Use your work address.*Email is required/u,
+        );
+        return input;
+      };
+      const serverInput = await hydrate(host, checkControl);
+      expect(checkControl()).toBe(serverInput);
+    },
+  );
 });
