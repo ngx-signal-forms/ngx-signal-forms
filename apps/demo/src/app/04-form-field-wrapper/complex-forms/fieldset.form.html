@@ -222,7 +222,7 @@
         <label for="shippingStreet">Street Address</label>
         <input
           id="shippingStreet"
-          autocomplete="street-address"
+          autocomplete="shipping street-address"
           type="text"
           [formField]="fieldsetForm.shippingAddress.street"
           placeholder="123 Main Street"
@@ -237,7 +237,7 @@
         <label for="shippingCity">City</label>
         <input
           id="shippingCity"
-          autocomplete="address-level2"
+          autocomplete="shipping address-level2"
           type="text"
           [formField]="fieldsetForm.shippingAddress.city"
           placeholder="New York"
@@ -252,7 +252,7 @@
         <label for="shippingZipCode">ZIP Code</label>
         <input
           id="shippingZipCode"
-          autocomplete="postal-code"
+          autocomplete="shipping postal-code"
           type="text"
           [formField]="fieldsetForm.shippingAddress.zipCode"
           placeholder="10001"
@@ -268,6 +268,7 @@
         <label for="shippingCountry">Country</label>
         <select
           id="shippingCountry"
+          autocomplete="shipping country"
           [formField]="fieldsetForm.shippingAddress.country"
         >
           @for (country of countries; track country.value) {
@@ -328,6 +329,7 @@
         <label for="billingStreet">Street Address</label>
         <input
           id="billingStreet"
+          autocomplete="billing street-address"
           type="text"
           [formField]="fieldsetForm.billingAddress.street"
           placeholder="456 Business Ave"
@@ -342,6 +344,7 @@
         <label for="billingCity">City</label>
         <input
           id="billingCity"
+          autocomplete="billing address-level2"
           type="text"
           [formField]="fieldsetForm.billingAddress.city"
           placeholder="Los Angeles"
@@ -356,6 +359,7 @@
         <label for="billingZipCode">ZIP Code</label>
         <input
           id="billingZipCode"
+          autocomplete="billing postal-code"
           type="text"
           [formField]="fieldsetForm.billingAddress.zipCode"
           placeholder="90001"
@@ -371,6 +375,7 @@
         <label for="billingCountry">Country</label>
         <select
           id="billingCountry"
+          autocomplete="billing country"
           [formField]="fieldsetForm.billingAddress.country"
         >
           @for (country of countries; track country.value) {
@@ -502,6 +507,8 @@
     </div>
   </fieldset>
 
+  <div role="status">@if (orderSubmitted()) { Order submitted. }</div>
+
   <!-- Form Actions -->
   <div class="mt-8 flex items-center gap-4">
     <button
@@ -512,7 +519,7 @@
       @if (fieldsetForm().submitting()) { Saving… } @else { Submit Order }
     </button>
 
-    <button class="btn-secondary" type="reset" (click)="resetForm()">
+    <button class="btn-secondary" type="button" (click)="resetForm()">
       Reset
     </button>
 

@@ -126,6 +126,7 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
             <input
               id="zod-only-password"
               type="password"
+              autocomplete="new-password"
               [formField]="accountForm.password"
             />
             <ngx-form-field-hint> At least 12 characters. </ngx-form-field-hint>
@@ -155,7 +156,11 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
             [orientation]="orientation()"
           >
             <label for="zod-only-country">Country</label>
-            <select id="zod-only-country" [formField]="accountForm.country">
+            <select
+              id="zod-only-country"
+              autocomplete="country"
+              [formField]="accountForm.country"
+            >
               <option value="">Choose one</option>
               <option value="US">United States</option>
               <option value="DE">Germany</option>
@@ -169,6 +174,12 @@ const zodValidationSchema: SchemaFn<Readonly<ZodValidationModel>> = (
           class="border-info-border bg-info-soft text-text rounded-lg border p-4 text-sm"
         >
           <p class="font-semibold">Zod baseline wiring</p>
+          <p>
+            Angular maps Zod issues to field errors. Call
+            <code>requiredFromStandardSchema</code> for each required field so
+            the wrapper shows its marker and the control exposes
+            <code>aria-required</code>.
+          </p>
           <pre
             class="mt-2 overflow-x-auto"
             tabindex="0"
@@ -226,6 +237,12 @@ export class ZodValidationComponent {
 
   protected readonly baselineCode = `form(model, (path) => {
   validateStandardSchema(path, zodBaselineAccountSchema);
+  requiredFromStandardSchema(path.firstName, zodBaselineAccountSchema);
+  requiredFromStandardSchema(path.lastName, zodBaselineAccountSchema);
+  requiredFromStandardSchema(path.email, zodBaselineAccountSchema);
+  requiredFromStandardSchema(path.password, zodBaselineAccountSchema);
+  requiredFromStandardSchema(path.accountType, zodBaselineAccountSchema);
+  requiredFromStandardSchema(path.country, zodBaselineAccountSchema);
 });`;
 
   protected readonly useSingleColumnFieldRows = computed(
@@ -234,8 +251,7 @@ export class ZodValidationComponent {
   );
 
   protected resetForm(): void {
-    this.accountForm().reset();
-    this.#model.set(createZodValidationModel());
+    this.accountForm().reset(createZodValidationModel());
     this.submissionMessage.set(null);
   }
 }
