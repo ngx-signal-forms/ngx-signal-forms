@@ -6,7 +6,7 @@ This example loads a profile record from an in-memory API with `resource()`, let
 
 ## Toolkit features used
 
-- **`resource({ loader })` prefill.** `ProfileApiService.loadProfile()` returns the in-memory profile after a 400 ms delay with no `HttpClient` or MSW. An `effect()` checks `profileResource.hasValue()` before reading `value()`, updates the model signal, and calls `profileForm().reset(record)` so the loaded record starts pristine.
+- **`resource({ loader })` prefill.** `ProfileApiService.loadProfile()` returns the in-memory profile after a 400 ms delay with no `HttpClient` or MSW. An `effect()` checks `profileResource.hasValue()` before reading `value()`, then calls `profileForm().reset(record)` so the loaded record starts pristine.
 - **Declarative submission.** `form(model, profileSchema, { submission })` with `[formRoot]` manages submission state and runs `createOnInvalidHandler()` on client-invalid submit attempts.
 - **Server error mapping.** `action` maps a rejected `{ fieldErrors, formError }` payload into a `TreeValidationResult` array. It iterates over the typed `PROFILE_FIELD_KEYS` list to attach field errors with `fieldTree: formData[key]`, and appends `{ kind: 'server-error', message: result.formError }` without `fieldTree` for the form-level banner.
 - **Standard wrapper rendering.** `ngx-form-field-wrapper` renders server field errors with no special markup.
@@ -32,7 +32,7 @@ Steps 5 and 6 in **How to test** demonstrate this difference.
 
 ## Reset and reload behavior
 
-- **After a successful save**, `action` calls `formData().reset(formData().value())` to clear `dirty()` and `touched()` while keeping the displayed values. Because this reads the live form value instead of the submitted snapshot and inputs stay editable during the 400 ms save, an edit typed while the save is in flight can be marked pristine without being saved. Use [Autosave](../autosave/README.md) as the reference when you need snapshot-compared resets.
+- **After a successful save**, the form calls `reset(submitted)` only if the values still match the request. Edits made during the save stay dirty. If the server rejects an older version, only unchanged fields receive their errors. The form banner applies to the whole submitted record.
 - **Reset** calls `profileForm().reset()` with no argument, clearing `dirty()` and `touched()` without changing field values.
 - **Reload from server** calls `profileResource.reload()`, and the prefill `effect()` resets the reloaded record to pristine.
 - **Fail the next profile load** sets `ProfileApiService.failNextLoad` to `true` for the next `loadProfile()` call. The flag clears when the request starts, so **Retry** succeeds and restores a pristine form.
@@ -49,7 +49,7 @@ Steps 5 and 6 in **How to test** demonstrate this difference.
 
 1. Run the demo and go to `/advanced-scenarios/server-integration`.
 2. Wait for the loading indicator to finish and confirm the form prefills with **Grace Hopper** and `grace@example.com`.
-3. Clear **Name** and confirm **Save profile** is disabled because `profileForm().invalid()` is `true`.
+3. Clear **Name** and click **Save profile**. Confirm that focus returns to **Name** and the required error appears.
 4. Restore **Name**, set **Email** to `taken@example.com`, and submit. Confirm the button shows **Saving...**, then both the form-level error banner and the **Email** field error appear.
 5. Edit **Email** and confirm the **Email** field error clears before resubmitting.
 6. Trigger the rejected submit again, then edit **Name** instead of **Email**. Confirm the form-level banner clears while the **Email** field error remains.

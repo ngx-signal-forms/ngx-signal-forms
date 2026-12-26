@@ -12,11 +12,11 @@ export const SERVER_INTEGRATION_CONTENT = {
       {
         title: 'The real-world edit flow',
         items: [
-          '• <strong>Prefill:</strong> <code>resource({ loader })</code> fetches the record; an <code>effect()</code> pushes it into the model signal and calls <code>reset(value)</code>',
-          '• <strong>Submit lifecycle:</strong> submit disabled via <code>form().invalid() || form().submitting()</code>; in-flight state visible on the button',
+          '• <strong>Prefill:</strong> an <code>effect()</code> calls <code>reset(record)</code> when the profile loads.',
+          '• <strong>Submit:</strong> <code>onInvalid</code> focuses the first invalid field. The Save button shows <em>Saving…</em> during the request.',
           '• <strong>Server field errors:</strong> the <code>action</code> walks an explicitly-typed key list (not <code>Object.entries</code>, which loses <code>keyof</code> precision) to map a server <code>{ fieldErrors }</code> payload onto <code>TreeValidationResult</code> entries with <code>fieldTree</code> set',
           '• <strong>Server form errors:</strong> a general message with <strong>no</strong> <code>fieldTree</code> lands on the submitted field itself — the form root — and renders as a page-level banner',
-          '• <strong>Reset:</strong> after a successful save, <code>reset(value)</code> re-baselines dirty/touched without clearing the fields',
+          '• <strong>Reset:</strong> after a successful save, <code>reset(submitted)</code> clears dirty and touched only if the values still match the request.',
           '• <strong>Reload:</strong> a dedicated button calls <code>resource.reload()</code> to re-fetch and re-prefill on demand',
           '• <strong>Load failure:</strong> the prefill effect guards on <code>hasValue()</code> (reading <code>value()</code> in an error state throws). A failed load replaces the form with an announced error and a <strong>Retry</strong> button that calls <code>resource.reload()</code>',
         ],
@@ -39,10 +39,10 @@ export const SERVER_INTEGRATION_CONTENT = {
         title: 'Try This',
         items: [
           '1. Watch the page load — a "Loading profile from server…" indicator shows while the initial <code>resource()</code> fetch is in flight (~400ms), then the form appears prefilled with <strong>Grace Hopper</strong>.',
-          '2. Clear the <strong>Name</strong> field → the submit button disables (<code>form().invalid()</code> is <code>true</code>).',
-          '3. Restore a name, change <strong>Email</strong> to <code>taken@example.com</code>, and click <strong>Save profile</strong> → after ~400ms, the button shows <em>Saving…</em>, then two things appear: a red form-level banner ("Please fix the errors below.") and a field-level error under Email ("This email is already taken.") rendered by the normal wrapper.',
+          '2. Clear <strong>Name</strong> and click <strong>Save profile</strong>. Focus returns to Name and the required error appears.',
+          '3. Restore a name, change <strong>Email</strong> to <code>taken@example.com</code> and click <strong>Save profile</strong>. The button shows <em>Saving…</em> until the server returns a form error and an email error.',
           "4. Edit the <strong>Email</strong> field (even by one character) → its field error clears immediately, before you submit again — that's the <code>linkedSignal</code> auto-clear.",
-          "5. Instead, edit the <strong>Name</strong> field after a failed submit → the <em>form-level</em> banner clears too, even though you didn't touch Email — because the banner is a root-level error and the root's value changes on any field edit.",
+          '5. Submit <code>taken@example.com</code> again. Edit <strong>Name</strong>. The form error clears and the email error stays.',
           '6. Change Email to something else and submit → the success banner appears, and the state panel shows <code>dirty(): false</code> immediately (from <code>reset(value)</code>) — the values stay, only the pristine state resets.',
           "7. Click <strong>Reload from server</strong> → the button reads <em>Reloading…</em>, then the form re-populates from the fake API's in-memory record (whatever you last successfully saved).",
           '8. Tick <strong>Fail the next profile load</strong> in the page controls, then click <strong>Reload from server</strong> → the form is replaced by a <em>Could not load profile</em> alert (announced by screen readers) and a <strong>Retry</strong> button. Click <strong>Retry</strong> → the form returns prefilled, with <code>dirty(): false</code> and <code>touched(): false</code>.',

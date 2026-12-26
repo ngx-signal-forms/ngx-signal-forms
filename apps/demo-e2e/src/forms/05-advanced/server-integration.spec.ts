@@ -65,12 +65,16 @@ test.describe('Advanced Scenarios - Server Integration (loaded)', () => {
     await expect(serverIntegration.loadingIndicator).toBeHidden();
   });
 
-  test('disables Save when Name is cleared', async () => {
+  test('focuses the invalid field when saving without a name', async () => {
     await expect(serverIntegration.saveButton).toBeEnabled();
 
     await serverIntegration.nameInput.fill('');
 
-    await expect(serverIntegration.saveButton).toBeDisabled();
+    await serverIntegration.save();
+    await expect(serverIntegration.nameInput).toBeFocused();
+    await expect(serverIntegration.nameInput).toHaveAccessibleDescription(
+      /Name is required/u,
+    );
     await expect(serverIntegration.debugLine('invalid', true)).toBeVisible();
   });
 

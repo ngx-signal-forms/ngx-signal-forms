@@ -3,7 +3,10 @@ import { provideNgxSignalFormsConfig } from '@ngx-signal-forms/toolkit';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ProfileApiService } from './server-integration.api';
+import {
+  ProfileApiService,
+  type SaveProfileResult,
+} from './server-integration.api';
 import { ServerIntegrationComponent } from './server-integration.form';
 
 /**
@@ -11,8 +14,9 @@ import { ServerIntegrationComponent } from './server-integration.form';
  * form. The form is replaced by an announced error and a Retry button, and
  * Retry brings back a prefilled, pristine form.
  */
-describe('ServerIntegrationComponent — profile load failure', () => {
+describe('ServerIntegrationComponent', () => {
   const loadProfile = vi.fn();
+  const saveProfile = vi.fn();
 
   async function setup() {
     return render(ServerIntegrationComponent, {
@@ -23,7 +27,7 @@ describe('ServerIntegrationComponent — profile load failure', () => {
         }),
         {
           provide: ProfileApiService,
-          useValue: { loadProfile, saveProfile: vi.fn() },
+          useValue: { loadProfile, saveProfile },
         },
       ],
     });
@@ -31,7 +35,44 @@ describe('ServerIntegrationComponent — profile load failure', () => {
 
   afterEach(() => {
     loadProfile.mockReset();
+    saveProfile.mockReset();
   });
+
+  it.each([true, false])(
+    'keeps edits made during a save when ok is %s',
+    async (ok) => {
+      const user = userEvent.setup();
+      const profile = { name: 'Grace Hopper', email: 'taken@example.com' };
+      loadProfile.mockResolvedValue(profile);
+      let finish!: (result: SaveProfileResult) => void;
+      saveProfile.mockReturnValue(
+        new Promise<SaveProfileResult>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const { fixture } = await setup();
+      const email = await screen.findByRole('textbox', { name: 'Email' });
+      await user.click(screen.getByRole('button', { name: 'Save profile' }));
+      expect(saveProfile).toHaveBeenCalledWith(profile);
+      await user.clear(email);
+      await user.type(email, 'new@example.com');
+      finish(
+        ok
+          ? { ok: true }
+          : {
+              ok: false,
+              fieldErrors: { email: 'Already taken' },
+              formError: 'Save failed',
+            },
+      );
+      await fixture.whenStable();
+      expect(email).toHaveValue('new@example.com');
+      expect(screen.getByText('dirty(): true')).toBeInTheDocument();
+      expect(screen.queryByText('Profile saved')).not.toBeInTheDocument();
+      expect(screen.queryByText('Already taken')).not.toBeInTheDocument();
+      expect(screen.queryByText('Save failed')).not.toBeInTheDocument();
+    },
+  );
 
   it('shows an announced error and Retry, not an empty form, when the load fails', async () => {
     let rejectLoad!: (reason: Error) => void;
