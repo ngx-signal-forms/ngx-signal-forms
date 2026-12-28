@@ -164,6 +164,17 @@ change can still select a build as a project-configuration change; use
 - To prove a new test fails without the fix, change the code's behavior
   (for example, make a check always return `true`). Do not delete the code:
   the build then fails for a reason that has nothing to do with the test.
+- The **Regression test** workflow does this for a pull request with a `fix`
+  title. It puts the toolkit source that the pull request changed back to the
+  base version and runs the changed toolkit specs. At least one test must
+  fail. A spec file that cannot load does not count. The check does not run
+  browser specs or e2e specs, and it passes when the pull request changes no
+  toolkit source. To run it locally on a branch you can throw away:
+  `node tools/scripts/check-regression-test.mjs --base origin/main`. The
+  script leaves the source files at the base version.
+- When a fix needs no failing test, such as a types-only fix where the type
+  check is the assertion, add a line to the pull request body:
+  `Regression-test: skip - <reason>`. The reason is required.
 
 `check-published-package.spec.ts` starts `npm pack`. Under a full parallel
 run it can pass the default timeout, so those blocks allow 30 seconds. If it

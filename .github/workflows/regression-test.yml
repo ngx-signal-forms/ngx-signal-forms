@@ -1,0 +1,56 @@
+name: Regression test
+
+# For a pull request with a `fix` title, proves that a changed toolkit spec
+# fails without the fix. The script puts the changed toolkit source back to
+# the base version, keeps the pull request's specs, and runs those specs. See
+# tools/scripts/check-regression-test.mjs and docs/CONTRIBUTING_TESTING.md.
+#
+# This is its own workflow, not a job in ci.yml, because it reads the title
+# and the body. `edited` runs it again when either changes, so a
+# `Regression-test: skip - <reason>` line takes effect without a push. A
+# re-run of an old run would still see the old body.
+#
+# The check is not in `ci-success` and no ruleset requires it. It reports and
+# does not block a merge.
+#
+# Uses `pull_request`: the job runs the pull request's own specs, needs no
+# secrets and no write access, and `permissions` grants only `contents: read`.
+# The title and body reach the script only through `env`.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-test-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Regression test
+    if: ${{ startsWith(github.event.pull_request.title, 'fix') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NX_NO_CLOUD: 'true'
+      NX_DAEMON: 'false'
+    steps:
+      # `fetch-depth: 0` gives the script the base commit to diff against and
+      # to read the base source from.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          filter: tree:0
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Run the changed specs against the base source
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node tools/scripts/check-regression-test.mjs --base "$BASE_SHA"

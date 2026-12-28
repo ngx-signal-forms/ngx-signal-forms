@@ -39,6 +39,12 @@
         "command": "node --test tools/scripts/check-agent-config.spec.mjs && node tools/scripts/check-agent-config.mjs"
       }
     },
+    "check-regression-test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/scripts/check-regression-test.spec.mjs"
+      }
+    },
     "check-agent-evals": {
       "executor": "nx:run-commands",
       "options": {
@@ -97,6 +103,7 @@
         { "projects": ["workspace"], "target": "check-docs7-site" },
         { "projects": ["workspace"], "target": "check-a11y-report-violations" },
         { "projects": ["workspace"], "target": "check-agent-config" },
+        { "projects": ["workspace"], "target": "check-regression-test" },
         { "projects": ["workspace"], "target": "check-agent-evals" },
         { "projects": ["workspace"], "target": "check-domain-invariants-lint" },
         { "projects": ["workspace"], "target": "check-toolkit-styles" },
