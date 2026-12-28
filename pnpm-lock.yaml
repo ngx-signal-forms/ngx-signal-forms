@@ -242,7 +242,7 @@ catalogs:
       specifier: ^0.83.0
       version: 0.83.0
     oxlint:
-      specifier: ^1.98.0
+      specifier: ^1.99.0
       version: 1.99.0
     publint:
       specifier: ^0.3.25
@@ -9593,14 +9593,14 @@ snapshots:
 
   '@clack/core@1.4.3':
     dependencies:
-      fast-wrap-ansi: 0.2.0
+      fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
   '@clack/prompts@1.7.0':
     dependencies:
       '@clack/core': 1.4.3
       fast-string-width: 3.0.2
-      fast-wrap-ansi: 0.2.0
+      fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
   '@colors/colors@1.5.0':
