@@ -138,7 +138,7 @@ jobs:
     if: ${{ inputs.mode != 'dist-tag' }}
     runs-on: ubuntu-latest
     # The release checks run every affected e2e suite in this one job,
-    # including demo-e2e unsharded (ci.yml splits it across a 4-way matrix).
+    # including demo-e2e unsharded (ci.yml splits it across a job matrix).
     timeout-minutes: 45
     permissions:
       contents: read
