@@ -101,7 +101,10 @@ import { I18nDemoComponent } from './i18n.form';
         @if (formRef(); as form) {
           <div right>
             @defer (on idle) {
-              <ngx-signal-form-debugger [formTree]="form.demoForm" />
+              <ngx-signal-form-debugger
+                [formTree]="form.demoForm"
+                [errorStrategy]="errorDisplayMode()"
+              />
             } @placeholder {
               <div class="debugger-placeholder" aria-hidden="true"></div>
             } @error {

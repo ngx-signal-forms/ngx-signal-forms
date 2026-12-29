@@ -202,3 +202,51 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
     });
   });
 });
+
+/**
+ * The debugger is outside the form, so each page must pass it the strategy that
+ * the form uses. Without that, the debugger falls back to `on-touch` and marks
+ * errors that the user can see as hidden.
+ */
+test.describe('Signal Form Debugger - Strategy of the page', () => {
+  for (const route of [
+    '/validation/zod-validation',
+    '/validation/vest-validation',
+    '/validation/zod-vest-validation',
+    '/advanced-scenarios/global-configuration',
+    '/advanced-scenarios/submission-patterns',
+    '/advanced-scenarios/async-validation',
+    '/advanced-scenarios/field-state-patterns',
+    '/advanced-scenarios/cross-field-validation',
+    '/advanced-scenarios/server-integration',
+    '/advanced-scenarios/autosave',
+    '/advanced-scenarios/i18n',
+  ]) {
+    test(`follows the error display mode on ${route}`, async ({ page }) => {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const strategy = page
+        .locator('ngx-signal-form-debugger')
+        .locator('.ngx-debugger__strategy-label');
+
+      await page.getByRole('radio', { name: 'Immediate' }).check();
+      await expect(strategy).toContainText('immediate');
+
+      await page.getByRole('radio', { name: 'On Submit' }).check();
+      await expect(strategy).toContainText('on-submit');
+    });
+  }
+
+  test('shows the strategy that the brand theming form sets itself', async ({
+    page,
+  }) => {
+    await page.goto('/form-field-wrapper/brand-theming/live', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    await expect(
+      page
+        .locator('ngx-signal-form-debugger')
+        .locator('.ngx-debugger__strategy-label'),
+    ).toContainText('immediate');
+  });
+});

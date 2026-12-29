@@ -101,7 +101,10 @@ import { ZodVestValidationComponent } from './zod-vest-validation.form';
         @if (formRef(); as form) {
           <div right>
             @defer (on idle) {
-              <ngx-signal-form-debugger [formTree]="form.accountForm" />
+              <ngx-signal-form-debugger
+                [formTree]="form.accountForm"
+                [errorStrategy]="errorDisplayMode()"
+              />
             } @placeholder {
               <div class="debugger-placeholder" aria-hidden="true"></div>
             } @error {

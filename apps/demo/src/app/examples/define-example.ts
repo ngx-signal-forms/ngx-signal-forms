@@ -1,5 +1,6 @@
 import type { Type } from '@angular/core';
 import type { FieldTree } from '@angular/forms/signals';
+import type { ResolvedErrorDisplayStrategy } from '@ngx-signal-forms/toolkit';
 import type { ControlsFor, ExampleControls, InputsOf } from './controls';
 import type { ToolkitFeatureId } from './toolkit-features';
 
@@ -39,6 +40,12 @@ interface FormSource<C> {
   readonly loadForm: () => Promise<Type<C>>;
   /** Finds the field tree that the debugger shows. */
   readonly fieldTree: (form: C) => FieldTree<unknown>;
+  /**
+   * The strategy that the form template sets itself. The debugger is outside
+   * the form, so it cannot read this. Leave it out when the example has the
+   * `errorMode` control.
+   */
+  readonly errorStrategy?: ResolvedErrorDisplayStrategy;
 }
 
 /** The component takes the place of the form and the debugger. */
@@ -60,6 +67,7 @@ export interface Example extends ExampleBase {
   readonly loadComponent: () => Promise<Type<unknown>>;
   /** `null` when the example supplies its own live area. */
   readonly fieldTree: ((component: unknown) => FieldTree<unknown>) | null;
+  readonly errorStrategy?: ResolvedErrorDisplayStrategy | undefined;
 }
 
 /** Checks a definition against its component, then drops the component type. */
@@ -72,11 +80,12 @@ export function defineExample<C>(definition: ExampleDefinition<C>): Example {
   if ('loadLiveArea' in definition) {
     return { ...base, loadComponent: definition.loadLiveArea, fieldTree: null };
   }
-  const { loadForm, fieldTree } = definition;
+  const { loadForm, fieldTree, errorStrategy } = definition;
   return {
     ...base,
     loadComponent: loadForm,
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the live example passes an instance of the class that `loadForm` returned.
     fieldTree: (component) => fieldTree(component as C),
+    errorStrategy,
   };
 }

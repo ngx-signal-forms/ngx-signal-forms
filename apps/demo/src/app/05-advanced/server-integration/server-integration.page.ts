@@ -124,7 +124,10 @@ import { ServerIntegrationComponent } from './server-integration.form';
         @if (formRef(); as form) {
           <div right>
             @defer (on idle) {
-              <ngx-signal-form-debugger [formTree]="form.profileForm" />
+              <ngx-signal-form-debugger
+                [formTree]="form.profileForm"
+                [errorStrategy]="errorDisplayMode()"
+              />
             } @placeholder {
               <div class="debugger-placeholder" aria-hidden="true"></div>
             } @error {

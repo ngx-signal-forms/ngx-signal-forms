@@ -101,7 +101,10 @@ import { CrossFieldValidationComponent } from './cross-field-validation.form';
         @if (formRef(); as form) {
           <div right>
             @defer (on idle) {
-              <ngx-signal-form-debugger [formTree]="form.bookingForm" />
+              <ngx-signal-form-debugger
+                [formTree]="form.bookingForm"
+                [errorStrategy]="errorDisplayMode()"
+              />
             } @placeholder {
               <div class="debugger-placeholder" aria-hidden="true"></div>
             } @error {

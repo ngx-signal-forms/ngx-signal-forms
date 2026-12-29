@@ -101,7 +101,10 @@ import { GlobalConfigurationComponent } from './global-configuration.form';
         @if (formRef(); as form) {
           <div right>
             @defer (on idle) {
-              <ngx-signal-form-debugger [formTree]="form.configForm" />
+              <ngx-signal-form-debugger
+                [formTree]="form.configForm"
+                [errorStrategy]="errorDisplayMode()"
+              />
             } @placeholder {
               <div class="debugger-placeholder" aria-hidden="true"></div>
             } @error {
