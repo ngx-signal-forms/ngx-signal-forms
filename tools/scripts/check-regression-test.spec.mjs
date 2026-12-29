@@ -11,7 +11,7 @@ import {
 const plan = (lines) =>
   planCheck(
     parseNameStatus(
-      lines.map((line) => `${line.replace('\t', '\0')}\0`).join(''),
+      lines.map((line) => `${line.replaceAll('\t', '\0')}\0`).join(''),
     ),
   );
 
