@@ -89,7 +89,7 @@ const PROFILE_FIELD_KEYS: readonly (keyof ProfileFormModel)[] = [
             error-mapping API needed.
           </li>
           <li>
-            An error with <strong>no</strong> <code>fieldTree</code>
+            An error with <strong>no</strong>&ngsp;<code>fieldTree</code>
             attaches to the submitted field itself (the form root here), which
             is how the form-level banner below is populated.
           </li>
