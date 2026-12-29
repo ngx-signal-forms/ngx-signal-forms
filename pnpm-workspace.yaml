@@ -122,7 +122,7 @@ catalogs:
     '@schematics/angular': '22.3.2'
     ng-packagr: '22.3.0'
   angular-eslint:
-    '@angular-eslint/eslint-plugin': '22.8.0'
+    '@angular-eslint/eslint-plugin': '22.9.0'
     # Used by `eslint.templates.config.mjs` only.
     '@angular-eslint/eslint-plugin-template': '22.9.0'
     '@angular-eslint/template-parser': '22.9.0'
