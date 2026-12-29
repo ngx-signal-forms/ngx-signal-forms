@@ -266,8 +266,10 @@ jobs:
       - name: Check for toolkit changes
         id: toolkit-changed
         if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if git diff --name-only "origin/${{ github.base_ref }}"...HEAD -- packages/toolkit/ | grep -q .; then
+          if git diff --name-only "origin/$BASE_REF"...HEAD -- packages/toolkit/ | grep -q .; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -430,6 +432,27 @@ jobs:
           gh label create needs-triage --color d93f0b --description "Needs maintainer triage" --force
           node tools/scripts/a11y-report-violations.mjs --create-issues
 
+  # Security lint of the workflows and the local actions. `--offline` and the
+  # pinned version keep the result the same for the same files, so a new
+  # advisory cannot fail an unrelated PR. The thresholds leave out style hints
+  # and the low-confidence audits, which flag every computed `container.image`.
+  workflow-lint:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --only-binary :all: --require-hashes -r .github/zizmor/requirements.txt
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --offline --min-severity medium --min-confidence medium .github
+
   # One stable check name for the `main` ruleset and Dependabot auto-merge.
   # It fails when any CI job failed or was cancelled. A skipped job passes.
   # Add every new CI job to `needs` so the required check cannot miss it.
@@ -446,6 +469,7 @@ jobs:
         coverage,
         a11y,
         a11y-issues,
+        workflow-lint,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
