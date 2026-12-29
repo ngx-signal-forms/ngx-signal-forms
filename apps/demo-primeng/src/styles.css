@@ -130,21 +130,9 @@ main.shell {
   color: rgb(248 242 233 / 0.82);
 }
 
-.shell__panel {
-  border: 1px solid rgb(255 255 255 / 0.08);
-  border-radius: 2rem;
-  padding: clamp(1.25rem, 2vw, 1.75rem);
-  background: linear-gradient(
-    180deg,
-    rgb(255 255 255 / 0.08),
-    rgb(255 255 255 / 0.03)
-  );
-  box-shadow: 0 30px 80px rgb(0 0 0 / 0.24);
-  backdrop-filter: blur(20px);
-}
-
 .profile-form {
   padding: clamp(1.35rem, 2vw, 2rem);
+  border: 1px solid var(--demo-border);
   border-radius: 1.4rem;
   background: linear-gradient(
     180deg,

@@ -5,9 +5,8 @@ import { ProfileFormComponent } from './profile-form/profile-form';
  * Root component for the PrimeNG reference demo.
  *
  * Hosts a single representative form (text + select + checkbox + warnings)
- * built on top of `PrimeFormFieldComponent`. The shell wraps that form in an
- * editorial-style hero + panel — purely cosmetic chrome so the demo doubles
- * as a presentable showcase. Every toolkit-relevant moving part lives inside
+ * built on top of `PrimeFormFieldComponent`. The shell adds only a hero above
+ * that form. Every toolkit-relevant moving part lives inside
  * `<demo-primeng-profile-form>`; see `apps/demo-primeng/README.md`.
  */
 @Component({
@@ -27,9 +26,7 @@ import { ProfileFormComponent } from './profile-form/profile-form';
         </p>
       </header>
 
-      <section class="shell__panel">
-        <demo-primeng-profile-form />
-      </section>
+      <demo-primeng-profile-form />
     </main>
   `,
 })
