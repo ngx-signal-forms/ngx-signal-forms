@@ -32,7 +32,7 @@ jobs:
         id: agent
         # The `result` job decides whether a failed run is a real failure.
         continue-on-error: true
-        uses: pullfrog/pullfrog@4aeccc0c8870c753276f7abe6a646b3cec818780 # v0.1.193
+        uses: pullfrog/pullfrog@0af436915e9ef1f38743b81eb061038955a2d995 # v0.1.195
         with:
           prompt: ${{ inputs.prompt }}
         # Without this, the pinned commit only starts the newest pullfrog@^0.1.x from

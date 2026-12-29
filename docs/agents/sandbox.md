@@ -44,14 +44,17 @@ When offline or without Nx Cloud access, prefix `NX_NO_CLOUD=true`. If npm canno
 
 Request escalation per command:
 
-| Task                        | Command                                                                   |
-| --------------------------- | ------------------------------------------------------------------------- |
-| New worktree with install   | `tools/scripts/new-worktree.sh <branch> [base]`                           |
-| Remove a worktree           | `git worktree remove <path>`, then `git branch -D <branch>`               |
-| Install or add a dependency | `pnpm install --frozen-lockfile`, `pnpm add -w <pkg>` (`-w` for the root) |
-| Start or stop the Nx Daemon | `pnpm nx daemon --start`, `pnpm nx daemon --stop`                         |
+| Task                               | Command                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| New worktree with install          | `tools/scripts/new-worktree.sh <branch> [base]`                           |
+| Set up a worktree that a tool made | `tools/scripts/setup-worktree.sh`                                         |
+| Remove a worktree                  | `git worktree remove <path>`, then `git branch -D <branch>`               |
+| Install or add a dependency        | `pnpm install --frozen-lockfile`, `pnpm add -w <pkg>` (`-w` for the root) |
+| Start or stop the Nx Daemon        | `pnpm nx daemon --start`, `pnpm nx daemon --stop`                         |
 
-`new-worktree.sh` creates `ngx-signal-forms.worktrees/<branch>` (override with `WORKTREE_ROOT` and `WORKTREE_TOOL`). Commits fail without `node_modules` (`lint-staged` not found). Because `pnpm-workspace.yaml` sets `virtualStoreType: global`, worktree installs symlink the shared store in seconds; after pulling a change to that setting, delete `node_modules` and reinstall.
+`setup-worktree.sh` installs the dependencies and builds the Nx project graph. Set it as the command that your agent tool runs when it creates a worktree, for example the T3 Code project script with "run on worktree create". Without the graph, `oxlint` reports `Unused oxlint-disable directive` and the pre-push hook fails.
+
+`new-worktree.sh` runs the same setup. It creates `ngx-signal-forms.worktrees/<branch>` (override with `WORKTREE_ROOT` and `WORKTREE_TOOL`). Commits fail without `node_modules` (`lint-staged` not found). Because `pnpm-workspace.yaml` sets `virtualStoreType: global`, worktree installs symlink the shared store in seconds; after pulling a change to that setting, delete `node_modules` and reinstall.
 
 ## Browser specs, e2e and a11y
 
