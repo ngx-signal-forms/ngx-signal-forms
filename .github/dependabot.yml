@@ -155,3 +155,16 @@ updates:
       github-actions:
         patterns:
           - '*'
+
+  # The pinned zizmor of the `workflow-lint` job in ci.yml.
+  - package-ecosystem: pip
+    directory: /.github/zizmor
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+    commit-message:
+      prefix: ci(deps)
