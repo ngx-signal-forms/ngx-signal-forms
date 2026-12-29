@@ -80,7 +80,7 @@ This demo places a plain `<label>` above each control. Because `PrimeFormFieldCo
 
 PrimeNG themes expose their own CSS custom properties, independent of the toolkit's `--ngx-form-field-*` and `--ngx-signal-form-*` tokens. This demo uses `@primeuix/themes/aura` with `prefix: 'p'`, `darkModeSelector: 'system'`, and `cssLayer: false`.
 
-`src/styles.css` includes one contrast override for WCAG 2.2 AA. In light mode, it darkens Aura's primary button tokens from emerald-500 (`#10b981`, about 2.5:1 with white text) to emerald-700 and emerald-800 so the white label clears 4.5:1. All other Aura tokens stay unmodified. Invalid border styling uses `prime-form-field[data-invalid='true']` in `src/styles.css` instead of `::ng-deep`.
+`src/styles.css` includes one contrast override for WCAG 2.2 AA. In light mode, it darkens Aura's primary button tokens from emerald-500 (`#10b981`, about 2.5:1 with white text) to emerald-700 and emerald-800 so the white label clears 4.5:1. All other Aura tokens stay unmodified. Invalid border styling uses `prime-form-field[data-invalid='true']` in `src/styles.css` instead of `::ng-deep`. Angular's `FormField` writes the raw invalid state to `pInputText`, so PrimeNG adds `p-invalid` before the user touches the field. `src/styles.css` keeps the normal border and placeholder colors until the wrapper shows the error.
 
 ### "Invalid PrimeUI License" badge
 

@@ -97,7 +97,7 @@ import { profileFormSchema } from './profile-form.schema';
         >
           <label for="profile-email">Email</label>
           <p-iconfield iconPosition="left">
-            <p-inputicon styleClass="pi pi-envelope" />
+            <p-inputicon class="pi pi-envelope" />
             <input
               id="profile-email"
               pInputText

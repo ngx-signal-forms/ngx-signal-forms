@@ -263,6 +263,21 @@ prime-form-field[data-invalid='true'] .p-select {
   border-color: var(--prime-form-field-invalid-border-color);
 }
 
+/*
+ * Angular's FormField writes the raw invalid state to the `invalid` input of
+ * pInputText, so PrimeNG adds p-invalid before the user touches the field.
+ * Keep the normal colors until the wrapper shows the error.
+ */
+prime-form-field:not([data-invalid='true'])
+  .p-inputtext.p-invalid:not(:hover, :focus) {
+  border-color: var(--p-inputtext-border-color);
+}
+
+prime-form-field:not([data-invalid='true'])
+  .p-inputtext.p-invalid::placeholder {
+  color: var(--p-inputtext-placeholder-color);
+}
+
 @media (width >= 48rem) {
   .profile-form__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

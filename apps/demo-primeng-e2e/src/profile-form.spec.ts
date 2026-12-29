@@ -53,6 +53,43 @@ test.describe('demo-primeng — profile form', () => {
     });
   });
 
+  test('keeps normal colors on an invalid field until the error shows', async ({
+    page,
+  }) => {
+    const emailInput = page.locator('#profile-email');
+    const colors = async () =>
+      emailInput.evaluate((element) => {
+        const probe = document.createElement('i');
+        document.body.append(probe);
+        const resolve = (token: string) => {
+          probe.style.color = `var(${token})`;
+          return getComputedStyle(probe).color;
+        };
+        const result = {
+          border: getComputedStyle(element).borderTopColor,
+          placeholder: getComputedStyle(element, '::placeholder').color,
+          normalBorder: resolve('--p-inputtext-border-color'),
+          normalPlaceholder: resolve('--p-inputtext-placeholder-color'),
+        };
+        probe.remove();
+        return result;
+      });
+
+    // FormField gives PrimeNG the raw invalid state on the first render.
+    await expect(emailInput).toHaveClass(/p-invalid/u);
+    const pristine = await colors();
+    expect(pristine.border).toBe(pristine.normalBorder);
+    expect(pristine.placeholder).toBe(pristine.normalPlaceholder);
+
+    await emailInput.focus();
+    await emailInput.blur();
+    await expect(emailInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(emailInput).not.toHaveCSS(
+      'border-top-color',
+      pristine.normalBorder,
+    );
+  });
+
   test('warning idiom renders for the personal-email heuristic', async ({
     page,
   }) => {
