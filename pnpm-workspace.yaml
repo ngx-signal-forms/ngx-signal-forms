@@ -31,11 +31,6 @@ virtualStoreType: global
 # same package, such as a provenance-signed package that suddenly publishes
 # without provenance. Add `trustPolicyExclude` entries only for named cases.
 trustPolicy: no-downgrade
-trustPolicyExclude:
-  # pnpm reports a high-risk trust downgrade, but every tsrs release since
-  # 2026-10-10 is published by GitHub Actions with a trusted publisher and
-  # SLSA provenance. Move this pin when the tsrs version changes.
-  - tsrs@7.1.0-beta.tsrs9
 # Transitive dependencies cannot come from git, tarball URLs or other
 # non-registry sources.
 blockExoticSubdeps: true
