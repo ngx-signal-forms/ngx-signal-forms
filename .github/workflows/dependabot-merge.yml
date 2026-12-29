@@ -68,7 +68,7 @@ jobs:
       # the App does not have it, and npm updates do not need it.
       - name: Create the merge token
         id: app-token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.4.0 # zizmor: ignore[github-app]
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0 # zizmor: ignore[github-app]
         with:
           client-id: ${{ vars.AUTO_MERGE_APP_CLIENT_ID }}
           private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
