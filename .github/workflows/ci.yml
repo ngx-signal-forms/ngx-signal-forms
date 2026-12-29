@@ -174,13 +174,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard-index: [1, 2, 3, 4]
+        shard-index: [1, 2]
     env:
       NX_NO_CLOUD: 'true'
       NX_DAEMON: 'false'
-      SHARD_TOTAL: '4'
+      SHARD_TOTAL: '2'
       PLAYWRIGHT_DEMO_PORT: '4300'
-      PW_WORKERS: '2'
+      PW_WORKERS: '4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -350,6 +350,7 @@ jobs:
     env:
       NX_NO_CLOUD: 'true'
       NX_DAEMON: 'false'
+      PW_WORKERS: '4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
