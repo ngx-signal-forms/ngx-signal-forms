@@ -101,6 +101,40 @@ test.describe('demo-primeng — profile form', () => {
     );
   });
 
+  test('keeps the error border on the invalid role select while it has focus', async ({
+    page,
+  }) => {
+    const roleSelect = page.locator('.p-select');
+
+    await page.locator('#profile-email').fill('team@company.com');
+    await page.getByTestId('submit-button').click();
+    await expect(page.locator('#profile-role')).toBeFocused();
+    await expect(page.locator('#profile-role-error')).toBeVisible();
+
+    const errorBorder = await roleSelect.evaluate((element) => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--prime-form-field-invalid-border-color)';
+      element.parentElement?.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    });
+    await expect(roleSelect).toHaveCSS('border-top-color', errorBorder);
+  });
+
+  test('gives the warning its own color in dark mode', async ({ page }) => {
+    await page.locator('#profile-email').fill('alex@gmail.com');
+    const warning = page.locator('#profile-email-warning');
+    const color = async () =>
+      warning.evaluate((element) => getComputedStyle(element).color);
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    const light = await color();
+    await page.emulateMedia({ colorScheme: 'dark' });
+
+    expect(await color()).not.toBe(light);
+  });
+
   test('warning idiom renders for the personal-email heuristic', async ({
     page,
   }) => {

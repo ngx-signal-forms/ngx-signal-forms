@@ -27,6 +27,11 @@ import { Component, input } from '@angular/core';
       color: var(--p-text-muted-color, #6b7280);
     }
 
+    /* The browser makes <small> smaller than its parent. */
+    small {
+      font-size: inherit;
+    }
+
     :host([data-position='start']) {
       text-align: start;
     }
