@@ -6,6 +6,10 @@ name: pnpm audit fix
 # Dependabot bumps direct dependencies and GitHub Actions. This workflow
 # patches what those bumps leave vulnerable.
 #
+# A plain `pnpm audit` runs first. When it finds nothing, the job stops
+# there: pnpm/update re-resolves the lockfile even then, and opens a pull
+# request for any file that changes.
+#
 # pnpm/update first runs `pnpm audit --fix=update`, which re-resolves the
 # vulnerable packages to patched versions. It then runs `pnpm audit --fix`
 # for what is left, which adds entries to `overrides:` in
@@ -103,8 +107,21 @@ jobs:
             exit 1
           fi
 
+      # `pnpm audit` also exits non-zero when the registry fails. The update
+      # step then runs and reports that error.
+      - name: Check for vulnerabilities
+        id: audit
+        run: |
+          if pnpm audit; then
+            echo "::notice::pnpm audit found no vulnerabilities. No pull request is needed."
+            echo "vulnerable=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "vulnerable=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create the pull request token
         id: app-token
+        if: ${{ steps.audit.outputs.vulnerable == 'true' }}
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.DEPS_UPDATE_APP_CLIENT_ID }}
@@ -113,6 +130,7 @@ jobs:
           permission-pull-requests: write
 
       - name: Fix vulnerabilities and open the pull request
+        if: ${{ steps.audit.outputs.vulnerable == 'true' }}
         uses: pnpm/update@5bd0720faaf9d3a74c4f8363b069a602a532ac4b # v0.1.1
         with:
           token: ${{ steps.app-token.outputs.token }}
