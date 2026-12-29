@@ -53,6 +53,17 @@ test.describe('demo-primeng — profile form', () => {
     });
   });
 
+  test('shows the envelope icon in the email field', async ({ page }) => {
+    const icon = page.locator('.p-inputicon.pi-envelope');
+
+    await expect(icon).toBeVisible();
+    expect(
+      await icon.evaluate(
+        (element) => getComputedStyle(element, '::before').content,
+      ),
+    ).not.toBe('none');
+  });
+
   test('keeps normal colors on an invalid field until the error shows', async ({
     page,
   }) => {
