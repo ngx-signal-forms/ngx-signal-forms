@@ -44,18 +44,6 @@ minimumReleaseAge: 2880
 minimumReleaseAgeExclude:
   - oxlint
   - '@oxlint/binding-*'
-# pnpm 12.3+ turns strict mode on whenever `minimumReleaseAge` is set. Strict
-# mode refuses `pnpm update --no-save`, which is what Dependabot runs, so every
-# Dependabot update fails (dependabot-core#16375). The two-day window still
-# applies; strict mode only adds an approval prompt a bot cannot answer.
-# Remove this once dependabot-core#16376 ships.
-minimumReleaseAgeStrict: false
-# pnpm 12 writes the lockfile as two YAML documents. Dependabot reads only the
-# first and sees no dependencies (dependabot-core#15904). This keeps the
-# lockfile to one document. It also stops pnpm from enforcing `packageManager`,
-# so CI and `pnpm/action-setup` are the only pins for the pnpm version. Remove
-# this once dependabot-core#15904 is fixed.
-pmOnFail: ignore
 # Transitive security fixes (see .github/dependabot.yml). Each entry forces a
 # patched version of a dev-tooling dependency that a direct dependency still
 # pins to a vulnerable range. Remove an entry once `pnpm why <name>` shows
