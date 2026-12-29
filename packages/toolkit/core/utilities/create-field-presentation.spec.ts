@@ -4,8 +4,11 @@ import type { ValidationError } from '@angular/forms/signals';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { NgxSignalFormContext } from '../directives/ngx-signal-form';
 import { NgxFieldIdentity } from '../services/field-identity';
-import { NGX_SIGNAL_FORM_CONTEXT, NGX_SIGNAL_FORMS_CONFIG } from '../tokens';
-import { DEFAULT_NGX_SIGNAL_FORMS_CONFIG } from '../tokens';
+import {
+  NGX_SIGNAL_FORM_CONTEXT,
+  NGX_SIGNAL_FORMS_CONFIG,
+  DEFAULT_NGX_SIGNAL_FORMS_CONFIG,
+} from '../tokens';
 import type { ErrorDisplayStrategy, WarningDisplayStrategy } from '../types';
 import {
   createFieldPresentation,

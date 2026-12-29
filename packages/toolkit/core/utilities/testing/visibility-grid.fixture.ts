@@ -1,4 +1,4 @@
-import { Component, signal, viewChild } from '@angular/core';
+import { Component, forwardRef, signal, viewChild } from '@angular/core';
 import { form, FormField, validate } from '@angular/forms/signals';
 import {
   NGX_SIGNAL_FORM_CONTEXT,
@@ -40,7 +40,10 @@ const statuses = ['unsubmitted', 'submitting', 'submitted'] as const;
     NgxHeadlessFieldset,
   ],
   providers: [
-    { provide: NGX_SIGNAL_FORM_CONTEXT, useExisting: VisibilityGrid },
+    {
+      provide: NGX_SIGNAL_FORM_CONTEXT,
+      useExisting: forwardRef(() => VisibilityGrid),
+    },
   ],
   template: `
     <ngx-form-field-wrapper [formField]="form.name" fieldName="wrapped">
