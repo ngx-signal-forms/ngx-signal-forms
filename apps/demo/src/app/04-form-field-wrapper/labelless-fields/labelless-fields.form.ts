@@ -47,7 +47,9 @@ import { labellessFieldsSchema } from './labelless-fields.validations';
 
     .phone-row {
       display: grid;
-      grid-template-columns: auto 1fr auto;
+      /* Fixed side columns: a text input has an intrinsic width of about 20
+         characters, so 'auto' leaves no space for the phone number. */
+      grid-template-columns: 5.5rem minmax(0, 1fr) 4.5rem;
       gap: 0.5rem;
       align-items: start;
     }

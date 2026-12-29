@@ -101,6 +101,43 @@ test.describe('Labelless Form Fields', () => {
     }
   });
 
+  test('gives the phone number most of the phone row @layout', async () => {
+    const phoneNumber = page.form.getByRole('textbox', {
+      name: 'Phone number',
+    });
+    const countryCode = page.form.getByRole('textbox', {
+      name: 'Country code',
+    });
+    const extension = page.form.getByRole('textbox', { name: 'Extension' });
+    const countryError = page.form.getByText('Country code is required');
+    const widths = async (field: typeof phoneNumber) =>
+      field.evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        overflow: element.scrollWidth - element.clientWidth,
+      }));
+
+    await countryCode.fill('');
+    await countryCode.blur();
+    await expect(countryError).toBeVisible();
+    expect((await widths(countryError)).overflow).toBeLessThanOrEqual(0);
+    await countryCode.fill('+31');
+    await extension.fill('123');
+
+    for (const width of [1440, 390]) {
+      await page.page.setViewportSize({ width, height: 900 });
+
+      const number = await widths(phoneNumber);
+      const country = await widths(countryCode);
+      expect(number.width, `${width}px`).toBeGreaterThan(100);
+      expect(number.width, `${width}px`).toBeGreaterThan(country.width);
+      expect(country.overflow, `${width}px`).toBeLessThanOrEqual(0);
+      expect(
+        (await widths(extension)).overflow,
+        `${width}px`,
+      ).toBeLessThanOrEqual(0);
+    }
+  });
+
   test('provides a submit action for validating the labelless fields', async () => {
     const submit = page.form.getByRole('button', { name: 'Validate fields' });
 
