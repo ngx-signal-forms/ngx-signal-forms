@@ -160,6 +160,7 @@ const DEFAULT_OPTIONS: readonly MockAutocompleteOption[] = [
         class="ngx-mock-autocomplete__popup"
       >
         @for (option of filteredOptions(); track option.value; let i = $index) {
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- The input keeps focus and handles the keys. aria-activedescendant points at the option. -->
           <li
             [id]="optionId(i)"
             role="option"

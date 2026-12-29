@@ -211,6 +211,7 @@ const DEFAULT_OPTIONS: readonly AriaSelectOption[] = [
           (keydown.escape)="closePopupAndFocus()"
         >
           @for (option of options(); track option.value) {
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- The listbox handles Enter and Space for the active option. -->
             <li
               class="select__option"
               ngOption

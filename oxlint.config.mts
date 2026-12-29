@@ -19,7 +19,8 @@ import { defineConfig, type OxlintOverride } from 'oxlint';
 //
 // Oxlint does not lint `.html` files or inline Angular templates (JS plugins
 // cannot add parsers), so `@angular-eslint/eslint-plugin-template` rules
-// have no effect here. The axe-based a11y specs cover templates instead.
+// have no effect here. `eslint.templates.config.mjs` runs those rules with
+// ESLint, as the `workspace:lint-templates` target.
 
 /**
  * Toolkit entry points and the entries each one may import, in layer order.

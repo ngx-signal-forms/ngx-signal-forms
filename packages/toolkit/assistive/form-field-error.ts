@@ -222,7 +222,7 @@ export type NgxFormFieldErrorPresentation = 'inline' | 'panel';
           <ul class="ngx-form-field-error__list" role="list">
             @for (
               warning of resolvedWarnings();
-              track \`\${warning.kind}:\${$index}\`
+              track warning.kind + ':' + $index
             ) {
               <li
                 class="ngx-form-field-error__message ngx-form-field-error__message--warning"
@@ -237,7 +237,7 @@ export type NgxFormFieldErrorPresentation = 'inline' | 'panel';
         } @else {
           @for (
             warning of resolvedWarnings();
-            track \`\${warning.kind}:\${$index}\`
+            track warning.kind + ':' + $index
           ) {
             <p
               class="ngx-form-field-error__message ngx-form-field-error__message--warning"
@@ -260,10 +260,7 @@ export type NgxFormFieldErrorPresentation = 'inline' | 'panel';
 
       @if (usesBulletList()) {
         <ul class="ngx-form-field-error__list" role="list">
-          @for (
-            error of resolvedErrors();
-            track \`\${error.kind}:\${$index}\`
-          ) {
+          @for (error of resolvedErrors(); track error.kind + ':' + $index) {
             <li
               class="ngx-form-field-error__message ngx-form-field-error__message--error"
             >
@@ -275,7 +272,7 @@ export type NgxFormFieldErrorPresentation = 'inline' | 'panel';
           }
         </ul>
       } @else {
-        @for (error of resolvedErrors(); track \`\${error.kind}:\${$index}\`) {
+        @for (error of resolvedErrors(); track error.kind + ':' + $index) {
           <p
             class="ngx-form-field-error__message ngx-form-field-error__message--error"
           >
