@@ -78,6 +78,8 @@
     "@schematics/angular": "catalog:angular-build",
     "@size-limit/file": "catalog:tooling",
     "@spartan-ng/cli": "catalog:spartan",
+    "@stryker-mutator/core": "catalog:tooling",
+    "@stryker-mutator/vitest-runner": "catalog:tooling",
     "@swc-node/register": "catalog:swc",
     "@swc/core": "catalog:swc",
     "@swc/helpers": "catalog:swc",
