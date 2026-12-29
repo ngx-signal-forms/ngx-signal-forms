@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Creates a worktree for <branch> in the sibling `<repo>.worktrees/` folder,
-# or under $WORKTREE_ROOT, and installs its dependencies. See docs/agents/sandbox.md.
+# or under $WORKTREE_ROOT, and runs setup-worktree.sh in it. See docs/agents/sandbox.md.
 #
 # Run it outside the agent sandbox: it writes .git/config and the pnpm store.
 set -euo pipefail
 
 branch=${1:?usage: tools/scripts/new-worktree.sh <branch> [base, default origin/main]}
 base=${2:-origin/main}
+setup=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/setup-worktree.sh
 
 root=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
 # WORKTREE_ROOT moves worktrees to <root>/<repo>/<tool>-<branch>; WORKTREE_TOOL names the tool.
@@ -34,8 +35,7 @@ git -C "$root" worktree add --quiet "$dir" "$branch"
 created_worktree=1
 
 cd "$dir"
-# --offline is fast, but fails when a lockfile entry is not in the store yet.
-pnpm install --frozen-lockfile --offline --reporter=silent ||
-  pnpm install --frozen-lockfile --reporter=silent
+# From this checkout, because an older base may not have the script yet.
+"$setup"
 
 echo "$dir"
