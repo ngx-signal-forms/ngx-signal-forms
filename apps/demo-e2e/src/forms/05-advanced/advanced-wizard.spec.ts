@@ -1134,14 +1134,17 @@ test.describe('Advanced Wizard Demo', () => {
       ) {
         throw new Error('The seed request returned no draftId');
       }
-      const { draftId } = saved;
+      return saved.draftId;
+    });
+    expect(seededDraftId).toBeTruthy();
+    // Set the id as the next page starts. The store on this page writes its own
+    // empty id when the traveler step renders, which can be after the seed.
+    await page.addInitScript((draftId) => {
       sessionStorage.setItem(
         'ngx-demo:advanced-wizard-draft',
         JSON.stringify({ draftId }),
       );
-      return draftId;
-    });
-    expect(seededDraftId).toBeTruthy();
+    }, seededDraftId);
     await page.reload();
 
     await expect(page.getByLabel('First Name')).toHaveValue('John');

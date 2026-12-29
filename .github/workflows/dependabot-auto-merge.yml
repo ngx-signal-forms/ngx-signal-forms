@@ -25,8 +25,9 @@ jobs:
   auto-merge:
     runs-on: ubuntu-latest
     # The actor check stops a person who pushes to a Dependabot branch from
-    # getting the PR queued.
-    if: >-
+    # getting the PR queued. The author check above it is the one that proves
+    # who opened the PR.
+    if: >- # zizmor: ignore[bot-conditions]
       ${{
         github.event.pull_request.user.login == 'dependabot[bot]' &&
         github.actor == 'dependabot[bot]' &&
