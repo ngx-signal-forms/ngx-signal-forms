@@ -13,7 +13,7 @@ Load each file only when its trigger applies.
 ## Commands
 
 - Test: `pnpm nx run-many -t test --skip-nx-cache`.
-- Browser specs: `pnpm nx run toolkit:test-browser --skip-nx-cache`.
+- Browser specs: `pnpm nx run toolkit:test-browser --skip-nx-cache`. They work locally in a Claude Code session. Run the command alone in its own Bash call, without a `cd`, environment prefix, pipe or redirect.
 - Lint: `pnpm nx run-many -t lint`.
 - The checks that CI runs outside `nx affected`: `pnpm nx run workspace:verify`.
 
