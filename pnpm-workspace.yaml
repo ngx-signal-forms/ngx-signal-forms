@@ -148,8 +148,8 @@ catalogs:
     primeicons: '8.1.0'
     primeng: '22.1.6'
   spartan:
-    '@ng-icons/core': '36.2.0'
-    '@ng-icons/lucide': '36.2.0'
+    '@ng-icons/core': '36.2.1'
+    '@ng-icons/lucide': '36.2.1'
     '@spartan-ng/brain': '1.11.3'
     '@spartan-ng/cli': '1.11.3'
     class-variance-authority: '^0.7.1'
