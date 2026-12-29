@@ -1,8 +1,15 @@
-import { ComponentRef, type WritableSignal, signal } from '@angular/core';
+import {
+  Component,
+  ComponentRef,
+  type WritableSignal,
+  signal,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   applyEach,
   form,
+  FormField,
+  FormRoot,
   minLength,
   required,
   schema,
@@ -10,6 +17,7 @@ import {
 } from '@angular/forms/signals';
 import {
   NGX_SIGNAL_FORM_CONTEXT,
+  NgxSignalForm,
   type ResolvedErrorDisplayStrategy,
 } from '@ngx-signal-forms/toolkit';
 import {
@@ -639,5 +647,73 @@ describe('NgxSignalFormDebugger', () => {
       expect(statusBadges[0]?.getAttribute('data-appearance')).toBe('neutral'); // Valid inactive
       expect(statusBadges[1]?.getAttribute('data-appearance')).toBe('danger'); // Invalid
     });
+  });
+});
+
+describe('NgxSignalFormDebugger outside the form', () => {
+  @Component({
+    imports: [FormField, FormRoot, NgxSignalForm, NgxSignalFormDebugger],
+    template: `
+      @if (showForm()) {
+        <form [formRoot]="userForm" ngxSignalForm [errorStrategy]="strategy()">
+          <input aria-label="Name" [formField]="userForm.name" />
+          <button type="submit">Save</button>
+        </form>
+      }
+      <ngx-signal-form-debugger [formTree]="userForm" />
+    `,
+  })
+  class OutsideDebuggerHost {
+    readonly showForm = signal(true);
+    readonly strategy = signal<ResolvedErrorDisplayStrategy>('immediate');
+    readonly userForm = form(signal({ name: '' }), (path) => {
+      required(path.name, { message: 'Name is required' });
+    });
+  }
+
+  function setup() {
+    const fixture = TestBed.createComponent(OutsideDebuggerHost);
+    const host = hostElement(fixture);
+    fixture.detectChanges();
+    const strategy = () =>
+      host.querySelector('.ngx-debugger__strategy-label')?.textContent;
+    return { fixture, host, strategy };
+  }
+
+  it('follows the strategy of the form', () => {
+    const { fixture, host, strategy } = setup();
+    expect(strategy()).toContain('immediate');
+    expect(host.textContent).not.toContain('Hidden by strategy');
+
+    fixture.componentInstance.strategy.set('on-submit');
+    fixture.detectChanges();
+    expect(strategy()).toContain('on-submit');
+    expect(host.textContent).toContain('Hidden by strategy');
+  });
+
+  it('shows the errors as visible after an invalid submit, until a reset', () => {
+    const { fixture, host } = setup();
+    fixture.componentInstance.strategy.set('on-submit');
+    fixture.detectChanges();
+
+    host.querySelector('button')?.click();
+    fixture.detectChanges();
+    expect(host.textContent).not.toContain('Hidden by strategy');
+    expect(host.textContent).toContain('because form was submitted');
+
+    fixture.componentInstance.userForm().reset();
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Hidden by strategy');
+  });
+
+  it('finds the form when it renders after the debugger', () => {
+    const { fixture, strategy } = setup();
+    fixture.componentInstance.showForm.set(false);
+    fixture.detectChanges();
+    expect(strategy()).toContain('on-touch');
+
+    fixture.componentInstance.showForm.set(true);
+    fixture.detectChanges();
+    expect(strategy()).toContain('immediate');
   });
 });

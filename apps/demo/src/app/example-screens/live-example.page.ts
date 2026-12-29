@@ -174,9 +174,7 @@ function defaultsOf(controls: ExampleControls): Partial<ControlValues> {
               @defer (on idle) {
                 <ngx-signal-form-debugger
                   [formTree]="tree"
-                  [errorStrategy]="
-                    values().errorMode ?? example().errorStrategy
-                  "
+                  [errorStrategy]="values().errorMode"
                 />
               } @placeholder {
                 <div class="debugger-placeholder" aria-hidden="true"></div>

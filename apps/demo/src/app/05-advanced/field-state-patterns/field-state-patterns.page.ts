@@ -101,10 +101,7 @@ import { FieldStatePatternsComponent } from './field-state-patterns.form';
         @if (formRef(); as form) {
           <div right>
             @defer (on idle) {
-              <ngx-signal-form-debugger
-                [formTree]="form.stateForm"
-                [errorStrategy]="errorDisplayMode()"
-              />
+              <ngx-signal-form-debugger [formTree]="form.stateForm" />
             } @placeholder {
               <div class="debugger-placeholder" aria-hidden="true"></div>
             } @error {

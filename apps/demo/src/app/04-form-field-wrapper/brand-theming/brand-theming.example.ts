@@ -6,7 +6,6 @@ export const brandTheming = defineExample({
   loadForm: () =>
     import('./brand-theming.form').then((m) => m.BrandThemingFormComponent),
   fieldTree: (form) => form.brandThemingForm,
-  errorStrategy: 'immediate',
   controls: { brandTheme: { default: true } },
   content: {
     purpose:

@@ -18,6 +18,7 @@ import {
   isBlockingError,
   isWarningError,
   type ErrorDisplayStrategy,
+  type NgxSignalFormContext,
 } from '@ngx-signal-forms/toolkit';
 import {
   isFieldTreeLike,
@@ -49,6 +50,22 @@ type TreeSnapshot = {
 };
 
 const EMPTY_SNAPSHOT: TreeSnapshot = { fieldErrors: [], anyTouched: false };
+
+function findBoundFormContext(
+  tree: FieldTree<unknown> | FieldState<unknown>,
+): NgxSignalFormContext | undefined {
+  if (!isFieldTreeLike(tree)) return undefined;
+
+  for (const { state } of walkFieldTreeEntries(tree)) {
+    // A hand-built stub can have no binding registry.
+    // oxlint-disable-next-line typescript/no-unnecessary-condition
+    for (const { injector } of state.formFieldBindings?.() ?? []) {
+      const context = injectFormContext(injector);
+      if (context) return context;
+    }
+  }
+  return undefined;
+}
 
 /**
  * Track function for `@for` error lists. Returns a stable composite key of
@@ -166,7 +183,8 @@ function isUsableFieldTree(value: unknown): value is FieldTree<unknown> {
  * **Usage**:
  * - Can be used with or without the `ngxSignalForm` directive
  * - When `ngxSignalForm` is present, `errorStrategy` and `submittedStatus`
- *   are read from the form context automatically
+ *   are read from the form context automatically. The debugger can be inside
+ *   or outside the form.
  *
  * **Production use**:
  * The debugger is rendered whenever the form tree is usable, which keeps the
@@ -256,8 +274,8 @@ export class NgxSignalFormDebugger {
 
   /**
    * Optional error-display-strategy override. When omitted, the debugger
-   * inherits the strategy from the surrounding `ngxSignalForm` context (or
-   * falls back to `'on-touch'` when no context is available).
+   * inherits the strategy from the form's `ngxSignalForm` context (or falls
+   * back to `'on-touch'` when no context is available).
    */
   readonly errorStrategy = input<ErrorDisplayStrategy | undefined>(undefined);
 
@@ -271,7 +289,15 @@ export class NgxSignalFormDebugger {
   // Form context (DI)
   // ============================================================================
 
-  readonly #formContext = injectFormContext();
+  readonly #ambientContext = injectFormContext();
+
+  /**
+   * A debugger outside the form has no ambient context. A bound field is inside
+   * the form, so its injector gives the context of `ngxSignalForm`.
+   */
+  readonly #formContext = computed(
+    () => this.#ambientContext ?? findBoundFormContext(this.formTree()),
+  );
 
   // ============================================================================
   // Resolved configuration
@@ -284,12 +310,12 @@ export class NgxSignalFormDebugger {
    * directives) so the debugger reflects what consumers will actually see.
    */
   protected readonly resolvedStrategy = computed(() =>
-    resolveStrategyFromContext(this.errorStrategy(), this.#formContext),
+    resolveStrategyFromContext(this.errorStrategy(), this.#formContext()),
   );
 
-  /** Submission status from the ambient form context (or `'unsubmitted'`). */
+  /** Submission status from the form context (or `'unsubmitted'`). */
   protected readonly submittedStatus = computed(
-    () => this.#formContext?.submittedStatus() ?? 'unsubmitted',
+    () => this.#formContext()?.submittedStatus() ?? 'unsubmitted',
   );
 
   #warnedUnknownStatus = false;
