@@ -137,6 +137,8 @@ change can still select a build as a project-configuration change; use
   of every project, including the four e2e projects. `workspace:typecheck`
   covers `tools` and the config files at the root. Vitest and Playwright do not
   check types. The targets run `tsc`, which does not check Angular templates.
+  `oxlint` checks types too, with TypeScript 7 through `tsrs`, so the git hooks
+  report a type error. Code must pass both compilers.
 - The demo end-to-end tests use a dev server on port 4600 that is already
   running, or start one.
 - Local and CI e2e tasks depend on an Nx continuous server task and wait for

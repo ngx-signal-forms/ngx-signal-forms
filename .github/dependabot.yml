@@ -19,6 +19,8 @@
 # checks pass. Majors are manual. One failing package blocks its whole group,
 # so the groups stay small:
 #   - `analogjs`, `spartan`, `angular`, `nx`: families that must move together.
+#   - `oxc`: oxlint and oxfmt. A new oxfmt can reformat files, which fails the
+#     format check until someone runs `pnpm format`.
 #   - `patch-updates`: every other patch bump.
 #   - `tooling`: minor bumps of dev tooling, by name.
 #   - Every other minor gets its own PR.
@@ -71,8 +73,8 @@ updates:
       - dependency-name: '@nx/*'
         update-types: ['version-update:semver-major']
     # Each dependency joins the FIRST matching group, so the order matters:
-    # `analogjs` and `spartan` come before `patch-updates`, so that a broken
-    # patch of theirs (analogjs 3.0.1) does not block every other patch.
+    # `analogjs`, `spartan` and `oxc` come before `patch-updates`, so that a
+    # broken patch of theirs (analogjs 3.0.1) does not block every other patch.
     groups:
       analogjs:
         patterns:
@@ -83,6 +85,14 @@ updates:
       spartan:
         patterns:
           - '@spartan-ng/*'
+        update-types:
+          - minor
+          - patch
+      oxc:
+        patterns:
+          - 'oxlint'
+          - 'oxfmt'
+          - '@oxc-project/*'
         update-types:
           - minor
           - patch
@@ -111,9 +121,6 @@ updates:
           - 'eslint'
           - 'eslint-plugin-*'
           - '@eslint/*'
-          - 'oxlint'
-          - 'oxfmt'
-          - '@oxc-project/*'
           - 'vitest'
           - '@vitest/*'
           - '@commitlint/*'

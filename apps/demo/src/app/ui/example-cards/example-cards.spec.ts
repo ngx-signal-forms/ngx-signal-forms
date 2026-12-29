@@ -1,5 +1,4 @@
-import { provideZonelessChangeDetection } from '@angular/core';
-import { Component } from '@angular/core';
+import { provideZonelessChangeDetection, Component } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { describe, expect, it } from 'vitest';

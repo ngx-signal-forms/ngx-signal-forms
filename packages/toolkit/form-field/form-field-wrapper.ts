@@ -17,18 +17,16 @@ import {
   viewChild,
 } from '@angular/core';
 import type { FieldState, FieldTree } from '@angular/forms/signals';
-import type {
-  ErrorDisplayStrategy,
-  FieldMarkingMode,
-  FormFieldAppearance,
-  FormFieldAppearanceInput,
-  FormFieldOrientation,
-  FormFieldOrientationInput,
-  NgxSignalFormHintDescriptor,
-  ResolvedMarker,
-  WarningDisplayStrategy,
-} from '@ngx-signal-forms/toolkit';
 import {
+  type ErrorDisplayStrategy,
+  type FieldMarkingMode,
+  type FormFieldAppearance,
+  type FormFieldAppearanceInput,
+  type FormFieldOrientation,
+  type FormFieldOrientationInput,
+  type NgxSignalFormHintDescriptor,
+  type ResolvedMarker,
+  type WarningDisplayStrategy,
   NGX_FORM_FIELD_ERROR_RENDERER,
   NGX_SIGNAL_FORM_CONTROL_PRESETS,
   NGX_SIGNAL_FORM_FIELD_CONTEXT,

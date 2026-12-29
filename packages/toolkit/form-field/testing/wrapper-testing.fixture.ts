@@ -6,7 +6,7 @@ import {
   type Type,
 } from '@angular/core';
 import type { FieldTree, ValidationError } from '@angular/forms/signals';
-import { render } from '@testing-library/angular';
+import { render, type RenderResult } from '@testing-library/angular';
 import { createMockFieldTree } from '../../core/utilities/testing/mock-field-tree';
 import { NgxFormFieldWrapper } from '../form-field-wrapper';
 
@@ -102,7 +102,7 @@ export interface RenderWrapperOptions {
 export function renderWrapper(
   template: string,
   options: RenderWrapperOptions = {},
-) {
+): Promise<RenderResult<unknown>> {
   const field = options.field ?? createWrapperField();
   return render(template, {
     imports: [NgxFormFieldWrapper, ...(options.imports ?? [])],

@@ -8,10 +8,10 @@ import { defineConfig, type OxlintOverride } from 'oxlint';
 // `no-unnecessary-type-parameters`, `consistent-return` — silently disappear
 // if this option is turned off.
 //
-// `typeCheck` is intentionally NOT enabled: it surfaces raw TSC diagnostics
-// (TS2322, TS2345, etc.) through oxlint for files that aren't in the build
-// tsconfig. Type checking is tsc's responsibility; lint should be for lint
-// rules. Leaving `typeCheck` on turns oxlint into a noisy second type checker.
+// `options.typeCheck` also reports compiler errors (TS2322 and so on), so the
+// git hooks catch them. It adds no measurable time. `tsrs` follows TypeScript
+// 7, while the `typecheck` targets run TypeScript 6 on each project's own
+// tsconfig, so keep both.
 //
 // The file is `.mts` so Node loads it as an ES module directly. As
 // `oxlint.config.ts` under a package.json without `"type": "module"`, Node
@@ -199,6 +199,7 @@ export default defineConfig({
   },
   options: {
     typeAware: true,
+    typeCheck: true,
     // Flag `oxlint-disable` comments that no longer suppress anything.
     reportUnusedDisableDirectives: 'error',
   },
@@ -247,11 +248,22 @@ export default defineConfig({
     // For an element in a toolkit spec, use requireElement() from
     // core/utilities/testing/require-element instead of `value!`.
     '@typescript-eslint/no-non-null-assertion': 'error',
+    '@typescript-eslint/no-dynamic-delete': 'error',
+    '@typescript-eslint/use-unknown-in-catch-callback-variable': 'error',
+    'import/no-cycle': 'error',
+    'no-param-reassign': 'error',
+    'unicorn/no-abusive-eslint-disable': 'error',
+    'unicorn/prefer-node-protocol': 'error',
 
     // Opt-ins from the `style` category (kept off as a whole because oxfmt
     // handles formatting — these are structural, not whitespace).
     '@typescript-eslint/prefer-readonly': 'error',
     '@typescript-eslint/consistent-type-exports': 'error',
+    'guard-for-in': 'error',
+    'import/no-duplicates': 'error',
+    'jsdoc/no-bad-blocks': 'error',
+    'vitest/no-duplicate-hooks': 'error',
+    'vitest/no-identical-title': 'error',
 
     // Opt-ins from the `nursery` category (kept off as a whole).
     '@typescript-eslint/no-unnecessary-condition': 'error',

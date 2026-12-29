@@ -1551,7 +1551,7 @@ describe('an `only` focus resolving to "focus nothing"', () => {
       });
     });
     // No `only`, so a string focus takes the legacy `run(value, fieldName)` path.
-    const suite = {
+    const suite: VestRunnableSuite<{ email: string }> = {
       run(value: { email: string }, _fieldName?: string) {
         runCount += 1;
         return baseSuite.run(value);
