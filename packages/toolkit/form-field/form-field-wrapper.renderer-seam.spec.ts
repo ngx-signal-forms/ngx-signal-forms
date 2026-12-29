@@ -5,9 +5,9 @@ import {
   required,
   schema,
   type FieldTree,
+  type ValidationError,
 } from '@angular/forms/signals';
 import { render, screen } from '@testing-library/angular';
-import type { ValidationError } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
 import { provideFormFieldErrorRenderer } from '@ngx-signal-forms/toolkit';
 import { NgxFormFieldWrapper } from './form-field-wrapper';

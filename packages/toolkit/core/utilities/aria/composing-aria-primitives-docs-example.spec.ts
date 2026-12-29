@@ -4,6 +4,7 @@
  * change: no `export`, because a spec file does not export. Copy a docs edit
  * here too, so the example the docs show keeps compiling and behaving.
  */
+/* oxlint-disable import/no-duplicates -- the docs example keeps its own imports */
 import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { form, FormField, required, validate } from '@angular/forms/signals';
