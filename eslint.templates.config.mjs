@@ -8,9 +8,10 @@
 import templatePlugin from '@angular-eslint/eslint-plugin-template';
 import templateParser from '@angular-eslint/template-parser';
 
-// ESLint must parse a `.ts` file before the processor below can take the
-// inline templates out of it. No rule here reads the TypeScript, so an empty
-// program stands in for it and the config needs no TypeScript parser.
+// The processor below takes the inline templates out of a `.ts` file and
+// also returns the file itself, which ESLint then parses. No rule here reads
+// the TypeScript, so an empty program stands in for it and the config needs
+// no TypeScript parser.
 const emptyProgramParser = {
   meta: { name: 'empty-program', version: '1.0.0' },
   parseForESLint: () => ({
