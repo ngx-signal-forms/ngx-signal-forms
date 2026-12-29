@@ -36,6 +36,7 @@ Run every task through Nx with `pnpm nx …`.
 | Toolkit unit tests (jsdom)    | `pnpm nx test toolkit`                                                  |
 | Toolkit browser tests         | `pnpm nx run toolkit:test-browser`                                      |
 | Lint the toolkit              | `pnpm nx lint toolkit`                                                  |
+| Lint the Angular templates    | `pnpm nx run workspace:lint-templates`                                  |
 | Type-check the toolkit specs  | `pnpm nx run toolkit:typecheck`                                         |
 | Build the publishable toolkit | `pnpm nx build toolkit`                                                 |
 | Format                        | `pnpm format` (check only: `pnpm format:check`)                         |
