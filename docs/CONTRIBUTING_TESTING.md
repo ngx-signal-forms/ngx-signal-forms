@@ -250,6 +250,28 @@ example.
 When a property fails, fast-check prints the smallest failing input and a
 seed. Add that input as a normal test next to the fix.
 
+## Mutation tests
+
+[StrykerJS](https://stryker-mutator.io/) changes the toolkit source one small
+step at a time and runs the jsdom specs that cover the changed line. A change
+that no spec notices is a surviving mutant. Coverage shows that a line ran. A
+surviving mutant shows that no assertion depends on it.
+
+```sh
+pnpm nx run toolkit:mutation                       # the three logic folders, about 7 minutes
+STRYKER_SCOPE=vest pnpm nx run toolkit:mutation    # one folder: core, vest or headless
+pnpm exec stryker run --mutate 'packages/toolkit/core/utilities/submission-helpers.ts'
+pnpm exec stryker run --incremental                # only the mutants that a change touches
+```
+
+The reports are in `tmp/mutation/`. Open the HTML report to read each
+surviving mutant next to its source.
+
+Not every surviving mutant is a gap. A mutant in a guard for a malformed
+value, in a dev-mode message or in code that only a browser spec covers can
+survive with correct tests. Stryker runs the jsdom specs only: it does not
+support the Vitest browser mode.
+
 ## Mock calendar dates
 
 Vitest 5.1 replaces `globalThis.Temporal` when fake timers start. A namespace

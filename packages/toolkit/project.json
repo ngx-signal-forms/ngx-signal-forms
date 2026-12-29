@@ -132,6 +132,14 @@
         "cwd": "packages/toolkit"
       }
     },
+    "mutation": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "stryker run",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "cache": true,
