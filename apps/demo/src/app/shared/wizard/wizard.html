@@ -40,6 +40,7 @@
 </nav>
 
 <!-- Step Content (lazy rendered via NgTemplateOutlet) -->
+<!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- The handler only sees Enter that bubbles from a text input inside. -->
 <div class="wizard-content" (keydown.enter)="onContentEnter($event)">
   @if (activeStep(); as step) {
   <ng-container
