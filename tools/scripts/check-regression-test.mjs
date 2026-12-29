@@ -40,7 +40,7 @@ const TEST_SUPPORT_FILE =
 
 const FIX_TITLE = /^fix(?:\([^)]*\))?!?:/u;
 // `Regression-test: skip - <reason>` on its own line in the pull request body.
-const SKIP_LINE = /^regression-test:\s*skip\b[\s\p{Pd}:]*(?<reason>.*)$/imu;
+const SKIP_LINE = /^regression-test:[ \t]*skip\b[ \t\p{Pd}:]*(?<reason>.*)$/imu;
 
 /**
  * @typedef {{ status: string, path: string }} ChangedFile
@@ -54,19 +54,20 @@ const SKIP_LINE = /^regression-test:\s*skip\b[\s\p{Pd}:]*(?<reason>.*)$/imu;
  */
 
 /**
- * Parses `git diff --name-status --no-renames` output.
+ * Parses `git diff --name-status --no-renames -z` output. With `-z`, Git
+ * separates the fields with NUL and does not quote a path with non-ASCII
+ * characters.
  *
  * @param {string} output
  * @returns {ChangedFile[]}
  */
 export function parseNameStatus(output) {
-  return output
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => {
-      const [status = '', path = ''] = line.split('\t');
-      return { status, path };
-    });
+  const fields = output.split('\0');
+  const changed = [];
+  for (let index = 0; index + 1 < fields.length; index += 2) {
+    changed.push({ status: fields[index], path: fields[index + 1] });
+  }
+  return changed;
 }
 
 /**
@@ -128,16 +129,16 @@ export function readPullRequest(title, body) {
  * Vitest JSON report.
  *
  * @param {{ testResults?: { name: string, status: string, message?: string, assertionResults?: { status: string, fullName: string }[] }[] }} report
- * @returns {{ failedTests: string[], unloadedFiles: string[], ranTests: number }}
+ * @returns {{ failedTests: string[], unloadedFiles: string[], passedTests: number }}
  */
 export function summarizeReport(report) {
   const failedTests = [];
   const unloadedFiles = [];
-  let ranTests = 0;
+  let passedTests = 0;
 
   for (const file of report.testResults ?? []) {
     const assertions = file.assertionResults ?? [];
-    ranTests += assertions.length;
+    passedTests += assertions.filter((test) => test.status === 'passed').length;
     const failed = assertions.filter((test) => test.status === 'failed');
     failedTests.push(...failed.map((test) => test.fullName));
     if (file.status === 'failed' && failed.length === 0) {
@@ -145,11 +146,11 @@ export function summarizeReport(report) {
     }
   }
 
-  return { failedTests, unloadedFiles, ranTests };
+  return { failedTests, unloadedFiles, passedTests };
 }
 
 /**
- * @param {{ failedTests: readonly string[], unloadedFiles: readonly string[], ranTests: number }} summary
+ * @param {{ failedTests: readonly string[], unloadedFiles: readonly string[], passedTests: number }} summary
  * @returns {{ ok: boolean, message: string }}
  */
 export function judge(summary) {
@@ -170,7 +171,10 @@ export function judge(summary) {
   }
   return {
     ok: false,
-    message: `All ${summary.ranTests} test(s) in the changed specs pass without the fix.`,
+    message:
+      summary.passedTests === 0
+        ? 'The changed specs ran no test.'
+        : `All ${summary.passedTests} test(s) that ran in the changed specs pass without the fix.`,
   };
 }
 
@@ -253,7 +257,14 @@ function main() {
   const mergeBase = git(['merge-base', values.base, values.head]).trim();
   const plan = planCheck(
     parseNameStatus(
-      git(['diff', '--name-status', '--no-renames', mergeBase, values.head]),
+      git([
+        'diff',
+        '--name-status',
+        '--no-renames',
+        '-z',
+        mergeBase,
+        values.head,
+      ]),
     ),
   );
   const sourceCount = plan.sourceToRestore.length + plan.sourceToRemove.length;

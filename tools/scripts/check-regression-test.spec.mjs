@@ -8,7 +8,18 @@ import {
   summarizeReport,
 } from './check-regression-test.mjs';
 
-const plan = (lines) => planCheck(parseNameStatus(lines.join('\n')));
+const plan = (lines) =>
+  planCheck(
+    parseNameStatus(
+      lines.map((line) => `${line.replace('\t', '\0')}\0`).join(''),
+    ),
+  );
+
+void test('a path with non-ASCII characters keeps its name', () => {
+  assert.deepEqual(parseNameStatus('M\0packages/toolkit/core/café.ts\0'), [
+    { status: 'M', path: 'packages/toolkit/core/café.ts' },
+  ]);
+});
 
 void test('a changed source file goes back to base and its changed spec runs', () => {
   assert.deepEqual(
@@ -134,6 +145,16 @@ void test('a skip line without a reason is reported and does not skip', () => {
   assert.equal(result.skipWithoutReason, true);
 });
 
+void test('text on a later line is not the reason of a skip line', () => {
+  const result = readPullRequest(
+    'fix: a',
+    'Regression-test: skip\n\n## Checklist\n',
+  );
+
+  assert.equal(result.skipReason, undefined);
+  assert.equal(result.skipWithoutReason, true);
+});
+
 void test('a skip line inside a sentence does not skip', () => {
   const result = readPullRequest(
     'fix: a',
@@ -178,6 +199,22 @@ void test('specs that all pass without the fix fail the check', () => {
   const verdict = judge(summary);
   assert.equal(verdict.ok, false);
   assert.match(verdict.message, /All 1 test\(s\)/u);
+});
+
+void test('skipped tests are not reported as passing', () => {
+  const summary = summarizeReport({
+    testResults: [
+      {
+        name: 'a.spec.ts',
+        status: 'passed',
+        assertionResults: [{ status: 'skipped', fullName: 'a is skipped' }],
+      },
+    ],
+  });
+
+  const verdict = judge(summary);
+  assert.equal(verdict.ok, false);
+  assert.equal(verdict.message, 'The changed specs ran no test.');
 });
 
 void test('a spec file that cannot load does not count as a failing test', () => {
