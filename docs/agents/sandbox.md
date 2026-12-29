@@ -58,7 +58,7 @@ Request escalation per command:
 
 ## Browser specs, e2e and a11y
 
-Chromium cannot start inside the sandbox. It aborts with `Failed to create a ProcessSingleton`, because the sandbox blocks the Unix socket it creates in `$TMPDIR`. `.claude/settings.json` lists these commands in `sandbox.excludedCommands`, so Claude Code runs them outside the sandbox:
+Run these checks yourself before you report a change as untested or leave them to CI or a VM. Chromium cannot start inside the sandbox, but the commands below run outside it. Inside, it aborts with `Failed to create a ProcessSingleton`, because the sandbox blocks the Unix socket it creates in `$TMPDIR`. `.claude/settings.json` lists these commands in `sandbox.excludedCommands`, so Claude Code runs them outside the sandbox:
 
 ```sh
 pnpm nx run toolkit:test-browser --skip-nx-cache
@@ -66,7 +66,7 @@ pnpm nx run demo-e2e:e2e-toolkit
 pnpm nx run demo-material-e2e:a11y
 ```
 
-The patterns are `pnpm nx run *:test-browser*`, `pnpm nx run *:e2e*` and `pnpm nx run *:a11y*`. Run each command as written, in its own Bash call. A `cd`, an environment prefix such as `NX_NO_CLOUD=true`, a pipe or a redirect keeps the command in the sandbox. Other agents need the same commands run outside their sandbox.
+The patterns are `pnpm nx run *:test-browser*`, `pnpm nx run *:e2e*` and `pnpm nx run *:a11y*`. Run each command as written, in its own Bash call. A `cd`, an environment prefix such as `NX_NO_CLOUD=true`, a pipe or a redirect keeps the command in the sandbox. If you see the `ProcessSingleton` error, run the command again in that plain form. Other agents need the same commands run outside their sandbox.
 
 ## Push and `gh`
 
