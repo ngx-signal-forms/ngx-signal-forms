@@ -8,6 +8,10 @@ name: CI watchdog
 # "pending" forever. This watchdog re-dispatches ci.yml for any open PR whose
 # head SHA has no usable CI run (none, or all cancelled).
 #
+# Do not expect a run every 15 minutes. GitHub delays and drops scheduled
+# runs, and this one usually ran 3 to 10 hours apart in December 2026. To unblock a PR
+# sooner, start the workflow by hand: `gh workflow run ci-watchdog.yml`.
+#
 # It does not mask real failures: a head with a failed CI run is left alone.
 # `PR title` (`pull_request`, no workflow_dispatch) cannot be re-fired
 # here; it needs a new PR event.
