@@ -84,6 +84,12 @@
         "command": "node --test tools/scripts/check-demo-private-tokens.spec.mjs && node tools/scripts/check-demo-private-tokens.mjs"
       }
     },
+    "lint-templates": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint --config eslint.templates.config.mjs --max-warnings 0 ."
+      }
+    },
     "check-unused": {
       "executor": "nx:run-commands",
       "options": {
@@ -104,6 +110,7 @@
         { "projects": ["workspace"], "target": "check-a11y-report-violations" },
         { "projects": ["workspace"], "target": "check-agent-config" },
         { "projects": ["workspace"], "target": "check-regression-test" },
+        { "projects": ["workspace"], "target": "lint-templates" },
         { "projects": ["workspace"], "target": "check-agent-evals" },
         { "projects": ["workspace"], "target": "check-domain-invariants-lint" },
         { "projects": ["workspace"], "target": "check-toolkit-styles" },

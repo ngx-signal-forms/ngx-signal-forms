@@ -518,6 +518,7 @@ import {
     <div class="shell text-gray-900 dark:text-gray-100">
       <!-- ── Left nav ── (a plain container: the tree inside is the
            navigation landmark, so landmarks don't nest) -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- The handler only sees clicks that bubble from the links inside, to close the drawer. -->
       <div
         #siteNav
         id="site-nav"

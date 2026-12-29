@@ -23,6 +23,7 @@
   Click-outside-to-close is still hand-wired below since native <dialog>
   does not auto-close on ::backdrop clicks.
 -->
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- The handler closes the dialog on a backdrop click. Escape closes it from the keyboard. -->
 <dialog
   #slideoverDialog
   id="display-controls-dialog"
@@ -97,6 +98,7 @@
         Details
       </button>
       } @if (closable) {
+      <!-- eslint-disable @angular-eslint/template/no-autofocus -- A dialog needs it: showModal() moves focus to this button. -->
       <button
         class="panel__close"
         type="button"
@@ -117,6 +119,7 @@
           <path d="M1 1l12 12M13 1L1 13" />
         </svg>
       </button>
+      <!-- eslint-enable @angular-eslint/template/no-autofocus -->
       } @else {
       <button
         class="panel__close"

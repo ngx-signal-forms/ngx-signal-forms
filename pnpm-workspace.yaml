@@ -128,6 +128,9 @@ catalogs:
     ng-packagr: '22.3.0'
   angular-eslint:
     '@angular-eslint/eslint-plugin': '22.8.0'
+    # Used by `eslint.templates.config.mjs` only.
+    '@angular-eslint/eslint-plugin-template': '22.9.0'
+    '@angular-eslint/template-parser': '22.9.0'
   angular-material:
     '@angular/material': '22.3.4'
   ngrx:
