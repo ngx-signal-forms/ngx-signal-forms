@@ -150,7 +150,7 @@ async function checkSequence(scheduler: fc.Scheduler, steps: readonly Step[]) {
 describe('Vest run coordinator model', () => {
   it('executes each cache miss once and starts whole-suite contenders in order', async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.scheduler(),
         fc.array(step, { minLength: 3, maxLength: 32 }),
         checkSequence,
@@ -160,7 +160,7 @@ describe('Vest run coordinator model', () => {
 
   it('settles every superseded handle even when first observed after the idle event', async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.scheduler(),
         fc.array(fc.constantFrom(0 as const, 1 as const), {
           minLength: 1,

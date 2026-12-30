@@ -33,8 +33,8 @@ describe('dedupeValidationErrors properties', () => {
     expect(dedupeValidationErrors([first, second])).toEqual([first, second]);
   });
 
-  it('keeps the first error of each kind and message pair, in input order', () => {
-    fc.assert(
+  it('keeps the first error of each kind and message pair, in input order', async () => {
+    await fc.assert(
       fc.property(fc.array(validationError), (errors) => {
         const expected = errors.filter(
           (error, index) =>
@@ -51,8 +51,8 @@ describe('dedupeValidationErrors properties', () => {
     );
   });
 
-  it('changes nothing on a second pass', () => {
-    fc.assert(
+  it('changes nothing on a second pass', async () => {
+    await fc.assert(
       fc.property(fc.array(validationError), (errors) => {
         const once = dedupeValidationErrors(errors);
 

@@ -21,8 +21,8 @@ const validationError: fc.Arbitrary<ValidationError> = fc.record(
 );
 
 describe('warning-error properties', () => {
-  it('splitByKind puts each error in exactly one list and keeps the order', () => {
-    fc.assert(
+  it('splitByKind puts each error in exactly one list and keeps the order', async () => {
+    await fc.assert(
       fc.property(fc.array(validationError), (errors) => {
         const { blocking, warnings } = splitByKind(errors);
 
@@ -50,8 +50,8 @@ describe('warning-error properties', () => {
     );
   });
 
-  it('warningError always makes a warning, and its kind is stable', () => {
-    fc.assert(
+  it('warningError always makes a warning, and its kind is stable', async () => {
+    await fc.assert(
       fc.property(kind, (rawKind) => {
         const warning = warningError(rawKind);
 
