@@ -20,8 +20,8 @@ describe('field id properties', () => {
     allowConsole('warn', 'field name contains inner whitespace');
   });
 
-  it('a sanitized name has no whitespace, and a second pass changes nothing', () => {
-    fc.assert(
+  it('a sanitized name has no whitespace, and a second pass changes nothing', async () => {
+    await fc.assert(
       fc.property(fieldName, (name) => {
         const sanitized = sanitizeFieldNameForId(name);
 
@@ -31,8 +31,8 @@ describe('field id properties', () => {
     );
   });
 
-  it('a name without whitespace is not changed', () => {
-    fc.assert(
+  it('a name without whitespace is not changed', async () => {
+    await fc.assert(
       fc.property(
         fieldName.filter((name) => !/\s/u.test(name)),
         (name) => {
@@ -42,8 +42,8 @@ describe('field id properties', () => {
     );
   });
 
-  it('each generated id is one describedby token', () => {
-    fc.assert(
+  it('each generated id is one describedby token', async () => {
+    await fc.assert(
       fc.property(fieldName, fieldName, (name, errorKind) => {
         const ids = [
           generateErrorId(name),

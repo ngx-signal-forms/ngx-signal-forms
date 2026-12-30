@@ -10,8 +10,8 @@ const arrayAndIndex = fc
   );
 
 describe('updateAt properties', () => {
-  it('changes only the item at the index and leaves the input as it was', () => {
-    fc.assert(
+  it('changes only the item at the index and leaves the input as it was', async () => {
+    await fc.assert(
       fc.property(arrayAndIndex, fc.integer(), ([items, index], next) => {
         const before = [...items];
 
@@ -28,8 +28,8 @@ describe('updateAt properties', () => {
     );
   });
 
-  it('gives the updater the current item', () => {
-    fc.assert(
+  it('gives the updater the current item', async () => {
+    await fc.assert(
       fc.property(arrayAndIndex, ([items, index]) => {
         const seen: number[] = [];
 
@@ -43,7 +43,7 @@ describe('updateAt properties', () => {
     );
   });
 
-  it('throws a RangeError for an index outside the array', () => {
+  it('throws a RangeError for an index outside the array', async () => {
     const outside = (length: number): fc.Arbitrary<number> =>
       fc.oneof(
         fc.integer({ max: -1 }),
@@ -51,7 +51,7 @@ describe('updateAt properties', () => {
         fc.double({ noInteger: true }),
       );
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc
           .array(fc.integer())

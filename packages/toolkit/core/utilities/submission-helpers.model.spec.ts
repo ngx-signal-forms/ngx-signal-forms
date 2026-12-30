@@ -65,43 +65,40 @@ const trackerEvent: fc.Arbitrary<TrackerEvent> = fc.record({
 describe('createSubmittedStatusTracker model', () => {
   it('agrees with the documented state machine after every event', async () => {
     await fc.assert(
-      fc.asyncProperty(
-        fc.array(trackerEvent, { maxLength: 30 }),
-        async (events) => {
-          TestBed.resetTestingModule();
-          const submitting = signal(false);
-          const touched = signal(false);
-          const attempted = signal(false);
-          // The tracker reads `submitting` and `touched`.
-          const formTree = createMockFieldTree<unknown>({ value: {} });
-          // `FieldState` members are read-only in the type, plain properties
-          // at run time.
-          Object.assign(formTree(), { submitting, touched });
-          const status = TestBed.runInInjectionContext(() =>
-            createSubmittedStatusTracker(formTree, attempted),
-          );
-          const settle = (): Promise<void> =>
-            TestBed.inject(ApplicationRef).whenStable();
-          const model: Model = {
-            submitting: false,
-            touched: false,
-            attempted: false,
-            completed: false,
-          };
+      fc.property(fc.array(trackerEvent, { maxLength: 30 }), async (events) => {
+        TestBed.resetTestingModule();
+        const submitting = signal(false);
+        const touched = signal(false);
+        const attempted = signal(false);
+        // The tracker reads `submitting` and `touched`.
+        const formTree = createMockFieldTree<unknown>({ value: {} });
+        // `FieldState` members are read-only in the type, plain properties
+        // at run time.
+        Object.assign(formTree(), { submitting, touched });
+        const status = TestBed.runInInjectionContext(() =>
+          createSubmittedStatusTracker(formTree, attempted),
+        );
+        const settle = (): Promise<void> =>
+          TestBed.inject(ApplicationRef).whenStable();
+        const model: Model = {
+          submitting: false,
+          touched: false,
+          attempted: false,
+          completed: false,
+        };
 
+        await settle();
+        expect(status()).toBe('unsubmitted');
+
+        for (const event of events) {
+          applyToModel(model, event);
+          ({ submitting, touched, attempted })[event.type].set(event.value);
           await settle();
-          expect(status()).toBe('unsubmitted');
 
-          for (const event of events) {
-            applyToModel(model, event);
-            ({ submitting, touched, attempted })[event.type].set(event.value);
-            await settle();
-
-            expect(status()).toBe(statusOf(model));
-            expect(attempted()).toBe(model.attempted);
-          }
-        },
-      ),
+          expect(status()).toBe(statusOf(model));
+          expect(attempted()).toBe(model.attempted);
+        }
+      }),
       { numRuns: 200 },
     );
   });
