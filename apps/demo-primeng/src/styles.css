@@ -25,165 +25,78 @@
   }
 }
 
+/*
+ * Page colors come from the Aura tokens, so the page follows the same light and
+ * dark scheme as the controls.
+ */
 :root {
   /* Matches PrimeNG's `darkModeSelector: 'system'`: the toolkit's colors
    * follow the OS through color-scheme. */
   color-scheme: light dark;
-  --demo-ink: #1d2433;
-  --demo-muted: #5f6675;
-  --demo-paper: rgb(248 242 233 / 0.96);
-  --demo-paper-strong: rgb(255 251 245 / 0.98);
-  --demo-border: rgb(148 121 79 / 0.18);
-  --demo-accent: #b8661d;
-  --demo-accent-soft: rgb(184 102 29 / 0.14);
-  --demo-shadow: 0 24px 80px rgb(15 23 42 / 0.18);
-  --demo-summary-bg: #182132;
-  --demo-summary-ink: #f8f4ed;
-  --demo-inset-bg: rgb(255 255 255 / 0.55);
-  --demo-status-bg: rgb(255 255 255 / 0.7);
+  --demo-page: var(--p-surface-50);
 }
 
-/*
- * PrimeNG runs in its system dark mode (`darkModeSelector: 'system'`), which
- * turns labels and inputs light. The form card must follow, or white labels
- * land on the cream paper. The page behind the card is dark in both schemes.
- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --demo-ink: #f1ede4;
-    --demo-muted: #b9c0cd;
-    --demo-paper: rgb(24 33 50 / 0.96);
-    --demo-paper-strong: rgb(31 41 59 / 0.98);
-    --demo-border: rgb(255 255 255 / 0.16);
-    --demo-accent: #f2a65a;
-    --demo-accent-soft: rgb(242 166 90 / 0.16);
-    --demo-shadow: 0 24px 80px rgb(0 0 0 / 0.4);
-    --demo-inset-bg: rgb(255 255 255 / 0.05);
-    --demo-status-bg: rgb(255 255 255 / 0.06);
+    --demo-page: var(--p-surface-950);
   }
 }
 
-html,
 body {
   margin: 0;
-  padding: 0;
-  font-family:
-    'Avenir Next', 'Segoe UI', 'Helvetica Neue', Helvetica, sans-serif;
-  min-height: 100%;
-  background:
-    radial-gradient(
-      circle at top left,
-      rgb(245 158 11 / 0.24),
-      transparent 28%
-    ),
-    radial-gradient(
-      circle at right 20%,
-      rgb(217 119 6 / 0.18),
-      transparent 24%
-    ),
-    linear-gradient(160deg, #111827 0%, #1f2937 48%, #0f172a 100%);
-  color: var(--demo-summary-ink);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  background: var(--demo-page);
+  color: var(--p-text-color);
 }
 
-main.shell {
-  max-width: 920px;
+.shell {
+  max-width: 36rem;
   margin: 0 auto;
-  padding: 3.5rem 1.5rem 5rem;
+  padding: 3rem 1rem;
 }
 
-.shell__hero {
-  max-width: 42rem;
-  margin-bottom: 2rem;
-}
-
-.shell__eyebrow,
-.profile-form__eyebrow,
-.profile-form__status-label,
-.summary-panel__title {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--demo-accent);
-}
-
-.shell__title,
-.profile-form__title {
-  font-family:
-    'Iowan Old Style', 'Palatino Linotype', Baskerville, 'Book Antiqua',
-    Georgia, serif;
-  letter-spacing: -0.03em;
+.shell__header {
+  margin-bottom: 1.5rem;
 }
 
 .shell__title {
-  margin: 0.45rem 0 0.85rem;
-  font-size: clamp(2.6rem, 5vw, 4.6rem);
-  line-height: 0.95;
+  margin: 0 0 0.25rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .shell__lede {
   margin: 0;
-  max-width: 38rem;
-  font-size: 1.03rem;
-  line-height: 1.7;
-  color: rgb(248 242 233 / 0.82);
+  color: var(--p-text-muted-color);
 }
 
-.shell__panel {
-  border: 1px solid rgb(255 255 255 / 0.08);
-  border-radius: 2rem;
-  padding: clamp(1.25rem, 2vw, 1.75rem);
-  background: linear-gradient(
-    180deg,
-    rgb(255 255 255 / 0.08),
-    rgb(255 255 255 / 0.03)
-  );
-  box-shadow: 0 30px 80px rgb(0 0 0 / 0.24);
-  backdrop-filter: blur(20px);
+.shell__package {
+  white-space: nowrap;
 }
 
 .profile-form {
-  padding: clamp(1.35rem, 2vw, 2rem);
-  border-radius: 1.4rem;
-  background: linear-gradient(
-    180deg,
-    var(--demo-paper-strong),
-    var(--demo-paper)
-  );
-  box-shadow: var(--demo-shadow);
-  color: var(--demo-ink);
+  padding: 1.5rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-border-radius-xl);
+  background: var(--p-content-background);
 }
 
 .field-stack {
   display: flex;
   flex-direction: column;
-  gap: 1.4rem;
+  gap: 1.5rem;
 }
 
-.profile-form__intro {
+.profile-form .p-inputtext,
+.profile-form .p-select {
+  width: 100%;
+}
+
+/* An inline host puts the checkbox below the middle of its label. */
+.prime-checkbox-control {
   display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.profile-form__title {
-  margin: 0;
-  font-size: clamp(2rem, 3.5vw, 3rem);
-  line-height: 1;
-}
-
-.profile-form__copy,
-.profile-form__status-copy {
-  margin: 0;
-  max-width: 40rem;
-  color: var(--demo-muted);
-  line-height: 1.65;
-}
-
-.profile-form__grid {
-  display: grid;
-  gap: 1.2rem;
 }
 
 /* Collapsible section around the role select and newsletter checkbox. Its
@@ -191,10 +104,8 @@ main.shell {
    demand, so each surface's visibility probe has something real to react
    to. */
 .profile-form__collapsible {
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--demo-border);
-  border-radius: 1rem;
-  background: var(--demo-inset-bg);
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--p-content-border-color);
 }
 
 .profile-form__collapsible-summary {
@@ -203,48 +114,28 @@ main.shell {
 }
 
 .profile-form__collapsible-body {
-  margin-top: 1.2rem;
-}
-
-.profile-form__status {
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--demo-border);
-  border-radius: 1rem;
-  background: linear-gradient(
-    135deg,
-    var(--demo-status-bg),
-    var(--demo-accent-soft)
-  );
+  margin-top: 1rem;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
-  margin-top: 0.25rem;
 }
 
-.summary-panel {
-  padding: 1rem;
-  border-radius: 1rem;
-  background: linear-gradient(
-    180deg,
-    rgb(24 33 50 / 0.96),
-    rgb(15 23 42 / 0.92)
-  );
+.profile-form__saved {
+  margin: 0;
+  font-weight: 600;
 }
 
 .summary {
-  margin: 0.75rem 0 0;
+  margin: 0;
   padding: 1rem;
-  border-radius: 0.9rem;
-  background: rgb(255 255 255 / 0.06);
-  color: var(--demo-summary-ink);
-  font-family:
-    SFMono-Regular, 'IBM Plex Mono', 'Cascadia Code', Menlo, Monaco, Consolas,
-    monospace;
-  font-size: 0.84rem;
-  line-height: 1.6;
+  border-radius: var(--p-border-radius-md);
+  background: var(--demo-page);
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
@@ -259,23 +150,22 @@ main.shell {
  */
 prime-form-field[data-invalid='true'] .p-inputtext,
 prime-form-field[data-invalid='true'] .p-inputtext:enabled:focus,
-prime-form-field[data-invalid='true'] .p-select {
+prime-form-field[data-invalid='true'] .p-select,
+prime-form-field[data-invalid='true'] .p-select:not(.p-disabled).p-focus {
   border-color: var(--prime-form-field-invalid-border-color);
 }
 
-@media (width >= 48rem) {
-  .profile-form__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  prime-form-field[data-field-name='profile-newsletter'] {
-    max-width: 32rem;
-  }
+/*
+ * Angular's FormField writes the raw invalid state to the `invalid` input of
+ * pInputText, so PrimeNG adds p-invalid before the user touches the field.
+ * Keep the normal colors until the wrapper shows the error.
+ */
+prime-form-field:not([data-invalid='true'])
+  .p-inputtext.p-invalid:not(:hover, :focus) {
+  border-color: var(--p-inputtext-border-color);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+prime-form-field:not([data-invalid='true'])
+  .p-inputtext.p-invalid::placeholder {
+  color: var(--p-inputtext-placeholder-color);
 }

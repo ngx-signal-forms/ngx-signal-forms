@@ -1,4 +1,5 @@
 import { expect, test } from '@ngx-signal-forms/e2e-testing';
+import type { Page } from '@playwright/test';
 import { FormFieldWrapperComplexPage } from '../../page-objects/form-field-wrapper-complex.page';
 
 function parseValidationCounts(headerText: string | null): {
@@ -30,8 +31,7 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
   /**
    * Helper to get the debugger component
    */
-  const getDebugger = (page: import('@playwright/test').Page) =>
-    page.locator('ngx-signal-form-debugger');
+  const getDebugger = (page: Page) => page.locator('ngx-signal-form-debugger');
 
   test.beforeEach(async ({ page }) => {
     const formPage = new FormFieldWrapperComplexPage(page);
@@ -200,5 +200,86 @@ test.describe('Signal Form Debugger - Visibility Counts', () => {
         debuggerPanel.getByText(/Errors shown because fields were touched/iu),
       ).toBeVisible();
     });
+  });
+});
+
+/**
+ * The debugger is outside the form on these pages. It must still read the
+ * strategy and the submit status of the form. Without them, it marks errors
+ * that the user can see as hidden.
+ */
+test.describe('Signal Form Debugger - outside the form', () => {
+  const label = (page: Page) =>
+    page.locator('ngx-signal-form-debugger .ngx-debugger__strategy-label');
+  const hiddenErrors = (page: Page) =>
+    page
+      .locator('ngx-signal-form-debugger')
+      .getByText('Hidden by strategy', { exact: true });
+
+  // The forms on these pages are invalid on the first load.
+  for (const route of [
+    '/validation/zod-validation',
+    '/validation/vest-validation',
+    '/validation/zod-vest-validation',
+    '/advanced-scenarios/global-configuration',
+    '/advanced-scenarios/submission-patterns',
+    '/advanced-scenarios/async-validation',
+    '/advanced-scenarios/cross-field-validation',
+    '/advanced-scenarios/i18n',
+    '/getting-started/your-first-form/live',
+  ]) {
+    test(`agrees with the form about visible errors on ${route}`, async ({
+      page,
+    }) => {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const invalidFields = page.locator('form [aria-invalid="true"]');
+
+      await test.step('Immediate shows every error', async () => {
+        await page.getByRole('radio', { name: 'Immediate' }).check();
+        await expect(label(page)).toContainText('immediate');
+        await expect(invalidFields).not.toHaveCount(0);
+        await expect(hiddenErrors(page)).toHaveCount(0);
+      });
+
+      await test.step('On Submit hides the errors before a submit', async () => {
+        await page.getByRole('radio', { name: 'On Submit' }).check();
+        await expect(label(page)).toContainText('on-submit');
+        await expect(invalidFields).toHaveCount(0);
+        await expect(hiddenErrors(page)).not.toHaveCount(0);
+      });
+
+      await test.step('On Submit shows the errors after an invalid submit', async () => {
+        await page.locator('form button[type="submit"]').click();
+        await expect(invalidFields).not.toHaveCount(0);
+        await expect(hiddenErrors(page)).toHaveCount(0);
+      });
+    });
+  }
+
+  // The forms on these pages are valid on the first load.
+  for (const route of [
+    '/advanced-scenarios/field-state-patterns',
+    '/advanced-scenarios/server-integration',
+    '/advanced-scenarios/autosave',
+  ]) {
+    test(`follows the error display mode on ${route}`, async ({ page }) => {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+
+      await page.getByRole('radio', { name: 'Immediate' }).check();
+      await expect(label(page)).toContainText('immediate');
+      await page.getByRole('radio', { name: 'On Submit' }).check();
+      await expect(label(page)).toContainText('on-submit');
+    });
+  }
+
+  test('shows the strategy that the brand theming form sets itself', async ({
+    page,
+  }) => {
+    await page.goto('/form-field-wrapper/brand-theming/live', {
+      waitUntil: 'domcontentloaded',
+    });
+
+    await expect(label(page)).toContainText('immediate');
+    await expect(hiddenErrors(page)).toHaveCount(0);
   });
 });

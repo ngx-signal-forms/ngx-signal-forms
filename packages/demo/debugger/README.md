@@ -42,7 +42,7 @@ export class UserFormComponent {
 }
 ```
 
-Pass the `FieldTree` function (`userForm`), not the called `FieldState` (`userForm()`), so the debugger can walk descendant fields. Place `<ngx-signal-form-debugger>` inside `<form [formRoot] ngxSignalForm>` when you want it to inherit `errorStrategy` and `submittedStatus` from form context.
+Pass the `FieldTree` function (`userForm`), not the called `FieldState` (`userForm()`), so the debugger can walk descendant fields. The debugger reads `errorStrategy` and `submittedStatus` from the form's `ngxSignalForm`. You can place it inside or outside the form. Outside the form, it finds them through a field that `[formField]` binds.
 
 ## API
 

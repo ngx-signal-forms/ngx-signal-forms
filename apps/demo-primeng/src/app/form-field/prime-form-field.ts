@@ -131,7 +131,7 @@ import {
       grid-template-columns: auto minmax(0, 1fr);
       grid-template-areas:
         'control label'
-        'assistive assistive';
+        '. assistive';
       column-gap: 0.75rem;
       row-gap: 0.35rem;
       align-items: start;
@@ -155,7 +155,6 @@ import {
 
     :host(.prime-form-field--checkbox) .prime-form-field__assistive {
       grid-area: assistive;
-      padding-inline-start: calc(1.25rem + 0.75rem);
     }
   `,
   host: {

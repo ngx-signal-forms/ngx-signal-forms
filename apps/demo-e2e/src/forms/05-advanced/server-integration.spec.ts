@@ -180,4 +180,12 @@ test.describe('Advanced Scenarios - Server Integration (loaded)', () => {
       await expect(serverIntegration.debugLine('touched', false)).toBeVisible();
     });
   });
+
+  test('keeps the spaces around inline code in the explanation', async ({
+    page,
+  }) => {
+    await expect(page.locator('#maincontent')).toContainText(
+      'An error with no fieldTree attaches',
+    );
+  });
 });

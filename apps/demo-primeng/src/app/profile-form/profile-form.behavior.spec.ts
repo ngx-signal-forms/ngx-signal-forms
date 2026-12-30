@@ -143,7 +143,7 @@ describe('ProfileFormComponent', () => {
     await whenStable();
 
     expect(
-      await screen.findByText(/personal email domains may complicate/iu),
+      await screen.findByText(/personal email address can make/iu),
     ).toBeTruthy();
 
     await user.click(screen.getByRole('combobox', { name: /^role$/iu }));

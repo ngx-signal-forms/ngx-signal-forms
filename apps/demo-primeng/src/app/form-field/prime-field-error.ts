@@ -59,7 +59,12 @@ import { NgxHeadlessErrorState } from '@ngx-signal-forms/toolkit/headless';
     }
 
     .p-warn {
-      color: var(--p-message-warn-color, #b45309);
+      /* PrimeNG loads the --p-message-* tokens only with p-message, and
+         Aura's light warn color is too light for text this small. */
+      color: light-dark(
+        var(--p-amber-700, #b45309),
+        var(--p-amber-400, #fbbf24)
+      );
       font-size: 0.85rem;
       line-height: 1.2;
     }

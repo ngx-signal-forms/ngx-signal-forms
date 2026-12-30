@@ -53,6 +53,88 @@ test.describe('demo-primeng — profile form', () => {
     });
   });
 
+  test('shows the envelope icon in the email field', async ({ page }) => {
+    const icon = page.locator('.p-inputicon.pi-envelope');
+
+    await expect(icon).toBeVisible();
+    expect(
+      await icon.evaluate(
+        (element) => getComputedStyle(element, '::before').content,
+      ),
+    ).not.toBe('none');
+  });
+
+  test('keeps normal colors on an invalid field until the error shows', async ({
+    page,
+  }) => {
+    const emailInput = page.locator('#profile-email');
+    const colors = async () =>
+      emailInput.evaluate((element) => {
+        const probe = document.createElement('i');
+        document.body.append(probe);
+        const resolve = (token: string) => {
+          probe.style.color = `var(${token})`;
+          return getComputedStyle(probe).color;
+        };
+        const result = {
+          border: getComputedStyle(element).borderTopColor,
+          placeholder: getComputedStyle(element, '::placeholder').color,
+          normalBorder: resolve('--p-inputtext-border-color'),
+          normalPlaceholder: resolve('--p-inputtext-placeholder-color'),
+        };
+        probe.remove();
+        return result;
+      });
+
+    // FormField gives PrimeNG the raw invalid state on the first render.
+    await expect(emailInput).toHaveClass(/p-invalid/u);
+    const pristine = await colors();
+    expect(pristine.border).toBe(pristine.normalBorder);
+    expect(pristine.placeholder).toBe(pristine.normalPlaceholder);
+
+    await emailInput.focus();
+    await emailInput.blur();
+    await expect(emailInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(emailInput).not.toHaveCSS(
+      'border-top-color',
+      pristine.normalBorder,
+    );
+  });
+
+  test('keeps the error border on the invalid role select while it has focus', async ({
+    page,
+  }) => {
+    const roleSelect = page.locator('.p-select');
+
+    await page.locator('#profile-email').fill('team@company.com');
+    await page.getByTestId('submit-button').click();
+    await expect(page.locator('#profile-role')).toBeFocused();
+    await expect(page.locator('#profile-role-error')).toBeVisible();
+
+    const errorBorder = await roleSelect.evaluate((element) => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--prime-form-field-invalid-border-color)';
+      element.parentElement?.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    });
+    await expect(roleSelect).toHaveCSS('border-top-color', errorBorder);
+  });
+
+  test('gives the warning its own color in dark mode', async ({ page }) => {
+    await page.locator('#profile-email').fill('alex@gmail.com');
+    const warning = page.locator('#profile-email-warning');
+    const color = async () =>
+      warning.evaluate((element) => getComputedStyle(element).color);
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    const light = await color();
+    await page.emulateMedia({ colorScheme: 'dark' });
+
+    expect(await color()).not.toBe(light);
+  });
+
   test('warning idiom renders for the personal-email heuristic', async ({
     page,
   }) => {

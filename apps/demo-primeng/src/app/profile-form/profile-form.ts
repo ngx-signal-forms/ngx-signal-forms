@@ -76,43 +76,29 @@ import { profileFormSchema } from './profile-form.schema';
       novalidate
       class="profile-form field-stack"
     >
-      <header class="profile-form__intro">
-        <p class="profile-form__eyebrow">PrimeNG reference form</p>
-        <h2 class="profile-form__title">
-          A profile flow that behaves like a real product form
-        </h2>
-        <p class="profile-form__copy">
-          Blur reveals field-level issues, <strong>Save profile</strong> exposes
-          untouched blockers, and advisory warnings stay visible without
-          blocking submission.
-        </p>
-      </header>
-
-      <div class="profile-form__grid">
-        <!-- Text input + p-iconfield -->
-        <prime-form-field
-          [ngxPrimeFormField]="emailField"
-          fieldName="profile-email"
-          showRequiredMarker
-        >
-          <label for="profile-email">Email</label>
-          <p-iconfield iconPosition="left">
-            <p-inputicon styleClass="pi pi-envelope" />
-            <input
-              id="profile-email"
-              pInputText
-              type="email"
-              autocomplete="email"
-              placeholder="you@example.com"
-              ngxSignalFormControl="input-like"
-              [formField]="emailField"
-            />
-          </p-iconfield>
-          <ngx-form-field-hint>
-            Work addresses are best for recovery and team handoff.
-          </ngx-form-field-hint>
-        </prime-form-field>
-      </div>
+      <!-- Text input + p-iconfield -->
+      <prime-form-field
+        [ngxPrimeFormField]="emailField"
+        fieldName="profile-email"
+        showRequiredMarker
+      >
+        <label for="profile-email">Email</label>
+        <p-iconfield iconPosition="left">
+          <p-inputicon class="pi pi-envelope" />
+          <input
+            id="profile-email"
+            pInputText
+            type="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            ngxSignalFormControl="input-like"
+            [formField]="emailField"
+          />
+        </p-iconfield>
+        <ngx-form-field-hint>
+          Use a work address if you have one.
+        </ngx-form-field-hint>
+      </prime-form-field>
 
       <!--
         Collapsible section — the \`aria-invalid\` staleness case.
@@ -137,9 +123,7 @@ import { profileFormSchema } from './profile-form.schema';
         (toggle)="onPreferencesToggle($event)"
         data-testid="preferences-details"
       >
-        <summary class="profile-form__collapsible-summary">
-          Role and subscription preferences
-        </summary>
+        <summary class="profile-form__collapsible-summary">Preferences</summary>
 
         <div class="profile-form__collapsible-body field-stack">
           <!-- Select (PrimeNG compatibility shim; toolkit wiring still lives in the wrapper layer) -->
@@ -158,7 +142,7 @@ import { profileFormSchema } from './profile-form.schema';
               [formField]="roleField"
             />
             <ngx-form-field-hint>
-              We use this to tailor examples and sensible defaults.
+              Sets the examples you see first.
             </ngx-form-field-hint>
           </prime-form-field>
 
@@ -175,21 +159,10 @@ import { profileFormSchema } from './profile-form.schema';
               ngxSignalFormControl="checkbox"
               [formField]="newsletterField"
             />
-            <ngx-form-field-hint>
-              One concise digest when new toolkit features ship — no inbox
-              confetti.
-            </ngx-form-field-hint>
+            <ngx-form-field-hint> One email per release. </ngx-form-field-hint>
           </prime-form-field>
         </div>
       </details>
-
-      <aside class="profile-form__status" aria-live="polite">
-        <p class="profile-form__status-label">Validation rhythm</p>
-        <p class="profile-form__status-copy">
-          Blocking errors follow the form's on-touch strategy. Advisory warnings
-          stay immediate so guidance lands while the user is still editing.
-        </p>
-      </aside>
 
       <div class="actions">
         <button
@@ -206,22 +179,19 @@ import { profileFormSchema } from './profile-form.schema';
           <i class="pi pi-refresh" pButtonIcon aria-hidden="true"></i>
           <span pButtonLabel>Reset</span>
         </button>
-      </div>
 
-      <!-- Always mounted: a live region announces content inserted into it. -->
-      <div role="status">
-        @if (lastSubmission()) {
-          <p class="summary-panel__title">Profile saved.</p>
-        }
+        <!-- Always mounted: a live region announces content inserted into it. -->
+        <div role="status">
+          @if (lastSubmission()) {
+            <p class="profile-form__saved">Profile saved</p>
+          }
+        </div>
       </div>
 
       @if (lastSubmission()) {
-        <section class="summary-panel">
-          <p class="summary-panel__title">Submitted snapshot</p>
-          <pre class="summary" data-testid="submission-summary">{{
-            lastSubmission()
-          }}</pre>
-        </section>
+        <pre class="summary" data-testid="submission-summary">{{
+          lastSubmission()
+        }}</pre>
       }
     </form>
   `,

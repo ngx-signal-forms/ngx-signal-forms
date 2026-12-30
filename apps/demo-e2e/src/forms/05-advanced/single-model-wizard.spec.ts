@@ -212,4 +212,15 @@ test.describe('Advanced Scenarios - Single-Model Wizard', () => {
       await expect(wizard.confirmOrderButton).toHaveCount(0);
     });
   });
+
+  test('renders code in the explanation as code, not as backticks', async ({
+    page: playwrightPage,
+  }) => {
+    const content = playwrightPage.locator('#maincontent');
+
+    await expect(
+      content.locator('code', { hasText: '#validateStep' }),
+    ).toBeVisible();
+    await expect(content).not.toContainText('`');
+  });
 });

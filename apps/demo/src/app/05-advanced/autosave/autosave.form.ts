@@ -71,8 +71,10 @@ interface AutosavePatchResponse {
           </li>
           <li>
             A computed patch includes a field only when it is both
-            <code>dirty()</code> <strong>and</strong> <code>valid()</code> —
-            never an untouched or invalid value.
+            <code>dirty()</code>&ngsp;<strong>and</strong>&ngsp;<code
+              >valid()</code
+            >
+            — never an untouched or invalid value.
           </li>
           <li>
             An <code>effect</code> sends the patch with

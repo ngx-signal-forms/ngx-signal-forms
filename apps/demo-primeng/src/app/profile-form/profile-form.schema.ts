@@ -21,7 +21,7 @@ export const profileFormSchema = schema<ProfileFormModel>((path) => {
     if (value && /\S+@(gmail|yahoo|hotmail|outlook)\.\S+/iu.test(value)) {
       return warningError(
         'personal-email',
-        'Heads up — personal email domains may complicate account recovery.',
+        'A personal email address can make account recovery harder.',
       );
     }
     return null;

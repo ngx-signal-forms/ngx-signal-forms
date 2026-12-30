@@ -294,4 +294,12 @@ test.describe('Advanced - Autosave', () => {
       'dirty()=false',
     );
   });
+
+  test('keeps the spaces around inline code in the explanation', async ({
+    page,
+  }) => {
+    await expect(page.locator('#maincontent')).toContainText(
+      'both dirty() and valid()',
+    );
+  });
 });
